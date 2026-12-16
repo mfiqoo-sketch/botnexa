@@ -1,1 +1,96 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BotNexa | Smart AI Solutions</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#101215;color:#f4f4f4;line-height:1.6}
+header{padding:22px 7%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #292d32}
+.logo{font-size:25px;font-weight:bold;letter-spacing:1px}
+.logo span{color:#aeb9c5}
+nav a{color:#bbb;text-decoration:none;margin-left:22px;font-size:14px}
+.hero{text-align:center;padding:100px 20px 85px;background:radial-gradient(ellipse at top,#303943 0%,#101215 65%)}
+.tag{color:#b9c5d1;border:1px solid #505b67;padding:7px 15px;border-radius:30px;font-size:12px}
+h1{font-size:clamp(38px,7vw,65px);line-height:1.15;margin:28px auto 18px;max-width:850px}
+h1 span{color:#aab8c6}
+.hero p{color:#adb4bc;max-width:600px;margin:0 auto 30px}
+.btn{display:inline-block;background:#c4ced8;color:#101215;padding:13px 25px;border-radius:7px;text-decoration:none;font-weight:bold}
+section{padding:65px 7%}
+.heading{text-align:center;font-size:30px;margin-bottom:12px}
+.sub{text-align:center;color:#9ba3ac;margin-bottom:35px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.card{background:#191d22;border:1px solid #30363d;padding:25px;border-radius:13px}
+.card h3{margin:12px 0;color:#dce3ea}
+.card p{color:#aab1b9;font-size:14px}
+.icon{font-size:28px}
+.demo{max-width:550px;margin:auto;background:#191d22;border:1px solid #3b444e;border-radius:14px;padding:22px}
+.demo p{color:#aeb7c0;margin:12px 0}
+.demo input{width:100%;padding:14px;background:#101215;border:1px solid #414b56;color:white;border-radius:7px;margin:10px 0}
+.demo button{padding:12px 20px;background:#c4ced8;border:0;border-radius:7px;font-weight:bold}
+#reply{color:#dce3ea;min-height:28px}
+footer{text-align:center;padding:30px;color:#818b96;border-top:1px solid #292d32;font-size:13px}
+@media(max-width:600px){nav{display:none}.hero{padding-top:75px}}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">Bot<span>Nexa</span></div>
+<nav>
+<a href="#features">Features</a>
+<a href="#demo">Demo</a>
+<a href="#contact">Contact</a>
+</nav>
+</header>
+
+<div class="hero">
+<span class="tag">NEXT GENERATION AI PLATFORM</span>
+<h1>Smart AI Solutions<br><span>for Every Business.</span></h1>
+<p>Build intelligent AI chatbots that help your business connect with customers, answer questions and grow.</p>
+<a class="btn" href="#demo">Explore AI Demo</a>
+</div>
+
+<section id="features">
+<h2 class="heading">What BotNexa Offers</h2>
+<p class="sub">Simple AI solutions for modern businesses.</p>
+<div class="cards">
+<div class="card"><div class="icon">✦</div><h3>AI Chatbots</h3><p>Smart chat experiences for your business website.</p></div>
+<div class="card"><div class="icon">◈</div><h3>Business Knowledge</h3><p>Help customers find answers using your business information.</p></div>
+<div class="card"><div class="icon">⌘</div><h3>Easy Integration</h3><p>Bring your chatbot experience to your website.</p></div>
+<div class="card"><div class="icon">◎</div><h3>Customer Support</h3><p>Make it easier for customers to get help.</p></div>
+</div>
+</section>
+
+<section id="demo">
+<h2 class="heading">Try Our Demo</h2>
+<p class="sub">See a simple example of a chatbot conversation.</p>
+<div class="demo">
+<strong>BotNexa Assistant</strong>
+<p>Hello! Welcome to BotNexa. How can I help you?</p>
+<input id="question" placeholder="Type your question...">
+<button onclick="askBot()">Send Message</button>
+<p id="reply"></p>
+</div>
+</section>
+
+<section id="contact">
+<h2 class="heading">Build a Smarter Business</h2>
+<p class="sub">BotNexa — Smart AI Solutions for Every Business.</p>
+</section>
+
+<footer>© 2026 BotNexa. All rights reserved.</footer>
+
+<script>
+function askBot(){
+let q=document.getElementById("question").value.trim();
+let r=document.getElementById("reply");
+if(!q){r.textContent="Please type a message.";return;}
+r.textContent="Thanks for your question! The BotNexa AI assistant is coming soon.";
+document.getElementById("question").value="";
+}
+</script>
+</body>
+</html>
+
