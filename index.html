@@ -113,7 +113,7 @@ async function askBot() {
       throw new Error(data.error || "AI service error");
     }
 
-    r.textContent = data.reply || "No reply received.";
+    r.textContent = JSON.stringify(data);
 
   } catch (error) {
     r.textContent = "Connection error. Please try again.";
