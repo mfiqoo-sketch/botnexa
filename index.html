@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -29,13 +28,14 @@ section{padding:65px 7%}
 .demo{max-width:550px;margin:auto;background:#191d22;border:1px solid #3b444e;border-radius:14px;padding:22px}
 .demo p{color:#aeb7c0;margin:12px 0}
 .demo input{width:100%;padding:14px;background:#101215;border:1px solid #414b56;color:white;border-radius:7px;margin:10px 0}
-.demo button{padding:12px 20px;background:#c4ced8;border:0;border-radius:7px;font-weight:bold}
-#reply{color:#dce3ea;min-height:28px}
+.demo button{padding:12px 20px;background:#c4ced8;border:0;border-radius:7px;font-weight:bold;cursor:pointer}
+#reply{color:#dce3ea;min-height:28px;white-space:pre-wrap;overflow-wrap:anywhere}
 footer{text-align:center;padding:30px;color:#818b96;border-top:1px solid #292d32;font-size:13px}
 @media(max-width:600px){nav{display:none}.hero{padding-top:75px}}
 </style>
 </head>
 <body>
+
 <header>
 <div class="logo">Bot<span>Nexa</span></div>
 <nav>
@@ -65,13 +65,13 @@ footer{text-align:center;padding:30px;color:#818b96;border-top:1px solid #292d32
 
 <section id="demo">
 <h2 class="heading">Try Our Demo</h2>
-<p class="sub">See a simple example of a chatbot conversation.</p>
+<p class="sub">Chat with the real BotNexa AI assistant.</p>
 <div class="demo">
 <strong>BotNexa Assistant</strong>
 <p>Hello! Welcome to BotNexa. How can I help you?</p>
-<input id="question" placeholder="Type your question...">
-<button onclick="askBot()">Send Message</button>
-<p id="reply"></p>
+<input id="question" placeholder="Type your question..." onkeydown="if(event.key==='Enter')askBot()">
+<button id="sendBtn" onclick="askBot()">Send Message</button>
+<p id="reply" aria-live="polite"></p>
 </div>
 </section>
 
@@ -82,22 +82,23 @@ footer{text-align:center;padding:30px;color:#818b96;border-top:1px solid #292d32
 
 <footer>© 2026 BotNexa. All rights reserved.</footer>
 
-
 <script>
 async function askBot() {
   const q = document.getElementById("question").value.trim();
   const r = document.getElementById("reply");
+  const btn = document.getElementById("sendBtn");
 
   if (!q) {
     r.textContent = "Please type a message.";
     return;
   }
 
+  btn.disabled = true;
   r.textContent = "BotNexa is thinking...";
 
   try {
     const response = await fetch(
-      "https://botnexa-api.mfiqoo.workers.dev/",
+      "https://botnexa-api.mfiqoo.workers.dev/api/chat",
       {
         method: "POST",
         headers: {
@@ -113,14 +114,15 @@ async function askBot() {
       throw new Error(data.error || "AI service error");
     }
 
-    r.textContent = JSON.stringify(data);
+    r.textContent = data.reply || "No AI response received.";
 
   } catch (error) {
-    r.textContent = "Connection error. Please try again.";
+    r.textContent = "Error: " + error.message;
+  } finally {
+    btn.disabled = false;
   }
 }
 </script>
 
 </body>
 </html>
-
