@@ -82,7 +82,10 @@ footer{text-align:center;padding:30px;color:#818b96;border-top:1px solid #292d32
 
 <footer>© 2026 BotNexa. All rights reserved.</footer>
 
+
 <script>
+const chatHistory = [];
+
 async function askBot() {
   const q = document.getElementById("question").value.trim();
   const r = document.getElementById("reply");
@@ -96,6 +99,11 @@ async function askBot() {
   btn.disabled = true;
   r.textContent = "BotNexa is thinking...";
 
+  chatHistory.push({
+    role: "user",
+    content: q
+  });
+
   try {
     const response = await fetch(
       "https://botnexa-api.mfiqoo.workers.dev/api/chat",
@@ -104,7 +112,9 @@ async function askBot() {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({ message: q })
+        body: JSON.stringify({
+          messages: chatHistory.slice(-20)
+        })
       }
     );
 
@@ -114,15 +124,26 @@ async function askBot() {
       throw new Error(data.error || "AI service error");
     }
 
-    r.textContent = data.reply || "No AI response received.";
+    const answer = data.reply || "No AI response received.";
+
+    chatHistory.push({
+      role: "assistant",
+      content: answer
+    });
+
+    r.textContent = answer;
+
+    document.getElementById("question").value = "";
 
   } catch (error) {
+    chatHistory.pop();
     r.textContent = "Error: " + error.message;
   } finally {
     btn.disabled = false;
   }
 }
 </script>
+
 
 </body>
 </html>
