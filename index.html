@@ -82,15 +82,45 @@ footer{text-align:center;padding:30px;color:#818b96;border-top:1px solid #292d32
 
 <footer>© 2026 BotNexa. All rights reserved.</footer>
 
+
 <script>
-function askBot(){
-let q=document.getElementById("question").value.trim();
-let r=document.getElementById("reply");
-if(!q){r.textContent="Please type a message.";return;}
-r.textContent="Thanks for your question! The BotNexa AI assistant is coming soon.";
-document.getElementById("question").value="";
+async function askBot() {
+  const q = document.getElementById("question").value.trim();
+  const r = document.getElementById("reply");
+
+  if (!q) {
+    r.textContent = "Please type a message.";
+    return;
+  }
+
+  r.textContent = "BotNexa is thinking...";
+
+  try {
+    const response = await fetch(
+      "https://botnexa-api.mfiqoo.workers.dev/",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ message: q })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "AI service error");
+    }
+
+    r.textContent = data.reply || "No reply received.";
+
+  } catch (error) {
+    r.textContent = "Connection error. Please try again.";
+  }
 }
 </script>
+
 </body>
 </html>
 
