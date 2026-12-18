@@ -24,25 +24,31 @@ h1 span{background:linear-gradient(90deg,var(--cyan),var(--blue));-webkit-backgr
 .bot-id{display:flex;align-items:center;gap:12px}.bot-icon{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#2dd4bf,#578bff);display:grid;place-items:center;color:#071522;font-size:20px;font-weight:900}
 .bot-name{font-weight:750}.bot-status{font-size:12px;color:var(--cyan);margin-top:4px}
 .secure{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:7px 9px;border-radius:20px}
-.chat-body{padding:22px;min-height:310px;display:flex;flex-direction:column;gap:16px}
-.welcome{display:flex;gap:11px;align-items:flex-start;color:#dce8f8;font-size:14px;line-height:1.65}
-.mini-icon{flex:0 0 29px;height:29px;border-radius:10px;background:rgba(97,230,209,.13);color:var(--cyan);display:grid;place-items:center;font-weight:800}
-.exchange{display:none;gap:14px;flex-direction:column}
-.bubble-label{font-size:11px;color:var(--muted);margin:0 0 6px 2px}
-.user-bubble{margin-left:auto;max-width:90%;background:linear-gradient(120deg,#285b75,#354e83);padding:12px 15px;border-radius:16px 16px 4px 16px;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-.ai-bubble{background:rgba(255,255,255,.045);border:1px solid var(--line);padding:14px 15px;border-radius:4px 16px 16px 16px;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
-.composer{padding:15px;border-top:1px solid var(--line);background:rgba(4,9,18,.28)}
-.input-row{display:flex;gap:9px;align-items:center;background:#0b1322;border:1px solid rgba(160,190,230,.2);border-radius:15px;padding:7px}
-input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font:inherit;font-size:14px;padding:10px 8px}
+.chat-body{padding:16px 17px;height:290px;min-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:13px;scroll-behavior:smooth}
+.chat-body::-webkit-scrollbar{width:5px}.chat-body::-webkit-scrollbar-thumb{background:#34445d;border-radius:8px}
+.welcome{display:flex;gap:9px;align-items:flex-start;color:#dce8f8;font-size:13px;line-height:1.55}
+.mini-icon{flex:0 0 25px;height:25px;border-radius:9px;background:rgba(97,230,209,.13);color:var(--cyan);display:grid;place-items:center;font-weight:800}
+.messages{display:flex;flex-direction:column;gap:11px}
+.message{max-width:88%;animation:popIn .18s ease-out}
+.message.user{align-self:flex-end}
+.message.assistant{align-self:flex-start}
+.message-name{font-size:10px;letter-spacing:.6px;color:var(--muted);margin:0 0 4px 3px}
+.message-bubble{padding:9px 12px;border-radius:13px;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 5px 18px rgba(0,0,0,.12)}
+.user .message-bubble{background:linear-gradient(120deg,#285b75,#354e83);border-radius:13px 13px 3px 13px}
+.assistant .message-bubble{background:#17263b;border:1px solid var(--line);border-radius:3px 13px 13px 13px}
+@keyframes popIn{from{opacity:0;transform:translateY(5px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+.composer{padding:11px 13px;border-top:1px solid var(--line);background:rgba(4,9,18,.28)}
+.input-row{display:flex;gap:7px;align-items:center;background:#0b1322;border:1px solid rgba(160,190,230,.2);border-radius:13px;padding:5px}
+input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font:inherit;font-size:13px;padding:8px 7px}
 input::placeholder{color:#71829b}
-.tool-btn,.send-btn{border:0;cursor:pointer;display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:12px}
-.tool-btn{background:#1a2940;color:#c9d9ef;font-size:18px}.tool-btn:hover{background:#263b59}.tool-btn.active{background:#5b2637;color:#ffd8e0}
-.send-btn{background:linear-gradient(135deg,var(--cyan),#70aaff);color:#071522;font-size:19px;font-weight:900}
+.tool-btn,.send-btn{border:0;cursor:pointer;display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px}
+.tool-btn{background:#1a2940;color:#c9d9ef;font-size:14px;width:34px}.tool-btn:hover{background:#263b59}.tool-btn.active{background:#5b2637;color:#ffd8e0}
+.send-btn{background:linear-gradient(135deg,var(--cyan),#70aaff);color:#071522;font-size:16px;font-weight:900}
 .send-btn:disabled{opacity:.55;cursor:not-allowed}
 .hint{display:flex;justify-content:space-between;gap:10px;color:#8192aa;font-size:11px;padding:10px 3px 0}
 .error{display:none;color:#ff9caa;font-size:12px;padding:8px 4px 0}
 footer{text-align:center;color:#71829b;font-size:12px;padding:0 20px 25px}
-@media(max-width:800px){main{grid-template-columns:1fr;gap:28px;padding:42px 17px 48px}.intro-wrap{text-align:center}.intro{margin:0 auto}.points{justify-content:center}h1{font-size:43px}header{padding:0 17px}nav{gap:14px}nav a{font-size:12px}.chat-body{min-height:260px}}
+@media(max-width:800px){main{grid-template-columns:1fr;gap:24px;padding:35px 15px 42px}.intro-wrap{text-align:center}.intro{margin:0 auto}.points{justify-content:center}h1{font-size:40px}header{padding:0 17px}nav{gap:14px}nav a{font-size:12px}.chat-body{height:260px;min-height:210px}}
 @media(max-width:390px){nav{gap:9px}nav a{font-size:11px}.secure{display:none}.hint{font-size:10px}}
 </style>
 </head>
@@ -64,12 +70,9 @@ footer{text-align:center;color:#71829b;font-size:12px;padding:0 20px 25px}
       <div class="bot-id"><div class="bot-icon">✦</div><div><div class="bot-name">BotNexa Assistant</div><div class="bot-status">● AI assistant online</div></div></div>
       <div class="secure">Private session</div>
     </div>
-    <div class="chat-body">
+    <div class="chat-body" id="chatBody">
       <div class="welcome" id="welcome"><div class="mini-icon">✦</div><div>Hello! Welcome to BotNexa. How can I help you today?</div></div>
-      <div class="exchange" id="exchange">
-        <div><div class="bubble-label">YOU</div><div class="user-bubble" id="userMessage"></div></div>
-        <div><div class="bubble-label">BOTNEXA AI</div><div class="ai-bubble" id="aiMessage"></div></div>
-      </div>
+      <div class="messages" id="messages" aria-live="polite"></div>
     </div>
     <div class="composer">
       <form id="chatForm">
@@ -92,10 +95,24 @@ const question = document.getElementById("question");
 const sendBtn = document.getElementById("sendBtn");
 const micBtn = document.getElementById("micBtn");
 const welcome = document.getElementById("welcome");
-const exchange = document.getElementById("exchange");
-const userMessage = document.getElementById("userMessage");
-const aiMessage = document.getElementById("aiMessage");
+const messages = document.getElementById("messages");
+const chatBody = document.getElementById("chatBody");
 const errorMessage = document.getElementById("errorMessage");
+
+function addBubble(role, text) {
+  const item = document.createElement("div");
+  item.className = "message " + role;
+  const label = document.createElement("div");
+  label.className = "message-name";
+  label.textContent = role === "user" ? "YOU" : "BOTNEXA AI";
+  const bubble = document.createElement("div");
+  bubble.className = "message-bubble";
+  bubble.textContent = text;
+  item.append(label, bubble);
+  messages.appendChild(item);
+  chatBody.scrollTop = chatBody.scrollHeight;
+  return bubble;
+}
 const voiceStatus = document.getElementById("voiceStatus");
 
 form.addEventListener("submit", async (event) => {
@@ -109,9 +126,9 @@ async function askBot() {
 
   errorMessage.style.display = "none";
   welcome.style.display = "none";
-  exchange.style.display = "flex";
-  userMessage.textContent = q;
-  aiMessage.textContent = "";
+  addBubble("user", q);
+  const answerBubble = addBubble("assistant", " ");
+  answerBubble.textContent = "";
   sendBtn.disabled = true;
 
   chatHistory.push({ role: "user", content: q });
@@ -131,12 +148,13 @@ async function askBot() {
 
     const answer = data.reply || "No AI response received.";
     chatHistory.push({ role: "assistant", content: answer });
-    aiMessage.textContent = answer;
+    answerBubble.textContent = answer;
+    chatBody.scrollTop = chatBody.scrollHeight;
     question.value = "";
   } catch (error) {
     chatHistory.pop();
-    aiMessage.textContent = "";
-    errorMessage.textContent = "Unable to get a reply: " + error.message;
+    answerBubble.textContent = "Sorry, I couldn't get a reply. Please try again.";
+    errorMessage.textContent = "Connection issue: " + error.message;
     errorMessage.style.display = "block";
   } finally {
     sendBtn.disabled = false;
