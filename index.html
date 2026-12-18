@@ -1,199 +1,202 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#090d18">
-<title>BotNexa — Smart AI Assistant</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BotNexa — Smart Business Assistant</title>
 <style>
-:root{color-scheme:dark;--bg:#090d18;--panel:#111a2b;--panel2:#17243a;--line:rgba(160,190,230,.15);--text:#edf4ff;--muted:#9aabc4;--cyan:#61e6d1;--blue:#76a9ff}
+:root{
+  --bg:#090b0f;--panel:#15191f;--panel2:#1c222a;--silver:#c6ccd4;
+  --muted:#8993a0;--line:rgba(210,220,232,.13);--white:#f4f6f8;
+  --accent:#aeb8c4;--accent2:#e1e5ea;--shadow:0 24px 70px rgba(0,0,0,.58);
+}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,rgba(40,110,150,.22),transparent 38%),radial-gradient(ellipse at 90% 20%,rgba(89,75,180,.18),transparent 35%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif}
-header{height:76px;max-width:1120px;margin:auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
-.logo{font-size:23px;font-weight:800;letter-spacing:-.8px}.logo span{color:var(--cyan)}
-nav{display:flex;gap:25px}nav a{color:var(--muted);text-decoration:none;font-size:14px}nav a:hover{color:var(--cyan)}
-main{max-width:1120px;margin:0 auto;padding:55px 24px 70px;display:grid;grid-template-columns:.9fr 1.1fr;gap:48px;align-items:center;min-height:calc(100vh - 140px)}
-.tag{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(97,230,209,.25);background:rgba(97,230,209,.07);color:var(--cyan);padding:8px 12px;border-radius:30px;font-size:11px;font-weight:750;letter-spacing:1.2px}
-.tag i{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 12px var(--cyan)}
-h1{font-size:clamp(38px,5vw,62px);line-height:1.04;letter-spacing:-2.5px;margin:22px 0 18px}
-h1 span{background:linear-gradient(90deg,var(--cyan),var(--blue));-webkit-background-clip:text;background-clip:text;color:transparent}
-.intro{max-width:450px;color:var(--muted);font-size:16px;line-height:1.8}
-.points{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}.point{font-size:12px;color:#c4d3e9;border:1px solid var(--line);padding:9px 12px;border-radius:30px;background:rgba(255,255,255,.025)}
-.chat-card{border:1px solid rgba(160,190,230,.19);background:linear-gradient(145deg,rgba(23,36,58,.96),rgba(13,20,34,.98));border-radius:24px;overflow:hidden;box-shadow:0 25px 80px rgba(0,0,0,.35)}
-.chat-head{padding:19px 21px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
-.bot-id{display:flex;align-items:center;gap:12px}.bot-icon{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#2dd4bf,#578bff);display:grid;place-items:center;color:#071522;font-size:20px;font-weight:900}
-.bot-name{font-weight:750}.bot-status{font-size:12px;color:var(--cyan);margin-top:4px}
-.secure{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:7px 9px;border-radius:20px}
-.chat-body{padding:16px 17px;height:290px;min-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:13px;scroll-behavior:smooth}
-.chat-body::-webkit-scrollbar{width:5px}.chat-body::-webkit-scrollbar-thumb{background:#34445d;border-radius:8px}
-.welcome{display:flex;gap:9px;align-items:flex-start;color:#dce8f8;font-size:13px;line-height:1.55}
-.mini-icon{flex:0 0 25px;height:25px;border-radius:9px;background:rgba(97,230,209,.13);color:var(--cyan);display:grid;place-items:center;font-weight:800}
-.messages{display:flex;flex-direction:column;gap:11px}
-.message{max-width:88%;animation:popIn .18s ease-out}
-.message.user{align-self:flex-end}
-.message.assistant{align-self:flex-start}
-.message-name{font-size:10px;letter-spacing:.6px;color:var(--muted);margin:0 0 4px 3px}
-.message-bubble{padding:9px 12px;border-radius:13px;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 5px 18px rgba(0,0,0,.12)}
-.user .message-bubble{background:linear-gradient(120deg,#285b75,#354e83);border-radius:13px 13px 3px 13px}
-.assistant .message-bubble{background:#17263b;border:1px solid var(--line);border-radius:3px 13px 13px 13px}
-@keyframes popIn{from{opacity:0;transform:translateY(5px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
-.composer{padding:11px 13px;border-top:1px solid var(--line);background:rgba(4,9,18,.28)}
-.input-row{display:flex;gap:7px;align-items:center;background:#0b1322;border:1px solid rgba(160,190,230,.2);border-radius:13px;padding:5px}
-input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font:inherit;font-size:13px;padding:8px 7px}
-input::placeholder{color:#71829b}
-.tool-btn,.send-btn{border:0;cursor:pointer;display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px}
-.tool-btn{background:#1a2940;color:#c9d9ef;font-size:14px;width:34px}.tool-btn:hover{background:#263b59}.tool-btn.active{background:#5b2637;color:#ffd8e0}
-.send-btn{background:linear-gradient(135deg,var(--cyan),#70aaff);color:#071522;font-size:16px;font-weight:900}
-.send-btn:disabled{opacity:.55;cursor:not-allowed}
-.hint{display:flex;justify-content:space-between;gap:10px;color:#8192aa;font-size:11px;padding:10px 3px 0}
-.error{display:none;color:#ff9caa;font-size:12px;padding:8px 4px 0}
-footer{text-align:center;color:#71829b;font-size:12px;padding:0 20px 25px}
-@media(max-width:800px){main{grid-template-columns:1fr;gap:24px;padding:35px 15px 42px}.intro-wrap{text-align:center}.intro{margin:0 auto}.points{justify-content:center}h1{font-size:40px}header{padding:0 17px}nav{gap:14px}nav a{font-size:12px}.chat-body{height:260px;min-height:210px}}
-@media(max-width:390px){nav{gap:9px}nav a{font-size:11px}.secure{display:none}.hint{font-size:10px}}
+html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--white)}
+body{background:radial-gradient(ellipse at 18% 0%,rgba(125,139,156,.12),transparent 38%),linear-gradient(145deg,#0a0c10,#11161d 58%,#090b0f)}
+.site-shell{min-height:100vh;display:flex;flex-direction:column}
+.topbar{height:72px;padding:0 clamp(20px,5vw,72px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(220,228,238,.08);background:rgba(8,10,14,.45);backdrop-filter:blur(14px)}
+.brand{display:flex;align-items:center;gap:11px;font-weight:750;letter-spacing:.4px;font-size:19px}
+.brand-mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#e0e4e9,#6f7b89);display:grid;place-items:center;color:#10151b;font-weight:900;box-shadow:inset 0 1px 1px #fff8,0 5px 18px #0008}
+.top-note{font-size:12px;color:#8993a0;letter-spacing:1.6px;text-transform:uppercase}
+.hero{width:min(1000px,90%);margin:auto;padding:100px 0 130px;text-align:center}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;padding:8px 13px;border:1px solid var(--line);border-radius:99px;color:#b8c0ca;font-size:11px;letter-spacing:1.7px;text-transform:uppercase;background:#ffffff08}
+.dot{width:7px;height:7px;background:#c4ccd5;border-radius:50%;box-shadow:0 0 12px #c4ccd5}
+h1{font-size:clamp(38px,7vw,72px);line-height:1.04;letter-spacing:-2.8px;margin:25px 0 18px;font-weight:720}
+h1 span{background:linear-gradient(100deg,#fff,#9da8b5 70%,#697583);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{max-width:620px;margin:0 auto;color:#9ba5b1;font-size:clamp(15px,2vw,18px);line-height:1.8}
+.hero-line{width:74px;height:1px;background:linear-gradient(90deg,transparent,#aeb8c4,transparent);margin:36px auto}
+.features{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.features span{font-size:12px;color:#b2bbc5;border:1px solid var(--line);background:#ffffff06;padding:9px 13px;border-radius:99px}
+.footer{padding:22px;text-align:center;color:#59636e;font-size:11px;letter-spacing:1.4px;text-transform:uppercase}
+
+/* Floating chat launcher */
+.chat-launcher{position:fixed;right:25px;bottom:24px;width:62px;height:62px;border:1px solid rgba(255,255,255,.48);border-radius:50%;cursor:pointer;z-index:1001;color:#111820;background:linear-gradient(145deg,#f0f2f5 0%,#aeb8c4 48%,#6f7b88 100%);box-shadow:0 10px 34px #0009,inset 0 1px 2px #fff;display:grid;place-items:center;transition:transform .22s,box-shadow .22s}
+.chat-launcher:hover{transform:translateY(-3px);box-shadow:0 15px 38px #000b,inset 0 1px 2px #fff}
+.chat-launcher svg{width:27px;height:27px}
+.launcher-pulse{position:absolute;inset:-5px;border:1px solid #c6ced888;border-radius:50%;animation:pulse 2.8s infinite;pointer-events:none}
+@keyframes pulse{0%{transform:scale(.92);opacity:.65}100%{transform:scale(1.35);opacity:0}}
+.chat-window{position:fixed;right:25px;bottom:100px;width:min(370px,calc(100vw - 28px));height:min(550px,calc(100dvh - 125px));z-index:1000;background:linear-gradient(160deg,#1b2129,#10141a 70%);border:1px solid rgba(208,218,230,.22);border-radius:21px;box-shadow:var(--shadow),inset 0 1px 0 #ffffff12;overflow:hidden;display:flex;flex-direction:column;opacity:0;transform:translateY(14px) scale(.97);transform-origin:bottom right;pointer-events:none;transition:opacity .2s,transform .2s}
+.chat-window.open{opacity:1;transform:translateY(0) scale(1);pointer-events:auto}
+.chat-head{padding:15px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);background:linear-gradient(110deg,#252d37,#171c23)}
+.head-left{display:flex;align-items:center;gap:11px}
+.bot-avatar{width:37px;height:37px;border-radius:12px;background:linear-gradient(145deg,#e0e4e9,#788492);display:grid;place-items:center;color:#121820;font-weight:900;font-size:17px;box-shadow:inset 0 1px 1px #fff8}
+.bot-title{font-size:14px;font-weight:700;letter-spacing:.2px}
+.bot-status{display:flex;align-items:center;gap:6px;color:#9ca7b3;font-size:11px;margin-top:3px}
+.status-dot{width:6px;height:6px;border-radius:50%;background:#aeb8c4;box-shadow:0 0 8px #aeb8c4}
+.close-chat{border:0;background:#ffffff0a;color:#aeb8c4;width:31px;height:31px;border-radius:9px;cursor:pointer;font-size:20px;line-height:1}
+.close-chat:hover{background:#ffffff18;color:#fff}
+.chat-body{padding:16px 13px;overflow-y:auto;flex:1;scroll-behavior:smooth}
+.welcome{padding:13px 13px 14px;border:1px solid var(--line);background:linear-gradient(140deg,#ffffff0b,#ffffff04);border-radius:14px;margin-bottom:14px}
+.welcome strong{display:block;font-size:13px;margin-bottom:5px;color:#e7ebef}
+.welcome p{font-size:12px;line-height:1.55;color:#9da8b4;margin:0}
+.message{max-width:88%;padding:10px 12px;border-radius:14px;margin:9px 0;font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.message.user{margin-left:auto;background:linear-gradient(135deg,#cbd2da,#8f9aa7);color:#111820;border-bottom-right-radius:5px}
+.message.bot{margin-right:auto;background:#252d37;color:#e0e5eb;border:1px solid #ffffff0d;border-bottom-left-radius:5px}
+.message.error{color:#f1c3c3;border-color:#7a3939}
+.typing{font-size:11px;color:#9da8b4;padding:5px 3px}
+.chat-compose{padding:12px;border-top:1px solid var(--line);background:#11161d}
+.compose-row{display:flex;align-items:center;gap:7px;padding:6px;background:#202730;border:1px solid rgba(210,220,232,.16);border-radius:14px}
+#messageInput{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#f2f4f7;font:inherit;font-size:13px;padding:8px 5px}
+#messageInput::placeholder{color:#7f8a97}
+.icon-btn{width:34px;height:34px;flex:0 0 34px;border:1px solid #ffffff16;border-radius:10px;background:#ffffff0b;color:#cbd2da;display:grid;place-items:center;cursor:pointer}
+.icon-btn:hover{background:#ffffff19;color:#fff}
+.icon-btn svg{width:17px;height:17px}
+.send-btn{background:linear-gradient(145deg,#e2e6eb,#9ba6b3);color:#121820;border:0}
+.send-btn:disabled{opacity:.45;cursor:default}
+.compose-hint{text-align:center;color:#687481;font-size:10px;margin-top:8px}
+@media(max-width:520px){
+ .topbar{height:62px;padding:0 18px}.top-note{display:none}.hero{padding:80px 0 120px}h1{letter-spacing:-1.7px}
+ .chat-launcher{width:56px;height:56px;right:17px;bottom:17px}
+ .chat-window{right:12px;bottom:84px;width:calc(100vw - 24px);height:min(520px,calc(100dvh - 105px));border-radius:18px}
+}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">Bot<span>Nexa</span></div>
-  <nav><a href="#home">Home</a><a href="#assistant">AI Assistant</a></nav>
-</header>
-<main id="home">
-  <section class="intro-wrap">
-    <div class="tag"><i></i> SMART AI FOR EVERY BUSINESS</div>
-    <h1>Meet your smarter<br><span>business assistant.</span></h1>
-    <p class="intro">Ask questions, explore ideas and get helpful answers with BotNexa AI. Type your message or use your microphone to speak.</p>
-    <div class="points"><span class="point">✦ Smart conversations</span><span class="point">◉ Voice input</span><span class="point">⌁ Business support</span></div>
-  </section>
+<div class="site-shell">
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">B</div><span>BotNexa</span></div>
+    <div class="top-note">Smart business conversations</div>
+  </header>
+  <main class="hero">
+    <div class="eyebrow"><span class="dot"></span> Intelligent business assistant</div>
+    <h1>Make every conversation<br><span>count.</span></h1>
+    <p>Meet a smarter way to support your customers. BotNexa helps businesses answer questions, guide visitors and create better customer experiences.</p>
+    <div class="hero-line"></div>
+    <div class="features"><span>Smart customer support</span><span>Always ready to help</span><span>Simple conversations</span></div>
+  </main>
+  <footer class="footer">BotNexa · Smart business assistant</footer>
+</div>
 
-  <section class="chat-card" id="assistant" aria-label="BotNexa AI chat">
-    <div class="chat-head">
-      <div class="bot-id"><div class="bot-icon">✦</div><div><div class="bot-name">BotNexa Assistant</div><div class="bot-status">● AI assistant online</div></div></div>
-      <div class="secure">Private session</div>
+<button class="chat-launcher" id="chatLauncher" aria-label="Open BotNexa chat" aria-expanded="false">
+  <span class="launcher-pulse"></span>
+  <svg id="launcherIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/></svg>
+</button>
+
+<section class="chat-window" id="chatWindow" aria-label="BotNexa chat" aria-hidden="true">
+  <div class="chat-head">
+    <div class="head-left">
+      <div class="bot-avatar">B</div>
+      <div><div class="bot-title">BotNexa Assistant</div><div class="bot-status"><span class="status-dot"></span> Online · Ready to help</div></div>
     </div>
-    <div class="chat-body" id="chatBody">
-      <div class="welcome" id="welcome"><div class="mini-icon">✦</div><div>Hello! Welcome to BotNexa. How can I help you today?</div></div>
-      <div class="messages" id="messages" aria-live="polite"></div>
+    <button class="close-chat" id="closeChat" aria-label="Close chat">×</button>
+  </div>
+  <div class="chat-body" id="chatBody" aria-live="polite">
+    <div class="welcome"><strong>Welcome to BotNexa</strong><p>Ask me about business support, products, services or how BotNexa can help your business.</p></div>
+  </div>
+  <form class="chat-compose" id="chatForm">
+    <div class="compose-row">
+      <button type="button" class="icon-btn" id="micBtn" aria-label="Voice input" title="Voice input">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
+      </button>
+      <input id="messageInput" type="text" autocomplete="off" placeholder="Type your message..." aria-label="Type your message">
+      <button type="submit" class="icon-btn send-btn" id="sendBtn" aria-label="Send message">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+      </button>
     </div>
-    <div class="composer">
-      <form id="chatForm">
-        <div class="input-row">
-          <input id="question" maxlength="4000" placeholder="Ask BotNexa anything..." autocomplete="off" aria-label="Your message">
-          <button class="tool-btn" id="micBtn" type="button" title="Speak your message" aria-label="Speak your message">🎙</button>
-          <button class="send-btn" id="sendBtn" type="submit" title="Send message" aria-label="Send message">➤</button>
-        </div>
-      </form>
-      <div class="error" id="errorMessage"></div>
-      <div class="hint"><span>Enter to send · 🎙 to speak</span><span id="voiceStatus">Voice input depends on browser support</span></div>
-    </div>
-  </section>
-</main>
-<footer>© 2026 BotNexa. Smart AI Solutions for Every Business.</footer>
+    <div class="compose-hint">Powered by BotNexa AI</div>
+  </form>
+</section>
+
 <script>
-const chatHistory = [];
-const form = document.getElementById("chatForm");
-const question = document.getElementById("question");
+const API_URL = "https://botnexa-api.mfiqoo.workers.dev/api/chat";
+const launcher = document.getElementById("chatLauncher");
+const chatWindow = document.getElementById("chatWindow");
+const closeChat = document.getElementById("closeChat");
+const chatBody = document.getElementById("chatBody");
+const chatForm = document.getElementById("chatForm");
+const messageInput = document.getElementById("messageInput");
 const sendBtn = document.getElementById("sendBtn");
 const micBtn = document.getElementById("micBtn");
-const welcome = document.getElementById("welcome");
-const messages = document.getElementById("messages");
-const chatBody = document.getElementById("chatBody");
-const errorMessage = document.getElementById("errorMessage");
+const launcherIcon = document.getElementById("launcherIcon");
+const chatHistory = [];
 
-function addBubble(role, text) {
-  const item = document.createElement("div");
-  item.className = "message " + role;
-  const label = document.createElement("div");
-  label.className = "message-name";
-  label.textContent = role === "user" ? "YOU" : "BOTNEXA AI";
-  const bubble = document.createElement("div");
-  bubble.className = "message-bubble";
-  bubble.textContent = text;
-  item.append(label, bubble);
-  messages.appendChild(item);
-  chatBody.scrollTop = chatBody.scrollHeight;
+function setChatOpen(open){
+  chatWindow.classList.toggle("open",open);
+  chatWindow.setAttribute("aria-hidden",String(!open));
+  launcher.setAttribute("aria-expanded",String(open));
+  launcher.setAttribute("aria-label",open ? "Close BotNexa chat" : "Open BotNexa chat");
+  launcherIcon.innerHTML = open
+    ? '<path d="m6 6 12 12M18 6 6 18"/>'
+    : '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5A7.5 7.5 0 1 1 20 11.5Z"/><path d="M8 11h8M8 14h5"/>';
+  if(open) setTimeout(()=>messageInput.focus(),180);
+}
+launcher.addEventListener("click",()=>setChatOpen(!chatWindow.classList.contains("open")));
+closeChat.addEventListener("click",()=>setChatOpen(false));
+
+function addMessage(text, role, extraClass=""){
+  const bubble=document.createElement("div");
+  bubble.className=`message ${role} ${extraClass}`.trim();
+  bubble.textContent=text;
+  chatBody.appendChild(bubble);
+  chatBody.scrollTop=chatBody.scrollHeight;
   return bubble;
 }
-const voiceStatus = document.getElementById("voiceStatus");
-
-form.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  await askBot();
+function setBusy(busy){sendBtn.disabled=busy;messageInput.disabled=busy;sendBtn.style.opacity=busy?".5":"1";}
+chatForm.addEventListener("submit",async(e)=>{
+  e.preventDefault();
+  const message=messageInput.value.trim();
+  if(!message) return;
+  addMessage(message,"user");
+  chatHistory.push({role:"user",content:message});
+  messageInput.value="";
+  setBusy(true);
+  const typing=addMessage("BotNexa is typing…","bot","typing");
+  try{
+    const response=await fetch(API_URL,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({messages:chatHistory.slice(-20)})
+    });
+    const data=await response.json();
+    typing.remove();
+    if(!response.ok) throw new Error(data.error || data.message || "Unable to connect right now.");
+    const answer=data.reply || data.message || data.choices?.[0]?.message?.content || "I’m here to help. Please try again.";
+    addMessage(answer,"bot");
+    chatHistory.push({role:"assistant",content:answer});
+  }catch(error){
+    typing.remove();
+    addMessage(error.message || "Connection issue. Please try again.","bot","error");
+  }finally{
+    setBusy(false);
+    messageInput.focus();
+  }
 });
 
-async function askBot() {
-  const q = question.value.trim();
-  if (!q || sendBtn.disabled) return;
-
-  errorMessage.style.display = "none";
-  welcome.style.display = "none";
-  addBubble("user", q);
-  const answerBubble = addBubble("assistant", " ");
-  answerBubble.textContent = "";
-  sendBtn.disabled = true;
-
-  chatHistory.push({ role: "user", content: q });
-
-  try {
-    const response = await fetch(
-      "https://botnexa-api.mfiqoo.workers.dev/api/chat",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: chatHistory.slice(-20) })
-      }
-    );
-
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "AI service error");
-
-    const answer = data.reply || "No AI response received.";
-    chatHistory.push({ role: "assistant", content: answer });
-    answerBubble.textContent = answer;
-    chatBody.scrollTop = chatBody.scrollHeight;
-    question.value = "";
-  } catch (error) {
-    chatHistory.pop();
-    answerBubble.textContent = "Sorry, I couldn't get a reply. Please try again.";
-    errorMessage.textContent = "Connection issue: " + error.message;
-    errorMessage.style.display = "block";
-  } finally {
-    sendBtn.disabled = false;
-    question.focus();
-  }
-}
-
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-if (SpeechRecognition) {
-  const recognition = new SpeechRecognition();
-  recognition.lang = "en-US";
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 1;
-
-  micBtn.addEventListener("click", () => {
-    try {
-      recognition.start();
-      micBtn.classList.add("active");
-      voiceStatus.textContent = "Listening…";
-    } catch (e) {
-      voiceStatus.textContent = "Microphone is already active";
-    }
+const SpeechRecognition=window.SpeechRecognition || window.webkitSpeechRecognition;
+if(SpeechRecognition){
+  const recognition=new SpeechRecognition();
+  recognition.lang="ur-PK";
+  recognition.interimResults=false;
+  recognition.maxAlternatives=1;
+  micBtn.addEventListener("click",()=>{
+    try{recognition.start();micBtn.style.background="#536170";}catch(e){}
   });
-
-  recognition.onresult = (event) => {
-    question.value = event.results[0][0].transcript;
-    question.focus();
-    voiceStatus.textContent = "Voice captured — press send";
-  };
-  recognition.onerror = () => {
-    voiceStatus.textContent = "Microphone unavailable or permission denied";
-  };
-  recognition.onend = () => {
-    micBtn.classList.remove("active");
-  };
-} else {
-  micBtn.disabled = true;
-  micBtn.title = "Voice input is not supported in this browser";
-  voiceStatus.textContent = "Voice input is not supported in this browser";
+  recognition.onresult=(event)=>{messageInput.value=event.results[0][0].transcript;messageInput.focus();};
+  recognition.onend=()=>{micBtn.style.background="";};
+  recognition.onerror=()=>{micBtn.style.background="";};
+}else{
+  micBtn.title="Voice input is not supported in this browser";
+  micBtn.addEventListener("click",()=>addMessage("Voice input is not supported in this browser. You can type your message instead.","bot"));
 }
 </script>
 </body>
