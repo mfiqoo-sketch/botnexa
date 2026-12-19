@@ -137,6 +137,7 @@ const closeBtn=document.getElementById("close"),launcherIcon=document.getElement
 const chatBody=document.getElementById("chatBody"),chatForm=document.getElementById("chatForm");
 const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn");
 const chatHistory=[];
+let conversationId=null;
 const businessId=new URLSearchParams(window.location.search).get("businessId");
 function setOpen(open){
  chatWindow.classList.toggle("open",open);
@@ -160,9 +161,10 @@ chatForm.addEventListener("submit",async e=>{
  messageInput.value="";messageInput.style.height="auto";setBusy(true);
  const typing=addMessage("Emmy AI is thinking…","bot","typing");
  try{
-  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:chatHistory.slice(-20),...(businessId?{businessId}: {})})});
+  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:chatHistory.slice(-20),...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})})});
   const data=await response.json();typing.remove();
   if(!response.ok)throw new Error(data.error||data.message||"Connection problem. Please try again.");
+  if(data.conversationId)conversationId=data.conversationId;
   const answer=data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.";
   addMessage(answer,"bot");chatHistory.push({role:"assistant",content:answer});
  }catch(err){typing.remove();addMessage(err.message||"Unable to connect. Please try again.","bot","error");}
