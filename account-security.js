@@ -757,3 +757,26 @@ export async function consumeAccountRateLimit(
     resetAt: row.window_end
   };
 }
+
+
+/**
+ * Remove a bounded batch of expired account rate-limit buckets.
+ * Intended for a future scheduled maintenance task; never called per request.
+ */
+export async function pruneExpiredAccountRateLimits(db, now = Date.now(), maxRows = 500) {
+  if (typeof db?.prepare !== "function" ||
+      !Number.isSafeInteger(now) || now < 0 ||
+      !Number.isSafeInteger(maxRows) || maxRows < 1 || maxRows > 1_000) {
+    return null;
+  }
+
+  const result = await db.prepare(
+    "DELETE FROM account_rate_limits WHERE rowid IN (" +
+    "SELECT rowid FROM account_rate_limits WHERE window_end <= ? " +
+    "ORDER BY window_end ASC LIMIT ?" +
+    ")"
+  ).bind(now, maxRows).run();
+
+  const changes = result?.meta?.changes ?? result?.changes;
+  return Number.isSafeInteger(changes) && changes >= 0 ? changes : null;
+}
