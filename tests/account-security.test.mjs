@@ -900,6 +900,44 @@ test("application account rate limiter denies exhausted buckets and validates in
 });
 
 
+
+test("fail-closed account rate-limit wrapper denies invalid input and D1 errors", async () => {
+  const { checkAccountRateLimit } = await import("../account-security.js");
+  const secret = "test-rate-limit-secret-0123456789abcdef";
+  const dbError = { prepare() { throw new Error("database unavailable"); } };
+
+  assert.deepEqual(
+    await checkAccountRateLimit(dbError, "login", "owner@example.com", secret),
+    { allowed: false, remaining: 0, resetAt: null }
+  );
+  assert.deepEqual(
+    await checkAccountRateLimit({}, "login", "owner@example.com", secret),
+    { allowed: false, remaining: 0, resetAt: null }
+  );
+
+  const exhaustedDb = { prepare() {
+    return { bind() { return { first: async () => null }; } };
+  }};
+  const denied = await checkAccountRateLimit(
+    exhaustedDb, "login", "owner@example.com", secret, 1_800_000_000_000, 60_000, 5
+  );
+  assert.equal(denied.allowed, false);
+  assert.equal(denied.remaining, 0);
+  assert.equal(denied.resetAt, 1_800_000_060_000);
+
+  const allowedDb = { prepare() {
+    return { bind() { return { first: async () => ({
+      attempt_count: 1, window_end: 1_800_000_060_000
+    }) }; } };
+  }};
+  assert.deepEqual(
+    await checkAccountRateLimit(
+      allowedDb, "login", "owner@example.com", secret, 1_800_000_000_000, 60_000, 5
+    ),
+    { allowed: true, remaining: 4, resetAt: 1_800_000_060_000 }
+  );
+});
+
 test("expired account rate-limit cleanup deletes only a bounded expired batch", async () => {
   const { pruneExpiredAccountRateLimits } = await import("../account-security.js");
   let statement = "";
