@@ -105,13 +105,30 @@ function dashboard() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>BotNexa Business Admin</title>
   <style>
-  *{box-sizing:border-box}body{background:#10131b;color:#f4f6fa;font-family:Arial,sans-serif;padding:18px;margin:0}
-  main{max-width:820px;margin:20px auto;background:#202635;padding:22px;border-radius:16px}
-  input,textarea,select,button{width:100%;padding:12px;margin:6px 0 14px;border:1px solid #ffffff20;border-radius:8px;background:#111722;color:white;font:inherit}
-  textarea{min-height:82px;resize:vertical}button{background:#20c997;color:#07130f;font-weight:bold;border:0;cursor:pointer}
-  button:disabled{opacity:.5;cursor:not-allowed}label{font-size:13px;color:#cbd4df}small,.muted{color:#aab4c0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111722;padding:12px;border-radius:8px}
-  a{color:#9edcc8}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panel{border:1px solid #ffffff18;border-radius:12px;padding:15px;margin:16px 0}
-  .secondary{background:#aebdce;color:#111722}@media(max-width:560px){.row{grid-template-columns:1fr}}
+  *{box-sizing:border-box}
+  :root{color-scheme:dark;--bg:#090f1b;--surface:#121d2c;--surface2:#172538;--line:#2a3b50;--muted:#9eafc2;--mint:#42dfb0;--mint-dark:#08251f}
+  body{min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#17324a 0,transparent 42%),linear-gradient(145deg,#080e19,#0d1726 58%,#101c2b);color:#edf5fb;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;padding:28px 18px;margin:0}
+  main{max-width:1080px;margin:12px auto;background:rgba(15,27,42,.94);padding:clamp(18px,3vw,34px);border:1px solid #ffffff16;border-radius:22px;box-shadow:0 24px 80px #0007}
+  h2{font-size:clamp(24px,4vw,32px);letter-spacing:-.8px;margin:4px 0 8px}h3{font-size:17px;letter-spacing:-.2px;margin:0 0 10px}h4{font-size:15px}
+  main>p.muted{line-height:1.65;max-width:760px;margin:0 0 22px}
+  input,textarea,select,button{width:100%;padding:13px 14px;margin:7px 0 15px;border:1px solid #30445b;border-radius:11px;background:#0b1523;color:#f4f8fc;font:inherit;transition:border-color .18s,background .18s,transform .18s}
+  input:focus,textarea:focus,select:focus{outline:2px solid #42dfb055;border-color:var(--mint)}
+  textarea{min-height:96px;resize:vertical;line-height:1.55}
+  button{background:linear-gradient(135deg,#55edbd,#2bc99a);color:var(--mint-dark);font-weight:750;border:0;cursor:pointer;box-shadow:0 5px 16px #28c99a20}
+  button:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-1px)}
+  button:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
+  label{display:block;font-size:12px;font-weight:700;letter-spacing:.25px;color:#bdcada;margin-top:5px}
+  small,.muted{color:var(--muted)}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0b1523;border:1px solid #26394e;padding:15px;border-radius:12px;line-height:1.6}
+  a{color:#73e8c2}.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+  .panel{background:linear-gradient(145deg,#172638,#111e2e);border:1px solid #2a3d53;border-radius:16px;padding:clamp(15px,2.5vw,22px);margin:18px 0;box-shadow:0 10px 28px #0002}
+  .panel .muted{line-height:1.55}
+  .secondary{background:#20354a;color:#dceaf5;border:1px solid #3b536b;box-shadow:none}
+  #profile{background:#111e2e;border:1px solid #2a3d53;border-radius:16px;padding:clamp(15px,2.5vw,22px);margin:18px 0}
+  #profileReadiness{padding:10px 12px;background:#0b1825;border:1px solid #294158;border-radius:10px}
+  #status,#inboxStatus{font-size:13px;line-height:1.5}
+  #conversationList button{background:#0d1a29;border:1px solid #2b4057;color:#e8f2fa;box-shadow:none}
+  #conversationList button:hover{border-color:#42dfb0}
+  @media(max-width:640px){body{padding:12px 10px}main{margin:4px auto;padding:17px;border-radius:16px}.row{grid-template-columns:1fr;gap:0}main>p.muted{font-size:13px}}
   </style></head><body>
   <main><h2>BotNexa · Business Admin</h2>
   <p class="muted">Create and manage separate business profiles. Emmy uses the selected profile when customers open its dedicated chat link.</p>
