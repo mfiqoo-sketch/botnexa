@@ -928,14 +928,22 @@ test("trusted client IP reads only Cloudflare header and rejects forwarded fallb
     "CF-Connecting-IP": " 2001:DB8::1 "
   })), "2001:db8::1");
   assert.equal(getTrustedClientIp(request({
+    "CF-Connecting-IP": "198.51.100.8"
+  })), "198.51.100.8");
+  assert.equal(getTrustedClientIp(request({
     "X-Forwarded-For": "198.51.100.8"
   })), null);
   assert.equal(getTrustedClientIp(request({
     "CF-Connecting-IP": "198.51.100.8, 203.0.113.5",
     "X-Forwarded-For": "198.51.100.8"
   })), null);
-  assert.equal(getTrustedClientIp(request({ "CF-Connecting-IP": " " })), null);
-  assert.equal(getTrustedClientIp(request({ "CF-Connecting-IP": "x".repeat(46) })), null);
+  for (const invalid of [
+    " ", "not-an-ip", "198.51.100.999", "198.051.100.8",
+    "2001:db8:::1", "2001:db8::1\\nspoof", "bad\\\\ip", "198.51.100.8,",
+    "x".repeat(46)
+  ]) {
+    assert.equal(getTrustedClientIp(request({ "CF-Connecting-IP": invalid })), null, invalid);
+  }
   assert.equal(getTrustedClientIp(null), null);
 });
 
