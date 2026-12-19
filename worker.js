@@ -240,9 +240,9 @@ function dashboard() {
     }catch(e){businessSelect.disabled=false;statusEl.textContent=e.message||"Could not load business profiles.";}
   }
   businessSelect.addEventListener("change",async()=>{
-    loadConversations();
     if(hasUnsavedChanges()&&!window.confirm("Discard unsaved changes and switch business?")){businessSelect.value=businessId;return;}
     await loadProfile(businessSelect.value);
+    await loadConversations();
   });
   createButton.addEventListener("click",async()=>{
     const name=newBusinessName.value.trim();if(!name){statusEl.textContent="Enter a business name first.";newBusinessName.focus();return;}
