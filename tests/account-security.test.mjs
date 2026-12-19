@@ -295,3 +295,60 @@ test("tenant authorization requires a verified session and exact permitted membe
   assert.equal(await authorizeAccountBusiness(request, db, "business-a", ["superuser"], now), null);
   assert.equal(await authorizeAccountBusiness(request, db, "x".repeat(81), ["owner"], now), null);
 });
+
+
+test("account logout revokes only the hashed current session token", async () => {
+  const { revokeAccountSession, createSessionToken, hashSessionToken } =
+    await import("../account-security.js");
+  const token = createSessionToken();
+  const expectedHash = await hashSessionToken(token);
+  let boundValues;
+  const db = {
+    prepare(sql) {
+      assert.match(sql, /^UPDATE account_sessions SET revoked_at = \?/);
+      assert.match(sql, /WHERE token_hash = \? AND revoked_at IS NULL$/);
+      return {
+        bind(...values) {
+          boundValues = values;
+          return { run: async () => ({ meta: { changes: 1 } }) };
+        }
+      };
+    }
+  };
+  const request = new Request("https://botnexa.test/logout", {
+    headers: { Cookie: "bn_account=" + token }
+  });
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  assert.equal(await revokeAccountSession(request, db, now), true);
+  assert.deepEqual(boundValues, [now, expectedHash]);
+  assert.notEqual(boundValues[1], token);
+});
+
+test("account logout rejects missing, malformed and duplicate cookies without D1 access", async () => {
+  const { revokeAccountSession } = await import("../account-security.js");
+  let queries = 0;
+  const db = { prepare() { queries++; throw new Error("must not query"); } };
+  assert.equal(await revokeAccountSession(new Request("https://botnexa.test/logout"), db), false);
+  const token = "A".repeat(43);
+  assert.equal(await revokeAccountSession(new Request("https://botnexa.test/logout", {
+    headers: { Cookie: "bn_account=bad" }
+  }), db), false);
+  assert.equal(await revokeAccountSession(new Request("https://botnexa.test/logout", {
+    headers: { Cookie: `bn_account=${token}; bn_account=${token}` }
+  }), db), false);
+  assert.equal(await revokeAccountSession(new Request("https://botnexa.test/logout", {
+    headers: { Cookie: "bn_account=" + token }
+  }), db, 1.5), false);
+  assert.equal(queries, 0);
+});
+
+test("account logout reports false when the session was already revoked", async () => {
+  const { revokeAccountSession, createSessionToken } = await import("../account-security.js");
+  const token = createSessionToken();
+  const db = { prepare() { return { bind() {
+    return { run: async () => ({ meta: { changes: 0 } }) };
+  }}; }};
+  assert.equal(await revokeAccountSession(new Request("https://botnexa.test/logout", {
+    headers: { Cookie: "bn_account=" + token }
+  }), db), false);
+});
