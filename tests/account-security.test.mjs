@@ -8,7 +8,9 @@ const {
   hashPassword,
   verifyPassword,
   createSessionToken,
-  hashSessionToken
+  hashSessionToken,
+  createOneTimeToken,
+  hashOneTimeToken
 } = await import("../account-security.js");
 
 test("password hash verifies only the original password", async () => {
@@ -37,6 +39,18 @@ test("session tokens are random and only a SHA-256 digest is stored", async () =
   await assert.rejects(() => hashSessionToken("not-a-session-token"));
 });
 
+
+test("one-time account tokens are random and only their SHA-256 hashes are stored", async () => {
+  const first = createOneTimeToken();
+  const second = createOneTimeToken();
+  assert.match(first, /^[A-Za-z0-9_-]{43}$/);
+  assert.notEqual(first, second);
+  const digest = await hashOneTimeToken(first);
+  assert.match(digest, /^[a-f0-9]{64}$/);
+  assert.notEqual(digest, first);
+  assert.equal(await hashOneTimeToken(first), digest);
+  await assert.rejects(() => hashOneTimeToken("short"));
+});
 
 test("session records require active verified users and an unexpired unrevoked session", async () => {
   const { isSessionRecordActive } = await import("../account-security.js");
