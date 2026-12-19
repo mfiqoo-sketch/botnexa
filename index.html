@@ -270,11 +270,11 @@ chatForm.addEventListener("submit",async e=>{
  try{
   const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:getRequestMessages(),...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})})});
   const responseText=await response.text();
-  let data={};
-  try{data=JSON.parse(responseText);}catch(e){}
+  let data={},validJson=false;
+  try{data=JSON.parse(responseText);validJson=true;}catch(e){}
   typing.remove();
   if(!response.ok)throw new Error(data.error||data.message||"The service could not complete your request. Please try again.");
-  if(!responseText.trim())throw new Error("The assistant returned an empty response. Please try again.");
+  if(!responseText.trim()||!validJson||!data||typeof data!=="object")throw new Error("The assistant returned an unexpected response. Please try again.");
   if(data.conversationId)conversationId=data.conversationId;
   const answer=data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.";
   addMessage(answer,"bot");chatHistory.push({role:"assistant",content:answer});saveChat();
