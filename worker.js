@@ -633,8 +633,7 @@ export default {
         "Content-Type": "application/json",
         "Cache-Control": "no-store",
         ...securityHeaders,
-        ...corsHeaders,
-        "Set-Cookie": clearAccountSessionCookie()
+        ...corsHeaders
       };
       if (!env.BOTNEXA_DB) {
         return new Response(JSON.stringify({ error: "Account service is temporarily unavailable." }), {
@@ -643,6 +642,7 @@ export default {
       }
       try {
         await revokeAccountSession(request, env.BOTNEXA_DB);
+        headers["Set-Cookie"] = clearAccountSessionCookie();
         return new Response(JSON.stringify({ success: true }), { status: 200, headers });
       } catch (error) {
         console.error("Account logout failed:", error?.message || "DatabaseError");
