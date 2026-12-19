@@ -14,7 +14,7 @@ This file is the durable handoff for future ChatGPT conversations and contributo
 - The website itself must not claim to hold or transfer money. Real payments require legitimate bank/payment-provider integrations.
 - User prefers concise Pakistani Urdu (Urdu script), practical updates, and one simple action at a time when user action is required.
 - User uses “OK” to mean continue doing concrete BotNexa work; do not reply with acknowledgement only.
-- Project progress is tracked 0–100%. Announce only at each 5% milestone. Last announced milestone: 70%; next announcement at 75%. Do not inflate progress for small maintenance PRs.
+- Project progress is tracked 0–100%. Announce only at each 5% milestone. Last announced milestone: 75%; next announcement at 80%. Do not inflate progress for small maintenance PRs.
 
 ## Canonical repository and live endpoints
 
@@ -53,6 +53,16 @@ Public self-service account routes are intentionally still closed (404): registe
 No production account user has been seeded and no existing business owner has been assigned. Do not guess or assign ownership.
 
 ## Latest merged work
+
+- PR #120 merged: admin customer-conversation inbox. Merge commit: 121437e5a5e34d95606e553acaca50014dd6f19c.
+  - Authenticated admin API lists the latest 50 conversations for a selected business and retrieves up to 200 messages for a selected conversation.
+  - Admin dashboard includes a recent-conversations list, message previews/counts, refresh, and a read-only message view.
+  - Every conversation/message lookup is scoped by business ID; message text is rendered with textContent.
+  - No new D1 schema, migration, binding, or secret is required. Uses existing conversations/messages tables.
+  - PR validation and main push workflow run #238 both passed. This is merged to GitHub main but has NOT been deployed to Cloudflare.
+- PR #119 merged: expanded multi-business profile save regression coverage; CI passed.
+- PR #118 merged: admin can create/select multiple business profiles, edit each profile, and access its dedicated customer chat link. No new schema migration.
+- PR #117 merged: corrected public onboarding to explain initial business setup is admin-managed; public self-service registration remains closed.
 
 
 - PR #112 merged: supports the existing Cloudflare D1 binding name `DB` as well as `BOTNEXA_DB`; regression test covers health with only `DB`. Merge commit: 8def563d6c8d776b96c205da5e90b63e77c153de.
