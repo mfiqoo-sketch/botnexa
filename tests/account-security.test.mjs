@@ -352,3 +352,48 @@ test("account logout reports false when the session was already revoked", async 
     headers: { Cookie: "bn_account=" + token }
   }), db), false);
 });
+
+
+test("account credential verifier accepts only active verified users", async () => {
+  const { hashPassword, verifyAccountCredentials } = await import("../account-security.js");
+  const password = "Correct-Horse-Battery-42";
+  const password_hash = await hashPassword(password);
+  const db = { prepare(sql) {
+    assert.match(sql, /WHERE email_normalized = \?/);
+    return { bind(email) {
+      assert.equal(email, "owner@example.com");
+      return { first: async () => ({
+        id: "owner-1", password_hash, status: "active",
+        email_verified_at: Date.now() - 1000
+      }) };
+    }};
+  }};
+  assert.deepEqual(
+    await verifyAccountCredentials(" Owner@Example.com ", password, db),
+    { userId: "owner-1" }
+  );
+  assert.equal(await verifyAccountCredentials("owner@example.com", "Wrong-Password-123", db), null);
+});
+
+test("account credential verifier returns the same null result for unknown, pending, disabled and unverified accounts", async () => {
+  const { hashPassword, verifyAccountCredentials } = await import("../account-security.js");
+  const password_hash = await hashPassword("Correct-Horse-Battery-42");
+  const records = new Map([
+    ["pending@example.com", { id: "p", password_hash, status: "pending", email_verified_at: null }],
+    ["disabled@example.com", { id: "d", password_hash, status: "disabled", email_verified_at: Date.now() }],
+    ["unverified@example.com", { id: "u", password_hash, status: "active", email_verified_at: null }]
+  ]);
+  const db = { prepare() { return { bind(email) { return { first: async () => records.get(email) || null }; }}; }};
+  for (const email of ["missing@example.com", "pending@example.com", "disabled@example.com", "unverified@example.com"]) {
+    assert.equal(await verifyAccountCredentials(email, "Correct-Horse-Battery-42", db), null);
+  }
+});
+
+test("account credential verifier rejects malformed inputs without querying D1", async () => {
+  const { verifyAccountCredentials } = await import("../account-security.js");
+  let queries = 0;
+  const db = { prepare() { queries++; throw new Error("unexpected query"); } };
+  assert.equal(await verifyAccountCredentials("not-an-email", "Correct-Horse-Battery-42", db), null);
+  assert.equal(await verifyAccountCredentials("owner@example.com", "short", db), null);
+  assert.equal(queries, 0);
+});
