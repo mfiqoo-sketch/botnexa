@@ -31,7 +31,7 @@ Treat GitHub main as the canonical source for application code. A merged change 
 - Frontend: index.html and associated static assets; GitHub Pages may publish main automatically.
 - Backend: Cloudflare Worker in worker.js.
 - AI provider: OpenRouter; model currently openai/gpt-4o-mini.
-- Database: Cloudflare D1, binding name BOTNEXA_DB, database botnexa-db.
+- Database: Cloudflare D1, live Worker binding name `DB`, database `botnexa-db`. Worker code also accepts the canonical `BOTNEXA_DB` alias and maps the existing `DB` binding internally.
 - Worker module imports account-security.js; deploy both worker.js and account-security.js together as an ES module bundle/project.
 - Existing admin authentication is separate from account sessions and must be preserved.
 - Chat supports business context, browser local history (up to 100 messages), new chat, retry/error handling, voice input, request bounds/timeouts, and server-side D1 storage for business conversations.
@@ -54,6 +54,11 @@ No production account user has been seeded and no existing business owner has be
 
 ## Latest merged work
 
+
+- PR #112 merged: supports the existing Cloudflare D1 binding name `DB` as well as `BOTNEXA_DB`; regression test covers health with only `DB`. Merge commit: 8def563d6c8d776b96c205da5e90b63e77c153de.
+- PR #113 merged: corrected the rate-limit setup guide to use the existing `DB` binding and removed duplicate implementation steps. Merge commit: 0ee9192faef51d43abae82f7db4208f77c0baceb.
+- PR #114 merged: clarified that general chat history is saved in the visitor's browser, while business chat may also be stored in BotNexa D1 and processed by AI services. Merge commit: f8fe8668025001cb8beadcaf21d8721a6c4d33a4.
+
 - PR #107 merged: https://github.com/mfiqoo-sketch/botnexa/pull/107
   - Logout now clears the browser session cookie only after D1 session revocation succeeds.
   - If D1 is missing or revocation fails, response is 503 and cookie is preserved so logout can be retried.
@@ -74,7 +79,7 @@ No production account user has been seeded and no existing business owner has be
 ## Database and deployment safety
 
 Cloudflare configuration previously observed:
-- D1 binding BOTNEXA_DB -> botnexa-db.
+- D1 binding `DB` -> `botnexa-db` (confirmed in Cloudflare settings by the project owner). Worker source supports both `DB` and `BOTNEXA_DB` names.
 - Worker variables/secrets had been configured; never request or write their values.
 - Worker root endpoint returned BotNexa online JSON.
 - /api/health previously returned Route not found on a stale deployment. Re-check after a future Worker deploy.
@@ -95,7 +100,7 @@ Consolidated deployment checklist:
 - Run tenant-integrity migration only after preflight returns no rows.
 - Do not apply account-foundation migration yet.
 - Deploy latest Worker as ES module including worker.js and account-security.js together.
-- Preserve BOTNEXA_DB binding and configured secrets (do not reveal or request values).
+- Preserve the existing D1 binding `DB` -> `botnexa-db` and configured secrets (do not reveal or request values).
 - Future account release requires a separate ACCOUNT_RATE_LIMIT_SECRET of at least 32 characters; never reuse the OpenRouter key.
 - Verify /, /api/health, /admin, admin profile save, customer chat, and privacy notice.
 - GitHub Pages, Worker deployment, and D1 migrations are separate operations.
