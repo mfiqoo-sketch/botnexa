@@ -76,6 +76,19 @@ Do not call multi-business support complete until all are true:
 - Existing customer chat links and saved conversations still work after migration.
 - D1 migration and Worker deployment are separately verified.
 
+## Prepared account database foundation
+
+The additive draft migration `account-foundation-migration.sql` defines:
+
+- users with a unique normalized email, password-hash field, account status, and verification timestamp;
+- business memberships with unique user/business pairs and constrained owner/admin/staff roles;
+- server-side sessions storing only a SHA-256 token hash, expiry, revocation, and last-seen timestamps;
+- one-time email-verification and password-reset token hashes with purpose, expiry, and consumption timestamps.
+
+The migration creates no users, assigns no existing business owner, and does not enable registration. Its schema constraints are covered by `tests/validate_account_schema.py`.
+
+**Do not apply this migration to production yet.** The Worker still uses the global administrator login. Before the migration is deployed, BotNexa must have the complete account authentication flow, a selected email delivery provider for verification and recovery, rate limiting, membership-authorized dashboard endpoints, and a reviewed migration/rollback plan.
+
 ## Current status
 
-Architecture documented only. No account tables, registration endpoints, credentials, production D1 changes, or Cloudflare deployment are included in this change.
+Architecture and an additive account-schema draft are prepared. No account tables have been applied to production D1, no registration endpoints or user credentials exist, and no Cloudflare deployment has been performed.

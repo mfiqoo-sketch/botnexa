@@ -49,6 +49,9 @@ jobs:
           console.log("Website JavaScript syntax is valid.");
           NODE
 
+      - name: Validate account foundation schema
+        run: python3 tests/validate_account_schema.py
+
       - name: Validate D1 SQL migrations and tenant isolation
         run: |
           python3 - <<'PY'
