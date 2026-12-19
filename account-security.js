@@ -295,3 +295,35 @@ export async function revokeAccountSession(request, db, now = Date.now()) {
   const changes = result?.meta?.changes ?? result?.changes ?? 0;
   return Number.isSafeInteger(changes) && changes > 0;
 }
+
+
+// Fixed dummy PBKDF2 record keeps unknown-email lookups doing comparable work.
+// Its password is not an account credential and must never be used for login.
+const DUMMY_ACCOUNT_PASSWORD_HASH =
+  "pbkdf2-sha256$310000$AAECAwQFBgcICQoLDA0ODw$h-A5x2HmDus6qerfdummYtNHBZ-p5p5bMWjRTsn4tpc";
+
+/**
+ * Verify email/password against an account record without revealing whether
+ * the email exists, is pending, disabled, or unverified. Returns only user ID.
+ * This helper does not create sessions or expose a public login route.
+ */
+export async function verifyAccountCredentials(emailValue, password, db) {
+  const email = normalizeAccountEmail(emailValue);
+  if (!email || !isAccountPasswordLengthValid(password) ||
+      !db || typeof db.prepare !== "function") return null;
+
+  const user = await db.prepare(
+    "SELECT id, password_hash, status, email_verified_at FROM users " +
+    "WHERE email_normalized = ? LIMIT 1"
+  ).bind(email).first();
+
+  const storedHash = typeof user?.password_hash === "string" &&
+    user.password_hash.length <= 256 &&
+    user.password_hash.startsWith("pbkdf2-sha256$")
+      ? user.password_hash
+      : DUMMY_ACCOUNT_PASSWORD_HASH;
+  const passwordMatches = await verifyPassword(password, storedHash);
+  if (!user || !passwordMatches || user.status !== "active" ||
+      !Number.isSafeInteger(user.email_verified_at)) return null;
+  return { userId: user.id };
+}
