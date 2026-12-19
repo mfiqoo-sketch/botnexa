@@ -94,6 +94,18 @@ export async function hashOneTimeToken(token) {
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+/**
+ * Accept a one-time token record only for the expected purpose while it is
+ * unconsumed and unexpired. D1 stores these timestamps as integer milliseconds.
+ */
+export function isOneTimeTokenRecordActive(record, expectedPurpose, now = Date.now()) {
+  if (!record || typeof record !== "object" || Array.isArray(record)) return false;
+  if (!["verify_email", "password_reset"].includes(expectedPurpose) ||
+      record.purpose !== expectedPurpose || record.consumed_at != null) return false;
+  if (!Number.isSafeInteger(record.expires_at) || !Number.isFinite(now)) return false;
+  return record.expires_at > now;
+}
+
 
 /**
  * A session is usable only while its database record is unrevoked, unexpired,
