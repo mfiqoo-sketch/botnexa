@@ -543,7 +543,7 @@ export default {
           ).bind(name, businessId),
           env.BOTNEXA_DB.prepare(
             "INSERT INTO business_profiles (business_id, description, services, pricing, faq, contact, instructions, updated_at) " +
-            "VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now')) " +
+            "SELECT ?, ?, ?, ?, ?, ?, ?, datetime('now') WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active') " +
             "ON CONFLICT(business_id) DO UPDATE SET description=excluded.description, services=excluded.services, " +
             "pricing=excluded.pricing, faq=excluded.faq, contact=excluded.contact, instructions=excluded.instructions, updated_at=datetime('now')"
           ).bind(businessId, ...values)
