@@ -124,7 +124,7 @@ function dashboard() {
   <section class="panel" aria-labelledby="inbox-title">
    <h3 id="inbox-title">Customer conversations</h3>
    <p class="muted">Review recent messages for the selected business. Only admins can access this inbox.</p>
-   <button type="button" id="refreshInbox" class="secondary">Refresh conversations</button>
+   <div class="row"><button type="button" id="refreshInbox" class="secondary">Refresh conversations</button><button type="button" id="exportInbox" class="secondary" disabled>Export conversations CSV</button></div>
    <label for="inboxSearch">Search recent conversations</label>
    <input id="inboxSearch" type="search" maxlength="120" placeholder="Search message previews…">
    <p id="inboxStatus" class="muted" role="status" aria-live="polite">Select a business to load conversations.</p>
@@ -162,9 +162,9 @@ function dashboard() {
   const createButton=document.getElementById("createBusiness");
   let businessId="",profileReady=false,savedSnapshot="";
   const inboxStatus=document.getElementById("inboxStatus"),conversationList=document.getElementById("conversationList");
-  const inboxSearch=document.getElementById("inboxSearch");
+  const inboxSearch=document.getElementById("inboxSearch"),exportInboxButton=document.getElementById("exportInbox");
   const conversationDetail=document.getElementById("conversationDetail"),conversationMessages=document.getElementById("conversationMessages");
-  let inboxRequest=0,inboxItems=[];
+  let inboxRequest=0,inboxItems=[],exportingInbox=false;
   function safeDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?"Date unavailable":date.toLocaleString();}
   function renderConversationButton(item){
     const button=document.createElement("button");button.type="button";button.className="secondary";
@@ -184,7 +184,7 @@ function dashboard() {
     for(const item of filtered)conversationList.append(renderConversationButton(item));
   }
   async function loadConversations(){
-    const requestId=++inboxRequest;conversationDetail.hidden=true;conversationList.replaceChildren();conversationList.hidden=false;inboxItems=[];inboxSearch.value="";
+    const requestId=++inboxRequest;conversationDetail.hidden=true;conversationList.replaceChildren();conversationList.hidden=false;inboxItems=[];inboxSearch.value="";exportInboxButton.disabled=true;
     if(!businessId){inboxStatus.textContent="Select a business to view its conversations.";return;}
     inboxStatus.textContent="Loading conversations…";
     try{
@@ -192,6 +192,7 @@ function dashboard() {
       const data=await readJson(response);if(!response.ok)throw Error(data.error||"Could not load conversations.");
       if(requestId!==inboxRequest)return;
       inboxItems=Array.isArray(data.conversations)?data.conversations:[];
+      exportInboxButton.disabled=!inboxItems.length||exportingInbox;
       renderConversationList();
     }catch(error){if(requestId===inboxRequest)inboxStatus.textContent=error.message||"Could not load conversations.";}
   }
@@ -213,6 +214,33 @@ function dashboard() {
   }
   inboxSearch.addEventListener("input",renderConversationList);
   document.getElementById("refreshInbox").addEventListener("click",loadConversations);
+  function csvCell(value){return '"'+String(value??"").replace(/"/g,'""')+'"';}
+  async function exportConversations(){
+    if(!businessId||!inboxItems.length||exportingInbox)return;
+    const selectedBusiness=businessId,items=[...inboxItems],rows=[["Business ID","Conversation ID","Conversation created","Message role","Message created","Message"]];
+    exportingInbox=true;exportInboxButton.disabled=true;
+    try{
+      for(let index=0;index<items.length;index++){
+        if(businessId!==selectedBusiness)throw Error("The selected business changed. Please export again.");
+        inboxStatus.textContent="Preparing export: "+(index+1)+" of "+items.length+" conversations…";
+        const url="/admin/api/conversations?businessId="+encodeURIComponent(selectedBusiness)+"&conversationId="+encodeURIComponent(items[index].id);
+        const response=await fetch(url,{headers:{"Accept":"application/json"}});
+        const data=await readJson(response);if(!response.ok)throw Error(data.error||"Could not export a conversation.");
+        for(const message of (Array.isArray(data.messages)?data.messages:[])){
+          rows.push([selectedBusiness,items[index].id,data.conversation?.created_at||"",message.role||"",message.created_at||"",message.content||""]);
+        }
+      }
+      if(businessId!==selectedBusiness)throw Error("The selected business changed. Please export again.");
+      const csv="\\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\\r\\n");
+      const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+      const objectUrl=URL.createObjectURL(blob),anchor=document.createElement("a");
+      anchor.href=objectUrl;anchor.download="botnexa-conversations-"+new Date().toISOString().slice(0,10)+".csv";
+      document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
+      inboxStatus.textContent="Export ready: "+(rows.length-1)+" messages from "+items.length+" conversations.";
+    }catch(error){inboxStatus.textContent=error.message||"Could not export conversations.";}
+    finally{exportingInbox=false;exportInboxButton.disabled=!businessId||!inboxItems.length;}
+  }
+  exportInboxButton.addEventListener("click",exportConversations);
   document.getElementById("backToConversations").addEventListener("click",()=>{conversationDetail.hidden=true;conversationList.hidden=false;});
   function snapshot(){return JSON.stringify(fields.map(key=>document.getElementById(key).value.trim()));}
   function hasUnsavedChanges(){return profileReady&&snapshot()!==savedSnapshot;}
