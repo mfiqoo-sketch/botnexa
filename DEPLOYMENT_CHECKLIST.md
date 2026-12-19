@@ -21,15 +21,29 @@ If `business_profiles` is missing, run `business-profile-migration.sql` after th
 
 If `business_profiles` exists and the base tables are ready, the optional tenant-integrity guard can be applied from `tenant-integrity-migration.sql`. Before running it, execute the preflight query at the top of that file and confirm it returns no rows. If it returns any rows, stop and investigate the mismatched records before applying the triggers. This migration adds database checks; it does not create user accounts or enable multi-business dashboards.
 
-## Account authentication release contract
+## 2. Account authentication release contract
 
 Review `ACCOUNT_AUTH_RELEASE_CONTRACT.md` before implementing or deploying account endpoints. It records the required email-provider choice, endpoint behavior, rate limits, tenant checks, and release tests. It does not authorize a production migration or deployment.
 
-## Account foundation migration (not ready for production)
+## 3. Account foundation migration (not ready for production)
 
 `account-foundation-migration.sql` is a prepared schema draft for users, business memberships, hashed sessions, and one-time verification/recovery tokens. It is **not** part of the current deployment batch. Do not run it on D1 until the account authentication Worker, email verification/recovery delivery, membership-scoped dashboard APIs, rate limiting, and rollback plan are complete and reviewed. It creates no user and does not assign an owner to the existing business.
 
-## 2. Deploy the latest Worker
+## 4. Prepare Worker rate limiting before public AI launch
+
+Review `RATE_LIMITING_SETUP.md`. The preferred first layer is a Cloudflare Workers Rate Limiting binding, which works inside the Worker and does not require a custom hostname. It must be configured through Wrangler and is approximate, not a strict worldwide quota.
+
+Before deployment:
+
+- Confirm a positive integer namespace ID unique to this Cloudflare account.
+- Preserve the existing D1 binding `BOTNEXA_DB` and exact database ID, along with all existing Worker settings and bindings.
+- Add the `BOTNEXA_CHAT_LIMITER` binding with the reviewed threshold.
+- Add and test the matching Worker code; rejected requests must not call OpenRouter.
+- Confirm monitoring and provider usage controls.
+
+Do not deploy a partial Wrangler configuration, guess the D1 database ID, or claim rate limiting is active before a successful test. If the binding is not configured, unrestricted public AI chat is not ready for promotion.
+
+## 5. Deploy the latest Worker
 
 Open Workers & Pages → `botnexa-api`.
 
@@ -42,13 +56,13 @@ Keep these existing settings intact:
 - D1 binding name: `BOTNEXA_DB`
 - D1 database: `botnexa-db`
 - Secret: `OPENROUTER_API_KEY`
-- Future account release only: dedicated secret `ACCOUNT_RATE_LIMIT_SECRET` (at least 32 characters; do not reuse the OpenRouter key).
 - Variable: `ADMIN_USERNAME`
 - Secret: `ADMIN_PASSWORD`
+- Future account release only: dedicated secret `ACCOUNT_RATE_LIMIT_SECRET` (at least 32 characters; do not reuse the OpenRouter key).
 
 Never put secret values in GitHub or in this file.
 
-## 3. Verify the Worker
+## 6. Verify the Worker
 
 Open:
 
@@ -58,7 +72,7 @@ Open:
 
 Sign in with the credentials already configured in Cloudflare. Confirm the business profile loads and can be saved.
 
-## 4. Verify the customer experience
+## 7. Verify the customer experience
 
 Open the published website:
 
@@ -71,18 +85,14 @@ Test:
 3. Open the saved business chat link from the admin page and confirm Emmy uses the saved business details.
 4. Confirm the data-handling notice is visible below the message box.
 5. Confirm a long conversation continues by sending only the newest context that fits the API limits.
+6. Confirm the chat rate limiter returns HTTP 429 at the configured threshold and denied requests do not reach OpenRouter.
 
-## 5. Optional edge rate limiting (after a custom Worker hostname is connected)
-
-Use `RATE_LIMITING_SETUP.md` as the prepared guide. These rules are not active yet and may not protect the current `workers.dev` hostname. Confirm the Cloudflare zone/plan supports the required rules before deploying them.
-
-## 6. Important deployment boundary
+## 8. Important deployment boundary
 
 - GitHub Pages may publish the website changes automatically from `main`.
-- Worker code changes require a separate Cloudflare Worker deployment.
+- Worker code and Worker bindings require a separate Cloudflare Worker deployment.
 - D1 migrations are separate from Worker deployment and should only be run when their tables are missing.
 - This checklist does not perform any deployment or database changes by itself.
-
 
 ## Account API release boundary
 
@@ -90,7 +100,7 @@ Account-session and membership-scoped API routes are now present in Worker sourc
 
 Before enabling account registration or login:
 - Select and configure an email provider for verification and password recovery.
-- Activate and verify edge rate limiting for login, registration, verification resend and recovery.
+- Activate and verify edge/application rate limiting for login, registration, verification resend and recovery.
 - Review the account migration, backup and rollback plan.
 - Confirm the current business ownership mapping; do not guess or seed an owner.
 - Deploy the latest Worker module files together, preserving `account-security.js` imports.
