@@ -307,10 +307,10 @@ const DUMMY_ACCOUNT_PASSWORD_HASH =
  * the email exists, is pending, disabled, or unverified. Returns only user ID.
  * This helper does not create sessions or expose a public login route.
  */
-export async function verifyAccountCredentials(emailValue, password, db) {
+export async function verifyAccountCredentials(emailValue, password, db, now = Date.now()) {
   const email = normalizeAccountEmail(emailValue);
   if (!email || !isAccountPasswordLengthValid(password) ||
-      !db || typeof db.prepare !== "function") return null;
+      !db || typeof db.prepare !== "function" || !Number.isSafeInteger(now) || now < 0) return null;
 
   const user = await db.prepare(
     "SELECT id, password_hash, status, email_verified_at FROM users " +
@@ -324,7 +324,7 @@ export async function verifyAccountCredentials(emailValue, password, db) {
       : DUMMY_ACCOUNT_PASSWORD_HASH;
   const passwordMatches = await verifyPassword(password, storedHash);
   if (!user || !passwordMatches || user.status !== "active" ||
-      !Number.isSafeInteger(user.email_verified_at)) return null;
+      !Number.isSafeInteger(user.email_verified_at) || user.email_verified_at > now) return null;
   return { userId: user.id };
 }
 
@@ -367,7 +367,7 @@ export async function createAccountSession(userId, db, now = Date.now(), maxAgeS
  */
 export async function loginAccount(email, password, db, now = Date.now(), maxAgeSeconds = 28800) {
   if (!Number.isSafeInteger(now) || now < 0) return null;
-  const account = await verifyAccountCredentials(email, password, db);
+  const account = await verifyAccountCredentials(email, password, db, now);
   if (!account) return null;
   const session = await createAccountSession(account.userId, db, now, maxAgeSeconds);
   if (!session) return null;
