@@ -76,3 +76,13 @@ test("account business profile update fails closed when D1 is unavailable", asyn
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
 });
+
+test("account business list rejects unsupported methods before database access", async () => {
+  for (const method of ["POST", "PUT", "DELETE", "PATCH"]) {
+    const response = await request("/account/businesses", method);
+    assert.equal(response.status, 405, method);
+    assert.deepEqual(await response.json(), {
+      error: "Method not allowed."
+    });
+  }
+});
