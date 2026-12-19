@@ -19,11 +19,11 @@ Do not put API keys or passwords in GitHub files or send them in chat.
 
 Create a Cloudflare D1 database, open its Console, and run the complete SQL in `schema.sql`.
 
-The Worker expects the `businesses`, `conversations`, and `messages` tables. Add a business row with a unique text `id`, a `name`, and `status='active'` before using the optional `businessId` conversation-saving feature.
+The Worker expects the `businesses`, `conversations`, and `messages` tables. Run `business-profile-migration.sql` once to add the `business_profiles` table. After deploying the latest Worker, open `/admin`, sign in, and save your business name, description, services, pricing, FAQs, contact details, and instructions. The dashboard creates or updates the business record and provides a customer chat link. Share that link so customer messages include the correct `businessId` and Emmy can use the saved profile.
 
 ## Deploy
 
-After setting the bindings and secrets, deploy the existing `worker.js` as the Worker named `botnexa-api`.
+After setting the bindings and secrets and applying both SQL files as appropriate, deploy the latest `worker.js` from the `main` branch as the Worker named `botnexa-api`.
 
 ## Verify
 
