@@ -16,10 +16,11 @@ CREATE TABLE IF NOT EXISTS users (
   status TEXT NOT NULL DEFAULT 'pending'
     CHECK (status IN ('pending', 'active', 'disabled')),
   email_verified_at INTEGER,
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+  updated_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
   CHECK (length(email) BETWEEN 3 AND 320),
-  CHECK (length(email_normalized) BETWEEN 3 AND 320)
+  CHECK (length(email_normalized) BETWEEN 3 AND 320),
+  CHECK (email_normalized = lower(email_normalized))
 );
 
 CREATE TABLE IF NOT EXISTS business_memberships (
@@ -28,7 +29,7 @@ CREATE TABLE IF NOT EXISTS business_memberships (
   business_id TEXT NOT NULL,
   role TEXT NOT NULL DEFAULT 'staff'
     CHECK (role IN ('owner', 'admin', 'staff')),
-  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
   UNIQUE (user_id, business_id),
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
   FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
