@@ -473,7 +473,17 @@ chatForm.addEventListener("submit",async e=>{
   let data={},validJson=false;
   try{data=JSON.parse(responseText);validJson=true;}catch(e){}
   typing.remove();
-  if(!response.ok)throw new Error(data.error||data.message||"The service could not complete your request. Please try again.");
+  if(!response.ok){
+   if(response.status===429){
+    const retryAfter=response.headers.get("Retry-After");
+    const waitSeconds=/^\d+$/.test(retryAfter||"")?Math.min(Number(retryAfter),300):0;
+    throw new Error(waitSeconds
+     ? "BotNexa is receiving many messages right now. Please wait "+waitSeconds+" seconds, then try again."
+     : "BotNexa is receiving many messages right now. Please wait a moment, then try again.");
+   }
+   if(response.status===503)throw new Error("AI chat is temporarily unavailable. Please try again shortly.");
+   throw new Error(data.error||data.message||"The service could not complete your request. Please try again.");
+  }
   if(!responseText.trim()||!validJson||!data||typeof data!=="object")throw new Error("The assistant returned an unexpected response. Please try again.");
   if(data.conversationId)conversationId=data.conversationId;
   const answer=data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.";
