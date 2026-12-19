@@ -29,7 +29,9 @@ If `business_profiles` exists and the base tables are ready, the optional tenant
 
 Open Workers & Pages → `botnexa-api`.
 
-Use the latest `worker.js` from the repository's `main` branch, then save and deploy it.
+Deploy the Worker as an ES module using the latest files from the repository's `main` branch.
+
+**Important:** the current `worker.js` imports security helpers from `./account-security.js`. The deployment must include **both** files in the same Worker module bundle/project, preserving that relative import. Do not paste or deploy `worker.js` by itself. Use a deployment method that supports ES-module file imports (for example, Wrangler with both files in the project, or the Cloudflare editor with `account-security.js` added as a separate module file). Save and deploy only after the bundle contains both files.
 
 Keep these existing settings intact:
 
