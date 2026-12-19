@@ -45,6 +45,21 @@ async function profileRequest(cookie) {
   }), env);
 }
 
+test("existing DB D1 binding is accepted as the BotNexa database", async () => {
+  const db = {
+    prepare(query) {
+      assert.equal(query, "SELECT 1");
+      return { first: async () => ({ 1: 1 }) };
+    }
+  };
+  const response = await worker.fetch(
+    new Request("https://botnexa.test/api/health"),
+    { ...env, BOTNEXA_DB: undefined, DB: db }
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { status: "online", database: "connected" });
+});
+
 test("duplicate login form fields are rejected", async () => {
   const response = await worker.fetch(new Request("https://botnexa.test/admin/login", {
     method: "POST",
