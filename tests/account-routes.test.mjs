@@ -31,7 +31,7 @@ test("account business list fails closed when the D1 binding is unavailable", as
 
 test("account logout preserves its cookie when D1 is unavailable", async () => {
   const response = await request("/account/logout", "POST", {
-    Origin: siteOrigin,
+    Origin: base,
     Cookie: "bn_account=" + "a".repeat(43)
   });
   assert.equal(response.status, 503);
