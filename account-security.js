@@ -1,0 +1,79 @@
+const HASH_NAME = "SHA-256";
+const PBKDF2_ITERATIONS = 310000;
+const SALT_BYTES = 16;
+const HASH_BYTES = 32;
+
+function toBase64Url(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(value) {
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]+$/.test(value)) {
+    throw new Error("Invalid base64url value.");
+  }
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  return Uint8Array.from(atob(padded), char => char.charCodeAt(0));
+}
+
+async function derivePassword(password, salt, iterations = PBKDF2_ITERATIONS) {
+  const material = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]
+  );
+  return new Uint8Array(await crypto.subtle.deriveBits({
+    name: "PBKDF2", hash: HASH_NAME, salt, iterations
+  }, material, HASH_BYTES * 8));
+}
+
+/**
+ * Store the returned string in users.password_hash. Never store the password.
+ * Password policy at the account endpoint must enforce 12–256 characters.
+ */
+export async function hashPassword(password) {
+  if (typeof password !== "string" || password.length < 12 || password.length > 256) {
+    throw new Error("Password must be between 12 and 256 characters.");
+  }
+  const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
+  const derived = await derivePassword(password, salt);
+  return "pbkdf2-sha256$" + PBKDF2_ITERATIONS + "$" +
+    toBase64Url(salt) + "$" + toBase64Url(derived);
+}
+
+export async function verifyPassword(password, storedHash) {
+  if (typeof password !== "string" || typeof storedHash !== "string" ||
+      storedHash.length > 256) return false;
+  const parts = storedHash.split("$");
+  if (parts.length !== 4 || parts[0] !== "pbkdf2-sha256" ||
+      !/^\d+$/.test(parts[1])) return false;
+  const iterations = Number(parts[1]);
+  // Accept only the current fixed work factor; never let a stored row request
+  // an unbounded amount of CPU from a login request.
+  if (iterations !== PBKDF2_ITERATIONS) return false;
+  try {
+    const salt = fromBase64Url(parts[2]);
+    const expected = fromBase64Url(parts[3]);
+    if (salt.length !== SALT_BYTES || expected.length !== HASH_BYTES) return false;
+    const actual = await derivePassword(password, salt, iterations);
+    const key = await crypto.subtle.importKey(
+      "raw", expected, { name: "HMAC", hash: HASH_NAME }, false, ["verify"]
+    );
+    return crypto.subtle.verify("HMAC", key, actual, expected);
+  } catch {
+    return false;
+  }
+}
+
+/** Create a 256-bit opaque cookie token. Persist only hashSessionToken(token). */
+export function createSessionToken() {
+  return toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+export async function hashSessionToken(token) {
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    throw new Error("Invalid session token.");
+  }
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
