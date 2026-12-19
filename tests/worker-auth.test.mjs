@@ -413,3 +413,58 @@ test("account business profile write requires same origin and owner or admin rol
   }), { ...env, BOTNEXA_DB: db });
   assert.equal(wrongOrigin.status, 403);
 });
+
+
+test("account business profile owner can update only the authorized active business", async () => {
+  const { createSessionToken, hashSessionToken } = await import("../account-security.js");
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const now = Date.now();
+  const statements = [];
+  const db = {
+    prepare(sql) {
+      statements.push({ sql, values: [] });
+      return { bind(...values) {
+        statements[statements.length - 1].values = values;
+        return statements[statements.length - 1];
+      }};
+    },
+    async batch(items) {
+      assert.equal(items.length, 2);
+      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
+    }
+  };
+  const originalPrepare = db.prepare.bind(db);
+  db.prepare = sql => {
+    if (/FROM account_sessions s JOIN users u/.test(sql)) {
+      return { bind(value) {
+        assert.equal(value, tokenHash);
+        return { first: async () => ({
+          user_id: "user-123", created_at: now - 1000, expires_at: now + 3600000,
+          revoked_at: null, user_status: "active", email_verified_at: now - 2000
+        }) };
+      }};
+    }
+    if (/FROM business_memberships/.test(sql)) {
+      return { bind(userId, businessId) {
+        assert.equal(userId, "user-123");
+        assert.equal(businessId, "biz-1");
+        return { first: async () => ({ user_id: userId, business_id: businessId, role: "owner" }) };
+      }};
+    }
+    return originalPrepare(sql);
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/account/businesses/biz-1/profile", {
+    method: "PUT",
+    headers: { Origin: "https://botnexa.test", "Content-Type": "application/json", Cookie: "bn_account=" + token },
+    body: JSON.stringify({ name: "Workshop", description: "Repairs", services: "UPS" })
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { success: true, businessId: "biz-1" });
+  assert.equal(statements.length, 2);
+  assert.match(statements[0].sql, /UPDATE businesses SET name/);
+  assert.match(statements[1].sql, /WHERE EXISTS \(SELECT 1 FROM businesses WHERE id = \? AND status = 'active'\)/);
+  assert.equal(statements[1].values.length, 8);
+  assert.equal(statements[1].values[0], "biz-1");
+  assert.equal(statements[1].values[7], "biz-1");
+});
