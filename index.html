@@ -233,11 +233,13 @@ function restoreChat(){
  try{
   const saved=JSON.parse(localStorage.getItem(historyKey)||"null");
   if(!saved||!Array.isArray(saved.messages))return;
-  conversationId=typeof saved.conversationId==="string"?saved.conversationId:null;
-  for(const item of saved.messages){
-   if(!item||!["user","assistant"].includes(item.role)||typeof item.content!=="string")continue;
+  conversationId=typeof saved.conversationId==="string"&&saved.conversationId.length<=80?saved.conversationId:null;
+  let previousRole=null;
+  for(const item of saved.messages.slice(-100)){
+   if(!item||!["user","assistant"].includes(item.role)||typeof item.content!=="string"||!item.content.trim()||item.content.length>4000||item.role===previousRole)continue;
    chatHistory.push({role:item.role,content:item.content});
    addMessage(item.content,item.role==="assistant"?"bot":"user");
+   previousRole=item.role;
   }
  }catch(e){try{localStorage.removeItem(historyKey);}catch(ignore){}}
 }
