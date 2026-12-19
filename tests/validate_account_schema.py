@@ -137,4 +137,40 @@ must_reject(
     ),
 )
 
-print("Account foundation schema and constraints passed.")
+
+
+# Account rate-limit subjects are stored only as SHA-256 hashes with bounded buckets.
+db.execute(
+    """INSERT INTO account_rate_limits
+       (scope, subject_hash, window_start, window_end, attempt_count, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?)""",
+    ("login", "e" * 64, 1000, 61000, 1, 1000),
+)
+must_reject(
+    "Invalid account rate-limit scope",
+    lambda: db.execute(
+        """INSERT INTO account_rate_limits
+           (scope, subject_hash, window_start, window_end, attempt_count, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        ("unknown", "f" * 64, 1000, 61000, 1, 1000),
+    ),
+)
+must_reject(
+    "Invalid account rate-limit subject hash",
+    lambda: db.execute(
+        """INSERT INTO account_rate_limits
+           (scope, subject_hash, window_start, window_end, attempt_count, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        ("login", "not-a-hash", 1000, 61000, 1, 1000),
+    ),
+)
+must_reject(
+    "Negative account rate-limit attempt count",
+    lambda: db.execute(
+        """INSERT INTO account_rate_limits
+           (scope, subject_hash, window_start, window_end, attempt_count, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        ("login", "a" * 64, 1000, 61000, -1, 1000),
+    ),
+)
+\nprint("Account foundation schema and constraints passed.")
