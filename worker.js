@@ -145,7 +145,7 @@ function dashboard() {
    <label for="faq">Frequently asked questions</label><textarea id="faq" maxlength="5000" placeholder="Question: … Answer: …"></textarea>
    <label for="contact">Contact details</label><textarea id="contact" maxlength="2000" placeholder="Phone, email, address, opening hours"></textarea>
    <label for="instructions">Extra instructions for Emmy</label><textarea id="instructions" maxlength="3000" placeholder="Preferred language, service area, rules for customer replies"></textarea>
-   <button type="submit" id="save">Save Business Profile</button>
+   <div class="row"><button type="submit" id="save">Save Business Profile</button><button type="button" id="exportProfile" class="secondary" disabled>Download Profile Backup</button></div>
   </form>
   <p id="status" role="status" aria-live="polite">Loading business profiles…</p>
   <section class="panel"><h3>Customer chat link</h3><p class="muted">Share this dedicated link with customers after saving the selected profile.</p>
@@ -158,7 +158,7 @@ function dashboard() {
   const fields=["name","description","services","pricing","faq","contact","instructions"];
   const statusEl=document.getElementById("status"),linkEl=document.getElementById("customerLink");
   const profileForm=document.getElementById("profile"),saveButton=document.getElementById("save");
-  const copyButton=document.getElementById("copy"),previewLink=document.getElementById("preview");
+  const copyButton=document.getElementById("copy"),previewLink=document.getElementById("preview"),exportProfileButton=document.getElementById("exportProfile");
   const businessSelect=document.getElementById("businessSelect"),newBusinessName=document.getElementById("newBusinessName");
   const createButton=document.getElementById("createBusiness");
   let businessId="",profileReady=false,savedSnapshot="";
@@ -248,6 +248,18 @@ function dashboard() {
   exportInboxButton.addEventListener("click",exportConversations);
   document.getElementById("backToConversations").addEventListener("click",()=>{conversationDetail.hidden=true;conversationList.hidden=false;});
   function snapshot(){return JSON.stringify(fields.map(key=>document.getElementById(key).value.trim()));}
+  function downloadProfileBackup(){
+    if(!profileReady||!businessId)return;
+    const profile={};
+    for(const key of fields)profile[key]=document.getElementById(key).value;
+    const backup={format:"BotNexa business profile backup",version:1,exportedAt:new Date().toISOString(),businessId,profile};
+    const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json;charset=utf-8"});
+    const objectUrl=URL.createObjectURL(blob),anchor=document.createElement("a");
+    anchor.href=objectUrl;anchor.download="botnexa-profile-backup-"+businessId+".json";
+    document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
+    statusEl.textContent="Business profile backup downloaded. Keep the file in a secure place.";
+  }
+  exportProfileButton.addEventListener("click",downloadProfileBackup);
   function updateProfileReadiness(){
     const required=["name","description","services","pricing","faq","contact"];
     const completed=required.filter(key=>document.getElementById(key).value.trim()).length;
@@ -255,7 +267,7 @@ function dashboard() {
     output.textContent="Profile completeness: "+completed+" of "+required.length+" key fields filled. "+(completed===required.length?"Ready for final admin review.":"Add the missing business information when available.");
   }
   function hasUnsavedChanges(){return profileReady&&snapshot()!==savedSnapshot;}
-  function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;createButton.disabled=!enabled&&businessSelect.options.length>0;}
+  function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;exportProfileButton.disabled=!enabled||!businessId;createButton.disabled=!enabled&&businessSelect.options.length>0;}
   function setLink(){
     if(!businessId){linkEl.textContent="Select or create a business first.";copyButton.disabled=true;previewLink.href="#";previewLink.style.opacity=".5";previewLink.style.pointerEvents="none";previewLink.setAttribute("aria-disabled","true");return;}
     const url="https://mfiqoo-sketch.github.io/botnexa/?businessId="+encodeURIComponent(businessId);
