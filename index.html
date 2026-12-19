@@ -241,6 +241,7 @@ launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("op
 closeBtn.addEventListener("click",()=>setOpen(false));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&chatWindow.classList.contains("open"))setOpen(false);});
 newChatBtn.addEventListener("click",()=>{
+ if(sendBtn.disabled)return;
  if(!chatHistory.length&&!conversationId)return;
  if(!window.confirm("Start a new chat? This clears the conversation from this browser only; saved business records are not deleted."))return;
  chatHistory.length=0;conversationId=null;
@@ -251,7 +252,7 @@ function addMessage(text,role,extra=""){
  const el=document.createElement("div");el.className=`message ${role} ${extra}`.trim();el.textContent=text;
  chatBody.appendChild(el);chatBody.scrollTop=chatBody.scrollHeight;return el;
 }
-function setBusy(v){sendBtn.disabled=v;micBtn.disabled=v;messageInput.disabled=v;chatForm.setAttribute("aria-busy",String(v));}
+function setBusy(v){sendBtn.disabled=v;micBtn.disabled=v;messageInput.disabled=v;newChatBtn.disabled=v;chatForm.setAttribute("aria-busy",String(v));}
 function getRequestMessages(){
  const selected=[];let total=0;
  for(let i=chatHistory.length-1;i>=0&&selected.length<20;i--){
