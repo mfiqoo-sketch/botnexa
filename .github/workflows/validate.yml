@@ -27,7 +27,7 @@ jobs:
           import fs from "node:fs";
           import { spawnSync } from "node:child_process";
           const html = fs.readFileSync("index.html", "utf8");
-          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
           if (!scripts.length) {
             console.error("No inline website script was found.");
             process.exit(1);
