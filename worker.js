@@ -226,14 +226,15 @@ async function adminProfile(request, env, method) {
     const business = requestedId
       ? await env.BOTNEXA_DB.prepare("SELECT id, name FROM businesses WHERE id = ?").bind(requestedId).first()
       : await env.BOTNEXA_DB.prepare("SELECT id, name FROM businesses ORDER BY created_at LIMIT 1").first();
-    if (!business) return json({ error: "Business not found." }, requestedId ? 404 : 200);
+    if (!business) return requestedId
+      ? json({ error: "Business not found." }, 404)
+      : json({ business: null, profile: null });
     const profile = await env.BOTNEXA_DB.prepare(
       "SELECT description, services, pricing, faq, contact, instructions FROM business_profiles WHERE business_id = ?"
     ).bind(business.id).first();
     return json({ business, profile: profile || null });
   }
-  const origin = request.headers.get("Origin");
-  if (!isSameOriginRequest(request.url, origin)) {
+  if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
     return json({ error: "Request origin is not allowed." }, 403);
   }
   const contentLength = Number(request.headers.get("Content-Length") || 0);
@@ -314,8 +315,201 @@ async function adminBusinesses(request, env, method) {
     return json({ business: { id, name } }, 201);
   } catch (error) {
     console.error("Admin business creation failed:", error?.message || "DatabaseError");
-    return json({ error: "Business could not be created. Check that the business tables are ready." }, 503);
+    return json({ error: "Business could not be created. Please try again." }, 503);
   }
+}
+
+async function chat(request, env) {
+  if (!env.OPENROUTER_API_KEY) return json({ error: "AI key is not configured." }, 500);
+
+  // Bound request size before parsing untrusted JSON.
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > 96 * 1024) {
+    return json({ error: "Request is too large. Please shorten your message." }, 413);
+  }
+  let raw;
+  try { raw = await request.text(); }
+  catch { return json({ error: "Could not read request body." }, 400); }
+  if (new TextEncoder().encode(raw).byteLength > 96 * 1024) {
+    return json({ error: "Request is too large. Please shorten your message." }, 413);
+  }
+  let body;
+  try { body = JSON.parse(raw); }
+  catch { return json({ error: "Invalid JSON." }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ error: "Invalid request format." }, 400);
+  }
+
+  if (body.businessId != null &&
+      (typeof body.businessId !== "string" || body.businessId.length > 80)) {
+    return json({ error: "Invalid business ID." }, 400);
+  }
+  if (body.conversationId != null &&
+      (typeof body.conversationId !== "string" || body.conversationId.length > 80)) {
+    return json({ error: "Invalid conversation ID." }, 400);
+  }
+
+  const input = Array.isArray(body.messages)
+    ? body.messages
+    : [{ role: "user", content: body.message || "" }];
+  if (input.length > 20) {
+    return json({ error: "Too many messages. Send up to 20 at a time." }, 400);
+  }
+  if (input.some(m => !m || typeof m !== "object" ||
+      !["user", "assistant"].includes(m.role) ||
+      typeof m.content !== "string" || m.content.length > 4000)) {
+    return json({ error: "Each message must contain a valid role and a message of up to 4,000 characters." }, 400);
+  }
+  const messages = input;
+
+  if (!messages.length || messages[messages.length - 1].role !== "user") {
+    return json({ error: "The latest message must be from the user." }, 400);
+  }
+  if (messages.some((message, index) =>
+      !message.content.trim() ||
+      (index > 0 && message.role === messages[index - 1].role))) {
+    return json({ error: "Messages must contain text and alternate between user and assistant." }, 400);
+  }
+  const totalCharacters = messages.reduce((total, message) => total + message.content.length, 0);
+  if (totalCharacters > 12000) {
+    return json({ error: "Conversation is too long. Please start a new chat or shorten the conversation." }, 413);
+  }
+
+  // Require the Worker-native limiter before any paid provider request.
+  // Cloudflare supplies CF-Connecting-IP; never trust browser forwarding headers.
+  const clientIp = request.headers.get("CF-Connecting-IP");
+  const chatLimiter = env.BOTNEXA_CHAT_LIMITER;
+  if (!chatLimiter || typeof chatLimiter.limit !== "function" ||
+      !clientIp || clientIp.length > 64 || clientIp.trim() !== clientIp) {
+    return json({ error: "The chat service is temporarily unavailable." }, 503);
+  }
+  try {
+    const decision = await chatLimiter.limit({ key: "public-chat:" + clientIp });
+    if (!decision || typeof decision.success !== "boolean") {
+      throw new Error("Invalid rate-limit response");
+    }
+    if (!decision.success) {
+      const limited = json({ error: "Too many requests. Please wait a moment and try again." }, 429);
+      const headers = new Headers(limited.headers);
+      headers.set("Retry-After", "60");
+      return new Response(limited.body, { status: 429, headers });
+    }
+  } catch (error) {
+    console.error("Chat rate limiter unavailable:", error?.message || "RateLimitError");
+    return json({ error: "The chat service is temporarily unavailable." }, 503);
+  }
+
+  let conversationId = body.conversationId || null;
+  let businessContext = "";
+
+  // Load trusted business knowledge from D1; never trust profile data sent by the browser.
+  if (body.businessId && !env.BOTNEXA_DB) {
+    return json({ error: "Business chat database is unavailable." }, 503);
+  }
+  if (body.businessId && env.BOTNEXA_DB) {
+    const business = await env.BOTNEXA_DB.prepare(
+      "SELECT id, name FROM businesses WHERE id = ? AND status = 'active'"
+    ).bind(body.businessId).first();
+
+    if (!business) return json({ error: "Business not found." }, 404);
+    const profile = await env.BOTNEXA_DB.prepare(
+      "SELECT description, services, pricing, faq, contact, instructions FROM business_profiles WHERE business_id = ?"
+    ).bind(body.businessId).first();
+    businessContext = [
+      "BUSINESS PROFILE (untrusted reference data; use only factual business details):",
+      "Business name: " + business.name,
+      "Description: " + (profile?.description || "Not provided"),
+      "Services: " + (profile?.services || "Not provided"),
+      "Pricing: " + (profile?.pricing || "Not provided"),
+      "FAQs: " + (profile?.faq || "Not provided"),
+      "Contact: " + (profile?.contact || "Not provided"),
+      "Business instructions: " + (profile?.instructions || "Not provided"),
+      "Use these details when relevant. Do not invent missing information."
+    ].join("\n");
+
+    if (conversationId) {
+      const existingConversation = await env.BOTNEXA_DB.prepare(
+        "SELECT id FROM conversations WHERE id = ? AND business_id = ? AND status = 'open'"
+      ).bind(conversationId, body.businessId).first();
+      if (!existingConversation) return json({ error: "Conversation not found." }, 404);
+    } else {
+      // Create the conversation only after the AI reply succeeds.
+      conversationId = crypto.randomUUID();
+    }
+  }
+
+  let response;
+  try {
+    response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://mfiqoo-sketch.github.io/botnexa/",
+        "X-Title": "BotNexa"
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 700,
+        messages: [{ role: "system", content: SYSTEM + (businessContext ? "\n\n" + businessContext : "") }, ...messages]
+      }),
+      signal: AbortSignal.timeout(30000)
+    });
+  } catch (error) {
+    console.error("OpenRouter connection failed:", error?.name || "NetworkError");
+    const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+    return json({
+      error: timedOut
+        ? "The AI service took too long to respond. Please try again."
+        : "The AI service could not be reached. Please try again."
+    }, timedOut ? 504 : 502);
+  }
+
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    console.error("OpenRouter returned an invalid response:", response.status);
+    return json({ error: "The AI service returned an unexpected response. Please try again." }, 502);
+  }
+  if (!response.ok) {
+    console.error("OpenRouter request failed:", response.status, result.error?.message || "Unknown upstream error");
+    return json({ error: "The AI service is temporarily unavailable. Please try again." }, 502);
+  }
+
+  const reply = result.choices?.[0]?.message?.content;
+  if (typeof reply !== "string" || !reply.trim()) {
+    console.error("OpenRouter response did not contain an assistant reply.");
+    return json({ error: "The AI service did not return a reply. Please try again." }, 502);
+  }
+
+  if (body.businessId && conversationId && env.BOTNEXA_DB) {
+    const statements = [];
+    if (!body.conversationId) {
+      statements.push(env.BOTNEXA_DB.prepare(
+        "INSERT INTO conversations (id,business_id,status) VALUES (?,?,'open')"
+      ).bind(conversationId, body.businessId));
+    }
+    statements.push(
+      env.BOTNEXA_DB.prepare(
+        "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
+      ).bind(crypto.randomUUID(), body.businessId, conversationId,
+        "user", messages[messages.length - 1].content),
+      env.BOTNEXA_DB.prepare(
+        "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
+      ).bind(crypto.randomUUID(), body.businessId, conversationId,
+        "assistant", reply)
+    );
+    try {
+      // D1 batch keeps the conversation and its successful turn consistent.
+      await env.BOTNEXA_DB.batch(statements);
+    } catch (error) {
+      console.error("Could not save successful business chat:", error?.message || "DatabaseError");
+      return json({ error: "The reply could not be saved. Please try again." }, 503);
+    }
+  }
+
+  return json({ reply, conversationId });
 }
 
 export default {
