@@ -165,3 +165,33 @@ test("account logout route requires POST", async () => {
   }), env);
   assert.equal(response.status, 405);
 });
+
+
+test("account logout revokes the D1 session and clears the browser cookie", async () => {
+  let sql = "";
+  let values = [];
+  const db = {
+    prepare(statement) {
+      sql = statement;
+      return { bind(...bound) {
+        values = bound;
+        return { run: async () => ({ meta: { changes: 1 } }) };
+      }};
+    }
+  };
+  const token = Buffer.from(webcrypto.getRandomValues(new Uint8Array(32))).toString("base64url");
+  const response = await worker.fetch(new Request("https://botnexa.test/account/logout", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      Cookie: "bn_account=" + token
+    }
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { success: true });
+  assert.match(sql, /UPDATE account_sessions SET revoked_at = \?/);
+  assert.match(sql, /WHERE token_hash = \? AND revoked_at IS NULL/);
+  assert.equal(values.length, 2);
+  assert.notEqual(values[1], token);
+  assert.match(response.headers.get("Set-Cookie") || "", /bn_account=;/);
+});
