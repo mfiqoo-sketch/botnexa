@@ -233,3 +233,25 @@ export function normalizeAccountEmail(value) {
 export function isAccountPasswordLengthValid(value) {
   return typeof value === "string" && value.length >= 12 && value.length <= 256;
 }
+
+
+/**
+ * Resolve a browser account session against D1. Only the hashed cookie token
+ * is queried; callers receive a user ID only after session and user checks.
+ * Returns null for missing, malformed, expired, revoked, or unverified sessions.
+ */
+export async function authenticateAccountSession(request, db, now = Date.now()) {
+  if (!request || typeof request.headers?.get !== "function" ||
+      !db || typeof db.prepare !== "function") return null;
+  const token = readAccountSessionToken(request.headers.get("Cookie") || "");
+  if (!token) return null;
+  const tokenHash = await hashSessionToken(token);
+  const record = await db.prepare(
+    "SELECT s.user_id, s.created_at, s.expires_at, s.revoked_at, " +
+    "u.status AS user_status, u.email_verified_at " +
+    "FROM account_sessions s JOIN users u ON u.id = s.user_id " +
+    "WHERE s.token_hash = ? LIMIT 1"
+  ).bind(tokenHash).first();
+  if (!isSessionRecordActive(record, now)) return null;
+  return { userId: record.user_id };
+}
