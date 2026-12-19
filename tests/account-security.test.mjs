@@ -430,6 +430,24 @@ test("account session creator returns null when the user is not active and verif
   assert.equal(await createAccountSession("pending-user", db, 1_800_000_000_000), null);
 });
 
+
+test("account session creator requires email verification timestamp not in the future", async () => {
+  const now = 1_800_000_000_000;
+  let statement = "";
+  let values;
+  const db = { prepare(sql) {
+    statement = sql;
+    return { bind(...args) {
+      values = args;
+      return { run: async () => ({ meta: { changes: 0 } }) };
+    }};
+  }};
+  const result = await createAccountSession("future-verified-user", db, now);
+  assert.equal(result, null);
+  assert.match(statement, /email_verified_at <= \?/);
+  assert.equal(values.at(-1), now);
+});
+
 test("account session creator rejects invalid user, database and lifetime inputs", async () => {
   let queried = false;
   const db = { prepare() { queried = true; throw new Error("unexpected query"); } };
