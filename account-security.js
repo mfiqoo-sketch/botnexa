@@ -780,3 +780,18 @@ export async function pruneExpiredAccountRateLimits(db, now = Date.now(), maxRow
   const changes = result?.meta?.changes ?? result?.changes;
   return Number.isSafeInteger(changes) && changes >= 0 ? changes : null;
 }
+
+
+/**
+ * Read only Cloudflare's platform-provided client IP header.
+ * Never fall back to X-Forwarded-For or other client-controlled headers.
+ * The caller must treat null as unavailable and fail closed for IP limits.
+ */
+export function getTrustedClientIp(request) {
+  if (!request || typeof request.headers?.get !== "function") return null;
+  const value = request.headers.get("CF-Connecting-IP");
+  if (typeof value !== "string") return null;
+  const ip = value.trim();
+  if (!ip || ip.length > 45 || /[\\s,]/.test(ip)) return null;
+  return ip.toLowerCase();
+}
