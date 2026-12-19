@@ -602,8 +602,8 @@ test("email verification activates the pending user and consumes the token trans
       }};
     },
     async batch(items) {
-      assert.equal(items.length, 2);
-      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
+      assert.equal(items.length, 3);
+      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }, { meta: { changes: 2 } }];
     }
   };
   assert.deepEqual(await verifyAccountEmail(token, db, now), { verified: true });
@@ -651,6 +651,9 @@ test("password reset consumes a valid token and updates only its active verified
   assert.notEqual(statements[0].values[1], token);
   assert.match(statements[1].sql, /UPDATE users SET password_hash =/);
   assert.equal(statements[1].values[1], now);
+  assert.match(statements[2].sql, /UPDATE account_sessions SET revoked_at/);
+  assert.match(statements[2].sql, /revoked_at IS NULL/);
+  assert.equal(statements[2].values[1], tokenHash);
   assert.ok(await verifyPassword("a-secure-password-123", statements[1].values[0]));
 });
 
