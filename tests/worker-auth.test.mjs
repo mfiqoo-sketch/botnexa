@@ -5,7 +5,12 @@ import { webcrypto } from "node:crypto";
 
 globalThis.crypto ??= webcrypto;
 
-const source = await readFile(new URL("../worker.js", import.meta.url), "utf8");
+const workerPath = new URL("../worker.js", import.meta.url);
+const accountSecurityUrl = new URL("../account-security.js", import.meta.url).href;
+const source = (await readFile(workerPath, "utf8")).replace(
+  'from "./account-security.js"',
+  `from "${accountSecurityUrl}"`
+);
 const workerModule = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 const worker = workerModule.default;
 
