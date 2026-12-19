@@ -132,6 +132,44 @@ textarea::placeholder{color:#8994a1}
  }
 }
 
+
+/* theme switcher and light appearance */
+.theme-toggle{min-height:36px;padding:0 12px;border:1px solid #ffffff28;border-radius:11px;background:#ffffff0b;color:#e8edf3;font:inherit;font-size:11px;cursor:pointer;white-space:nowrap}
+.theme-toggle:hover{background:#ffffff18}
+html[data-theme="light"] body{color:#182230;background:radial-gradient(ellipse at 50% -15%,#b9c8dc55,transparent 45%),linear-gradient(145deg,#f7f9fc,#eaf0f7 56%,#f8fafc)}
+html[data-theme="light"] .top{background:#ffffffdf;border-bottom-color:#15243a18}
+html[data-theme="light"] .brand-name,html[data-theme="light"] h1,html[data-theme="light"] .section-heading h2,html[data-theme="light"] .business-cta h2{color:#182230}
+html[data-theme="light"] .brand-sub,html[data-theme="light"] .top-label,html[data-theme="light"] .top-nav a{color:#5e6b7c}
+html[data-theme="light"] .top-nav a:hover{color:#111c2c}
+html[data-theme="light"] .theme-toggle{background:#fff;color:#253247;border-color:#cbd5e1}
+html[data-theme="light"] .eyebrow,html[data-theme="light"] .tags span,html[data-theme="light"] .hero-action{color:#344256;border-color:#cbd5e1;background:#ffffffa8}
+html[data-theme="light"] h1 span{background:linear-gradient(100deg,#17263a 5%,#52657e 65%,#8293a8);background-clip:text;color:transparent}
+html[data-theme="light"] .hero p,html[data-theme="light"] .section-heading p,html[data-theme="light"] .feature-card p,html[data-theme="light"] .step-card p,html[data-theme="light"] .business-cta p{color:#5c6878}
+html[data-theme="light"] .section-kicker,html[data-theme="light"] .step-number{color:#53647a}
+html[data-theme="light"] .feature-card{background:linear-gradient(145deg,#ffffffd9,#f5f8fc);border-color:#d9e1eb;box-shadow:0 12px 30px #30445c0b}
+html[data-theme="light"] .feature-card h3,html[data-theme="light"] .step-card h3{color:#1d2939}
+html[data-theme="light"] .feature-icon{background:#e7edf5;color:#26364a}
+html[data-theme="light"] .step-card{background:#ffffff9c;border-left-color:#bdcad9}
+html[data-theme="light"] .business-cta{background:radial-gradient(ellipse at 100% 0%,#a9bfdc55,transparent 48%),linear-gradient(130deg,#e5edf7,#f8fafc);border-color:#d2dce8}
+html[data-theme="light"] .business-cta .hero-action.primary,html[data-theme="light"] .hero-action.primary{background:linear-gradient(145deg,#263b55,#405875);color:#fff;border-color:#405875}
+html[data-theme="light"] .footer{color:#718096;border-top-color:#d8e0ea}
+html[data-theme="light"] .window{background:linear-gradient(155deg,#fff,#f0f4f9 68%);border-color:#cbd5e1;box-shadow:0 26px 80px #24364b30,inset 0 1px #fff}
+html[data-theme="light"] .window-head{background:linear-gradient(110deg,#e9eff6,#dce5ef);border-bottom-color:#d5dee8}
+html[data-theme="light"] .head-title{color:#1c2939}
+html[data-theme="light"] .head-sub,html[data-theme="light"] .welcome p,html[data-theme="light"] .typing{color:#617084}
+html[data-theme="light"] .new-chat,html[data-theme="light"] .close{background:#ffffffa8;color:#334155;border-color:#cbd5e1}
+html[data-theme="light"] .chat-body{background:#f7f9fc}
+html[data-theme="light"] .welcome{background:#fff;border-color:#dbe3ed}
+html[data-theme="light"] .welcome-top{color:#1d2939}
+html[data-theme="light"] .message.bot{background:#fff;color:#253247;border-color:#dbe3ed}
+html[data-theme="light"] .composer-wrap{background:#edf2f7;border-top-color:#d7e0ea}
+html[data-theme="light"] .composer{background:#fff;border-color:#cbd5e1}
+html[data-theme="light"] textarea{color:#1d2939}
+html[data-theme="light"] textarea::placeholder,html[data-theme="light"] .composer-note{color:#718096}
+html[data-theme="light"] .tool{color:#526176}
+html[data-theme="light"] .tool.send{background:linear-gradient(145deg,#263b55,#526b89);color:#fff}
+@media(max-width:700px){.top-nav{flex-wrap:wrap}.theme-toggle{min-height:34px;padding:0 9px}}
+
 </style>
 </head>
 <body>
@@ -142,6 +180,7 @@ textarea::placeholder{color:#8994a1}
    <div><div class="brand-name">BotNexa</div><div class="brand-sub">AI Business Platform</div></div>
   </div>
   <nav class="top-nav" aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#business">For businesses</a></nav>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" aria-pressed="false">☀ Light</button>
  </header>
  <main class="hero">
   <div class="eyebrow"><span class="eyedot"></span> Smart conversations · Always ready</div>
@@ -211,6 +250,22 @@ textarea::placeholder{color:#8994a1}
  </form>
 </section>
 <script>
+
+const themeToggle=document.getElementById("themeToggle");
+function applyTheme(theme){
+ const selected=theme==="light"?"light":"dark";
+ document.documentElement.dataset.theme=selected;
+ const light=selected==="light";
+ themeToggle.textContent=light?"☾ Dark":"☀ Light";
+ themeToggle.setAttribute("aria-label",light?"Switch to dark theme":"Switch to light theme");
+ themeToggle.setAttribute("aria-pressed",String(light));
+ try{localStorage.setItem("botnexa-theme",selected);}catch(e){}
+}
+let savedTheme="dark";
+try{savedTheme=localStorage.getItem("botnexa-theme")||"dark";}catch(e){}
+applyTheme(savedTheme);
+themeToggle.addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="light"?"dark":"light"));
+
 const API_URL="https://botnexa-api.mfiqoo.workers.dev/api/chat";
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
 const closeBtn=document.getElementById("close"),newChatBtn=document.getElementById("newChat"),downloadChatBtn=document.getElementById("downloadChat"),launcherIcon=document.getElementById("launcherIcon");
