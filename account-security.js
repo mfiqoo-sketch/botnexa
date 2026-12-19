@@ -644,3 +644,50 @@ export async function issuePasswordResetToken(emailValue, db, now = Date.now()) 
 
   return { userId: user.id, token, expiresAt };
 }
+
+
+/**
+ * Issue a fresh verification token for a pending account.
+ * Replaces earlier unused verification tokens and rechecks eligibility in
+ * the INSERT statement. The caller must send the raw token via email.
+ */
+export async function issueEmailVerificationToken(emailValue, db, now = Date.now()) {
+  const email = normalizeAccountEmail(emailValue);
+  if (!email || typeof db?.prepare !== "function" ||
+      typeof db?.batch !== "function" || !Number.isSafeInteger(now) || now < 0) {
+    return null;
+  }
+
+  const user = await db.prepare(
+    "SELECT id, status, email_verified_at FROM users WHERE email_normalized = ? LIMIT 1"
+  ).bind(email).first();
+  if (!user || user.status !== "pending" || user.email_verified_at != null) return null;
+
+  let token;
+  let tokenHash;
+  try {
+    token = createOneTimeToken();
+    tokenHash = await hashOneTimeToken(token);
+  } catch {
+    return null;
+  }
+
+  const expiresAt = now + EMAIL_VERIFICATION_TOKEN_MAX_AGE_MS;
+  if (!Number.isSafeInteger(expiresAt)) return null;
+
+  const results = await db.batch([
+    db.prepare(
+      "UPDATE account_tokens SET consumed_at = ? WHERE user_id = ? " +
+      "AND purpose = 'verify_email' AND consumed_at IS NULL"
+    ).bind(now, user.id),
+    db.prepare(
+      "INSERT INTO account_tokens (token_hash, user_id, purpose, created_at, expires_at) " +
+      "SELECT ?, id, 'verify_email', ?, ? FROM users " +
+      "WHERE id = ? AND status = 'pending' AND email_verified_at IS NULL"
+    ).bind(tokenHash, now, expiresAt, user.id)
+  ]);
+  const inserted = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
+  if (inserted !== 1) return null;
+
+  return { userId: user.id, token, expiresAt };
+}
