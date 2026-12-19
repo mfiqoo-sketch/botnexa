@@ -476,7 +476,7 @@ chatForm.addEventListener("submit",async e=>{
   if(!response.ok){
    if(response.status===429){
     const retryAfter=response.headers.get("Retry-After");
-    const waitSeconds=/^\\d+$/.test(retryAfter||"")?Math.min(Number(retryAfter),300):0;
+    const waitSeconds=/^\d+$/.test(retryAfter||"")?Math.min(Number(retryAfter),300):0;
     throw new Error(waitSeconds
      ? "BotNexa is receiving many messages right now. Please wait "+waitSeconds+" seconds, then try again."
      : "BotNexa is receiving many messages right now. Please wait a moment, then try again.");
