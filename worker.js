@@ -3,7 +3,7 @@ const MODEL = "openai/gpt-4o-mini";
 const COOKIE = "bn_admin";
 const HOURS = 8;
 
-const SYSTEM = `You are BotNexa AI, a helpful and professional business assistant. Help customers with products, services and business questions. Be polite, clear and concise. Never claim a payment has been made unless verified.`;
+const SYSTEM = `You are Emmy, the customer-facing AI assistant for BotNexa. Be polite, clear, concise, and helpful. Use only the business information supplied in the system message. Never invent services, prices, policies, availability, contact details, or technical fault-code meanings. If information is missing or uncertain, say so and ask a relevant follow-up question. For electrical, solar, inverter, and battery issues, prioritize safety: do not ask customers to open equipment or touch live wiring; recommend a qualified technician for internal testing. Never claim a payment or booking is completed unless verified.`;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://mfiqoo-sketch.github.io",
@@ -131,14 +131,31 @@ async function chat(request, env) {
   if (!messages.length) return json({ error: "Message is required." }, 400);
 
   let conversationId = body.conversationId || null;
+  let businessContext = "";
 
-  // Save conversation messages when a valid business ID is supplied.
+  // Load trusted business knowledge from D1; never trust profile data sent by the browser.
   if (body.businessId && env.BOTNEXA_DB) {
     const business = await env.BOTNEXA_DB.prepare(
-      "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+      "SELECT id, name FROM businesses WHERE id = ? AND status = 'active'"
     ).bind(body.businessId).first();
 
     if (!business) return json({ error: "Business not found." }, 404);
+    const profile = await env.BOTNEXA_DB.prepare(
+      "SELECT description, services, pricing, faq, contact, instructions FROM business_profiles WHERE business_id = ?"
+    ).bind(body.businessId).first();
+    if (profile) {
+      businessContext = [
+        "BUSINESS PROFILE (trusted data):",
+        "Business name: " + business.name,
+        "Description: " + (profile.description || "Not provided"),
+        "Services: " + (profile.services || "Not provided"),
+        "Pricing: " + (profile.pricing || "Not provided"),
+        "FAQs: " + (profile.faq || "Not provided"),
+        "Contact: " + (profile.contact || "Not provided"),
+        "Business instructions: " + (profile.instructions || "Not provided"),
+        "Use these details when relevant. Do not invent missing information."
+      ].join("\n");
+    }
 
     if (!conversationId) {
       conversationId = crypto.randomUUID();
@@ -166,7 +183,7 @@ async function chat(request, env) {
     },
     body: JSON.stringify({
       model: MODEL,
-      messages: [{ role: "system", content: SYSTEM }, ...messages]
+      messages: [{ role: "system", content: SYSTEM + (businessContext ? "\\n\\n" + businessContext : "") }, ...messages]
     })
   });
 
