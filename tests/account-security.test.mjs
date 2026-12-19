@@ -55,12 +55,14 @@ test("one-time account tokens are random and only their SHA-256 hashes are store
 test("one-time token records require the expected purpose, unused state, and future expiry", async () => {
   const { isOneTimeTokenRecordActive } = await import("../account-security.js");
   const now = 1_800_000_000_000;
-  const valid = { purpose: "verify_email", consumed_at: null, expires_at: now + 60_000 };
+  const valid = { purpose: "verify_email", created_at: now - 60_000, consumed_at: null, expires_at: now + 60_000 };
   assert.equal(isOneTimeTokenRecordActive(valid, "verify_email", now), true);
   assert.equal(isOneTimeTokenRecordActive(valid, "password_reset", now), false);
   assert.equal(isOneTimeTokenRecordActive({ ...valid, consumed_at: now - 1 }, "verify_email", now), false);
   assert.equal(isOneTimeTokenRecordActive({ ...valid, expires_at: now }, "verify_email", now), false);
   assert.equal(isOneTimeTokenRecordActive({ ...valid, expires_at: "later" }, "verify_email", now), false);
+  assert.equal(isOneTimeTokenRecordActive({ ...valid, created_at: "earlier" }, "verify_email", now), false);
+  assert.equal(isOneTimeTokenRecordActive({ ...valid, expires_at: valid.created_at }, "verify_email", now), false);
   assert.equal(isOneTimeTokenRecordActive(null, "verify_email", now), false);
   assert.equal(isOneTimeTokenRecordActive(valid, "unknown", now), false);
 });
