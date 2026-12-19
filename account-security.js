@@ -107,3 +107,33 @@ export function membershipAllowsBusiness(membership, businessId, allowedRoles) {
       !membership.user_id || !Array.isArray(allowedRoles)) return false;
   return allowedRoles.includes(membership.role);
 }
+
+
+/** Read one exact cookie name; reject duplicates to avoid parser ambiguity. */
+export function readUniqueCookie(cookieHeader, cookieName) {
+  if (typeof cookieHeader !== "string" || cookieHeader.length > 8192 ||
+      typeof cookieName !== "string" || !/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(cookieName)) return null;
+  let found = null;
+  for (const part of cookieHeader.split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 0 || part.slice(0, separator).trim() !== cookieName) continue;
+    if (found !== null) return null;
+    const value = part.slice(separator + 1).trim();
+    if (!value || /[\r\n;]/.test(value)) return null;
+    found = value;
+  }
+  return found;
+}
+
+/** Require an exact serialized Origin matching the target URL's origin. */
+export function isSameOriginRequest(targetUrl, originHeader) {
+  if (typeof targetUrl !== "string" || typeof originHeader !== "string" ||
+      !originHeader || originHeader === "null") return false;
+  try {
+    const target = new URL(targetUrl);
+    const origin = new URL(originHeader);
+    return origin.origin === originHeader && origin.origin === target.origin;
+  } catch {
+    return false;
+  }
+}
