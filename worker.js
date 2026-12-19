@@ -1,4 +1,4 @@
-import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession } from "./account-security.js";
+import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness } from "./account-security.js";
 
 const MODEL = "openai/gpt-4o-mini";
 const COOKIE = "bn_admin";
@@ -486,6 +486,78 @@ export default {
 
 
 
+
+
+    const accountProfileMatch = path.match(/^\/account\/businesses\/([^/]+)\/profile$/);
+    if (accountProfileMatch && (method === "GET" || method === "PUT")) {
+      if (!env.BOTNEXA_DB) {
+        return json({ error: "Account service is temporarily unavailable." }, 503);
+      }
+      const businessId = accountProfileMatch[1];
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        if (method === "GET") {
+          const business = await env.BOTNEXA_DB.prepare(
+            "SELECT id, name FROM businesses WHERE id = ? AND status = 'active'"
+          ).bind(businessId).first();
+          if (!business) return json({ error: "Business not found." }, 404);
+          const profile = await env.BOTNEXA_DB.prepare(
+            "SELECT description, services, pricing, faq, contact, instructions " +
+            "FROM business_profiles WHERE business_id = ?"
+          ).bind(businessId).first();
+          return json({ business, profile: profile || null, role: membership.role });
+        }
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const contentLength = Number(request.headers.get("Content-Length") || 0);
+        if (contentLength > 20 * 1024) return json({ error: "Profile data is too large." }, 413);
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 20 * 1024) {
+          return json({ error: "Profile data is too large." }, 413);
+        }
+        let body;
+        try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return json({ error: "Invalid profile format." }, 400);
+        }
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        if (!name || name.length > 160) return json({ error: "Business name is required or too long." }, 400);
+        const fields = ["description", "services", "pricing", "faq", "contact", "instructions"];
+        const limits = { description: 3000, services: 5000, pricing: 3000, faq: 5000, contact: 2000, instructions: 3000 };
+        for (const key of fields) {
+          if (body[key] != null && (typeof body[key] !== "string" || body[key].length > limits[key])) {
+            return json({ error: "Invalid or oversized profile field." }, 400);
+          }
+        }
+        const values = fields.map(key => typeof body[key] === "string" ? body[key].trim() : "");
+        await env.BOTNEXA_DB.batch([
+          env.BOTNEXA_DB.prepare(
+            "UPDATE businesses SET name = ? WHERE id = ? AND status = 'active'"
+          ).bind(name, businessId),
+          env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_profiles (business_id, description, services, pricing, faq, contact, instructions, updated_at) " +
+            "VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now')) " +
+            "ON CONFLICT(business_id) DO UPDATE SET description=excluded.description, services=excluded.services, " +
+            "pricing=excluded.pricing, faq=excluded.faq, contact=excluded.contact, instructions=excluded.instructions, updated_at=datetime('now')"
+          ).bind(businessId, ...values)
+        ]);
+        return json({ success: true, businessId });
+      } catch (error) {
+        console.error("Account business profile request failed:", error?.message || "DatabaseError");
+        return json({ error: "Account service is temporarily unavailable." }, 503);
+      }
+    }
+
+    if (accountProfileMatch && method !== "GET" && method !== "PUT") {
+      return json({ error: "Method not allowed." }, 405);
+    }
 
     if (path === "/account/businesses" && method === "GET") {
       if (!env.BOTNEXA_DB) {
