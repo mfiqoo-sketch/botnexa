@@ -27,6 +27,7 @@ test("account business list fails closed when the D1 binding is unavailable", as
   const response = await request("/account/businesses");
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal(response.headers.get("Set-Cookie"), null);
 });
 
 test("account logout rejects a missing or foreign Origin before database access", async () => {
