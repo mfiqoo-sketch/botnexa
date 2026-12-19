@@ -253,6 +253,7 @@ function restoreChat(){
    addMessage(item.content,item.role==="assistant"?"bot":"user");
    previousRole=item.role;
   }
+  downloadChatBtn.disabled=chatHistory.length===0;
  }catch(e){try{localStorage.removeItem(historyKey);}catch(ignore){}}
 }
 function setOpen(open){
