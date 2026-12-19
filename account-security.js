@@ -56,10 +56,12 @@ export async function verifyPassword(password, storedHash) {
     const expected = fromBase64Url(parts[3]);
     if (salt.length !== SALT_BYTES || expected.length !== HASH_BYTES) return false;
     const actual = await derivePassword(password, salt, iterations);
-    const key = await crypto.subtle.importKey(
-      "raw", expected, { name: "HMAC", hash: HASH_NAME }, false, ["verify"]
-    );
-    return crypto.subtle.verify("HMAC", key, actual, expected);
+    // Compare the fixed-length derived key without an early-exit string check.
+    let difference = 0;
+    for (let index = 0; index < HASH_BYTES; index++) {
+      difference |= actual[index] ^ expected[index];
+    }
+    return difference === 0;
   } catch {
     return false;
   }
