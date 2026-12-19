@@ -22,6 +22,8 @@ test("password hash verifies only the original password", async () => {
   assert.match(stored, /^pbkdf2-sha256\$310000\$/);
   assert.equal(await verifyPassword(password, stored), true);
   assert.equal(await verifyPassword("A-different-password-2026!", stored), false);
+  assert.equal(await verifyPassword("short", stored), false);
+  assert.equal(await verifyPassword("x".repeat(257), stored), false);
 });
 
 test("password hashing rejects weak or oversized input", async () => {
