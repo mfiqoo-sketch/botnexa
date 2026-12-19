@@ -327,3 +327,34 @@ export async function verifyAccountCredentials(emailValue, password, db) {
       !Number.isSafeInteger(user.email_verified_at)) return null;
   return { userId: user.id };
 }
+
+
+/**
+ * Create a bounded server-side session only for an active, verified account.
+ * The raw token is returned once for the HttpOnly cookie; only its SHA-256
+ * digest is inserted into D1. The default lifetime is eight hours.
+ */
+export async function createAccountSession(userId, db, now = Date.now(), maxAgeSeconds = 28800) {
+  if (typeof userId !== "string" || !userId || userId.length > 128 ||
+      !db || typeof db.prepare !== "function" ||
+      !Number.isSafeInteger(now) || now < 0 ||
+      !Number.isSafeInteger(maxAgeSeconds) || maxAgeSeconds < 1 || maxAgeSeconds > 604800) {
+    return null;
+  }
+
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const expiresAt = now + maxAgeSeconds * 1000;
+  if (!Number.isSafeInteger(expiresAt)) return null;
+
+  const result = await db.prepare(
+    "INSERT INTO account_sessions (token_hash, user_id, created_at, expires_at, last_seen_at) " +
+    "SELECT ?, ?, ?, ?, ? WHERE EXISTS (" +
+    "SELECT 1 FROM users WHERE id = ? AND status = 'active' " +
+    "AND email_verified_at IS NOT NULL AND email_verified_at <= ?)"
+  ).bind(tokenHash, userId, now, expiresAt, now, userId, now).run();
+
+  const changes = result?.meta?.changes ?? result?.changes ?? 0;
+  if (!Number.isSafeInteger(changes) || changes !== 1) return null;
+  return { token, cookie: buildAccountSessionCookie(token, maxAgeSeconds), expiresAt };
+}
