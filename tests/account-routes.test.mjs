@@ -1,0 +1,47 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../worker.js";
+
+const base = "https://botnexa-api.mfiqoo.workers.dev";
+const siteOrigin = "https://mfiqoo-sketch.github.io";
+
+async function request(path, method = "GET", headers = {}) {
+  return worker.fetch(new Request(base + path, { method, headers }), {});
+}
+
+test("account identity route fails closed when the D1 binding is unavailable", async () => {
+  const response = await request("/account/me");
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await response.json(), {
+    error: "Account service is temporarily unavailable."
+  });
+});
+
+test("account identity route rejects unsupported methods", async () => {
+  const response = await request("/account/me", "POST");
+  assert.equal(response.status, 405);
+});
+
+test("account business list fails closed when the D1 binding is unavailable", async () => {
+  const response = await request("/account/businesses");
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+});
+
+test("account logout rejects a missing or foreign Origin before database access", async () => {
+  const missingOrigin = await request("/account/logout", "POST");
+  assert.equal(missingOrigin.status, 403);
+
+  const foreignOrigin = await request("/account/logout", "POST", {
+    Origin: "https://example.com"
+  });
+  assert.equal(foreignOrigin.status, 403);
+});
+
+test("account logout rejects unsupported methods", async () => {
+  const response = await request("/account/logout", "GET", {
+    Origin: siteOrigin
+  });
+  assert.equal(response.status, 405);
+});
