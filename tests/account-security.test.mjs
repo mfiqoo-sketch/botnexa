@@ -188,3 +188,63 @@ test("account password length policy can be checked before hashing", async () =>
   assert.equal(isAccountPasswordLengthValid("x".repeat(257)), false);
   assert.equal(isAccountPasswordLengthValid(null), false);
 });
+
+
+test("account session authenticator hashes the cookie and accepts only active verified records", async () => {
+  const { authenticateAccountSession, createSessionToken, hashSessionToken } =
+    await import("../account-security.js");
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  const token = createSessionToken();
+  const expectedHash = await hashSessionToken(token);
+  let queriedHash = "";
+  const record = {
+    user_id: "user-123",
+    created_at: now - 1000,
+    expires_at: now + 60_000,
+    revoked_at: null,
+    user_status: "active",
+    email_verified_at: now - 10_000
+  };
+  const db = {
+    prepare(sql) {
+      assert.match(sql, /account_sessions s JOIN users u/);
+      assert.match(sql, /WHERE s\.token_hash = \?/);
+      return { bind(value) {
+        queriedHash = value;
+        return { first: async () => record };
+      }};
+    }
+  };
+  const request = new Request("https://botnexa.test/account", {
+    headers: { Cookie: "theme=dark; bn_account=" + token }
+  });
+  assert.deepEqual(await authenticateAccountSession(request, db, now), { userId: "user-123" });
+  assert.equal(queriedHash, expectedHash);
+  assert.notEqual(queriedHash, token);
+
+  record.revoked_at = now;
+  assert.equal(await authenticateAccountSession(request, db, now), null);
+  record.revoked_at = null;
+  record.user_status = "pending";
+  assert.equal(await authenticateAccountSession(request, db, now), null);
+  record.user_status = "active";
+  record.email_verified_at = null;
+  assert.equal(await authenticateAccountSession(request, db, now), null);
+});
+
+test("account session authenticator skips D1 for missing, malformed or duplicate cookies", async () => {
+  const { authenticateAccountSession } = await import("../account-security.js");
+  let queries = 0;
+  const db = { prepare() { queries++; throw new Error("must not query"); } };
+  assert.equal(await authenticateAccountSession(
+    new Request("https://botnexa.test/account"), db
+  ), null);
+  assert.equal(await authenticateAccountSession(
+    new Request("https://botnexa.test/account", { headers: { Cookie: "bn_account=bad" } }), db
+  ), null);
+  const token = "A".repeat(43);
+  assert.equal(await authenticateAccountSession(
+    new Request("https://botnexa.test/account", { headers: { Cookie: `bn_account=${token}; bn_account=${token}` } }), db
+  ), null);
+  assert.equal(queries, 0);
+});
