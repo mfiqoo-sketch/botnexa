@@ -97,14 +97,15 @@ export function isSessionRecordActive(record, now = Date.now()) {
 }
 
 /**
- * Authorize only an explicit membership for the exact requested business.
- * Roles must be supplied by server code, never by request data.
+ * Authorize only a membership belonging to the authenticated user and exact
+ * requested business. Roles must be supplied by server code, never by request data.
  */
-export function membershipAllowsBusiness(membership, businessId, allowedRoles) {
+export function membershipAllowsBusiness(membership, userId, businessId, allowedRoles) {
   if (!membership || typeof membership !== "object" || Array.isArray(membership)) return false;
-  if (typeof businessId !== "string" || !businessId ||
-      membership.business_id !== businessId || typeof membership.user_id !== "string" ||
-      !membership.user_id || !Array.isArray(allowedRoles)) return false;
+  if (typeof userId !== "string" || !userId ||
+      typeof businessId !== "string" || !businessId ||
+      membership.user_id !== userId || membership.business_id !== businessId ||
+      !Array.isArray(allowedRoles)) return false;
   return allowedRoles.includes(membership.role);
 }
 

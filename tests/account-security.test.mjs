@@ -59,12 +59,14 @@ test("session records require active verified users and an unexpired unrevoked s
 test("business authorization requires exact business membership and an allowed role", async () => {
   const { membershipAllowsBusiness } = await import("../account-security.js");
   const membership = { user_id: "user-a", business_id: "business-a", role: "owner" };
-  assert.equal(membershipAllowsBusiness(membership, "business-a", ["owner", "admin"]), true);
-  assert.equal(membershipAllowsBusiness(membership, "business-b", ["owner", "admin"]), false);
-  assert.equal(membershipAllowsBusiness(membership, "business-a", ["admin"]), false);
-  assert.equal(membershipAllowsBusiness({ ...membership, role: "staff" }, "business-a", ["owner", "admin"]), false);
-  assert.equal(membershipAllowsBusiness(null, "business-a", ["owner"]), false);
-  assert.equal(membershipAllowsBusiness(membership, "", ["owner"]), false);
+  assert.equal(membershipAllowsBusiness(membership, "user-a", "business-a", ["owner", "admin"]), true);
+  assert.equal(membershipAllowsBusiness(membership, "user-b", "business-a", ["owner", "admin"]), false);
+  assert.equal(membershipAllowsBusiness(membership, "user-a", "business-b", ["owner", "admin"]), false);
+  assert.equal(membershipAllowsBusiness(membership, "user-a", "business-a", ["admin"]), false);
+  assert.equal(membershipAllowsBusiness({ ...membership, role: "staff" }, "user-a", "business-a", ["owner", "admin"]), false);
+  assert.equal(membershipAllowsBusiness(null, "user-a", "business-a", ["owner"]), false);
+  assert.equal(membershipAllowsBusiness(membership, "", "business-a", ["owner"]), false);
+  assert.equal(membershipAllowsBusiness(membership, "user-a", "", ["owner"]), false);
 });
 
 
