@@ -45,8 +45,8 @@ test("session tokens are random and only a SHA-256 digest is stored", async () =
 test("account session cookies enforce Secure HttpOnly SameSite and bounded lifetime", async () => {
   const token = createSessionToken();
   const cookie = buildAccountSessionCookie(token, 28_800);
-  assert.match(cookie, /^bn_account=[A-Za-z0-9_-]{43}; Max-Age=28800; Path=\\/; Secure; HttpOnly; SameSite=Strict$/);
-  assert.match(clearAccountSessionCookie(), /^bn_account=; Max-Age=0; Path=\\/; Secure; HttpOnly; SameSite=Strict$/);
+  assert.equal(cookie, `bn_account=${token}; Max-Age=28800; Path=/; Secure; HttpOnly; SameSite=Strict`);
+  assert.equal(clearAccountSessionCookie(), "bn_account=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Strict");
   assert.throws(() => buildAccountSessionCookie("bad", 3600));
   assert.throws(() => buildAccountSessionCookie(token, 0));
   assert.throws(() => buildAccountSessionCookie(token, 604801));
