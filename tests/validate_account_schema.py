@@ -173,4 +173,4 @@ must_reject(
         ("login", "a" * 64, 1000, 61000, -1, 1000),
     ),
 )
-\nprint("Account foundation schema and constraints passed.")
+print("Account foundation schema and constraints passed.")
