@@ -1,3 +1,4 @@
+import { readUniqueCookie, isSameOriginRequest } from "./account-security.js";
 
 const MODEL = "openai/gpt-4o-mini";
 const COOKIE = "bn_admin";
@@ -68,11 +69,10 @@ async function token(env) {
 }
 
 async function loggedIn(request, env) {
-  const cookie = request.headers.get("Cookie") || "";
-  const match = cookie.match(new RegExp(COOKIE + "=([^;]+)"));
-  if (!match || !env.ADMIN_PASSWORD || !env.ADMIN_USERNAME) return false;
+  const cookie = readUniqueCookie(request.headers.get("Cookie") || "", COOKIE);
+  if (!cookie || !env.ADMIN_PASSWORD || !env.ADMIN_USERNAME) return false;
 
-  const parts = match[1].split(".");
+  const parts = cookie.split(".");
   if (parts.length !== 2) return false;
 
   try {
@@ -189,7 +189,7 @@ async function adminProfile(request, env, method) {
     return json({ business, profile: profile || null });
   }
   const origin = request.headers.get("Origin");
-  if (origin !== new URL(request.url).origin) {
+  if (!isSameOriginRequest(request.url, origin)) {
     return json({ error: "Request origin is not allowed." }, 403);
   }
   const contentLength = Number(request.headers.get("Content-Length") || 0);
@@ -445,7 +445,7 @@ export default {
       if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD) {
         return page(loginPage("Admin login is not configured."));
       }
-      if (request.headers.get("Origin") !== url.origin) {
+      if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
         return page(loginPage("Login request was not accepted."));
       }
       const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
