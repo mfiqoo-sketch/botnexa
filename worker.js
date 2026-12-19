@@ -537,7 +537,7 @@ export default {
           }
         }
         const values = fields.map(key => typeof body[key] === "string" ? body[key].trim() : "");
-        await env.BOTNEXA_DB.batch([
+        const writes = await env.BOTNEXA_DB.batch([
           env.BOTNEXA_DB.prepare(
             "UPDATE businesses SET name = ? WHERE id = ? AND status = 'active'"
           ).bind(name, businessId),
@@ -548,6 +548,11 @@ export default {
             "pricing=excluded.pricing, faq=excluded.faq, contact=excluded.contact, instructions=excluded.instructions, updated_at=datetime('now')"
           ).bind(businessId, ...values, businessId)
         ]);
+        const businessUpdated = writes?.[0]?.meta?.changes ?? writes?.[0]?.changes ?? 0;
+        const profileUpdated = writes?.[1]?.meta?.changes ?? writes?.[1]?.changes ?? 0;
+        if (businessUpdated !== 1 || profileUpdated !== 1) {
+          return json({ error: "Business not found or inactive." }, 404);
+        }
         return json({ success: true, businessId });
       } catch (error) {
         console.error("Account business profile request failed:", error?.message || "DatabaseError");
