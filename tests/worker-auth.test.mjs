@@ -136,3 +136,32 @@ test("expired but correctly signed session is rejected", async () => {
   const response = await profileRequest("bn_admin=" + payload + "." + signature);
   assert.equal(response.status, 401);
 });
+
+
+test("account logout rejects cross-origin requests without clearing the cookie", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/account/logout", {
+    method: "POST",
+    headers: { Origin: "https://attacker.example", Cookie: "bn_account=" + "A".repeat(43) }
+  }), env);
+  assert.equal(response.status, 403);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+});
+
+test("account logout clears the browser cookie and reports unavailable D1 safely", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/account/logout", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test", Cookie: "bn_account=" + "A".repeat(43) }
+  }), { ...env, BOTNEXA_DB: null });
+  assert.equal(response.status, 503);
+  assert.match(response.headers.get("Set-Cookie") || "", /bn_account=;/);
+  assert.match(response.headers.get("Set-Cookie") || "", /HttpOnly/);
+  assert.match(response.headers.get("Set-Cookie") || "", /SameSite=Strict/);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+});
+
+test("account logout route requires POST", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/account/logout", {
+    method: "GET"
+  }), env);
+  assert.equal(response.status, 405);
+});
