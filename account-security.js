@@ -102,7 +102,10 @@ export function isOneTimeTokenRecordActive(record, expectedPurpose, now = Date.n
   if (!record || typeof record !== "object" || Array.isArray(record)) return false;
   if (!["verify_email", "password_reset"].includes(expectedPurpose) ||
       record.purpose !== expectedPurpose || record.consumed_at != null) return false;
-  if (!Number.isSafeInteger(record.expires_at) || !Number.isFinite(now)) return false;
+  if (!Number.isSafeInteger(record.created_at) ||
+      !Number.isSafeInteger(record.expires_at) ||
+      !Number.isFinite(now) ||
+      record.expires_at <= record.created_at) return false;
   return record.expires_at > now;
 }
 
