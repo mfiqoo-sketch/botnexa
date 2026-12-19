@@ -33,12 +33,12 @@ Worker implementation status: the chat route now calls `BOTNEXA_CHAT_LIMITER` af
 Before deploying the Worker code:
 
 1. Prepare a Wrangler configuration for the existing Worker entry point `worker.js`.
-2. Preserve the existing D1 binding `BOTNEXA_DB` and its exact database ID, plus existing compatibility settings and any other current bindings.
+2. Preserve the existing D1 binding name `DB` and database `botnexa-db` (or `BOTNEXA_DB` if deliberately renamed later). Worker code supports either name. Preserve the exact database ID, compatibility settings, and all other bindings.
 3. Add a `ratelimits` entry named `BOTNEXA_CHAT_LIMITER`, with a positive integer `namespace_id` unique within this Cloudflare account and `simple.limit = 20`, `simple.period = 60`.
 4. Confirm the account supports this binding and use Wrangler 4.36.0 or later.
-6. Configure the binding in the existing Worker project using Wrangler 4.36.0 or later. Do not invent a namespace ID; confirm it is unique in the account. The repository does not yet contain a Wrangler config because the current D1 database ID and all live Worker settings must first be captured accurately.
-7. Deploy the complete ES-module Worker, including `account-security.js`, without changing existing secrets or D1 data.
-8. Test normal chat, a 429 response, missing-binding fail-closed behavior, and confirm denied requests do not contact OpenRouter.
+5. Configure the binding in the existing Worker project using Wrangler 4.36.0 or later. Do not invent a namespace ID; confirm it is unique in the account. The repository does not yet contain a Wrangler config because the current D1 database ID and all live Worker settings must first be captured accurately.
+6. Deploy the complete ES-module Worker, including `account-security.js`, without changing existing secrets or D1 data.
+7. Test normal chat, a 429 response, missing-binding fail-closed behavior, and confirm denied requests do not contact OpenRouter.
 
 Do not invent or reuse a namespace ID. Choose one that is confirmed unique in this Cloudflare account. Do not create a partial Wrangler configuration that omits the current D1 binding or other existing settings.
 
