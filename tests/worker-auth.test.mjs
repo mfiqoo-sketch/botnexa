@@ -147,15 +147,13 @@ test("account logout rejects cross-origin requests without clearing the cookie",
   assert.equal(response.headers.get("Set-Cookie"), null);
 });
 
-test("account logout clears the browser cookie and reports unavailable D1 safely", async () => {
+test("account logout preserves the browser cookie when D1 is unavailable", async () => {
   const response = await worker.fetch(new Request("https://botnexa.test/account/logout", {
     method: "POST",
     headers: { Origin: "https://botnexa.test", Cookie: "bn_account=" + "A".repeat(43) }
   }), { ...env, BOTNEXA_DB: null });
   assert.equal(response.status, 503);
-  assert.match(response.headers.get("Set-Cookie") || "", /bn_account=;/);
-  assert.match(response.headers.get("Set-Cookie") || "", /HttpOnly/);
-  assert.match(response.headers.get("Set-Cookie") || "", /SameSite=Strict/);
+  assert.equal(response.headers.get("Set-Cookie"), null);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
 });
 
