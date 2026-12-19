@@ -380,7 +380,11 @@ export default {
       });
     }
 
-    if ((path === "/admin/logout" && method !== "POST") || (path === "/admin" || path === "/admin/")) {
+    if (path === "/admin/logout" && method !== "POST") {
+      return json({ error: "Method not allowed." }, 405);
+    }
+
+    if (path === "/admin" || path === "/admin/") {
       if (!await loggedIn(request, env)) return page(loginPage());
       return page(dashboard());
     }
