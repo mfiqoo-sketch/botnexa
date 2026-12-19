@@ -14,8 +14,7 @@ const {
   buildAccountSessionCookie,
   clearAccountSessionCookie,
   readAccountSessionToken,
-  createAccountSession,
-  hashSessionToken
+  createAccountSession
 } = await import("../account-security.js");
 
 test("password hash verifies only the original password", async () => {
