@@ -48,6 +48,9 @@ h1 span{background:linear-gradient(100deg,#fff 5%,#b9c2ce 65%,#7e8b9a);backgroun
 .head-title{font-size:14px;font-weight:750;letter-spacing:.15px}
 .head-sub{display:flex;align-items:center;gap:6px;font-size:11px;color:#a2acb8;margin-top:3px}
 .live-dot{width:6px;height:6px;border-radius:50%;background:#b8eac8;box-shadow:0 0 9px #b8eac8}
+.head-actions{display:flex;align-items:center;gap:8px}
+.new-chat{border:1px solid #ffffff20;border-radius:10px;background:#ffffff09;color:#d4dce6;padding:8px 10px;font:inherit;font-size:11px;white-space:nowrap;cursor:pointer}
+.new-chat:hover{background:#ffffff18;color:#fff}
 .close{width:32px;height:32px;border:1px solid #ffffff12;border-radius:11px;background:#ffffff09;color:#bdc6d1;font-size:20px;cursor:pointer}
 .close:hover{background:#ffffff18;color:#fff}
 .chat-body{flex:1;overflow:auto;padding:15px 13px;scroll-behavior:smooth}
@@ -109,7 +112,10 @@ textarea::placeholder{color:#8994a1}
    <div class="ai-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></div>
    <div><div class="head-title">Emmy</div><div class="head-sub"><span class="live-dot"></span> Online · BotNexa AI Assistant</div></div>
   </div>
-  <button class="close" id="close" aria-label="Close chat">×</button>
+  <div class="head-actions">
+   <button class="new-chat" id="newChat" type="button" aria-label="Start a new chat">+ New chat</button>
+   <button class="close" id="close" aria-label="Close chat">×</button>
+  </div>
  </div>
  <div class="chat-body" id="chatBody" aria-live="polite">
   <div class="welcome">
@@ -133,12 +139,31 @@ textarea::placeholder{color:#8994a1}
 <script>
 const API_URL="https://botnexa-api.mfiqoo.workers.dev/api/chat";
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
-const closeBtn=document.getElementById("close"),launcherIcon=document.getElementById("launcherIcon");
+const closeBtn=document.getElementById("close"),newChatBtn=document.getElementById("newChat"),launcherIcon=document.getElementById("launcherIcon");
 const chatBody=document.getElementById("chatBody"),chatForm=document.getElementById("chatForm");
 const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn");
 const chatHistory=[];
 let conversationId=null;
 const businessId=new URLSearchParams(window.location.search).get("businessId");
+const historyKey="botnexa-chat-v1:"+(businessId||"general");
+function saveChat(){
+ try{localStorage.setItem(historyKey,JSON.stringify({messages:chatHistory.slice(-100),conversationId}));}catch(e){}
+}
+function showWelcome(){
+ chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div><p>I’m Emmy AI, your smart assistant. How can I help you today?</p></div>';
+}
+function restoreChat(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(historyKey)||"null");
+  if(!saved||!Array.isArray(saved.messages))return;
+  conversationId=typeof saved.conversationId==="string"?saved.conversationId:null;
+  for(const item of saved.messages){
+   if(!item||!["user","assistant"].includes(item.role)||typeof item.content!=="string")continue;
+   chatHistory.push({role:item.role,content:item.content});
+   addMessage(item.content,item.role==="assistant"?"bot":"user");
+  }
+ }catch(e){try{localStorage.removeItem(historyKey);}catch(ignore){}}
+}
 function setOpen(open){
  chatWindow.classList.toggle("open",open);
  chatWindow.setAttribute("aria-hidden",String(!open));
@@ -149,6 +174,13 @@ function setOpen(open){
 }
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
 closeBtn.addEventListener("click",()=>setOpen(false));
+newChatBtn.addEventListener("click",()=>{
+ if(!chatHistory.length&&!conversationId)return;
+ if(!window.confirm("Start a new chat? This clears the conversation from this browser only; saved business records are not deleted."))return;
+ chatHistory.length=0;conversationId=null;
+ try{localStorage.removeItem(historyKey);}catch(e){}
+ showWelcome();messageInput.value="";messageInput.style.height="auto";messageInput.focus();
+});
 function addMessage(text,role,extra=""){
  const el=document.createElement("div");el.className=`message ${role} ${extra}`.trim();el.textContent=text;
  chatBody.appendChild(el);chatBody.scrollTop=chatBody.scrollHeight;return el;
@@ -157,7 +189,7 @@ function setBusy(v){sendBtn.disabled=v;messageInput.disabled=v;}
 messageInput.addEventListener("input",()=>{messageInput.style.height="auto";messageInput.style.height=Math.min(messageInput.scrollHeight,105)+"px";});
 chatForm.addEventListener("submit",async e=>{
  e.preventDefault();const message=messageInput.value.trim();if(!message)return;
- addMessage(message,"user");chatHistory.push({role:"user",content:message});
+ addMessage(message,"user");chatHistory.push({role:"user",content:message});saveChat();
  messageInput.value="";messageInput.style.height="auto";setBusy(true);
  const typing=addMessage("Emmy AI is thinking…","bot","typing");
  try{
@@ -166,10 +198,11 @@ chatForm.addEventListener("submit",async e=>{
   if(!response.ok)throw new Error(data.error||data.message||"Connection problem. Please try again.");
   if(data.conversationId)conversationId=data.conversationId;
   const answer=data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.";
-  addMessage(answer,"bot");chatHistory.push({role:"assistant",content:answer});
+  addMessage(answer,"bot");chatHistory.push({role:"assistant",content:answer});saveChat();
  }catch(err){typing.remove();addMessage(err.message||"Unable to connect. Please try again.","bot","error");}
  finally{setBusy(false);messageInput.focus();}
 });
+restoreChat();
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SpeechRecognition){
  const recognition=new SpeechRecognition();recognition.lang="ur-PK";recognition.interimResults=false;recognition.maxAlternatives=1;
