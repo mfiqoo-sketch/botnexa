@@ -461,8 +461,14 @@ export default {
         return json({ error: "Login request is too large." }, 413);
       }
       const form = new URLSearchParams(rawForm);
-      if (form.get("username") !== env.ADMIN_USERNAME ||
-          form.get("password") !== env.ADMIN_PASSWORD) {
+      const usernames = form.getAll("username");
+      const passwords = form.getAll("password");
+      if (usernames.length !== 1 || passwords.length !== 1 ||
+          [...form.keys()].some(key => key !== "username" && key !== "password")) {
+        return page(loginPage("Login request was not accepted."));
+      }
+      if (usernames[0] !== env.ADMIN_USERNAME ||
+          passwords[0] !== env.ADMIN_PASSWORD) {
         return page(loginPage("Incorrect username or password."));
       }
 
@@ -479,6 +485,9 @@ export default {
     }
 
     if (path === "/admin/logout" && method === "POST") {
+      if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+        return json({ error: "Request origin is not allowed." }, 403);
+      }
       return new Response(null, {
         status: 302,
         headers: {
