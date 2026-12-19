@@ -287,12 +287,12 @@ html[data-theme="light"] .char-count{color:#718096}
    <details class="faq-item"><summary>Do customers need to create an account?</summary><div class="faq-answer">No. Customers can open a business chat link and start a conversation without creating a BotNexa account.</div></details>
    <details class="faq-item"><summary>How does Emmy answer questions about a business?</summary><div class="faq-answer">Emmy can use the business information configured in that business profile, such as services, pricing and frequently asked questions. Businesses should keep this information accurate and up to date.</div></details>
    <details class="faq-item"><summary>Can any business register itself right now?</summary><div class="faq-answer">Not yet. During the initial rollout, BotNexa's admin team manages business profiles. Public self-service registration is not currently open.</div></details>
-   <details class="faq-item"><summary>How can a business get started?</summary><div class="faq-answer">A business can contact the BotNexa team to discuss an initial setup and prepare the information needed for its profile.</div></details>
+   <details class="faq-item"><summary>How can a business get started?</summary><div class="faq-answer">BotNexa is currently in its initial rollout. Business profiles are prepared by the admin team, and a public onboarding request option is not available yet.</div></details>
   </div>
  </section>
  <section class="business-cta" id="business" aria-labelledby="business-title">
   <div><h2 id="business-title">Bring AI support to your business</h2><p>During the initial rollout, BotNexa sets up and manages business profiles through its admin team. Self-service business registration is not open yet. You can still explore the customer chat experience above.</p></div>
-  <a class="hero-action primary" href="https://botnexa-api.mfiqoo.workers.dev/admin">Admin dashboard</a>
+  <button class="hero-action primary" id="businessChatBtn" type="button">Explore Emmy AI <span aria-hidden="true">↗</span></button>
  </section>
  <footer class="footer">BotNexa · AI Business Platform · <a href="./privacy.html">Privacy</a></footer>
 </div>
@@ -442,6 +442,8 @@ function setOpen(open){
  else launcher.focus();
 }
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
+document.getElementById("heroChatBtn").addEventListener("click",()=>setOpen(true));
+document.getElementById("businessChatBtn").addEventListener("click",()=>setOpen(true));
 closeBtn.addEventListener("click",()=>setOpen(false));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&chatWindow.classList.contains("open"))setOpen(false);});
 newChatBtn.addEventListener("click",()=>{
