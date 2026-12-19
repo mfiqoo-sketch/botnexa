@@ -21,6 +21,10 @@ If `business_profiles` is missing, run `business-profile-migration.sql` after th
 
 If `business_profiles` exists and the base tables are ready, the optional tenant-integrity guard can be applied from `tenant-integrity-migration.sql`. Before running it, execute the preflight query at the top of that file and confirm it returns no rows. If it returns any rows, stop and investigate the mismatched records before applying the triggers. This migration adds database checks; it does not create user accounts or enable multi-business dashboards.
 
+## Account authentication release contract
+
+Review `ACCOUNT_AUTH_RELEASE_CONTRACT.md` before implementing or deploying account endpoints. It records the required email-provider choice, endpoint behavior, rate limits, tenant checks, and release tests. It does not authorize a production migration or deployment.
+
 ## Account foundation migration (not ready for production)
 
 `account-foundation-migration.sql` is a prepared schema draft for users, business memberships, hashed sessions, and one-time verification/recovery tokens. It is **not** part of the current deployment batch. Do not run it on D1 until the account authentication Worker, email verification/recovery delivery, membership-scoped dashboard APIs, rate limiting, and rollback plan are complete and reviewed. It creates no user and does not assign an owner to the existing business.
