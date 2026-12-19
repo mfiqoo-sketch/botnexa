@@ -15,13 +15,13 @@ const corsHeaders = {
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json", ...corsHeaders }
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...corsHeaders }
   });
 }
 
 function page(html) {
   return new Response(html, {
-    headers: { "Content-Type": "text/html; charset=utf-8" }
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }
   });
 }
 
@@ -308,7 +308,8 @@ async function chat(request, env) {
 
   const result = await response.json();
   if (!response.ok) {
-    return json({ error: result.error?.message || "AI request failed." }, 502);
+    console.error("OpenRouter request failed:", response.status, result.error?.message || "Unknown upstream error");
+    return json({ error: "The AI service is temporarily unavailable. Please try again." }, 502);
   }
 
   const reply = result.choices?.[0]?.message?.content || "No reply received.";
@@ -377,6 +378,7 @@ export default {
         status: 302,
         headers: {
           "Location": "/admin",
+          "Cache-Control": "no-store",
           "Set-Cookie": `${COOKIE}=${value}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`
         }
       });
@@ -387,6 +389,7 @@ export default {
         status: 302,
         headers: {
           "Location": "/admin/login",
+          "Cache-Control": "no-store",
           "Set-Cookie": `${COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`
         }
       });
