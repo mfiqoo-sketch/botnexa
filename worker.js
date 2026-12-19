@@ -277,6 +277,48 @@ async function adminProfile(request, env, method) {
   }
 }
 
+async function adminConversations(request, env) {
+  if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
+  const url = new URL(request.url);
+  const businessId = url.searchParams.get("businessId") || "";
+  const conversationId = url.searchParams.get("conversationId") || "";
+  if (!businessId || businessId.length > 80) {
+    return json({ error: "Select a valid business first." }, 400);
+  }
+  try {
+    const business = await env.BOTNEXA_DB.prepare(
+      "SELECT id FROM businesses WHERE id = ?"
+    ).bind(businessId).first();
+    if (!business) return json({ error: "Business not found." }, 404);
+
+    if (conversationId) {
+      if (conversationId.length > 80) return json({ error: "Invalid conversation ID." }, 400);
+      const conversation = await env.BOTNEXA_DB.prepare(
+        "SELECT id, status, created_at FROM conversations WHERE id = ? AND business_id = ?"
+      ).bind(conversationId, businessId).first();
+      if (!conversation) return json({ error: "Conversation not found." }, 404);
+      const result = await env.BOTNEXA_DB.prepare(
+        "SELECT id, role, content, created_at FROM messages WHERE conversation_id = ? AND business_id = ? ORDER BY created_at ASC, rowid ASC LIMIT 200"
+      ).bind(conversationId, businessId).all();
+      return json({
+        conversation,
+        messages: Array.isArray(result?.results) ? result.results : []
+      });
+    }
+
+    const result = await env.BOTNEXA_DB.prepare(
+      "SELECT c.id, c.status, c.created_at, " +
+      "(SELECT m.content FROM messages m WHERE m.conversation_id = c.id AND m.business_id = c.business_id ORDER BY m.created_at DESC, m.rowid DESC LIMIT 1) AS last_message, " +
+      "(SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id AND m.business_id = c.business_id) AS message_count " +
+      "FROM conversations c WHERE c.business_id = ? ORDER BY c.created_at DESC LIMIT 50"
+    ).bind(businessId).all();
+    return json({ conversations: Array.isArray(result?.results) ? result.results : [] });
+  } catch (error) {
+    console.error("Admin conversation lookup failed:", error?.message || "DatabaseError");
+    return json({ error: "Conversations could not be loaded. Please try again." }, 503);
+  }
+}
+
 async function adminBusinesses(request, env, method) {
   if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
   if (method === "GET") {
@@ -561,6 +603,14 @@ export default {
         console.error("Chat request failed:", e);
         return json({ error: "The assistant could not complete this request. Please try again." }, 500);
       }
+    }
+
+    if (path === "/admin/api/conversations" && method === "GET") {
+      if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
+      return adminConversations(request, env);
+    }
+    if (path === "/admin/api/conversations" && method !== "GET") {
+      return json({ error: "Method not allowed." }, 405);
     }
 
     if (path === "/admin/api/businesses" && (method === "GET" || method === "POST")) {
