@@ -122,3 +122,81 @@ test("admin profile updates must identify an existing business", async () => {
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: "Select a business before saving." });
 });
+
+
+test("admin saves the profile to the explicitly selected business", async () => {
+  const cookie = await loginCookie();
+  const db = database();
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      businessId: "business-2",
+      name: "Second Business Updated",
+      description: "A separate profile",
+      services: "Repair and maintenance",
+      pricing: "Contact for quote",
+      faq: "Q: Hours? A: Weekdays",
+      contact: "Example contact",
+      instructions: "Use concise replies"
+    })
+  }), { ...admin, BOTNEXA_DB: db });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { success: true, businessId: "business-2" });
+  assert.equal(db.statements.length, 2);
+  assert.deepEqual(db.statements[0].args, ["Second Business Updated", "business-2"]);
+  assert.deepEqual(db.statements[1].args, [
+    "business-2",
+    "A separate profile",
+    "Repair and maintenance",
+    "Contact for quote",
+    "Q: Hours? A: Weekdays",
+    "Example contact",
+    "Use concise replies"
+  ]);
+});
+
+test("admin cannot save a profile for a business that does not exist", async () => {
+  const cookie = await loginCookie();
+  const db = database();
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "unknown-business", name: "Unknown" })
+  }), { ...admin, BOTNEXA_DB: db });
+
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Business not found." });
+  assert.equal(db.statements.length, 0);
+});
+
+test("admin rejects oversized business profile fields before writing", async () => {
+  const cookie = await loginCookie();
+  const db = database();
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      businessId: "business-2",
+      name: "Second Business",
+      description: "x".repeat(3001)
+    })
+  }), { ...admin, BOTNEXA_DB: db });
+
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "Invalid or oversized field: description" });
+  assert.equal(db.statements.length, 0);
+});
