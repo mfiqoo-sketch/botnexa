@@ -425,6 +425,10 @@ async function chat(request, env) {
 
 export default {
   async fetch(request, env) {
+    // Support the existing Cloudflare D1 binding name as well as the canonical name.
+    // Cloudflare currently has this database bound as `DB` in the live Worker.
+    if (!env.BOTNEXA_DB && env.DB) env = { ...env, BOTNEXA_DB: env.DB };
+
     const url = new URL(request.url);
     const path = url.pathname;
     const method = request.method;
