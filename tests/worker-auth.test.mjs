@@ -249,3 +249,62 @@ test("account identity endpoint requires GET", async () => {
   }), env);
   assert.equal(response.status, 405);
 });
+
+
+test("account business list requires an authenticated session", async () => {
+  const db = { prepare(sql) {
+    assert.match(sql, /FROM account_sessions s JOIN users u/);
+    return { bind() { return { first: async () => null }; }};
+  }};
+  const response = await worker.fetch(new Request("https://botnexa.test/account/businesses"), {
+    ...env, BOTNEXA_DB: db
+  });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "Authentication required." });
+});
+
+test("account business list returns only memberships of the signed-in user", async () => {
+  const { createSessionToken, hashSessionToken } = await import("../account-security.js");
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const now = Date.now();
+  const calls = [];
+  const db = { prepare(sql) {
+    calls.push(sql);
+    return { bind(value) {
+      if (calls.length === 1) {
+        assert.equal(value, tokenHash);
+        return { first: async () => ({
+          user_id: "user-123", created_at: now - 1000, expires_at: now + 3600000,
+          revoked_at: null, user_status: "active", email_verified_at: now - 2000
+        }) };
+      }
+      assert.equal(value, "user-123");
+      return { all: async () => ({ results: [
+        { id: "biz-1", name: "North Shop", role: "owner" },
+        { id: "biz-2", name: "South Shop", role: "staff" }
+      ] }) };
+    }};
+  }};
+  const response = await worker.fetch(new Request("https://botnexa.test/account/businesses", {
+    headers: { Cookie: "bn_account=" + token }
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { businesses: [
+    { id: "biz-1", name: "North Shop", role: "owner" },
+    { id: "biz-2", name: "South Shop", role: "staff" }
+  ] });
+  assert.match(calls[1], /WHERE m\.user_id = \? AND b\.status = 'active'/);
+  assert.match(calls[1], /LIMIT 50/);
+});
+
+test("account business list safely handles database errors and restricts methods", async () => {
+  const unavailable = await worker.fetch(new Request("https://botnexa.test/account/businesses"), {
+    ...env, BOTNEXA_DB: null
+  });
+  assert.equal(unavailable.status, 503);
+  const method = await worker.fetch(new Request("https://botnexa.test/account/businesses", {
+    method: "POST"
+  }), env);
+  assert.equal(method.status, 405);
+});
