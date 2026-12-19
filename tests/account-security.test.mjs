@@ -159,3 +159,32 @@ test("same-origin guard requires exact origin equality", async () => {
   assert.equal(isSameOriginRequest("not a url", "https://example.com"), false);
   assert.equal(isSameOriginRequest("https://example.com/admin", null), false);
 });
+
+
+test("account email normalization trims and canonicalizes conventional addresses", async () => {
+  const { normalizeAccountEmail } = await import("../account-security.js");
+  assert.equal(normalizeAccountEmail("  Emmy.Team+Bot@Example.COM  "), "emmy.team+bot@example.com");
+  assert.equal(normalizeAccountEmail("user_name-1@sub.example.org"), "user_name-1@sub.example.org");
+});
+
+test("account email normalization rejects malformed, ambiguous and unsupported addresses", async () => {
+  const { normalizeAccountEmail } = await import("../account-security.js");
+  for (const value of [
+    null, 123, "", "   ", "missing-at.example.com", "@example.com",
+    "user@", "user@@example.com", ".user@example.com", "user.@example.com",
+    "user..name@example.com", "user name@example.com", "user@example",
+    "user@example..com", "user@-example.com", "user@example-.com",
+    "user@example.c", "user@例え.テスト", "a".repeat(65) + "@example.com",
+    "user@" + "a".repeat(64) + ".com", "x".repeat(321) + "@example.com"
+  ]) assert.equal(normalizeAccountEmail(value), null, String(value));
+});
+
+test("account password length policy can be checked before hashing", async () => {
+  const { isAccountPasswordLengthValid } = await import("../account-security.js");
+  assert.equal(isAccountPasswordLengthValid("A-strong-password-2026!"), true);
+  assert.equal(isAccountPasswordLengthValid("x".repeat(12)), true);
+  assert.equal(isAccountPasswordLengthValid("x".repeat(256)), true);
+  assert.equal(isAccountPasswordLengthValid("short"), false);
+  assert.equal(isAccountPasswordLengthValid("x".repeat(257)), false);
+  assert.equal(isAccountPasswordLengthValid(null), false);
+});
