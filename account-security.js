@@ -751,9 +751,14 @@ export async function consumeAccountRateLimit(
   ).bind(scope, subjectHash, windowStart, windowEnd, now, maxAttempts).first();
 
   if (!row) return { allowed: false, remaining: 0, resetAt: windowEnd };
+  if (!Number.isSafeInteger(row.attempt_count) ||
+      row.attempt_count < 1 || row.attempt_count > maxAttempts ||
+      row.window_end !== windowEnd) {
+    return null;
+  }
   return {
     allowed: true,
-    remaining: Math.max(0, maxAttempts - row.attempt_count),
+    remaining: maxAttempts - row.attempt_count,
     resetAt: row.window_end
   };
 }
