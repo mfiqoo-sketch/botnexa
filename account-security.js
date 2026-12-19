@@ -79,3 +79,31 @@ export async function hashSessionToken(token) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
+
+
+/**
+ * A session is usable only while its database record is unrevoked, unexpired,
+ * and tied to an active, verified account. Pass the joined user fields from D1.
+ */
+export function isSessionRecordActive(record, now = Date.now()) {
+  if (!record || typeof record !== "object" || Array.isArray(record)) return false;
+  if (record.revoked_at != null) return false;
+  if (record.user_status !== "active" || record.email_verified_at == null) return false;
+  if (typeof record.expires_at !== "string" && typeof record.expires_at !== "number") return false;
+  const expiry = typeof record.expires_at === "number"
+    ? record.expires_at
+    : Date.parse(record.expires_at.replace(" ", "T") + (/[zZ]|[+-]\d{2}:?\d{2}$/.test(record.expires_at) ? "" : "Z"));
+  return Number.isFinite(expiry) && expiry > now;
+}
+
+/**
+ * Authorize only an explicit membership for the exact requested business.
+ * Roles must be supplied by server code, never by request data.
+ */
+export function membershipAllowsBusiness(membership, businessId, allowedRoles) {
+  if (!membership || typeof membership !== "object" || Array.isArray(membership)) return false;
+  if (typeof businessId !== "string" || !businessId ||
+      membership.business_id !== businessId || typeof membership.user_id !== "string" ||
+      !membership.user_id || !Array.isArray(allowedRoles)) return false;
+  return allowedRoles.includes(membership.role);
+}

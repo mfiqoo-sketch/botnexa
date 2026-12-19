@@ -36,3 +36,33 @@ test("session tokens are random and only a SHA-256 digest is stored", async () =
   assert.equal(await hashSessionToken(first), digest);
   await assert.rejects(() => hashSessionToken("not-a-session-token"));
 });
+
+
+test("session records require active verified users and an unexpired unrevoked session", async () => {
+  const { isSessionRecordActive } = await import("../account-security.js");
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  const valid = {
+    revoked_at: null,
+    expires_at: "2026-12-19 13:00:00",
+    user_status: "active",
+    email_verified_at: "2026-12-18 10:00:00"
+  };
+  assert.equal(isSessionRecordActive(valid, now), true);
+  assert.equal(isSessionRecordActive({ ...valid, expires_at: "2026-12-19 11:59:59" }, now), false);
+  assert.equal(isSessionRecordActive({ ...valid, revoked_at: "2026-12-19 11:00:00" }, now), false);
+  assert.equal(isSessionRecordActive({ ...valid, user_status: "pending" }, now), false);
+  assert.equal(isSessionRecordActive({ ...valid, email_verified_at: null }, now), false);
+  assert.equal(isSessionRecordActive({ ...valid, expires_at: "not-a-date" }, now), false);
+  assert.equal(isSessionRecordActive(null, now), false);
+});
+
+test("business authorization requires exact business membership and an allowed role", async () => {
+  const { membershipAllowsBusiness } = await import("../account-security.js");
+  const membership = { user_id: "user-a", business_id: "business-a", role: "owner" };
+  assert.equal(membershipAllowsBusiness(membership, "business-a", ["owner", "admin"]), true);
+  assert.equal(membershipAllowsBusiness(membership, "business-b", ["owner", "admin"]), false);
+  assert.equal(membershipAllowsBusiness(membership, "business-a", ["admin"]), false);
+  assert.equal(membershipAllowsBusiness({ ...membership, role: "staff" }, "business-a", ["owner", "admin"]), false);
+  assert.equal(membershipAllowsBusiness(null, "business-a", ["owner"]), false);
+  assert.equal(membershipAllowsBusiness(membership, "", ["owner"]), false);
+});
