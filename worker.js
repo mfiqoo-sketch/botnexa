@@ -406,6 +406,20 @@ export default {
     const method = request.method;
 
     if (method === "OPTIONS") {
+      const origin = request.headers.get("Origin");
+      if (origin !== "https://mfiqoo-sketch.github.io") {
+        return new Response(null, { status: 403, headers: securityHeaders });
+      }
+      const requestedMethod = request.headers.get("Access-Control-Request-Method");
+      const allowedMethods = new Set(["GET", "POST", "PUT"]);
+      if (requestedMethod && !allowedMethods.has(requestedMethod.toUpperCase())) {
+        return new Response(null, { status: 405, headers: securityHeaders });
+      }
+      const requestedHeaders = (request.headers.get("Access-Control-Request-Headers") || "")
+        .split(",").map(value => value.trim().toLowerCase()).filter(Boolean);
+      if (requestedHeaders.some(header => header !== "content-type")) {
+        return new Response(null, { status: 400, headers: securityHeaders });
+      }
       return new Response(null, { headers: { ...securityHeaders, ...corsHeaders } });
     }
 
