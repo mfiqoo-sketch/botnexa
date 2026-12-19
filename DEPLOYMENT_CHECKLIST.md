@@ -38,7 +38,9 @@ Before deployment:
 - Confirm a positive integer namespace ID unique to this Cloudflare account.
 - Preserve the existing D1 binding `BOTNEXA_DB` and exact database ID, along with all existing Worker settings and bindings.
 - Add the `BOTNEXA_CHAT_LIMITER` binding with the reviewed threshold.
-- Add and test the matching Worker code; rejected requests must not call OpenRouter.
+- The Worker source now enforces the `BOTNEXA_CHAT_LIMITER` binding before calling OpenRouter and fails closed if the binding is missing or errors.
+- Configure the binding through Wrangler (4.36.0 or later) with a unique account namespace ID. The repository does not yet include a Wrangler config because the exact live D1 database ID and other Worker settings must be preserved first.
+- Test allowed requests, HTTP 429 denials, and fail-closed behavior; rejected requests must not call OpenRouter.
 - Confirm monitoring and provider usage controls.
 
 Do not deploy a partial Wrangler configuration, guess the D1 database ID, or claim rate limiting is active before a successful test. If the binding is not configured, unrestricted public AI chat is not ready for promotion.
