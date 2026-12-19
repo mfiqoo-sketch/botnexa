@@ -216,7 +216,7 @@ function dashboard() {
   document.getElementById("refreshInbox").addEventListener("click",loadConversations);
   function csvCell(value){
     let text=String(value??"");
-    if(/^[\\t\\r ]*[=+\\-@]/.test(text))text="'"+text;
+    if(["=","+","-","@"].includes(text.trimStart()[0]))text="'"+text;
     return '"'+text.replace(/"/g,'""')+'"';
   }
   async function exportConversations(){
