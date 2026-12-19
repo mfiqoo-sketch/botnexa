@@ -136,7 +136,8 @@ const launcher=document.getElementById("launcher"),chatWindow=document.getElemen
 const closeBtn=document.getElementById("close"),launcherIcon=document.getElementById("launcherIcon");
 const chatBody=document.getElementById("chatBody"),chatForm=document.getElementById("chatForm");
 const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn");
-const chatHistory=[];\nconst businessId=new URLSearchParams(window.location.search).get("businessId");
+const chatHistory=[];
+const businessId=new URLSearchParams(window.location.search).get("businessId");
 function setOpen(open){
  chatWindow.classList.toggle("open",open);
  chatWindow.setAttribute("aria-hidden",String(!open));
