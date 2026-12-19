@@ -27,6 +27,14 @@ test("account business list fails closed when the D1 binding is unavailable", as
   const response = await request("/account/businesses");
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
+});
+
+test("account logout preserves its cookie when D1 is unavailable", async () => {
+  const response = await request("/account/logout", "POST", {
+    Origin: siteOrigin,
+    Cookie: "bn_account=" + "a".repeat(43)
+  });
+  assert.equal(response.status, 503);
   assert.equal(response.headers.get("Set-Cookie"), null);
 });
 
