@@ -121,6 +121,18 @@ function dashboard() {
    <div class="row"><div><label for="newBusinessName">New business name</label><input id="newBusinessName" maxlength="160" placeholder="Enter a business name"></div><div style="display:flex;align-items:end"><button type="button" id="createBusiness">+ Create Business</button></div></div>
    <p class="muted">Each business gets its own services, pricing, FAQs, contact details and customer chat link.</p>
   </section>
+  <section class="panel" aria-labelledby="inbox-title">
+   <h3 id="inbox-title">Customer conversations</h3>
+   <p class="muted">Review recent messages for the selected business. Only admins can access this inbox.</p>
+   <button type="button" id="refreshInbox" class="secondary">Refresh conversations</button>
+   <p id="inboxStatus" class="muted" role="status" aria-live="polite">Select a business to load conversations.</p>
+   <div id="conversationList"></div>
+   <div id="conversationDetail" hidden>
+    <button type="button" id="backToConversations" class="secondary">← Back to conversations</button>
+    <h4 id="conversationHeading">Conversation</h4>
+    <div id="conversationMessages"></div>
+   </div>
+  </section>
   <form id="profile">
    <h3>Business knowledge</h3>
    <label for="name">Business name *</label><input id="name" required maxlength="160" placeholder="Your business name">
@@ -147,6 +159,50 @@ function dashboard() {
   const businessSelect=document.getElementById("businessSelect"),newBusinessName=document.getElementById("newBusinessName");
   const createButton=document.getElementById("createBusiness");
   let businessId="",profileReady=false,savedSnapshot="";
+  const inboxStatus=document.getElementById("inboxStatus"),conversationList=document.getElementById("conversationList");
+  const conversationDetail=document.getElementById("conversationDetail"),conversationMessages=document.getElementById("conversationMessages");
+  let inboxRequest=0;
+  function safeDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?"Date unavailable":date.toLocaleString();}
+  function renderConversationButton(item){
+    const button=document.createElement("button");button.type="button";button.className="secondary";
+    button.style.textAlign="left";button.style.marginBottom="8px";
+    const title=document.createElement("strong");title.textContent=safeDate(item.created_at)+" · "+item.message_count+" messages";
+    const preview=document.createElement("div");preview.textContent=item.last_message||"No message preview";
+    preview.style.cssText="font-size:12px;font-weight:400;color:#cbd4df;margin-top:6px;overflow-wrap:anywhere";
+    button.append(title,preview);button.addEventListener("click",()=>loadConversation(item.id));return button;
+  }
+  async function loadConversations(){
+    const requestId=++inboxRequest;conversationDetail.hidden=true;conversationList.replaceChildren();conversationList.hidden=false;
+    if(!businessId){inboxStatus.textContent="Select a business to view its conversations.";return;}
+    inboxStatus.textContent="Loading conversations…";
+    try{
+      const response=await fetch("/admin/api/conversations?businessId="+encodeURIComponent(businessId),{headers:{"Accept":"application/json"}});
+      const data=await readJson(response);if(!response.ok)throw Error(data.error||"Could not load conversations.");
+      if(requestId!==inboxRequest)return;
+      const items=Array.isArray(data.conversations)?data.conversations:[];
+      if(!items.length){inboxStatus.textContent="No customer conversations yet.";return;}
+      inboxStatus.textContent="Showing the latest "+items.length+" conversations.";
+      for(const item of items)conversationList.append(renderConversationButton(item));
+    }catch(error){if(requestId===inboxRequest)inboxStatus.textContent=error.message||"Could not load conversations.";}
+  }
+  async function loadConversation(id){
+    inboxStatus.textContent="Loading conversation…";conversationMessages.replaceChildren();
+    try{
+      const url="/admin/api/conversations?businessId="+encodeURIComponent(businessId)+"&conversationId="+encodeURIComponent(id);
+      const response=await fetch(url,{headers:{"Accept":"application/json"}});
+      const data=await readJson(response);if(!response.ok)throw Error(data.error||"Could not load conversation.");
+      document.getElementById("conversationHeading").textContent="Conversation · "+safeDate(data.conversation?.created_at);
+      for(const message of (Array.isArray(data.messages)?data.messages:[])){
+        const card=document.createElement("div");card.className="panel";
+        const heading=document.createElement("strong");heading.textContent=(message.role==="user"?"Customer":"Emmy")+" · "+safeDate(message.created_at);
+        const body=document.createElement("p");body.textContent=message.content;body.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;color:#e5eaf0;font-size:13px;line-height:1.6";
+        card.append(heading,body);conversationMessages.append(card);
+      }
+      conversationList.hidden=true;conversationDetail.hidden=false;inboxStatus.textContent="Conversation loaded.";
+    }catch(error){inboxStatus.textContent=error.message||"Could not load conversation.";}
+  }
+  document.getElementById("refreshInbox").addEventListener("click",loadConversations);
+  document.getElementById("backToConversations").addEventListener("click",()=>{conversationDetail.hidden=true;conversationList.hidden=false;});
   function snapshot(){return JSON.stringify(fields.map(key=>document.getElementById(key).value.trim()));}
   function hasUnsavedChanges(){return profileReady&&snapshot()!==savedSnapshot;}
   function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;createButton.disabled=!enabled&&businessSelect.options.length>0;}
@@ -186,6 +242,7 @@ function dashboard() {
   businessSelect.addEventListener("change",async()=>{
     if(hasUnsavedChanges()&&!window.confirm("Discard unsaved changes and switch business?")){businessSelect.value=businessId;return;}
     await loadProfile(businessSelect.value);
+    await loadConversations();
   });
   createButton.addEventListener("click",async()=>{
     const name=newBusinessName.value.trim();if(!name){statusEl.textContent="Enter a business name first.";newBusinessName.focus();return;}
@@ -215,7 +272,7 @@ function dashboard() {
     try{await navigator.clipboard.writeText(linkEl.textContent);statusEl.textContent="Customer link copied.";}
     catch(e){statusEl.textContent="Clipboard access is unavailable. Select and copy the link shown above.";}
   });
-  loadBusinesses();
+  loadBusinesses().then(loadConversations);
   </script></body></html>`;
 }
 
@@ -274,6 +331,48 @@ async function adminProfile(request, env, method) {
   } catch (error) {
     console.error("Admin business profile save failed:", error?.message || "DatabaseError");
     return json({ error: "Business profile could not be saved. Please try again." }, 503);
+  }
+}
+
+async function adminConversations(request, env) {
+  if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
+  const url = new URL(request.url);
+  const businessId = url.searchParams.get("businessId") || "";
+  const conversationId = url.searchParams.get("conversationId") || "";
+  if (!businessId || businessId.length > 80) {
+    return json({ error: "Select a valid business first." }, 400);
+  }
+  try {
+    const business = await env.BOTNEXA_DB.prepare(
+      "SELECT id FROM businesses WHERE id = ?"
+    ).bind(businessId).first();
+    if (!business) return json({ error: "Business not found." }, 404);
+
+    if (conversationId) {
+      if (conversationId.length > 80) return json({ error: "Invalid conversation ID." }, 400);
+      const conversation = await env.BOTNEXA_DB.prepare(
+        "SELECT id, status, created_at FROM conversations WHERE id = ? AND business_id = ?"
+      ).bind(conversationId, businessId).first();
+      if (!conversation) return json({ error: "Conversation not found." }, 404);
+      const result = await env.BOTNEXA_DB.prepare(
+        "SELECT id, role, content, created_at FROM messages WHERE conversation_id = ? AND business_id = ? ORDER BY created_at ASC, rowid ASC LIMIT 200"
+      ).bind(conversationId, businessId).all();
+      return json({
+        conversation,
+        messages: Array.isArray(result?.results) ? result.results : []
+      });
+    }
+
+    const result = await env.BOTNEXA_DB.prepare(
+      "SELECT c.id, c.status, c.created_at, " +
+      "(SELECT m.content FROM messages m WHERE m.conversation_id = c.id AND m.business_id = c.business_id ORDER BY m.created_at DESC, m.rowid DESC LIMIT 1) AS last_message, " +
+      "(SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id AND m.business_id = c.business_id) AS message_count " +
+      "FROM conversations c WHERE c.business_id = ? ORDER BY c.created_at DESC LIMIT 50"
+    ).bind(businessId).all();
+    return json({ conversations: Array.isArray(result?.results) ? result.results : [] });
+  } catch (error) {
+    console.error("Admin conversation lookup failed:", error?.message || "DatabaseError");
+    return json({ error: "Conversations could not be loaded. Please try again." }, 503);
   }
 }
 
@@ -561,6 +660,14 @@ export default {
         console.error("Chat request failed:", e);
         return json({ error: "The assistant could not complete this request. Please try again." }, 500);
       }
+    }
+
+    if (path === "/admin/api/conversations" && method === "GET") {
+      if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
+      return adminConversations(request, env);
+    }
+    if (path === "/admin/api/conversations" && method !== "GET") {
+      return json({ error: "Method not allowed." }, 405);
     }
 
     if (path === "/admin/api/businesses" && (method === "GET" || method === "POST")) {
