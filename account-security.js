@@ -703,14 +703,16 @@ const ACCOUNT_RATE_LIMIT_SCOPES = new Set([
 
 /**
  * Atomically consume one application-level rate-limit attempt.
- * The subject (normalized email or client IP) is SHA-256 hashed before it
- * reaches D1. Returns { allowed, remaining, resetAt } or null on bad input.
+ * The subject (normalized email or client IP) is HMAC-SHA-256 pseudonymized
+ * with a dedicated secret before it reaches D1. Returns { allowed, remaining,
+ * resetAt } or null on bad input. Never reuse the OpenRouter API key here.
  */
 export async function consumeAccountRateLimit(
-  db, scope, subject, now = Date.now(), windowMs = 60_000, maxAttempts = 5
+  db, scope, subject, secret, now = Date.now(), windowMs = 60_000, maxAttempts = 5
 ) {
   if (!ACCOUNT_RATE_LIMIT_SCOPES.has(scope) ||
       typeof subject !== "string" || !subject.trim() || subject.length > 512 ||
+      typeof secret !== "string" || secret.length < 32 || secret.length > 256 ||
       typeof db?.prepare !== "function" ||
       !Number.isSafeInteger(now) || now < 0 ||
       !Number.isSafeInteger(windowMs) || windowMs < 1_000 || windowMs > 86_400_000 ||
@@ -722,8 +724,16 @@ export async function consumeAccountRateLimit(
   const windowEnd = windowStart + windowMs;
   if (!Number.isSafeInteger(windowEnd)) return null;
 
-  const subjectDigest = await crypto.subtle.digest(
-    "SHA-256",
+  const hmacKey = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const subjectDigest = await crypto.subtle.sign(
+    "HMAC",
+    hmacKey,
     new TextEncoder().encode(`${scope}:${subject.trim().toLowerCase()}`)
   );
   const subjectHash = [...new Uint8Array(subjectDigest)]
