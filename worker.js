@@ -1,4 +1,4 @@
-import { readUniqueCookie, isSameOriginRequest } from "./account-security.js";
+import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie } from "./account-security.js";
 
 const MODEL = "openai/gpt-4o-mini";
 const COOKIE = "bn_admin";
@@ -482,6 +482,38 @@ export default {
           "Set-Cookie": `${COOKIE}=${value}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`
         }
       });
+    }
+
+
+    if (path === "/account/logout" && method === "POST") {
+      if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+        return json({ error: "Request origin is not allowed." }, 403);
+      }
+      const headers = {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+        ...securityHeaders,
+        ...corsHeaders,
+        "Set-Cookie": clearAccountSessionCookie()
+      };
+      if (!env.BOTNEXA_DB) {
+        return new Response(JSON.stringify({ error: "Account service is temporarily unavailable." }), {
+          status: 503, headers
+        });
+      }
+      try {
+        await revokeAccountSession(request, env.BOTNEXA_DB);
+        return new Response(JSON.stringify({ success: true }), { status: 200, headers });
+      } catch (error) {
+        console.error("Account logout failed:", error?.message || "DatabaseError");
+        return new Response(JSON.stringify({ error: "Account service is temporarily unavailable." }), {
+          status: 503, headers
+        });
+      }
+    }
+
+    if (path === "/account/logout" && method !== "POST") {
+      return json({ error: "Method not allowed." }, 405);
     }
 
     if (path === "/admin/logout" && method === "POST") {
