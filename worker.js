@@ -286,6 +286,30 @@ async function chat(request, env) {
     return json({ error: "Conversation is too long. Please start a new chat or shorten the conversation." }, 413);
   }
 
+  // Require the Worker-native limiter before any paid provider request.
+  // Cloudflare supplies CF-Connecting-IP; never trust browser forwarding headers.
+  const clientIp = request.headers.get("CF-Connecting-IP");
+  const chatLimiter = env.BOTNEXA_CHAT_LIMITER;
+  if (!chatLimiter || typeof chatLimiter.limit !== "function" ||
+      !clientIp || clientIp.length > 64 || clientIp.trim() !== clientIp) {
+    return json({ error: "The chat service is temporarily unavailable." }, 503);
+  }
+  try {
+    const decision = await chatLimiter.limit({ key: "public-chat:" + clientIp });
+    if (!decision || typeof decision.success !== "boolean") {
+      throw new Error("Invalid rate-limit response");
+    }
+    if (!decision.success) {
+      const limited = json({ error: "Too many requests. Please wait a moment and try again." }, 429);
+      const headers = new Headers(limited.headers);
+      headers.set("Retry-After", "60");
+      return new Response(limited.body, { status: 429, headers });
+    }
+  } catch (error) {
+    console.error("Chat rate limiter unavailable:", error?.message || "RateLimitError");
+    return json({ error: "The chat service is temporarily unavailable." }, 503);
+  }
+
   let conversationId = body.conversationId || null;
   let businessContext = "";
 
