@@ -1,0 +1,52 @@
+name: Validate BotNexa
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  syntax-and-sql:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check Worker JavaScript syntax
+        run: node --input-type=module --check < worker.js
+
+      - name: Check website JavaScript syntax
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import { spawnSync } from "node:child_process";
+          const html = fs.readFileSync("index.html", "utf8");
+          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) {
+            console.error("No inline website script was found.");
+            process.exit(1);
+          }
+          for (const [index, match] of scripts.entries()) {
+            const result = spawnSync(process.execPath, ["--input-type=module", "--check"], {
+              input: match[1],
+              encoding: "utf8"
+            });
+            if (result.status !== 0) {
+              console.error("Website script " + (index + 1) + " has a syntax error:");
+              process.stderr.write(result.stderr || "");
+              process.exit(result.status ?? 1);
+            }
+          }
+          console.log("Website JavaScript syntax is valid.");
+          NODE
+
+      - name: Validate D1 SQL migrations
+        run: |
+          sqlite3 :memory: < schema.sql
+          sqlite3 :memory: ".read schema.sql" ".read business-profile-migration.sql"
