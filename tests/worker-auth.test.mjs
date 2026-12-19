@@ -590,3 +590,41 @@ test("health endpoint reports database unavailable without exposing internals", 
     database: "unavailable"
   });
 });
+
+test("chat endpoint rejects invalid JSON before contacting the AI provider", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{invalid"
+  }), { ...env, OPENROUTER_API_KEY: "test-key" });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "Invalid JSON." });
+});
+
+test("chat endpoint requires the latest message to be from the user", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      messages: [{ role: "assistant", content: "Hello" }]
+    })
+  }), { ...env, OPENROUTER_API_KEY: "test-key" });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), {
+    error: "The latest message must be from the user."
+  });
+});
+
+test("chat endpoint rejects oversized message batches before contacting the AI provider", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      messages: [{ role: "user", content: "x".repeat(4001) }]
+    })
+  }), { ...env, OPENROUTER_API_KEY: "test-key" });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), {
+    error: "Each message must contain a valid role and a message of up to 4,000 characters."
+  });
+});
