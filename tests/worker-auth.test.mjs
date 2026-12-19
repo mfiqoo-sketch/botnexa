@@ -468,3 +468,94 @@ test("account business profile owner can update only the authorized active busin
   assert.equal(statements[1].values[0], "biz-1");
   assert.equal(statements[1].values[7], "biz-1");
 });
+
+
+test("account business profile writes reject missing origin, wrong content type, malformed JSON and oversized bodies", async () => {
+  const { createSessionToken, hashSessionToken } = await import("../account-security.js");
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const now = Date.now();
+  const db = { prepare(sql) {
+    if (/FROM account_sessions s JOIN users u/.test(sql)) {
+      return { bind(value) {
+        assert.equal(value, tokenHash);
+        return { first: async () => ({
+          user_id: "user-123", created_at: now - 1000, expires_at: now + 3600000,
+          revoked_at: null, user_status: "active", email_verified_at: now - 2000
+        }) };
+      }};
+    }
+    assert.match(sql, /FROM business_memberships/);
+    return { bind(userId, businessId) {
+      assert.deepEqual([userId, businessId], ["user-123", "biz-1"]);
+      return { first: async () => ({ user_id: userId, business_id: businessId, role: "owner" }) };
+    }};
+  }};
+  const baseHeaders = { Cookie: "bn_account=" + token };
+  const cases = [
+    {
+      name: "missing Origin",
+      headers: { ...baseHeaders, "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Workshop" }),
+      status: 403
+    },
+    {
+      name: "wrong content type",
+      headers: { ...baseHeaders, Origin: "https://botnexa.test", "Content-Type": "text/plain" },
+      body: JSON.stringify({ name: "Workshop" }),
+      status: 415
+    },
+    {
+      name: "malformed JSON",
+      headers: { ...baseHeaders, Origin: "https://botnexa.test", "Content-Type": "application/json" },
+      body: "{",
+      status: 400
+    },
+    {
+      name: "oversized body",
+      headers: { ...baseHeaders, Origin: "https://botnexa.test", "Content-Type": "application/json" },
+      body: JSON.stringify({ name: "Workshop", description: "x".repeat(21 * 1024) }),
+      status: 413
+    }
+  ];
+  for (const item of cases) {
+    const response = await worker.fetch(new Request("https://botnexa.test/account/businesses/biz-1/profile", {
+      method: "PUT", headers: item.headers, body: item.body
+    }), { ...env, BOTNEXA_DB: db });
+    assert.equal(response.status, item.status, item.name);
+  }
+});
+
+test("staff members cannot update a business profile even with a valid same-origin request", async () => {
+  const { createSessionToken, hashSessionToken } = await import("../account-security.js");
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const now = Date.now();
+  const db = { prepare(sql) {
+    if (/FROM account_sessions s JOIN users u/.test(sql)) {
+      return { bind(value) {
+        assert.equal(value, tokenHash);
+        return { first: async () => ({
+          user_id: "staff-1", created_at: now - 1000, expires_at: now + 3600000,
+          revoked_at: null, user_status: "active", email_verified_at: now - 2000
+        }) };
+      }};
+    }
+    assert.match(sql, /FROM business_memberships/);
+    return { bind(userId, businessId) {
+      assert.deepEqual([userId, businessId], ["staff-1", "biz-1"]);
+      return { first: async () => ({ user_id: userId, business_id: businessId, role: "staff" }) };
+    }};
+  }};
+  const response = await worker.fetch(new Request("https://botnexa.test/account/businesses/biz-1/profile", {
+    method: "PUT",
+    headers: {
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json",
+      Cookie: "bn_account=" + token
+    },
+    body: JSON.stringify({ name: "Unauthorized Edit" })
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "Business access denied." });
+});
