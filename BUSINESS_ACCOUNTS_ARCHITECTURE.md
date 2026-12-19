@@ -76,6 +76,10 @@ Do not call multi-business support complete until all are true:
 - Existing customer chat links and saved conversations still work after migration.
 - D1 migration and Worker deployment are separately verified.
 
+## Account authentication release contract
+
+`ACCOUNT_AUTH_RELEASE_CONTRACT.md` defines the future account endpoints, email-provider decision, token/session rules, tenant authorization, rate-limit gates, and release tests. It is planning documentation only; no account routes are enabled and no production D1 or Worker changes are made.
+
 ## Prepared account database foundation
 
 The additive draft migration `account-foundation-migration.sql` defines:
