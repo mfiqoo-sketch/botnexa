@@ -761,9 +761,11 @@ test("password reset token issuance stores only its hash and replaces older unus
   assert.equal(result.userId, "user-1");
   assert.equal(result.expiresAt, now + 60 * 60 * 1000);
   assert.match(prepared[2].sql, /INSERT INTO account_tokens/);
-  assert.equal(prepared[2].values[1], "user-1");
+  assert.equal(prepared[2].values[3], "user-1");
   assert.equal(prepared[2].values[0], await hashOneTimeToken(result.token));
   assert.notEqual(prepared[2].values[0], result.token);
+  assert.ok(prepared[2].sql.includes("SELECT ?, id, 'password_reset', ?, ? FROM users"));
+  assert.ok(prepared[2].sql.includes("status = 'active' AND email_verified_at IS NOT NULL"));
   assert.ok(prepared[1].sql.includes("consumed_at = ? WHERE user_id = ? AND purpose = 'password_reset'"));
 });
 
