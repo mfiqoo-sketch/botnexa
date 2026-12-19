@@ -557,3 +557,36 @@ test("staff members cannot update a business profile even with a valid same-orig
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "Business access denied." });
 });
+
+test("health endpoint confirms the D1 database is reachable", async () => {
+  let queriedSql = "";
+  const response = await worker.fetch(
+    new Request("https://botnexa.test/api/health"),
+    {
+      BOTNEXA_DB: {
+        prepare(sql) {
+          queriedSql = sql;
+          return { first: async () => ({ value: 1 }) };
+        }
+      }
+    }
+  );
+  assert.equal(response.status, 200);
+  assert.equal(queriedSql, "SELECT 1");
+  assert.deepEqual(await response.json(), {
+    status: "online",
+    database: "connected"
+  });
+});
+
+test("health endpoint reports database unavailable without exposing internals", async () => {
+  const response = await worker.fetch(
+    new Request("https://botnexa.test/api/health"),
+    {}
+  );
+  assert.equal(response.status, 500);
+  assert.deepEqual(await response.json(), {
+    status: "error",
+    database: "unavailable"
+  });
+});
