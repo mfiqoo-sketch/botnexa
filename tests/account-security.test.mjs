@@ -95,17 +95,21 @@ test("session records require active verified users and an unexpired unrevoked s
   const { isSessionRecordActive } = await import("../account-security.js");
   const now = Date.parse("2026-12-19T12:00:00Z");
   const valid = {
+    created_at: now - 60_000,
+    expires_at: now + 60_000,
     revoked_at: null,
-    expires_at: "2026-12-19 13:00:00",
     user_status: "active",
-    email_verified_at: "2026-12-18 10:00:00"
+    email_verified_at: now - 86_400_000
   };
   assert.equal(isSessionRecordActive(valid, now), true);
-  assert.equal(isSessionRecordActive({ ...valid, expires_at: "2026-12-19 11:59:59" }, now), false);
-  assert.equal(isSessionRecordActive({ ...valid, revoked_at: "2026-12-19 11:00:00" }, now), false);
+  assert.equal(isSessionRecordActive({ ...valid, expires_at: now - 1 }, now), false);
+  assert.equal(isSessionRecordActive({ ...valid, revoked_at: now - 1000 }, now), false);
   assert.equal(isSessionRecordActive({ ...valid, user_status: "pending" }, now), false);
   assert.equal(isSessionRecordActive({ ...valid, email_verified_at: null }, now), false);
-  assert.equal(isSessionRecordActive({ ...valid, expires_at: "not-a-date" }, now), false);
+  assert.equal(isSessionRecordActive({ ...valid, email_verified_at: "yesterday" }, now), false);
+  assert.equal(isSessionRecordActive({ ...valid, created_at: "yesterday" }, now), false);
+  assert.equal(isSessionRecordActive({ ...valid, expires_at: "tomorrow" }, now), false);
+  assert.equal(isSessionRecordActive({ ...valid, expires_at: valid.created_at }, now), false);
   assert.equal(isSessionRecordActive(null, now), false);
 });
 
