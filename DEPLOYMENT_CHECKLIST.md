@@ -42,6 +42,7 @@ Keep these existing settings intact:
 - D1 binding name: `BOTNEXA_DB`
 - D1 database: `botnexa-db`
 - Secret: `OPENROUTER_API_KEY`
+- Future account release only: dedicated secret `ACCOUNT_RATE_LIMIT_SECRET` (at least 32 characters; do not reuse the OpenRouter key).
 - Variable: `ADMIN_USERNAME`
 - Secret: `ADMIN_PASSWORD`
 
