@@ -145,7 +145,7 @@ function dashboard() {
    <label for="faq">Frequently asked questions</label><textarea id="faq" maxlength="5000" placeholder="Question: … Answer: …"></textarea>
    <label for="contact">Contact details</label><textarea id="contact" maxlength="2000" placeholder="Phone, email, address, opening hours"></textarea>
    <label for="instructions">Extra instructions for Emmy</label><textarea id="instructions" maxlength="3000" placeholder="Preferred language, service area, rules for customer replies"></textarea>
-   <div class="row"><button type="submit" id="save">Save Business Profile</button><button type="button" id="exportProfile" class="secondary" disabled>Download Profile Backup</button></div>
+   <div class="row"><button type="submit" id="save">Save Business Profile</button><button type="button" id="exportProfile" class="secondary" disabled>Download Profile Backup</button><button type="button" id="importProfile" class="secondary" disabled>Restore Profile Backup</button><input id="profileBackupFile" type="file" accept="application/json,.json" hidden></div>
   </form>
   <p id="status" role="status" aria-live="polite">Loading business profiles…</p>
   <section class="panel"><h3>Customer chat link</h3><p class="muted">Share this dedicated link with customers after saving the selected profile.</p>
@@ -158,7 +158,7 @@ function dashboard() {
   const fields=["name","description","services","pricing","faq","contact","instructions"];
   const statusEl=document.getElementById("status"),linkEl=document.getElementById("customerLink");
   const profileForm=document.getElementById("profile"),saveButton=document.getElementById("save");
-  const copyButton=document.getElementById("copy"),previewLink=document.getElementById("preview"),exportProfileButton=document.getElementById("exportProfile");
+  const copyButton=document.getElementById("copy"),previewLink=document.getElementById("preview"),exportProfileButton=document.getElementById("exportProfile"),importProfileButton=document.getElementById("importProfile"),profileBackupFile=document.getElementById("profileBackupFile");
   const businessSelect=document.getElementById("businessSelect"),newBusinessName=document.getElementById("newBusinessName");
   const createButton=document.getElementById("createBusiness");
   let businessId="",profileReady=false,savedSnapshot="";
@@ -260,6 +260,29 @@ function dashboard() {
     statusEl.textContent="Business profile backup downloaded. Keep the file in a secure place.";
   }
   exportProfileButton.addEventListener("click",downloadProfileBackup);
+  importProfileButton.addEventListener("click",()=>{if(profileReady&&businessId)profileBackupFile.click();});
+  profileBackupFile.addEventListener("change",async()=>{
+    const file=profileBackupFile.files?.[0];profileBackupFile.value="";
+    if(!file)return;
+    if(file.size>30000){statusEl.textContent="Backup file is too large (maximum 30 KB).";return;}
+    try{
+      const backup=JSON.parse(await file.text());
+      if(!backup||backup.format!=="BotNexa business profile backup"||backup.version!==1||
+         backup.businessId!==businessId||!backup.profile||typeof backup.profile!=="object"||Array.isArray(backup.profile)){
+        throw Error("This backup is invalid or belongs to a different business.");
+      }
+      const limits={name:160,description:3000,services:5000,pricing:3000,faq:5000,contact:2000,instructions:3000};
+      for(const key of fields){
+        const value=backup.profile[key];
+        if(typeof value!=="string"||value.length>limits[key])throw Error("The backup contains an invalid or oversized "+key+" field.");
+      }
+      if(!backup.profile.name.trim())throw Error("The backup does not contain a business name.");
+      if(!window.confirm("Restore this backup into the form for the selected business? Nothing will be saved until you press Save Business Profile."))return;
+      for(const key of fields)document.getElementById(key).value=backup.profile[key];
+      updateReadiness();
+      statusEl.textContent="Backup loaded into the form. Review the information, then press Save Business Profile to apply it.";
+    }catch(error){statusEl.textContent=error.message||"Could not read this backup file.";}
+  });
   function updateProfileReadiness(){
     const required=["name","description","services","pricing","faq","contact"];
     const completed=required.filter(key=>document.getElementById(key).value.trim()).length;
@@ -267,7 +290,7 @@ function dashboard() {
     output.textContent="Profile completeness: "+completed+" of "+required.length+" key fields filled. "+(completed===required.length?"Ready for final admin review.":"Add the missing business information when available.");
   }
   function hasUnsavedChanges(){return profileReady&&snapshot()!==savedSnapshot;}
-  function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;exportProfileButton.disabled=!enabled||!businessId;createButton.disabled=!enabled&&businessSelect.options.length>0;}
+  function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;exportProfileButton.disabled=!enabled||!businessId;importProfileButton.disabled=!enabled||!businessId;createButton.disabled=!enabled&&businessSelect.options.length>0;}
   function setLink(){
     if(!businessId){linkEl.textContent="Select or create a business first.";copyButton.disabled=true;previewLink.href="#";previewLink.style.opacity=".5";previewLink.style.pointerEvents="none";previewLink.setAttribute("aria-disabled","true");return;}
     const url="https://mfiqoo-sketch.github.io/botnexa/?businessId="+encodeURIComponent(businessId);
