@@ -367,7 +367,25 @@ export default {
     }
 
     if (path === "/admin/login" && method === "POST") {
-      const form = await request.formData();
+      if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD) {
+        return page(loginPage("Admin login is not configured."));
+      }
+      if (request.headers.get("Origin") !== url.origin) {
+        return page(loginPage("Login request was not accepted."));
+      }
+      const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+      if (contentType !== "application/x-www-form-urlencoded") {
+        return json({ error: "Unsupported login request." }, 415);
+      }
+      const contentLength = Number(request.headers.get("Content-Length") || 0);
+      if (contentLength > 8192) {
+        return json({ error: "Login request is too large." }, 413);
+      }
+      const rawForm = await request.text();
+      if (new TextEncoder().encode(rawForm).byteLength > 8192) {
+        return json({ error: "Login request is too large." }, 413);
+      }
+      const form = new URLSearchParams(rawForm);
       if (form.get("username") !== env.ADMIN_USERNAME ||
           form.get("password") !== env.ADMIN_PASSWORD) {
         return page(loginPage("Incorrect username or password."));
