@@ -92,7 +92,7 @@ export function isSessionRecordActive(record, now = Date.now()) {
   if (typeof record.expires_at !== "string" && typeof record.expires_at !== "number") return false;
   const expiry = typeof record.expires_at === "number"
     ? record.expires_at
-    : Date.parse(record.expires_at.replace(" ", "T") + (record.expires_at.endsWith("Z") ? "" : "Z"));
+    : Date.parse(record.expires_at.replace(" ", "T") + (/[zZ]|[+-]\\d{2}:?\\d{2}$/.test(record.expires_at) ? "" : "Z"));
   return Number.isFinite(expiry) && expiry > now;
 }
 
