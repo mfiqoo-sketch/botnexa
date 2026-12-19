@@ -46,6 +46,19 @@ async function sign(value, secret) {
   ));
 }
 
+async function verify(value, signature, secret) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["verify"]
+  );
+  const normalized = signature.replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const signatureBytes = Uint8Array.from(atob(padded), char => char.charCodeAt(0));
+  return crypto.subtle.verify(
+    "HMAC", key, signatureBytes, new TextEncoder().encode(value)
+  );
+}
+
 async function token(env) {
   const payload = btoa(JSON.stringify({
     user: env.ADMIN_USERNAME,
@@ -61,11 +74,12 @@ async function loggedIn(request, env) {
 
   const parts = match[1].split(".");
   if (parts.length !== 2) return false;
-  if (await sign(parts[0], env.ADMIN_PASSWORD) !== parts[1]) return false;
 
   try {
+    if (!await verify(parts[0], parts[1], env.ADMIN_PASSWORD)) return false;
     const p = JSON.parse(atob(parts[0]));
-    return p.user === env.ADMIN_USERNAME && p.exp > Date.now();
+    return p.user === env.ADMIN_USERNAME &&
+      Number.isFinite(p.exp) && p.exp > Date.now();
   } catch {
     return false;
   }
