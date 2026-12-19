@@ -125,6 +125,8 @@ function dashboard() {
    <h3 id="inbox-title">Customer conversations</h3>
    <p class="muted">Review recent messages for the selected business. Only admins can access this inbox.</p>
    <button type="button" id="refreshInbox" class="secondary">Refresh conversations</button>
+   <label for="inboxSearch">Search recent conversations</label>
+   <input id="inboxSearch" type="search" maxlength="120" placeholder="Search message previews…">
    <p id="inboxStatus" class="muted" role="status" aria-live="polite">Select a business to load conversations.</p>
    <div id="conversationList"></div>
    <div id="conversationDetail" hidden>
@@ -160,8 +162,9 @@ function dashboard() {
   const createButton=document.getElementById("createBusiness");
   let businessId="",profileReady=false,savedSnapshot="";
   const inboxStatus=document.getElementById("inboxStatus"),conversationList=document.getElementById("conversationList");
+  const inboxSearch=document.getElementById("inboxSearch");
   const conversationDetail=document.getElementById("conversationDetail"),conversationMessages=document.getElementById("conversationMessages");
-  let inboxRequest=0;
+  let inboxRequest=0,inboxItems=[];
   function safeDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?"Date unavailable":date.toLocaleString();}
   function renderConversationButton(item){
     const button=document.createElement("button");button.type="button";button.className="secondary";
@@ -171,18 +174,25 @@ function dashboard() {
     preview.style.cssText="font-size:12px;font-weight:400;color:#cbd4df;margin-top:6px;overflow-wrap:anywhere";
     button.append(title,preview);button.addEventListener("click",()=>loadConversation(item.id));return button;
   }
+  function renderConversationList(){
+    const query=inboxSearch.value.trim().toLocaleLowerCase();
+    const filtered=inboxItems.filter(item=>!query||String(item.last_message||"").toLocaleLowerCase().includes(query)||safeDate(item.created_at).toLocaleLowerCase().includes(query));
+    conversationList.replaceChildren();
+    if(!inboxItems.length){inboxStatus.textContent="No customer conversations yet.";return;}
+    if(!filtered.length){inboxStatus.textContent="No conversations match your search.";return;}
+    inboxStatus.textContent="Showing "+filtered.length+" of "+inboxItems.length+" recent conversations.";
+    for(const item of filtered)conversationList.append(renderConversationButton(item));
+  }
   async function loadConversations(){
-    const requestId=++inboxRequest;conversationDetail.hidden=true;conversationList.replaceChildren();conversationList.hidden=false;
+    const requestId=++inboxRequest;conversationDetail.hidden=true;conversationList.replaceChildren();conversationList.hidden=false;inboxItems=[];inboxSearch.value="";
     if(!businessId){inboxStatus.textContent="Select a business to view its conversations.";return;}
     inboxStatus.textContent="Loading conversations…";
     try{
       const response=await fetch("/admin/api/conversations?businessId="+encodeURIComponent(businessId),{headers:{"Accept":"application/json"}});
       const data=await readJson(response);if(!response.ok)throw Error(data.error||"Could not load conversations.");
       if(requestId!==inboxRequest)return;
-      const items=Array.isArray(data.conversations)?data.conversations:[];
-      if(!items.length){inboxStatus.textContent="No customer conversations yet.";return;}
-      inboxStatus.textContent="Showing the latest "+items.length+" conversations.";
-      for(const item of items)conversationList.append(renderConversationButton(item));
+      inboxItems=Array.isArray(data.conversations)?data.conversations:[];
+      renderConversationList();
     }catch(error){if(requestId===inboxRequest)inboxStatus.textContent=error.message||"Could not load conversations.";}
   }
   async function loadConversation(id){
@@ -201,6 +211,7 @@ function dashboard() {
       conversationList.hidden=true;conversationDetail.hidden=false;inboxStatus.textContent="Conversation loaded.";
     }catch(error){inboxStatus.textContent=error.message||"Could not load conversation.";}
   }
+  inboxSearch.addEventListener("input",renderConversationList);
   document.getElementById("refreshInbox").addEventListener("click",loadConversations);
   document.getElementById("backToConversations").addEventListener("click",()=>{conversationDetail.hidden=true;conversationList.hidden=false;});
   function snapshot(){return JSON.stringify(fields.map(key=>document.getElementById(key).value.trim()));}
