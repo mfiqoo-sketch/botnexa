@@ -72,24 +72,24 @@ async function loggedIn(request, env) {
 }
 
 function loginPage(error = "") {
-  return `<!doctype html><meta name="viewport" content="width=device-width">
-  <title>BotNexa Admin</title>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BotNexa Admin</title></head><body>
   <style>
   body{background:#10131b;color:white;font-family:Arial;display:grid;place-items:center;min-height:90vh}
   main{background:#202635;padding:25px;border-radius:14px;width:85%;max-width:360px}
   input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border:0;border-radius:8px}
   button{background:#20c997;font-weight:bold}p{color:#ff8888}
   </style>
-  <main><h2>BotNexa Admin</h2><p>${error}</p>
+  <main><h2>BotNexa Admin</h2><p role="alert">${error}</p>
   <form method="POST" action="/admin/login">
-  <input name="username" placeholder="Username" required>
-  <input name="password" type="password" placeholder="Password" required>
-  <button>Login</button></form></main>`;
+  <label for="admin-username">Username</label><input id="admin-username" name="username" autocomplete="username" placeholder="Username" required>
+  <label for="admin-password">Password</label><input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Password" required>
+  <button type="submit">Login</button></form></main></body></html>`;
 }
 
 function dashboard() {
-  return `<!doctype html><meta name="viewport" content="width=device-width">
-  <title>BotNexa Business Admin</title>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BotNexa Business Admin</title></head><body>
   <style>
   *{box-sizing:border-box}body{background:#10131b;color:#f4f6fa;font-family:Arial,sans-serif;padding:18px;margin:0}
   main{max-width:760px;margin:20px auto;background:#202635;padding:22px;border-radius:16px}
@@ -101,13 +101,13 @@ function dashboard() {
   <main><h2>BotNexa · Business Knowledge</h2>
   <p class="muted">Add accurate business information. Emmy will use these details when customers open your business chat link.</p>
   <form id="profile">
-   <label>Business name *</label><input id="name" required maxlength="120" placeholder="Your business name">
-   <label>Business description</label><textarea id="description" maxlength="3000" placeholder="What does your business do?"></textarea>
-   <label>Services</label><textarea id="services" maxlength="5000" placeholder="List services you actually provide"></textarea>
-   <label>Pricing</label><textarea id="pricing" maxlength="3000" placeholder="Prices or write: Contact us for a quote"></textarea>
-   <label>Frequently asked questions</label><textarea id="faq" maxlength="5000" placeholder="Question: ... Answer: ..."></textarea>
-   <label>Contact details</label><textarea id="contact" maxlength="2000" placeholder="Phone, email, address, opening hours"></textarea>
-   <label>Extra instructions for Emmy</label><textarea id="instructions" maxlength="3000" placeholder="Preferred language, service area, rules for customer replies"></textarea>
+   <label for="name">Business name *</label><input id="name" required maxlength="120" placeholder="Your business name">
+   <label for="description">Business description</label><textarea id="description" maxlength="3000" placeholder="What does your business do?"></textarea>
+   <label for="services">Services</label><textarea id="services" maxlength="5000" placeholder="List services you actually provide"></textarea>
+   <label for="pricing">Pricing</label><textarea id="pricing" maxlength="3000" placeholder="Prices or write: Contact us for a quote"></textarea>
+   <label for="faq">Frequently asked questions</label><textarea id="faq" maxlength="5000" placeholder="Question: ... Answer: ..."></textarea>
+   <label for="contact">Contact details</label><textarea id="contact" maxlength="2000" placeholder="Phone, email, address, opening hours"></textarea>
+   <label for="instructions">Extra instructions for Emmy</label><textarea id="instructions" maxlength="3000" placeholder="Preferred language, service area, rules for customer replies"></textarea>
    <button type="submit" id="save">Save Business Profile</button>
   </form>
   <p id="status" role="status" aria-live="polite">Loading profile…</p>
@@ -149,7 +149,7 @@ function dashboard() {
     catch(e){statusEl.textContent="Clipboard access is unavailable. Select and copy the link shown above.";}
   });
   load();
-  </script>`;
+  </script></body></html>`;
 }
 
 async function adminProfile(request, env, method) {
