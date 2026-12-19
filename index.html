@@ -148,7 +148,7 @@ textarea::placeholder{color:#8994a1}
 /* homepage navigation and business sections */
 .top-nav{display:flex;align-items:center;gap:22px}
 .top-nav a{color:#c2cbd6;text-decoration:none;font-size:12px}
-.top-nav a:hover{color:#fff}
+.top-nav a:hover{color:#fff}.top-nav a.admin-nav{padding:9px 13px;border:1px solid #cbd5e144;border-radius:10px;background:linear-gradient(145deg,#ffffff18,#ffffff08);color:#f4f7fb;font-weight:700}.top-nav a.admin-nav:hover{background:#ffffff20;color:#fff}
 .hero-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:30px}
 .hero-action{display:inline-flex;align-items:center;justify-content:center;min-height:45px;padding:0 18px;border-radius:12px;text-decoration:none;font-size:13px;font-weight:650;border:1px solid #ffffff25;color:#edf2f7;background:#ffffff08}
 .hero-action.primary{background:linear-gradient(145deg,#fff,#b9c4d1);color:#111821;border-color:#dce3eb}
@@ -173,7 +173,7 @@ textarea::placeholder{color:#8994a1}
 .business-cta p{color:#a5afbb;font-size:13px;line-height:1.7;margin:0;max-width:590px}
 .business-cta .hero-action{white-space:nowrap;flex-shrink:0}
 .footer{border-top:1px solid #ffffff10}
-@media(max-width:700px){.feature-grid,.steps-grid{grid-template-columns:1fr}.feature-card{min-height:0}.content-section{padding:48px 0}.business-cta{align-items:flex-start;flex-direction:column;margin-bottom:55px}.top-nav{gap:12px}.top-nav a{font-size:11px}}
+@media(max-width:700px){.feature-grid,.steps-grid{grid-template-columns:1fr}.feature-card{min-height:0}.content-section{padding:48px 0}.business-cta{align-items:flex-start;flex-direction:column;margin-bottom:55px}.top-nav{gap:10px;flex-wrap:wrap;justify-content:flex-end}.top-nav a{font-size:11px}.top-nav a.admin-nav{padding:7px 9px}}
 @media(max-width:420px){.top-nav{gap:9px}.top-nav a{font-size:10px}.brand-sub{font-size:9px}}
 
 /* frequently asked questions */
@@ -291,7 +291,7 @@ html[data-theme="light"] .preview-chip{color:#52647b;border-color:#cbd5e1}
    <div class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></div>
    <div><div class="brand-name">BotNexa</div><div class="brand-sub">AI Business Platform</div></div>
   </div>
-  <nav class="top-nav" aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#business">For businesses</a><a href="#faq">FAQ</a></nav>
+  <nav class="top-nav" aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#business">For businesses</a><a href="#faq">FAQ</a><a class="admin-nav" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login ↗</a></nav>
   <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" aria-pressed="false">☀ Light</button>
  </header>
  <main class="hero">
@@ -352,10 +352,10 @@ html[data-theme="light"] .preview-chip{color:#52647b;border-color:#cbd5e1}
   </div>
  </section>
  <section class="business-cta" id="business" aria-labelledby="business-title">
-  <div><h2 id="business-title">Bring AI support to your business</h2><p>During the initial rollout, BotNexa sets up and manages business profiles through its admin team. Self-service business registration is not open yet. You can still explore the customer chat experience above.</p></div>
-  <button class="hero-action primary" id="businessChatBtn" type="button">Explore Emmy AI <span aria-hidden="true">↗</span></button>
+  <div><h2 id="business-title">Bring AI support to your business</h2><p>Business profiles, customer conversations and support settings are managed in the secure admin area. Sign in with your existing admin account to manage the platform. Public business self-registration is not open yet.</p></div>
+  <a class="hero-action primary" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Open Business Admin <span aria-hidden="true">↗</span></a>
  </section>
- <footer class="footer">BotNexa · AI Business Platform · <a href="./privacy.html">Privacy</a></footer>
+ <footer class="footer">BotNexa · AI Business Platform · <a href="./privacy.html">Privacy</a> · <a href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Business Admin Login</a></footer>
 </div>
 
 <button class="launcher" id="launcher" aria-label="Open Emmy AI Assistant" aria-expanded="false">
