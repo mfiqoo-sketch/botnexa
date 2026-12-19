@@ -546,7 +546,7 @@ export default {
             "SELECT ?, ?, ?, ?, ?, ?, ?, datetime('now') WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active') " +
             "ON CONFLICT(business_id) DO UPDATE SET description=excluded.description, services=excluded.services, " +
             "pricing=excluded.pricing, faq=excluded.faq, contact=excluded.contact, instructions=excluded.instructions, updated_at=datetime('now')"
-          ).bind(businessId, ...values)
+          ).bind(businessId, ...values, businessId)
         ]);
         return json({ success: true, businessId });
       } catch (error) {
