@@ -6,7 +6,7 @@ Prepare BotNexa for multiple independent business customers, each with its own s
 
 ## Current limitations (important)
 
-The current Worker has one global administrator login configured with `ADMIN_USERNAME` and `ADMIN_PASSWORD`. The dashboard selects the first row in `businesses`, and profile writes update that same first business. This is suitable only for the current single-admin prototype.
+The current `/admin` Worker dashboard still uses one global administrator login configured with `ADMIN_USERNAME` and `ADMIN_PASSWORD`, and its profile editor selects the first row in `businesses`. Account-session and membership-scoped API routes now exist in source (`/account/me`, `/account/logout`, `/account/businesses`, and `/account/businesses/:businessId/profile`), but they depend on the draft account tables and have not been deployed or enabled against production D1. The existing global admin UI is therefore still the only production dashboard.
 
 A public `businessId` in a customer chat URL identifies which business profile the assistant may use. It is not proof that a visitor owns or may administer that business. Do not use it as an authorization credential.
 
@@ -19,7 +19,8 @@ Use these entities:
 - `users`: one identity per account (stable ID, normalized unique email, password hash or external identity reference, verification/status timestamps).
 - `businesses`: one record per business (existing table remains the business entity).
 - `business_memberships`: joins users to businesses, with a constrained role such as `owner`, `admin`, or `staff`.
-- `sessions`: server-validated sessions tied to a user, with expiry and revocation. Store only a hash of a high-entropy session token.
+- `account_sessions`: server-validated sessions tied to a user, with expiry and revocation. Store only a SHA-256 hash of a high-entropy session token.
+- `account_tokens`: one-time email-verification and password-reset token hashes with purpose, expiry and consumption timestamps.
 - `business_profiles`: remains one profile per business.
 - `conversations` and `messages`: remain tenant-scoped by `business_id`.
 
@@ -55,14 +56,16 @@ Do not run these changes on the live D1 database until the existing tables have 
 5. Keep existing customer chat URLs working during migration.
 6. Verify row counts, foreign-key checks, indexes, and rollback before deploying the Worker that requires the new schema.
 
-## Safe implementation sequence
+## Implementation status and safe sequence
 
-1. **Account foundation:** choose verification/email delivery and session design; add schema and tests.
-2. **Single-business ownership:** migrate the existing admin safely to an owner membership; replace first-business queries with membership-authorized business selection.
-3. **Tenant-safe dashboard APIs:** add business switching only for memberships the session owns; scope every operation.
-4. **Registration and invitations:** enable only after verification, recovery, rate limiting, and abuse controls are ready.
-5. **Customer management:** add tenant-scoped customer/conversation views and export/delete controls.
-6. **Plans and payments:** add subscription status only after selecting a legitimate payment provider. BotNexa itself must not claim to hold or transfer customer funds.
+1. **Account security foundation — source implemented:** password hashing, session authentication/revocation, one-time token issue/consumption, email verification, password reset, and membership authorization helpers are present and tested.
+2. **Limited account APIs — source implemented, not production-enabled:** `/account/me`, `/account/logout`, `/account/businesses`, and `/account/businesses/:businessId/profile` authenticate sessions and scope business access through memberships. Profile writes are owner/admin only and same-origin protected.
+3. **Email delivery and edge protection — pending:** select and configure an email provider for verification and password recovery; activate edge rate limits for login, registration, resend and recovery before exposing those flows.
+4. **Production account foundation — pending:** inspect existing D1, backup and review rollback; apply the draft account migration only after explicit release approval.
+5. **Safe ownership migration — pending:** establish a verified owner identity for the existing business; do not guess an email or seed a default password. Preserve the existing global admin path until migration is verified.
+6. **Registration/login UI and routes — pending:** enable only after email delivery, rate limits, abuse controls and production schema are ready.
+7. **Customer management — pending:** add tenant-scoped customer/conversation views and export/delete controls.
+8. **Plans and payments:** add subscription status only after selecting a legitimate payment provider. BotNexa itself must not claim to hold or transfer customer funds.
 
 ## Release gates
 
@@ -78,7 +81,7 @@ Do not call multi-business support complete until all are true:
 
 ## Account authentication release contract
 
-`ACCOUNT_AUTH_RELEASE_CONTRACT.md` defines the future account endpoints, email-provider decision, token/session rules, tenant authorization, rate-limit gates, and release tests. It is planning documentation only; no account routes are enabled and no production D1 or Worker changes are made.
+`ACCOUNT_AUTH_RELEASE_CONTRACT.md` tracks the account helpers and source-level routes already implemented, the remaining email-provider and rate-limit gates, and the steps required before production activation. Source code being present does not mean the account schema or Worker is deployed.
 
 ## Prepared account database foundation
 

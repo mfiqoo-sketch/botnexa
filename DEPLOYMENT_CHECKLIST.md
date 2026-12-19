@@ -81,3 +81,17 @@ Use `RATE_LIMITING_SETUP.md` as the prepared guide. These rules are not active y
 - Worker code changes require a separate Cloudflare Worker deployment.
 - D1 migrations are separate from Worker deployment and should only be run when their tables are missing.
 - This checklist does not perform any deployment or database changes by itself.
+
+
+## Account API release boundary
+
+Account-session and membership-scoped API routes are now present in Worker source, but they are not production-ready until the account foundation migration is approved and applied. Do not run `account-foundation-migration.sql` yet.
+
+Before enabling account registration or login:
+- Select and configure an email provider for verification and password recovery.
+- Activate and verify edge rate limiting for login, registration, verification resend and recovery.
+- Review the account migration, backup and rollback plan.
+- Confirm the current business ownership mapping; do not guess or seed an owner.
+- Deploy the latest Worker module files together, preserving `account-security.js` imports.
+- Test account session, business membership, profile read/write, logout and cross-tenant denial.
+- Obtain explicit approval before the production D1 migration and Worker deployment.
