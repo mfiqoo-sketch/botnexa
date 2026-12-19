@@ -186,6 +186,7 @@ textarea::placeholder{color:#8994a1}
    <div><div class="head-title">Emmy</div><div class="head-sub"><span class="live-dot"></span> Online · BotNexa AI Assistant</div></div>
   </div>
   <div class="head-actions">
+   <button class="new-chat" id="downloadChat" type="button" aria-label="Download this conversation" title="Download conversation" disabled>↓ Save chat</button>
    <button class="new-chat" id="newChat" type="button" aria-label="Start a new chat">+ New chat</button>
    <button class="close" id="close" aria-label="Close chat">×</button>
   </div>
@@ -212,7 +213,7 @@ textarea::placeholder{color:#8994a1}
 <script>
 const API_URL="https://botnexa-api.mfiqoo.workers.dev/api/chat";
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
-const closeBtn=document.getElementById("close"),newChatBtn=document.getElementById("newChat"),launcherIcon=document.getElementById("launcherIcon");
+const closeBtn=document.getElementById("close"),newChatBtn=document.getElementById("newChat"),downloadChatBtn=document.getElementById("downloadChat"),launcherIcon=document.getElementById("launcherIcon");
 const chatBody=document.getElementById("chatBody"),chatForm=document.getElementById("chatForm");
 const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn");
 const chatHistory=[];
@@ -225,7 +226,18 @@ document.querySelector(".composer-note").textContent=businessId
 const historyKey="botnexa-chat-v1:"+(businessId||"general");
 function saveChat(){
  try{localStorage.setItem(historyKey,JSON.stringify({messages:chatHistory.slice(-100),conversationId}));}catch(e){}
+ downloadChatBtn.disabled=chatHistory.length===0;
 }
+function downloadChat(){
+ if(!chatHistory.length)return;
+ const lines=["BotNexa conversation", "Exported: "+new Date().toLocaleString(),businessId?"Business ID: "+businessId:"General chat",""];
+ for(const item of chatHistory)lines.push((item.role==="user"?"You":"Emmy")+":\\n"+item.content+"\\n");
+ const blob=new Blob([lines.join("\\n")],{type:"text/plain;charset=utf-8"});
+ const objectUrl=URL.createObjectURL(blob),anchor=document.createElement("a");
+ anchor.href=objectUrl;anchor.download="botnexa-chat-"+new Date().toISOString().slice(0,10)+".txt";
+ document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
+}
+downloadChatBtn.addEventListener("click",downloadChat);
 function showWelcome(){
  chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div><p>I’m Emmy AI, your smart assistant. How can I help you today?</p></div>';
 }
