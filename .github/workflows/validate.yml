@@ -46,7 +46,55 @@ jobs:
           console.log("Website JavaScript syntax is valid.");
           NODE
 
-      - name: Validate D1 SQL migrations
+      - name: Validate D1 SQL migrations and tenant isolation
         run: |
-          sqlite3 :memory: < schema.sql
-          sqlite3 :memory: ".read schema.sql" ".read business-profile-migration.sql"
+          python3 - <<'PY'
+          import sqlite3
+          from pathlib import Path
+
+          db = sqlite3.connect(":memory:")
+          db.execute("PRAGMA foreign_keys = ON")
+          for filename in ("schema.sql", "business-profile-migration.sql", "tenant-integrity-migration.sql"):
+              db.executescript(Path(filename).read_text(encoding="utf-8"))
+
+          db.executemany(
+              "INSERT INTO businesses (id, name) VALUES (?, ?)",
+              [("business-a", "Business A"), ("business-b", "Business B")]
+          )
+          db.execute("INSERT INTO conversations (id, business_id) VALUES (?, ?)", ("conversation-a", "business-a"))
+          db.execute(
+              "INSERT INTO messages (id, business_id, conversation_id, role, content) VALUES (?, ?, ?, ?, ?)",
+              ("message-valid", "business-a", "conversation-a", "user", "Hello")
+          )
+
+          def must_reject(label, operation):
+              try:
+                  operation()
+              except sqlite3.IntegrityError:
+                  print(label + ": correctly rejected")
+              else:
+                  raise SystemExit(label + ": unexpectedly allowed cross-business data")
+
+          must_reject(
+              "Cross-business message insert",
+              lambda: db.execute(
+                  "INSERT INTO messages (id, business_id, conversation_id, role, content) VALUES (?, ?, ?, ?, ?)",
+                  ("message-invalid", "business-b", "conversation-a", "user", "Should fail")
+              )
+          )
+          must_reject(
+              "Cross-business message update",
+              lambda: db.execute(
+                  "UPDATE messages SET business_id = ? WHERE id = ?",
+                  ("business-b", "message-valid")
+              )
+          )
+          must_reject(
+              "Conversation reassignment with existing messages",
+              lambda: db.execute(
+                  "UPDATE conversations SET business_id = ? WHERE id = ?",
+                  ("business-b", "conversation-a")
+              )
+          )
+          print("D1 migrations and tenant integrity checks passed.")
+          PY

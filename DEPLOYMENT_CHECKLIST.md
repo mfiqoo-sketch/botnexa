@@ -19,6 +19,8 @@ If the three base tables are missing, run the complete `schema.sql` first.
 
 If `business_profiles` is missing, run `business-profile-migration.sql` after the base tables exist.
 
+If `business_profiles` exists and the base tables are ready, the optional tenant-integrity guard can be applied from `tenant-integrity-migration.sql`. Before running it, execute the preflight query at the top of that file and confirm it returns no rows. If it returns any rows, stop and investigate the mismatched records before applying the triggers. This migration adds database checks; it does not create user accounts or enable multi-business dashboards.
+
 ## 2. Deploy the latest Worker
 
 Open Workers & Pages → `botnexa-api`.
