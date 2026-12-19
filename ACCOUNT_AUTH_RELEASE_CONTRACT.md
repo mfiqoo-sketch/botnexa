@@ -16,6 +16,7 @@ Implemented in source and covered by automated tests: password hashing, session 
 - Email verification token lifetime: at most 24 hours.
 - Password-reset token lifetime: at most one hour.
 - Membership authorization must match the authenticated user ID, exact business ID, and server-selected allowed role.
+- Application rate-limit subjects are HMAC-SHA-256 pseudonymized with a dedicated `ACCOUNT_RATE_LIMIT_SECRET` (minimum 32 characters); never reuse `OPENROUTER_API_KEY`. Rotate this secret only with a planned rate-limit bucket reset.
 
 ## Email delivery decision: still required
 
@@ -53,7 +54,7 @@ The following self-service flows are not yet exposed as Worker routes:
 
 - Use D1 batch/transaction semantics for related account creation and token/session changes. A partially created user/business/membership must not be left behind.
 - Consume one-time tokens with conditional database updates that check token hash, purpose, expiry, and unused state. Email verification and password reset helpers use D1 batches; reset also revokes all sessions for that account.
-- Login, registration, verification resend, and password-reset requests need edge rate limiting before public exposure. The prepared Cloudflare guide is not active and may require a custom Worker hostname and an eligible plan.
+- Login, registration, verification resend, and password-reset requests need edge rate limiting before public exposure. The source now includes an atomic fixed-window D1 limiter for email/IP subjects, but it is not wired into routes. Configure a dedicated `ACCOUNT_RATE_LIMIT_SECRET` in Cloudflare and test per-email and per-IP limits before release. The prepared Cloudflare guide is not active and may require a custom Worker hostname and an eligible plan.
 - Use generic login/recovery errors; never reveal whether an email is registered.
 - On password reset, revoke every existing session for that user. On logout, revoke the current session server-side before clearing its cookie.
 - Authenticate every private request and resolve business access through `business_memberships`. Scope every query by the authorized business ID.
