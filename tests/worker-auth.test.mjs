@@ -51,7 +51,9 @@ test("valid admin login issues a session accepted by protected profile API", asy
 
 test("tampered session signature is rejected", async () => {
   const cookie = await loginCookie();
-  const [name, value] = cookie.split("=");
+  const separator = cookie.indexOf("=");
+  const name = cookie.slice(0, separator);
+  const value = cookie.slice(separator + 1);
   const [payload, signature] = value.split(".");
   const changed = (signature[0] === "A" ? "B" : "A") + signature.slice(1);
   const response = await profileRequest(name + "=" + payload + "." + changed);
