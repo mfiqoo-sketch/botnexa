@@ -796,7 +796,7 @@ function isValidClientIp(ip) {
   }
   if (!ip.includes(":") || ip.includes("%")) return false;
   try {
-    const parsed = new URL(\`http://[\${ip}]/\`);
+    const parsed = new URL("http://[" + ip + "]/");
     return parsed.hostname.startsWith("[") && parsed.hostname.endsWith("]");
   } catch {
     return false;
