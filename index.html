@@ -143,6 +143,7 @@ const closeBtn=document.getElementById("close"),newChatBtn=document.getElementBy
 const chatBody=document.getElementById("chatBody"),chatForm=document.getElementById("chatForm");
 const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn");
 const chatHistory=[];
+chatWindow.inert=true;
 let conversationId=null;
 const businessId=new URLSearchParams(window.location.search).get("businessId");
 const historyKey="botnexa-chat-v1:"+(businessId||"general");
@@ -167,13 +168,16 @@ function restoreChat(){
 function setOpen(open){
  chatWindow.classList.toggle("open",open);
  chatWindow.setAttribute("aria-hidden",String(!open));
+ chatWindow.inert=!open;
  launcher.setAttribute("aria-expanded",String(open));
  launcher.setAttribute("aria-label",open?"Close Emmy AI":"Open Emmy AI");
  launcherIcon.innerHTML=open?'<path d="m6 6 12 12M18 6 6 18"/>':'<path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>';
  if(open)setTimeout(()=>messageInput.focus(),160);
+ else launcher.focus();
 }
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
 closeBtn.addEventListener("click",()=>setOpen(false));
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&chatWindow.classList.contains("open"))setOpen(false);});
 newChatBtn.addEventListener("click",()=>{
  if(!chatHistory.length&&!conversationId)return;
  if(!window.confirm("Start a new chat? This clears the conversation from this browser only; saved business records are not deleted."))return;
