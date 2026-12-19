@@ -675,3 +675,60 @@ test("password reset rejects invalid passwords, tokens and unsuccessful updates"
   assert.equal(await resetAccountPassword(token, "a-secure-password-123", db, 1_800_000_000_000), null);
   assert.equal(batches, 1);
 });
+
+
+test("account registration creates pending user, first business, owner membership and verification token in one batch", async () => {
+  const { registerAccount, hashOneTimeToken, verifyPassword } = await import("../account-security.js");
+  const now = 1_800_000_000_000;
+  const statements = [];
+  let batchCount = 0;
+  const db = {
+    prepare(sql) {
+      const item = { sql, values: [] };
+      statements.push(item);
+      return { bind(...values) { item.values = values; return item; } };
+    },
+    async batch(items) {
+      batchCount++;
+      assert.equal(items.length, 4);
+      return items.map(() => ({ meta: { changes: 1 } }));
+    }
+  };
+  const result = await registerAccount(" Owner@Example.com ", "a-secure-password-123", "My Workshop", db, now);
+  assert.ok(result);
+  assert.equal(batchCount, 1);
+  assert.equal(result.businessName, "My Workshop");
+  assert.equal(result.verificationExpiresAt, now + 24 * 60 * 60 * 1000);
+  assert.equal(statements.length, 4);
+  assert.match(statements[0].sql, /INSERT INTO users/);
+  assert.equal(statements[0].values[1], "Owner@Example.com");
+  assert.equal(statements[0].values[2], "owner@example.com");
+  assert.equal(statements[0].values[4], now);
+  assert.ok(await verifyPassword("a-secure-password-123", statements[0].values[3]));
+  assert.match(statements[1].sql, /INSERT INTO businesses/);
+  assert.equal(statements[1].values[1], "My Workshop");
+  assert.match(statements[2].sql, /'owner'/);
+  assert.equal(statements[2].values[1], result.userId);
+  assert.equal(statements[2].values[2], result.businessId);
+  assert.match(statements[3].sql, /'verify_email'/);
+  assert.equal(statements[3].values[0], await hashOneTimeToken(result.verificationToken));
+  assert.notEqual(statements[3].values[0], result.verificationToken);
+});
+
+test("account registration rejects invalid input and incomplete D1 batch results", async () => {
+  const { registerAccount } = await import("../account-security.js");
+  let batches = 0;
+  const db = {
+    prepare(sql) { return { bind() { return { sql }; } }; },
+    async batch(items) {
+      batches++;
+      return items.map((_, index) => ({ meta: { changes: index === 2 ? 0 : 1 } }));
+    }
+  };
+  assert.equal(await registerAccount("bad-email", "a-secure-password-123", "Workshop", db, 1_800_000_000_000), null);
+  assert.equal(await registerAccount("owner@example.com", "short", "Workshop", db, 1_800_000_000_000), null);
+  assert.equal(await registerAccount("owner@example.com", "a-secure-password-123", " ", db, 1_800_000_000_000), null);
+  assert.equal(batches, 0);
+  assert.equal(await registerAccount("owner@example.com", "a-secure-password-123", "Workshop", db, 1_800_000_000_000), null);
+  assert.equal(batches, 1);
+});
