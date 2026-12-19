@@ -106,109 +106,149 @@ function dashboard() {
   <title>BotNexa Business Admin</title>
   <style>
   *{box-sizing:border-box}body{background:#10131b;color:#f4f6fa;font-family:Arial,sans-serif;padding:18px;margin:0}
-  main{max-width:760px;margin:20px auto;background:#202635;padding:22px;border-radius:16px}
-  input,textarea,button{width:100%;padding:12px;margin:6px 0 14px;border:1px solid #ffffff20;border-radius:8px;background:#111722;color:white;font:inherit}
+  main{max-width:820px;margin:20px auto;background:#202635;padding:22px;border-radius:16px}
+  input,textarea,select,button{width:100%;padding:12px;margin:6px 0 14px;border:1px solid #ffffff20;border-radius:8px;background:#111722;color:white;font:inherit}
   textarea{min-height:82px;resize:vertical}button{background:#20c997;color:#07130f;font-weight:bold;border:0;cursor:pointer}
-  label{font-size:13px;color:#cbd4df}small,.muted{color:#aab4c0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111722;padding:12px;border-radius:8px}
-  a{color:#9edcc8}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.row{grid-template-columns:1fr}}
+  button:disabled{opacity:.5;cursor:not-allowed}label{font-size:13px;color:#cbd4df}small,.muted{color:#aab4c0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111722;padding:12px;border-radius:8px}
+  a{color:#9edcc8}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panel{border:1px solid #ffffff18;border-radius:12px;padding:15px;margin:16px 0}
+  .secondary{background:#aebdce;color:#111722}@media(max-width:560px){.row{grid-template-columns:1fr}}
   </style></head><body>
-  <main><h2>BotNexa · Business Knowledge</h2>
-  <p class="muted">Add accurate business information. Emmy will use these details when customers open your business chat link.</p>
+  <main><h2>BotNexa · Business Admin</h2>
+  <p class="muted">Create and manage separate business profiles. Emmy uses the selected profile when customers open its dedicated chat link.</p>
+  <section class="panel" aria-labelledby="business-list-title">
+   <h3 id="business-list-title">Your business profiles</h3>
+   <label for="businessSelect">Select a business</label><select id="businessSelect"><option value="">Loading businesses…</option></select>
+   <div class="row"><div><label for="newBusinessName">New business name</label><input id="newBusinessName" maxlength="160" placeholder="Enter a business name"></div><div style="display:flex;align-items:end"><button type="button" id="createBusiness">+ Create Business</button></div></div>
+   <p class="muted">Each business gets its own services, pricing, FAQs, contact details and customer chat link.</p>
+  </section>
   <form id="profile">
-   <label for="name">Business name *</label><input id="name" required maxlength="120" placeholder="Your business name">
+   <h3>Business knowledge</h3>
+   <label for="name">Business name *</label><input id="name" required maxlength="160" placeholder="Your business name">
    <label for="description">Business description</label><textarea id="description" maxlength="3000" placeholder="What does your business do?"></textarea>
    <label for="services">Services</label><textarea id="services" maxlength="5000" placeholder="List services you actually provide"></textarea>
    <label for="pricing">Pricing</label><textarea id="pricing" maxlength="3000" placeholder="Prices or write: Contact us for a quote"></textarea>
-   <label for="faq">Frequently asked questions</label><textarea id="faq" maxlength="5000" placeholder="Question: ... Answer: ..."></textarea>
+   <label for="faq">Frequently asked questions</label><textarea id="faq" maxlength="5000" placeholder="Question: … Answer: …"></textarea>
    <label for="contact">Contact details</label><textarea id="contact" maxlength="2000" placeholder="Phone, email, address, opening hours"></textarea>
    <label for="instructions">Extra instructions for Emmy</label><textarea id="instructions" maxlength="3000" placeholder="Preferred language, service area, rules for customer replies"></textarea>
    <button type="submit" id="save">Save Business Profile</button>
   </form>
-  <p id="status" role="status" aria-live="polite">Loading profile…</p>
-  <h3>Customer chat link</h3><p class="muted">Share this link with customers after saving your profile.</p>
-  <pre id="customerLink">Save your profile to create a link.</pre>
-  <button type="button" id="copy" style="background:#aebdce">Copy Customer Link</button>
-  <form method="POST" action="/admin/logout"><button type="submit" style="background:#aebdce">Logout</button></form></main>
+  <p id="status" role="status" aria-live="polite">Loading business profiles…</p>
+  <section class="panel"><h3>Customer chat link</h3><p class="muted">Share this dedicated link with customers after saving the selected profile.</p>
+  <pre id="customerLink">Select or create a business first.</pre><div class="row">
+   <button type="button" id="copy" class="secondary" disabled>Copy Customer Link</button>
+   <a id="preview" class="secondary" href="#" target="_blank" rel="noopener noreferrer" aria-disabled="true" style="display:flex;align-items:center;justify-content:center;border-radius:8px;padding:12px;text-decoration:none;opacity:.5;pointer-events:none">Preview Customer Chat</a>
+  </div></section>
+  <form method="POST" action="/admin/logout"><button type="submit" class="secondary">Logout</button></form></main>
   <script>
   const fields=["name","description","services","pricing","faq","contact","instructions"];
   const statusEl=document.getElementById("status"),linkEl=document.getElementById("customerLink");
-  const profileForm=document.getElementById("profile"),saveButton=document.getElementById("save"),copyButton=document.getElementById("copy");
+  const profileForm=document.getElementById("profile"),saveButton=document.getElementById("save");
+  const copyButton=document.getElementById("copy"),previewLink=document.getElementById("preview");
+  const businessSelect=document.getElementById("businessSelect"),newBusinessName=document.getElementById("newBusinessName");
+  const createButton=document.getElementById("createBusiness");
   let businessId="",profileReady=false,savedSnapshot="";
   function snapshot(){return JSON.stringify(fields.map(key=>document.getElementById(key).value.trim()));}
   function hasUnsavedChanges(){return profileReady&&snapshot()!==savedSnapshot;}
-  function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;}
-  function showLink(){if(!businessId){linkEl.textContent="Save your profile to create a link.";copyButton.disabled=true;return;}linkEl.textContent="https://mfiqoo-sketch.github.io/botnexa/?businessId="+encodeURIComponent(businessId);copyButton.disabled=false;}
-  profileForm.addEventListener("input",()=>{
-    if(!profileReady)return;
-    statusEl.textContent=hasUnsavedChanges()?"You have unsaved changes. Save your profile to keep them.":"All changes saved.";
-  });
-  window.addEventListener("beforeunload",event=>{
-    if(!hasUnsavedChanges())return;
-    event.preventDefault();event.returnValue="";
-  });
+  function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;createButton.disabled=!enabled&&businessSelect.options.length>0;}
+  function setLink(){
+    if(!businessId){linkEl.textContent="Select or create a business first.";copyButton.disabled=true;previewLink.href="#";previewLink.style.opacity=".5";previewLink.style.pointerEvents="none";previewLink.setAttribute("aria-disabled","true");return;}
+    const url="https://mfiqoo-sketch.github.io/botnexa/?businessId="+encodeURIComponent(businessId);
+    linkEl.textContent=url;copyButton.disabled=false;previewLink.href=url;previewLink.style.opacity="1";previewLink.style.pointerEvents="auto";previewLink.setAttribute("aria-disabled","false");
+  }
+  function clearFields(){for(const key of fields)document.getElementById(key).value="";savedSnapshot=snapshot();}
+  function updateDirtyStatus(){if(!profileReady)return;statusEl.textContent=hasUnsavedChanges()?"You have unsaved changes. Save this profile to keep them.":"All changes saved.";}
+  profileForm.addEventListener("input",updateDirtyStatus);
+  window.addEventListener("beforeunload",event=>{if(!hasUnsavedChanges())return;event.preventDefault();event.returnValue="";});
   async function readJson(response){const raw=await response.text();try{return raw?JSON.parse(raw):{};}catch(e){throw Error("The server returned an unexpected response. Please refresh and try again.");}}
-  async function load(){
-    setProfileEnabled(false);statusEl.textContent="Loading profile…";
-    try{const r=await fetch("/admin/api/profile",{headers:{"Accept":"application/json"}});
+  async function loadProfile(id){
+    setProfileEnabled(false);profileReady=false;businessId=id||"";setLink();statusEl.textContent="Loading selected business…";
+    if(!businessId){clearFields();statusEl.textContent="Create your first business profile to get started.";profileReady=true;setProfileEnabled(true);return;}
+    try{
+      const r=await fetch("/admin/api/profile?businessId="+encodeURIComponent(businessId),{headers:{"Accept":"application/json"}});
       const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not load profile.");
-      businessId=d.business?.id||"";
       for(const key of fields)document.getElementById(key).value=key==="name"?(d.business?.name||""):(d.profile?.[key]||"");
-      savedSnapshot=snapshot();profileReady=true;showLink();setProfileEnabled(true);
-      statusEl.textContent=businessId?"Existing profile loaded.":"Create your business profile below.";
+      savedSnapshot=snapshot();profileReady=true;setLink();setProfileEnabled(true);statusEl.textContent="Business profile loaded.";
     }catch(e){statusEl.textContent=e.message||"Could not load the profile. Refresh and try again.";statusEl.setAttribute("role","alert");}
   }
+  async function loadBusinesses(selectId=""){
+    statusEl.textContent="Loading business profiles…";businessSelect.disabled=true;
+    try{
+      const r=await fetch("/admin/api/businesses",{headers:{"Accept":"application/json"}});
+      const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not load businesses.");
+      businessSelect.replaceChildren();
+      const items=Array.isArray(d.businesses)?d.businesses:[];
+      if(!items.length){businessSelect.add(new Option("No businesses yet",""));businessSelect.disabled=false;await loadProfile("");return;}
+      for(const item of items){const option=new Option(item.name,item.id);businessSelect.add(option);}
+      const chosen=items.some(item=>item.id===selectId)?selectId:items[0].id;
+      businessSelect.value=chosen;businessSelect.disabled=false;await loadProfile(chosen);
+    }catch(e){businessSelect.disabled=false;statusEl.textContent=e.message||"Could not load business profiles.";}
+  }
+  businessSelect.addEventListener("change",async()=>{
+    if(hasUnsavedChanges()&&!window.confirm("Discard unsaved changes and switch business?")){businessSelect.value=businessId;return;}
+    await loadProfile(businessSelect.value);
+  });
+  createButton.addEventListener("click",async()=>{
+    const name=newBusinessName.value.trim();if(!name){statusEl.textContent="Enter a business name first.";newBusinessName.focus();return;}
+    if(hasUnsavedChanges()&&!window.confirm("Create a new business and discard unsaved changes to the current profile?"))return;
+    createButton.disabled=true;statusEl.textContent="Creating business…";
+    try{
+      const r=await fetch("/admin/api/businesses",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({name})});
+      const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not create business.");
+      newBusinessName.value="";await loadBusinesses(d.business?.id||"");
+    }catch(e){statusEl.textContent=e.message||"Could not create business.";}
+    finally{createButton.disabled=false;}
+  });
   profileForm.addEventListener("submit",async e=>{
-    e.preventDefault();if(!profileReady)return;
+    e.preventDefault();if(!profileReady||!businessId)return;
     saveButton.disabled=true;copyButton.disabled=true;statusEl.setAttribute("role","status");statusEl.textContent="Saving…";
-    const body={};for(const key of fields)body[key]=document.getElementById(key).value.trim();
-    try{const r=await fetch("/admin/api/profile",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(body)});
+    const body={businessId};for(const key of fields)body[key]=document.getElementById(key).value.trim();
+    try{
+      const r=await fetch("/admin/api/profile",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(body)});
       const d=await readJson(r);if(!r.ok)throw Error(d.error||"Save failed. Please try again.");
-      businessId=d.businessId;savedSnapshot=snapshot();showLink();statusEl.textContent="Profile saved successfully.";
+      savedSnapshot=snapshot();setLink();statusEl.textContent="Business profile saved successfully.";
+      const selected=businessSelect.options[businessSelect.selectedIndex];if(selected)selected.textContent=body.name;
     }catch(err){statusEl.textContent=err.message||"Save failed. Please try again.";}
     finally{saveButton.disabled=false;copyButton.disabled=!businessId;}
   });
   copyButton.addEventListener("click",async()=>{
-    if(!businessId){statusEl.textContent="Save the profile first.";return;}
+    if(!businessId)return;
     try{await navigator.clipboard.writeText(linkEl.textContent);statusEl.textContent="Customer link copied.";}
     catch(e){statusEl.textContent="Clipboard access is unavailable. Select and copy the link shown above.";}
   });
-  load();
+  loadBusinesses();
   </script></body></html>`;
 }
 
 async function adminProfile(request, env, method) {
   if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 500);
   if (method === "GET") {
-    const business = await env.BOTNEXA_DB.prepare(
-      "SELECT id, name FROM businesses ORDER BY created_at LIMIT 1"
-    ).first();
-    if (!business) return json({ business: null, profile: null });
+    const requestedId = new URL(request.url).searchParams.get("businessId");
+    const business = requestedId
+      ? await env.BOTNEXA_DB.prepare("SELECT id, name FROM businesses WHERE id = ?").bind(requestedId).first()
+      : await env.BOTNEXA_DB.prepare("SELECT id, name FROM businesses ORDER BY created_at LIMIT 1").first();
+    if (!business) return requestedId
+      ? json({ error: "Business not found." }, 404)
+      : json({ business: null, profile: null });
     const profile = await env.BOTNEXA_DB.prepare(
       "SELECT description, services, pricing, faq, contact, instructions FROM business_profiles WHERE business_id = ?"
     ).bind(business.id).first();
     return json({ business, profile: profile || null });
   }
-  const origin = request.headers.get("Origin");
-  if (!isSameOriginRequest(request.url, origin)) {
+  if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
     return json({ error: "Request origin is not allowed." }, 403);
   }
   const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 20 * 1024) {
-    return json({ error: "Profile data is too large." }, 413);
-  }
+  if (contentLength > 20 * 1024) return json({ error: "Profile data is too large." }, 413);
   let raw;
-  try { raw = await request.text(); }
-  catch { return json({ error: "Could not read profile data." }, 400); }
-  if (new TextEncoder().encode(raw).byteLength > 20 * 1024) {
-    return json({ error: "Profile data is too large." }, 413);
-  }
+  try { raw = await request.text(); } catch { return json({ error: "Could not read profile data." }, 400); }
+  if (new TextEncoder().encode(raw).byteLength > 20 * 1024) return json({ error: "Profile data is too large." }, 413);
   let body;
   try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    return json({ error: "Invalid profile format." }, 400);
-  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid profile format." }, 400);
+  const businessId = typeof body.businessId === "string" ? body.businessId.trim() : "";
   const name = typeof body.name === "string" ? body.name.trim() : "";
-  if (!name) return json({ error: "Business name is required." }, 400);
+  if (!businessId || businessId.length > 80) return json({ error: "Select a business before saving." }, 400);
+  if (!name || name.length > 160) return json({ error: "Business name is required or too long." }, 400);
   const fields = ["description","services","pricing","faq","contact","instructions"];
   const limits = { description: 3000, services: 5000, pricing: 3000, faq: 5000, contact: 2000, instructions: 3000 };
   for (const key of fields) {
@@ -217,17 +257,66 @@ async function adminProfile(request, env, method) {
     }
   }
   const values = fields.map(key => typeof body[key] === "string" ? body[key].trim() : "");
-  const existing = await env.BOTNEXA_DB.prepare(
-    "SELECT id FROM businesses ORDER BY created_at LIMIT 1"
-  ).first();
-  const businessId = existing?.id || crypto.randomUUID();
-  await env.BOTNEXA_DB.prepare(
-    "INSERT INTO businesses (id,name,status) VALUES (?,?,'active') ON CONFLICT(id) DO UPDATE SET name=excluded.name,status='active'"
-  ).bind(businessId,name).run();
-  await env.BOTNEXA_DB.prepare(
-    "INSERT INTO business_profiles (business_id,description,services,pricing,faq,contact,instructions,updated_at) VALUES (?,?,?,?,?,?,?,datetime('now')) ON CONFLICT(business_id) DO UPDATE SET description=excluded.description,services=excluded.services,pricing=excluded.pricing,faq=excluded.faq,contact=excluded.contact,instructions=excluded.instructions,updated_at=datetime('now')"
-  ).bind(businessId,...values).run();
-  return json({ success: true, businessId });
+  const existing = await env.BOTNEXA_DB.prepare("SELECT id FROM businesses WHERE id = ?").bind(businessId).first();
+  if (!existing) return json({ error: "Business not found." }, 404);
+  try {
+    const results = await env.BOTNEXA_DB.batch([
+      env.BOTNEXA_DB.prepare("UPDATE businesses SET name = ?, status = 'active' WHERE id = ?").bind(name, businessId),
+      env.BOTNEXA_DB.prepare(
+        "INSERT INTO business_profiles (business_id,description,services,pricing,faq,contact,instructions,updated_at) VALUES (?,?,?,?,?,?,?,datetime('now')) " +
+        "ON CONFLICT(business_id) DO UPDATE SET description=excluded.description,services=excluded.services,pricing=excluded.pricing,faq=excluded.faq,contact=excluded.contact,instructions=excluded.instructions,updated_at=datetime('now')"
+      ).bind(businessId,...values)
+    ]);
+    const updated = results?.[0]?.meta?.changes ?? results?.[0]?.changes ?? 0;
+    const saved = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
+    if (updated !== 1 || saved !== 1) return json({ error: "Business profile could not be saved." }, 503);
+    return json({ success: true, businessId });
+  } catch (error) {
+    console.error("Admin business profile save failed:", error?.message || "DatabaseError");
+    return json({ error: "Business profile could not be saved. Please try again." }, 503);
+  }
+}
+
+async function adminBusinesses(request, env, method) {
+  if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
+  if (method === "GET") {
+    try {
+      const result = await env.BOTNEXA_DB.prepare(
+        "SELECT id, name, created_at FROM businesses ORDER BY created_at ASC, name COLLATE NOCASE ASC LIMIT 200"
+      ).all();
+      return json({ businesses: Array.isArray(result?.results) ? result.results : [] });
+    } catch (error) {
+      console.error("Admin business list failed:", error?.message || "DatabaseError");
+      return json({ error: "Business profiles could not be loaded." }, 503);
+    }
+  }
+  if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+    return json({ error: "Request origin is not allowed." }, 403);
+  }
+  const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > 4096) return json({ error: "Business data is too large." }, 413);
+  let raw;
+  try { raw = await request.text(); } catch { return json({ error: "Could not read business data." }, 400); }
+  if (new TextEncoder().encode(raw).byteLength > 4096) return json({ error: "Business data is too large." }, 413);
+  let body;
+  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+  const name = body && typeof body.name === "string" ? body.name.trim() : "";
+  if (!name || name.length > 160) return json({ error: "Enter a valid business name (maximum 160 characters)." }, 400);
+  const id = crypto.randomUUID();
+  try {
+    await env.BOTNEXA_DB.batch([
+      env.BOTNEXA_DB.prepare("INSERT INTO businesses (id,name,status) VALUES (?,?,'active')").bind(id,name),
+      env.BOTNEXA_DB.prepare(
+        "INSERT INTO business_profiles (business_id,description,services,pricing,faq,contact,instructions,updated_at) VALUES (?, '', '', '', '', '', '', datetime('now'))"
+      ).bind(id)
+    ]);
+    return json({ business: { id, name } }, 201);
+  } catch (error) {
+    console.error("Admin business creation failed:", error?.message || "DatabaseError");
+    return json({ error: "Business could not be created. Please try again." }, 503);
+  }
 }
 
 async function chat(request, env) {
@@ -472,6 +561,18 @@ export default {
         console.error("Chat request failed:", e);
         return json({ error: "The assistant could not complete this request. Please try again." }, 500);
       }
+    }
+
+    if (path === "/admin/api/businesses" && (method === "GET" || method === "POST")) {
+      if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
+      try { return await adminBusinesses(request, env, method); }
+      catch (e) {
+        console.error("Admin businesses request failed:", e?.message || "DatabaseError");
+        return json({ error: "Business profiles could not be processed. Please try again." }, 503);
+      }
+    }
+    if (path === "/admin/api/businesses" && method !== "GET" && method !== "POST") {
+      return json({ error: "Method not allowed." }, 405);
     }
 
     if (path === "/admin/api/profile" && (method === "GET" || method === "POST")) {

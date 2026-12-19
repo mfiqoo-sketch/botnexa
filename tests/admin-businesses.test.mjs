@@ -1,0 +1,124 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
+
+globalThis.crypto ??= webcrypto;
+
+const workerPath = new URL("../worker.js", import.meta.url);
+const accountSecurityUrl = new URL("../account-security.js", import.meta.url).href;
+const source = (await (await import("node:fs/promises")).readFile(workerPath, "utf8")).replace(
+  'from "./account-security.js"',
+  `from "${accountSecurityUrl}"`
+);
+const workerModule = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+const worker = workerModule.default;
+
+const admin = { ADMIN_USERNAME: "test-admin", ADMIN_PASSWORD: "a-long-test-only-secret" };
+
+async function loginCookie() {
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: new URLSearchParams({ username: admin.ADMIN_USERNAME, password: admin.ADMIN_PASSWORD })
+  }), admin);
+  assert.equal(response.status, 302);
+  return response.headers.get("Set-Cookie").split(";")[0];
+}
+
+function database() {
+  const statements = [];
+  const db = {
+    statements,
+    prepare(query) {
+      const statement = {
+        query,
+        args: [],
+        bind(...args) { this.args = args; return this; },
+        async first() {
+          if (query.includes("SELECT id, name FROM businesses WHERE id = ?")) {
+            return this.args[0] === "business-2" ? { id: "business-2", name: "Second Business" } : null;
+          }
+          return null;
+        },
+        async all() {
+          return { results: [{ id: "business-2", name: "Second Business", created_at: "2026-01-01" }] };
+        }
+      };
+      return statement;
+    },
+    async batch(items) {
+      statements.push(...items);
+      return items.map(() => ({ meta: { changes: 1 } }));
+    }
+  };
+  return db;
+}
+
+test("business list endpoint requires an authenticated admin session", async () => {
+  const response = await worker.fetch(
+    new Request("https://botnexa.test/admin/api/businesses"),
+    { ...admin, BOTNEXA_DB: database() }
+  );
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "Unauthorized." });
+});
+
+test("admin can list separate business profiles", async () => {
+  const cookie = await loginCookie();
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+    headers: { Cookie: cookie }
+  }), { ...admin, BOTNEXA_DB: database() });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).businesses[0].id, "business-2");
+});
+
+test("admin can create a business and its empty profile in one D1 batch", async () => {
+  const cookie = await loginCookie();
+  const db = database();
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ name: "New Business" })
+  }), { ...admin, BOTNEXA_DB: db });
+  assert.equal(response.status, 201);
+  const data = await response.json();
+  assert.equal(data.business.name, "New Business");
+  assert.equal(typeof data.business.id, "string");
+  assert.equal(db.statements.length, 2);
+  assert.match(db.statements[0].query, /INSERT INTO businesses/);
+  assert.match(db.statements[1].query, /INSERT INTO business_profiles/);
+});
+
+test("admin can load a specific business profile by ID", async () => {
+  const cookie = await loginCookie();
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile?businessId=business-2", {
+    headers: { Cookie: cookie }
+  }), { ...admin, BOTNEXA_DB: database() });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    business: { id: "business-2", name: "Second Business" },
+    profile: null
+  });
+});
+
+test("admin profile updates must identify an existing business", async () => {
+  const cookie = await loginCookie();
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ name: "Unassigned Business" })
+  }), { ...admin, BOTNEXA_DB: database() });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "Select a business before saving." });
+});
