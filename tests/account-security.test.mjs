@@ -390,12 +390,29 @@ test("account credential verifier returns the same null result for unknown, pend
   }
 });
 
+test("account credential verifier rejects future-dated verification and invalid clocks", async () => {
+  const { hashPassword, verifyAccountCredentials } = await import("../account-security.js");
+  const password = "Correct-Horse-Battery-42";
+  const password_hash = await hashPassword(password);
+  const now = 1_800_000_000_000;
+  const db = { prepare() {
+    return { bind() { return { first: async () => ({
+      id: "future-user", password_hash, status: "active",
+      email_verified_at: now + 1
+    }) }; } };
+  }};
+  assert.equal(await verifyAccountCredentials("owner@example.com", password, db, now), null);
+  assert.equal(await verifyAccountCredentials("owner@example.com", password, db, -1), null);
+  assert.equal(await verifyAccountCredentials("owner@example.com", password, db, now + 0.5), null);
+});
+
 test("account credential verifier rejects malformed inputs without querying D1", async () => {
   const { verifyAccountCredentials } = await import("../account-security.js");
   let queries = 0;
   const db = { prepare() { queries++; throw new Error("unexpected query"); } };
   assert.equal(await verifyAccountCredentials("not-an-email", "Correct-Horse-Battery-42", db), null);
   assert.equal(await verifyAccountCredentials("owner@example.com", "short", db), null);
+  assert.equal(await verifyAccountCredentials("owner@example.com", "Correct-Horse-Battery-42", db, -1), null);
   assert.equal(queries, 0);
 });
 
