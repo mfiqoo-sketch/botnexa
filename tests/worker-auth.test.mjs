@@ -54,6 +54,27 @@ test("valid admin login issues a session accepted by protected profile API", asy
   assert.deepEqual(await response.json(), { business: null, profile: null });
 });
 
+
+test("duplicate admin cookies are rejected", async () => {
+  const cookie = await loginCookie();
+  const response = await profileRequest(cookie + "; " + cookie);
+  assert.equal(response.status, 401);
+});
+
+test("cross-origin profile writes are rejected", async () => {
+  const cookie = await loginCookie();
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test.attacker.example",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ name: "Attacker business" })
+  }), env);
+  assert.equal(response.status, 403);
+});
+
 test("tampered session signature is rejected", async () => {
   const cookie = await loginCookie();
   const separator = cookie.indexOf("=");
