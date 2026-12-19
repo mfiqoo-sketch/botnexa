@@ -80,6 +80,20 @@ export async function hashSessionToken(token) {
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+/** Create a 256-bit one-time verification or recovery token. Store only its hash. */
+export function createOneTimeToken() {
+  return toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+/** Hash a one-time token for storage in account_tokens.token_hash. */
+export async function hashOneTimeToken(token) {
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    throw new Error("Invalid one-time token.");
+  }
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 
 /**
  * A session is usable only while its database record is unrevoked, unexpired,
