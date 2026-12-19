@@ -486,6 +486,36 @@ export default {
 
 
 
+
+    if (path === "/account/businesses" && method === "GET") {
+      if (!env.BOTNEXA_DB) {
+        return json({ error: "Account service is temporarily unavailable." }, 503);
+      }
+      try {
+        const account = await authenticateAccountSession(request, env.BOTNEXA_DB);
+        if (!account) return json({ error: "Authentication required." }, 401);
+        const result = await env.BOTNEXA_DB.prepare(
+          "SELECT b.id, b.name, m.role FROM business_memberships m " +
+          "JOIN businesses b ON b.id = m.business_id " +
+          "WHERE m.user_id = ? AND b.status = 'active' " +
+          "ORDER BY m.created_at ASC LIMIT 50"
+        ).bind(account.userId).all();
+        const businesses = Array.isArray(result?.results) ? result.results.map(item => ({
+          id: item.id,
+          name: item.name,
+          role: item.role
+        })) : [];
+        return json({ businesses });
+      } catch (error) {
+        console.error("Account business list failed:", error?.message || "DatabaseError");
+        return json({ error: "Account service is temporarily unavailable." }, 503);
+      }
+    }
+
+    if (path === "/account/businesses" && method !== "GET") {
+      return json({ error: "Method not allowed." }, 405);
+    }
+
     if (path === "/account/me" && method === "GET") {
       if (!env.BOTNEXA_DB) {
         return json({ error: "Account service is temporarily unavailable." }, 503);
