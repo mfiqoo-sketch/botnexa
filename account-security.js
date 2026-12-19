@@ -255,3 +255,23 @@ export async function authenticateAccountSession(request, db, now = Date.now()) 
   if (!isSessionRecordActive(record, now)) return null;
   return { userId: record.user_id };
 }
+
+
+/**
+ * Authenticate the account cookie and resolve an exact business membership.
+ * Allowed roles are supplied by trusted server code, never by request input.
+ * Returns null when the session is invalid or the user has no permitted role.
+ */
+export async function authorizeAccountBusiness(request, db, businessId, allowedRoles, now = Date.now()) {
+  if (typeof businessId !== "string" || !businessId || businessId.length > 80 ||
+      !Array.isArray(allowedRoles) || allowedRoles.length === 0 ||
+      allowedRoles.some(role => !["owner", "admin", "staff"].includes(role))) return null;
+  const account = await authenticateAccountSession(request, db, now);
+  if (!account) return null;
+  const membership = await db.prepare(
+    "SELECT user_id, business_id, role FROM business_memberships " +
+    "WHERE user_id = ? AND business_id = ? LIMIT 1"
+  ).bind(account.userId, businessId).first();
+  if (!membershipAllowsBusiness(membership, account.userId, businessId, allowedRoles)) return null;
+  return { userId: account.userId, businessId, role: membership.role };
+}
