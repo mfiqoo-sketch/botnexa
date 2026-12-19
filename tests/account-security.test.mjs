@@ -248,3 +248,50 @@ test("account session authenticator skips D1 for missing, malformed or duplicate
   ), null);
   assert.equal(queries, 0);
 });
+
+
+test("tenant authorization requires a verified session and exact permitted membership", async () => {
+  const { authorizeAccountBusiness, createSessionToken, hashSessionToken } =
+    await import("../account-security.js");
+  const now = Date.parse("2026-12-19T12:00:00Z");
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const session = {
+    user_id: "user-a", created_at: now - 1000, expires_at: now + 60_000,
+    revoked_at: null, user_status: "active", email_verified_at: now - 10_000
+  };
+  let membership = { user_id: "user-a", business_id: "business-a", role: "owner" };
+  const queries = [];
+  const db = {
+    prepare(sql) {
+      queries.push(sql);
+      return { bind(...values) {
+        if (sql.includes("account_sessions")) {
+          assert.equal(values[0], tokenHash);
+          return { first: async () => session };
+        }
+        assert.match(sql, /WHERE user_id = \? AND business_id = \?/);
+        assert.deepEqual(values, ["user-a", "business-a"]);
+        return { first: async () => membership };
+      }};
+    }
+  };
+  const request = new Request("https://botnexa.test/dashboard", {
+    headers: { Cookie: "bn_account=" + token }
+  });
+  assert.deepEqual(
+    await authorizeAccountBusiness(request, db, "business-a", ["owner", "admin"], now),
+    { userId: "user-a", businessId: "business-a", role: "owner" }
+  );
+  assert.equal(queries.length, 2);
+
+  membership = { ...membership, user_id: "user-b" };
+  assert.equal(await authorizeAccountBusiness(request, db, "business-a", ["owner"], now), null);
+  membership = { ...membership, user_id: "user-a", business_id: "business-b" };
+  assert.equal(await authorizeAccountBusiness(request, db, "business-a", ["owner"], now), null);
+  membership = { ...membership, business_id: "business-a", role: "staff" };
+  assert.equal(await authorizeAccountBusiness(request, db, "business-a", ["owner", "admin"], now), null);
+  assert.equal(await authorizeAccountBusiness(request, db, "business-a", [], now), null);
+  assert.equal(await authorizeAccountBusiness(request, db, "business-a", ["superuser"], now), null);
+  assert.equal(await authorizeAccountBusiness(request, db, "x".repeat(81), ["owner"], now), null);
+});
