@@ -195,3 +195,57 @@ test("account logout revokes the D1 session and clears the browser cookie", asyn
   assert.notEqual(values[1], token);
   assert.match(response.headers.get("Set-Cookie") || "", /bn_account=;/);
 });
+
+
+test("account identity endpoint rejects missing and duplicate session cookies", async () => {
+  const missing = await worker.fetch(new Request("https://botnexa.test/account/me"), env);
+  assert.equal(missing.status, 401);
+  const duplicate = await worker.fetch(new Request("https://botnexa.test/account/me", {
+    headers: { Cookie: "bn_account=" + "A".repeat(43) + "; bn_account=" + "B".repeat(43) }
+  }), env);
+  assert.equal(duplicate.status, 401);
+});
+
+test("account identity endpoint returns only the authenticated user ID", async () => {
+  const { createSessionToken, hashSessionToken } = await import("../account-security.js");
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const now = Date.now();
+  const db = {
+    prepare(sql) {
+      assert.match(sql, /FROM account_sessions s JOIN users u/);
+      return { bind(value) {
+        assert.equal(value, tokenHash);
+        return { first: async () => ({
+          user_id: "user-123",
+          created_at: now - 1000,
+          expires_at: now + 3600000,
+          revoked_at: null,
+          user_status: "active",
+          email_verified_at: now - 2000
+        }) };
+      }};
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/account/me", {
+    headers: { Cookie: "bn_account=" + token }
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { authenticated: true, userId: "user-123" });
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+});
+
+test("account identity endpoint returns a safe error when D1 is unavailable", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/account/me"), {
+    ...env, BOTNEXA_DB: null
+  });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "Account service is temporarily unavailable." });
+});
+
+test("account identity endpoint requires GET", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/account/me", {
+    method: "POST"
+  }), env);
+  assert.equal(response.status, 405);
+});
