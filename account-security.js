@@ -141,12 +141,13 @@ export function isOneTimeTokenRecordActive(record, expectedPurpose, now = Date.n
 export function isSessionRecordActive(record, now = Date.now()) {
   if (!record || typeof record !== "object" || Array.isArray(record)) return false;
   if (record.revoked_at != null) return false;
-  if (record.user_status !== "active" || record.email_verified_at == null) return false;
-  if (typeof record.expires_at !== "string" && typeof record.expires_at !== "number") return false;
-  const expiry = typeof record.expires_at === "number"
-    ? record.expires_at
-    : Date.parse(record.expires_at.replace(" ", "T") + (/[zZ]|[+-]\d{2}:?\d{2}$/.test(record.expires_at) ? "" : "Z"));
-  return Number.isFinite(expiry) && expiry > now;
+  if (record.user_status !== "active" ||
+      !Number.isSafeInteger(record.email_verified_at)) return false;
+  if (!Number.isSafeInteger(record.created_at) ||
+      !Number.isSafeInteger(record.expires_at) ||
+      !Number.isFinite(now) ||
+      record.expires_at <= record.created_at) return false;
+  return record.expires_at > now;
 }
 
 /**
