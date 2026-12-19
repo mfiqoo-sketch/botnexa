@@ -96,6 +96,14 @@ export function clearAccountSessionCookie() {
   return "bn_account=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Strict";
 }
 
+/** Read only a well-formed opaque account token from the unique session cookie. */
+export function readAccountSessionToken(cookieHeader) {
+  const token = readUniqueCookie(cookieHeader, "bn_account");
+  return typeof token === "string" && /^[A-Za-z0-9_-]{43}$/.test(token)
+    ? token
+    : null;
+}
+
 /** Create a 256-bit one-time verification or recovery token. Store only its hash. */
 export function createOneTimeToken() {
   return toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
