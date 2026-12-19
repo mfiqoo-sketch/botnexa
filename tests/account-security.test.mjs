@@ -602,8 +602,8 @@ test("email verification activates the pending user and consumes the token trans
       }};
     },
     async batch(items) {
-      assert.equal(items.length, 3);
-      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }, { meta: { changes: 2 } }];
+      assert.equal(items.length, 2);
+      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
     }
   };
   assert.deepEqual(await verifyAccountEmail(token, db, now), { verified: true });
@@ -641,8 +641,8 @@ test("password reset consumes a valid token and updates only its active verified
       }};
     },
     async batch(items) {
-      assert.equal(items.length, 2);
-      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
+      assert.equal(items.length, 3);
+      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }, { meta: { changes: 2 } }];
     }
   };
   assert.deepEqual(await resetAccountPassword(token, "a-secure-password-123", db, now), { passwordReset: true });
