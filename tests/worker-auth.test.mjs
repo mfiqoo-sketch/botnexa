@@ -45,6 +45,40 @@ async function profileRequest(cookie) {
   }), env);
 }
 
+test("duplicate login form fields are rejected", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: new URLSearchParams([
+      ["username", env.ADMIN_USERNAME],
+      ["username", env.ADMIN_USERNAME],
+      ["password", env.ADMIN_PASSWORD]
+    ])
+  }), env);
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /Login request was not accepted/);
+});
+
+test("cross-origin logout is rejected", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/logout", {
+    method: "POST",
+    headers: { Origin: "https://attacker.example" }
+  }), env);
+  assert.equal(response.status, 403);
+});
+
+test("same-origin logout clears the admin cookie", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/logout", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test" }
+  }), env);
+  assert.equal(response.status, 302);
+  assert.match(response.headers.get("Set-Cookie") || "", /Max-Age=0/);
+});
+
 test("valid admin login issues a session accepted by protected profile API", async () => {
   const cookie = await loginCookie();
   const response = await profileRequest(cookie);
