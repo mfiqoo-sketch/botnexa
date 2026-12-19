@@ -895,5 +895,6 @@ test("application account rate limiter denies exhausted buckets and validates in
   assert.equal(await consumeAccountRateLimit(db, "login", "", "test-rate-limit-secret-0123456789abcdef", now), null);
   assert.equal(await consumeAccountRateLimit(db, "login", "x", "test-rate-limit-secret-0123456789abcdef", now, 500, 5), null);
   assert.equal(await consumeAccountRateLimit(db, "login", "x", "test-rate-limit-secret-0123456789abcdef", now, 60_000, 0), null);
+  assert.equal(await consumeAccountRateLimit(db, "login", "x", "short", now), null);
   assert.equal(calls, 1);
 });
