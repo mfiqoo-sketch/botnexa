@@ -137,6 +137,7 @@ function dashboard() {
   </section>
   <form id="profile">
    <h3>Business knowledge</h3>
+   <p id="profileReadiness" class="muted" role="status" aria-live="polite">Profile completeness: 0 of 6 key fields filled.</p>
    <label for="name">Business name *</label><input id="name" required maxlength="160" placeholder="Your business name">
    <label for="description">Business description</label><textarea id="description" maxlength="3000" placeholder="What does your business do?"></textarea>
    <label for="services">Services</label><textarea id="services" maxlength="5000" placeholder="List services you actually provide"></textarea>
@@ -247,6 +248,12 @@ function dashboard() {
   exportInboxButton.addEventListener("click",exportConversations);
   document.getElementById("backToConversations").addEventListener("click",()=>{conversationDetail.hidden=true;conversationList.hidden=false;});
   function snapshot(){return JSON.stringify(fields.map(key=>document.getElementById(key).value.trim()));}
+  function updateProfileReadiness(){
+    const required=["name","description","services","pricing","faq","contact"];
+    const completed=required.filter(key=>document.getElementById(key).value.trim()).length;
+    const output=document.getElementById("profileReadiness");
+    output.textContent="Profile completeness: "+completed+" of "+required.length+" key fields filled. "+(completed===required.length?"Ready for final admin review.":"Add the missing business information when available.");
+  }
   function hasUnsavedChanges(){return profileReady&&snapshot()!==savedSnapshot;}
   function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;createButton.disabled=!enabled&&businessSelect.options.length>0;}
   function setLink(){
@@ -254,9 +261,9 @@ function dashboard() {
     const url="https://mfiqoo-sketch.github.io/botnexa/?businessId="+encodeURIComponent(businessId);
     linkEl.textContent=url;copyButton.disabled=false;previewLink.href=url;previewLink.style.opacity="1";previewLink.style.pointerEvents="auto";previewLink.setAttribute("aria-disabled","false");
   }
-  function clearFields(){for(const key of fields)document.getElementById(key).value="";savedSnapshot=snapshot();}
+  function clearFields(){for(const key of fields)document.getElementById(key).value="";savedSnapshot=snapshot();updateProfileReadiness();}
   function updateDirtyStatus(){if(!profileReady)return;statusEl.textContent=hasUnsavedChanges()?"You have unsaved changes. Save this profile to keep them.":"All changes saved.";}
-  profileForm.addEventListener("input",updateDirtyStatus);
+  profileForm.addEventListener("input",()=>{updateDirtyStatus();updateProfileReadiness();});
   window.addEventListener("beforeunload",event=>{if(!hasUnsavedChanges())return;event.preventDefault();event.returnValue="";});
   async function readJson(response){const raw=await response.text();try{return raw?JSON.parse(raw):{};}catch(e){throw Error("The server returned an unexpected response. Please refresh and try again.");}}
   async function loadProfile(id){
@@ -266,7 +273,7 @@ function dashboard() {
       const r=await fetch("/admin/api/profile?businessId="+encodeURIComponent(businessId),{headers:{"Accept":"application/json"}});
       const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not load profile.");
       for(const key of fields)document.getElementById(key).value=key==="name"?(d.business?.name||""):(d.profile?.[key]||"");
-      savedSnapshot=snapshot();profileReady=true;setLink();setProfileEnabled(true);statusEl.textContent="Business profile loaded.";
+      savedSnapshot=snapshot();profileReady=true;updateProfileReadiness();setLink();setProfileEnabled(true);statusEl.textContent="Business profile loaded.";
     }catch(e){statusEl.textContent=e.message||"Could not load the profile. Refresh and try again.";statusEl.setAttribute("role","alert");}
   }
   async function loadBusinesses(selectId=""){
