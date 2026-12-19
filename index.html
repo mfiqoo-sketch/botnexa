@@ -299,10 +299,51 @@ chatForm.addEventListener("submit",async e=>{
 restoreChat();
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SpeechRecognition){
- const recognition=new SpeechRecognition();recognition.lang="ur-PK";recognition.interimResults=false;recognition.maxAlternatives=1;
- micBtn.addEventListener("click",()=>{try{recognition.start();micBtn.style.color="#d8e6f3";}catch(e){}});
- recognition.onresult=e=>{messageInput.value=e.results[0][0].transcript;messageInput.dispatchEvent(new Event("input"));messageInput.focus();};
- recognition.onend=()=>micBtn.style.color="";recognition.onerror=()=>micBtn.style.color="";
+ const recognition=new SpeechRecognition();
+ let listening=false;
+ recognition.lang="ur-PK";
+ recognition.interimResults=false;
+ recognition.maxAlternatives=1;
+ micBtn.setAttribute("aria-pressed","false");
+ micBtn.addEventListener("click",()=>{
+  if(listening){recognition.stop();return;}
+  try{recognition.start();}
+  catch(e){addMessage("Voice input could not start. Please check microphone permission and try again.","bot","error");}
+ });
+ recognition.onstart=()=>{
+  listening=true;
+  micBtn.style.color="#d8e6f3";
+  micBtn.setAttribute("aria-pressed","true");
+  micBtn.title="Stop voice input";
+  micBtn.setAttribute("aria-label","Stop voice input");
+ };
+ recognition.onresult=e=>{
+  const transcript=e.results?.[0]?.[0]?.transcript;
+  if(typeof transcript==="string"&&transcript.trim()){
+   messageInput.value=transcript.trim();
+   messageInput.dispatchEvent(new Event("input"));
+   messageInput.focus();
+  }
+ };
+ recognition.onerror=e=>{
+  const messages={
+   "not-allowed":"Microphone permission is blocked. Allow microphone access in your browser settings.",
+   "no-speech":"No speech was detected. Please try again.",
+   "audio-capture":"No microphone was found. Check your device microphone."
+  };
+  if(e.error!=="aborted")addMessage(messages[e.error]||"Voice input stopped. You can type your message instead.","bot","error");
+ };
+ recognition.onend=()=>{
+  listening=false;
+  micBtn.style.color="";
+  micBtn.setAttribute("aria-pressed","false");
+  micBtn.title="Voice input";
+  micBtn.setAttribute("aria-label","Voice input");
+ };
+ closeBtn.addEventListener("click",()=>{if(listening)recognition.stop();});
+ launcher.addEventListener("click",()=>{if(!chatWindow.classList.contains("open")&&listening)recognition.stop();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&listening)recognition.stop();});
+ chatForm.addEventListener("submit",()=>{if(listening)recognition.stop();});
 }else{
  micBtn.title="Voice input is not supported in this browser";
  micBtn.addEventListener("click",()=>addMessage("Voice input is not supported in this browser. You can type your message instead.","bot"));
