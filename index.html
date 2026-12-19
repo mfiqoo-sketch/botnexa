@@ -504,7 +504,7 @@ function setOpen(open){
 }
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
 document.getElementById("heroChatBtn").addEventListener("click",()=>setOpen(true));
-document.getElementById("businessChatBtn").addEventListener("click",()=>setOpen(true));
+
 closeBtn.addEventListener("click",()=>setOpen(false));
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&chatWindow.classList.contains("open"))setOpen(false);});
 newChatBtn.addEventListener("click",()=>{
