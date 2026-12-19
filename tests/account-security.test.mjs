@@ -898,3 +898,24 @@ test("application account rate limiter denies exhausted buckets and validates in
   assert.equal(await consumeAccountRateLimit(db, "login", "x", "short", now), null);
   assert.equal(calls, 1);
 });
+
+
+test("expired account rate-limit cleanup deletes only a bounded expired batch", async () => {
+  const { pruneExpiredAccountRateLimits } = await import("../account-security.js");
+  let statement = "";
+  let values;
+  const db = { prepare(sql) {
+    statement = sql;
+    return { bind(...args) {
+      values = args;
+      return { run: async () => ({ meta: { changes: 12 } }) };
+    }};
+  }};
+  assert.equal(await pruneExpiredAccountRateLimits(db, 1_800_000_000_000, 100), 12);
+  assert.match(statement, /window_end <= \?/);
+  assert.match(statement, /ORDER BY window_end ASC LIMIT \?/);
+  assert.deepEqual(values, [1_800_000_000_000, 100]);
+  assert.equal(await pruneExpiredAccountRateLimits(db, -1, 100), null);
+  assert.equal(await pruneExpiredAccountRateLimits(db, 1_800_000_000_000, 0), null);
+  assert.equal(await pruneExpiredAccountRateLimits(db, 1_800_000_000_000, 1001), null);
+});
