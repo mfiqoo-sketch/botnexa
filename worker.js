@@ -171,21 +171,49 @@ async function adminProfile(request, env, method) {
 async function chat(request, env) {
   if (!env.OPENROUTER_API_KEY) return json({ error: "AI key is not configured." }, 500);
 
+  // Bound request size before parsing untrusted JSON.
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > 96 * 1024) {
+    return json({ error: "Request is too large. Please shorten your message." }, 413);
+  }
+  let raw;
+  try { raw = await request.text(); }
+  catch { return json({ error: "Could not read request body." }, 400); }
+  if (new TextEncoder().encode(raw).byteLength > 96 * 1024) {
+    return json({ error: "Request is too large. Please shorten your message." }, 413);
+  }
   let body;
-  try { body = await request.json(); }
+  try { body = JSON.parse(raw); }
   catch { return json({ error: "Invalid JSON." }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ error: "Invalid request format." }, 400);
+  }
+
+  if (body.businessId != null &&
+      (typeof body.businessId !== "string" || body.businessId.length > 80)) {
+    return json({ error: "Invalid business ID." }, 400);
+  }
+  if (body.conversationId != null &&
+      (typeof body.conversationId !== "string" || body.conversationId.length > 80)) {
+    return json({ error: "Invalid conversation ID." }, 400);
+  }
 
   const input = Array.isArray(body.messages)
     ? body.messages
     : [{ role: "user", content: body.message || "" }];
+  if (input.length > 20) {
+    return json({ error: "Too many messages. Send up to 20 at a time." }, 400);
+  }
+  if (input.some(m => !m || typeof m !== "object" ||
+      !["user", "assistant"].includes(m.role) ||
+      typeof m.content !== "string" || m.content.length > 4000)) {
+    return json({ error: "Each message must contain a valid role and a message of up to 4,000 characters." }, 400);
+  }
+  const messages = input;
 
-  const messages = input.slice(-20).filter(m =>
-    ["user", "assistant"].includes(m.role) &&
-    typeof m.content === "string" &&
-    m.content.length <= 4000
-  );
-
-  if (!messages.length) return json({ error: "Message is required." }, 400);
+  if (!messages.length || !messages.some(m => m.role === "user")) {
+    return json({ error: "A user message is required." }, 400);
+  }
 
   let conversationId = body.conversationId || null;
   let businessContext = "";
