@@ -74,7 +74,7 @@ test("cookie parser matches exact names and rejects duplicates or malformed valu
   assert.equal(readUniqueCookie("xbn_admin=wrong; bn_admin=right", "bn_admin"), "right");
   assert.equal(readUniqueCookie("bn_admin=first; bn_admin=second", "bn_admin"), null);
   assert.equal(readUniqueCookie("bn_admin=; theme=dark", "bn_admin"), null);
-  assert.equal(readUniqueCookie("bn_admin=bad\\r\\nvalue", "bn_admin"), null);
+  assert.equal(readUniqueCookie("bn_admin=bad\r\nvalue", "bn_admin"), null);
   assert.equal(readUniqueCookie("bn_admin=value", "invalid name"), null);
   assert.equal(readUniqueCookie("x".repeat(8193), "bn_admin"), null);
 });
