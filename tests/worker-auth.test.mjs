@@ -308,3 +308,163 @@ test("account business list safely handles database errors and restricts methods
   }), env);
   assert.equal(method.status, 405);
 });
+
+
+test("account business profile denies users without exact business membership", async () => {
+  const { createSessionToken, hashSessionToken } = await import("../account-security.js");
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const now = Date.now();
+  const db = { prepare(sql) {
+    if (/FROM account_sessions s JOIN users u/.test(sql)) {
+      return { bind(value) {
+        assert.equal(value, tokenHash);
+        return { first: async () => ({
+          user_id: "user-123", created_at: now - 1000, expires_at: now + 3600000,
+          revoked_at: null, user_status: "active", email_verified_at: now - 2000
+        }) };
+      }};
+    }
+    assert.match(sql, /FROM business_memberships/);
+    return { bind(userId, businessId) {
+      assert.equal(userId, "user-123");
+      assert.equal(businessId, "biz-other");
+      return { first: async () => null };
+    }};
+  }};
+  const response = await worker.fetch(new Request("https://botnexa.test/account/businesses/biz-other/profile", {
+    headers: { Cookie: "bn_account=" + token }
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "Business access denied." });
+});
+
+test("account business profile permits a member to read only their linked business", async () => {
+  const { createSessionToken, hashSessionToken } = await import("../account-security.js");
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const now = Date.now();
+  let count = 0;
+  const db = { prepare(sql) {
+    count++;
+    return { bind(...values) {
+      if (count === 1) {
+        assert.equal(values[0], tokenHash);
+        return { first: async () => ({
+          user_id: "user-123", created_at: now - 1000, expires_at: now + 3600000,
+          revoked_at: null, user_status: "active", email_verified_at: now - 2000
+        }) };
+      }
+      if (count === 2) {
+        assert.deepEqual(values, ["user-123", "biz-1"]);
+        return { first: async () => ({ user_id: "user-123", business_id: "biz-1", role: "staff" }) };
+      }
+      if (count === 3) {
+        assert.deepEqual(values, ["biz-1"]);
+        return { first: async () => ({ id: "biz-1", name: "Workshop" }) };
+      }
+      assert.deepEqual(values, ["biz-1"]);
+      return { first: async () => ({ description: "Repairs", services: "UPS" }) };
+    }};
+  }};
+  const response = await worker.fetch(new Request("https://botnexa.test/account/businesses/biz-1/profile", {
+    headers: { Cookie: "bn_account=" + token }
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    business: { id: "biz-1", name: "Workshop" },
+    profile: { description: "Repairs", services: "UPS" },
+    role: "staff"
+  });
+});
+
+test("account business profile write requires same origin and owner or admin role", async () => {
+  const { createSessionToken, hashSessionToken } = await import("../account-security.js");
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const now = Date.now();
+  let membershipRole = "staff";
+  const db = { prepare(sql) {
+    if (/FROM account_sessions s JOIN users u/.test(sql)) {
+      return { bind() { return { first: async () => ({
+        user_id: "user-123", created_at: now - 1000, expires_at: now + 3600000,
+        revoked_at: null, user_status: "active", email_verified_at: now - 2000
+      }) }; }};
+    }
+    if (/FROM business_memberships/.test(sql)) {
+      return { bind() { return { first: async () => ({
+        user_id: "user-123", business_id: "biz-1", role: membershipRole
+      }) }; }};
+    }
+    throw new Error("Unexpected database query");
+  }};
+  const payload = JSON.stringify({ name: "Workshop", description: "Service centre" });
+  const denied = await worker.fetch(new Request("https://botnexa.test/account/businesses/biz-1/profile", {
+    method: "PUT",
+    headers: { Origin: "https://attacker.example", "Content-Type": "application/json", Cookie: "bn_account=" + token },
+    body: payload
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(denied.status, 403);
+  membershipRole = "owner";
+  const wrongOrigin = await worker.fetch(new Request("https://botnexa.test/account/businesses/biz-1/profile", {
+    method: "PUT",
+    headers: { Origin: "https://attacker.example", "Content-Type": "application/json", Cookie: "bn_account=" + token },
+    body: payload
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(wrongOrigin.status, 403);
+});
+
+
+test("account business profile owner can update only the authorized active business", async () => {
+  const { createSessionToken, hashSessionToken } = await import("../account-security.js");
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const now = Date.now();
+  const statements = [];
+  const db = {
+    prepare(sql) {
+      statements.push({ sql, values: [] });
+      return { bind(...values) {
+        statements[statements.length - 1].values = values;
+        return statements[statements.length - 1];
+      }};
+    },
+    async batch(items) {
+      assert.equal(items.length, 2);
+      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
+    }
+  };
+  const originalPrepare = db.prepare.bind(db);
+  db.prepare = sql => {
+    if (/FROM account_sessions s JOIN users u/.test(sql)) {
+      return { bind(value) {
+        assert.equal(value, tokenHash);
+        return { first: async () => ({
+          user_id: "user-123", created_at: now - 1000, expires_at: now + 3600000,
+          revoked_at: null, user_status: "active", email_verified_at: now - 2000
+        }) };
+      }};
+    }
+    if (/FROM business_memberships/.test(sql)) {
+      return { bind(userId, businessId) {
+        assert.equal(userId, "user-123");
+        assert.equal(businessId, "biz-1");
+        return { first: async () => ({ user_id: userId, business_id: businessId, role: "owner" }) };
+      }};
+    }
+    return originalPrepare(sql);
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/account/businesses/biz-1/profile", {
+    method: "PUT",
+    headers: { Origin: "https://botnexa.test", "Content-Type": "application/json", Cookie: "bn_account=" + token },
+    body: JSON.stringify({ name: "Workshop", description: "Repairs", services: "UPS" })
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { success: true, businessId: "biz-1" });
+  assert.equal(statements.length, 2);
+  assert.match(statements[0].sql, /UPDATE businesses SET name/);
+  assert.match(statements[1].sql, /WHERE EXISTS \(SELECT 1 FROM businesses WHERE id = \? AND status = 'active'\)/);
+  assert.equal(statements[1].values.length, 8);
+  assert.equal(statements[1].values[0], "biz-1");
+  assert.equal(statements[1].values[7], "biz-1");
+});
