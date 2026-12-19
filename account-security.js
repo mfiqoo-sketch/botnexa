@@ -722,9 +722,13 @@ export async function consumeAccountRateLimit(
   const windowEnd = windowStart + windowMs;
   if (!Number.isSafeInteger(windowEnd)) return null;
 
-  const subjectHash = await hashSessionToken(
-    `${scope}:${subject.trim().toLowerCase()}`
+  const subjectDigest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`${scope}:${subject.trim().toLowerCase()}`)
   );
+  const subjectHash = [...new Uint8Array(subjectDigest)]
+    .map(byte => byte.toString(16).padStart(2, "0"))
+    .join("");
   const row = await db.prepare(
     "INSERT INTO account_rate_limits " +
     "(scope, subject_hash, window_start, window_end, attempt_count, updated_at) " +
