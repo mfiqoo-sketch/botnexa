@@ -119,9 +119,19 @@ function dashboard() {
   const fields=["name","description","services","pricing","faq","contact","instructions"];
   const statusEl=document.getElementById("status"),linkEl=document.getElementById("customerLink");
   const profileForm=document.getElementById("profile"),saveButton=document.getElementById("save"),copyButton=document.getElementById("copy");
-  let businessId="",profileReady=false;
+  let businessId="",profileReady=false,savedSnapshot="";
+  function snapshot(){return JSON.stringify(fields.map(key=>document.getElementById(key).value.trim()));}
+  function hasUnsavedChanges(){return profileReady&&snapshot()!==savedSnapshot;}
   function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;}
   function showLink(){if(!businessId){linkEl.textContent="Save your profile to create a link.";copyButton.disabled=true;return;}linkEl.textContent="https://mfiqoo-sketch.github.io/botnexa/?businessId="+encodeURIComponent(businessId);copyButton.disabled=false;}
+  profileForm.addEventListener("input",()=>{
+    if(!profileReady)return;
+    statusEl.textContent=hasUnsavedChanges()?"You have unsaved changes. Save your profile to keep them.":"All changes saved.";
+  });
+  window.addEventListener("beforeunload",event=>{
+    if(!hasUnsavedChanges())return;
+    event.preventDefault();event.returnValue="";
+  });
   async function readJson(response){const raw=await response.text();try{return raw?JSON.parse(raw):{};}catch(e){throw Error("The server returned an unexpected response. Please refresh and try again.");}}
   async function load(){
     setProfileEnabled(false);statusEl.textContent="Loading profile…";
@@ -129,7 +139,7 @@ function dashboard() {
       const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not load profile.");
       businessId=d.business?.id||"";
       for(const key of fields)document.getElementById(key).value=key==="name"?(d.business?.name||""):(d.profile?.[key]||"");
-      profileReady=true;showLink();setProfileEnabled(true);
+      savedSnapshot=snapshot();profileReady=true;showLink();setProfileEnabled(true);
       statusEl.textContent=businessId?"Existing profile loaded.":"Create your business profile below.";
     }catch(e){statusEl.textContent=e.message||"Could not load the profile. Refresh and try again.";statusEl.setAttribute("role","alert");}
   }
@@ -139,7 +149,7 @@ function dashboard() {
     const body={};for(const key of fields)body[key]=document.getElementById(key).value.trim();
     try{const r=await fetch("/admin/api/profile",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(body)});
       const d=await readJson(r);if(!r.ok)throw Error(d.error||"Save failed. Please try again.");
-      businessId=d.businessId;showLink();statusEl.textContent="Profile saved successfully.";
+      businessId=d.businessId;savedSnapshot=snapshot();showLink();statusEl.textContent="Profile saved successfully.";
     }catch(err){statusEl.textContent=err.message||"Save failed. Please try again.";}
     finally{saveButton.disabled=false;copyButton.disabled=!businessId;}
   });
