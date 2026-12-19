@@ -10,7 +10,9 @@ const {
   createSessionToken,
   hashSessionToken,
   createOneTimeToken,
-  hashOneTimeToken
+  hashOneTimeToken,
+  buildAccountSessionCookie,
+  clearAccountSessionCookie
 } = await import("../account-security.js");
 
 test("password hash verifies only the original password", async () => {
@@ -39,6 +41,17 @@ test("session tokens are random and only a SHA-256 digest is stored", async () =
   await assert.rejects(() => hashSessionToken("not-a-session-token"));
 });
 
+
+test("account session cookies enforce Secure HttpOnly SameSite and bounded lifetime", async () => {
+  const token = createSessionToken();
+  const cookie = buildAccountSessionCookie(token, 28_800);
+  assert.match(cookie, /^bn_account=[A-Za-z0-9_-]{43}; Max-Age=28800; Path=\\/; Secure; HttpOnly; SameSite=Strict$/);
+  assert.match(clearAccountSessionCookie(), /^bn_account=; Max-Age=0; Path=\\/; Secure; HttpOnly; SameSite=Strict$/);
+  assert.throws(() => buildAccountSessionCookie("bad", 3600));
+  assert.throws(() => buildAccountSessionCookie(token, 0));
+  assert.throws(() => buildAccountSessionCookie(token, 604801));
+  assert.throws(() => buildAccountSessionCookie(token, 1.5));
+});
 
 test("one-time account tokens are random and only their SHA-256 hashes are stored", async () => {
   const first = createOneTimeToken();
