@@ -58,3 +58,21 @@ test("account business profile rejects PATCH without requiring a database", asyn
   const response = await request("/account/businesses/test-business/profile", "PATCH");
   assert.equal(response.status, 405);
 });
+
+test("account business profile read fails closed when D1 is unavailable", async () => {
+  const response = await request("/account/businesses/test-business/profile", "GET");
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await response.json(), {
+    error: "Account service is temporarily unavailable."
+  });
+});
+
+test("account business profile update fails closed when D1 is unavailable", async () => {
+  const response = await request("/account/businesses/test-business/profile", "PUT", {
+    Origin: siteOrigin,
+    "Content-Type": "application/json"
+  });
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+});
