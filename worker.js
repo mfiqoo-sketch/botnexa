@@ -343,19 +343,26 @@ export default {
         await env.BOTNEXA_DB.prepare("SELECT 1").first();
         return json({ status: "online", database: "connected" });
       } catch (e) {
-        return json({ status: "error", database: e.message }, 500);
+        console.error("Health check failed:", e);
+        return json({ status: "error", database: "unavailable" }, 500);
       }
     }
 
     if (path === "/api/chat" && method === "POST") {
       try { return await chat(request, env); }
-      catch (e) { return json({ error: "Server error: " + e.message }, 500); }
+      catch (e) {
+        console.error("Chat request failed:", e);
+        return json({ error: "The assistant could not complete this request. Please try again." }, 500);
+      }
     }
 
     if (path === "/admin/api/profile" && (method === "GET" || method === "POST")) {
       if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
       try { return await adminProfile(request, env, method); }
-      catch (e) { return json({ error: "Profile error: " + e.message }, 500); }
+      catch (e) {
+        console.error("Admin profile request failed:", e);
+        return json({ error: "The profile could not be processed. Please try again." }, 500);
+      }
     }
 
     if (path === "/admin/login" && method === "POST") {
