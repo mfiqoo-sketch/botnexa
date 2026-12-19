@@ -38,8 +38,12 @@ function database() {
         args: [],
         bind(...args) { this.args = args; return this; },
         async first() {
-          if (query.includes("SELECT id, name FROM businesses WHERE id = ?")) {
-            return this.args[0] === "business-2" ? { id: "business-2", name: "Second Business" } : null;
+          if (query.includes("FROM businesses WHERE id = ?")) {
+            return this.args[0] === "business-2"
+              ? (query.includes("SELECT id, name")
+                ? { id: "business-2", name: "Second Business" }
+                : { id: "business-2" })
+              : null;
           }
           return null;
         },
