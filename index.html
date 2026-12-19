@@ -200,6 +200,15 @@ function addMessage(text,role,extra=""){
  chatBody.appendChild(el);chatBody.scrollTop=chatBody.scrollHeight;return el;
 }
 function setBusy(v){sendBtn.disabled=v;messageInput.disabled=v;}
+function getRequestMessages(){
+ const selected=[];let total=0;
+ for(let i=chatHistory.length-1;i>=0&&selected.length<20;i--){
+  const item=chatHistory[i];
+  if(total+item.content.length>12000)break;
+  selected.unshift(item);total+=item.content.length;
+ }
+ return selected;
+}
 messageInput.addEventListener("input",()=>{messageInput.style.height="auto";messageInput.style.height=Math.min(messageInput.scrollHeight,105)+"px";});
 chatForm.addEventListener("submit",async e=>{
  e.preventDefault();const message=messageInput.value.trim();if(!message)return;
@@ -207,7 +216,7 @@ chatForm.addEventListener("submit",async e=>{
  messageInput.value="";messageInput.style.height="auto";setBusy(true);
  const typing=addMessage("Emmy AI is thinking…","bot","typing");
  try{
-  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:chatHistory.slice(-20),...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})})});
+  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:getRequestMessages(),...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})})});
   const data=await response.json();typing.remove();
   if(!response.ok)throw new Error(data.error||data.message||"Connection problem. Please try again.");
   if(data.conversationId)conversationId=data.conversationId;
