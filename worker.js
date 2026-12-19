@@ -83,32 +83,89 @@ function loginPage(error = "") {
 
 function dashboard() {
   return `<!doctype html><meta name="viewport" content="width=device-width">
-  <title>BotNexa Dashboard</title>
+  <title>BotNexa Business Admin</title>
   <style>
-  body{background:#10131b;color:white;font-family:Arial;padding:20px}
-  main{max-width:600px;margin:auto;background:#202635;padding:20px;border-radius:14px}
-  textarea,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border:0;border-radius:8px}
-  button{background:#20c997}pre{white-space:pre-wrap;background:#111722;padding:12px}
+  *{box-sizing:border-box}body{background:#10131b;color:#f4f6fa;font-family:Arial,sans-serif;padding:18px;margin:0}
+  main{max-width:760px;margin:20px auto;background:#202635;padding:22px;border-radius:16px}
+  input,textarea,button{width:100%;padding:12px;margin:6px 0 14px;border:1px solid #ffffff20;border-radius:8px;background:#111722;color:white;font:inherit}
+  textarea{min-height:82px;resize:vertical}button{background:#20c997;color:#07130f;font-weight:bold;border:0;cursor:pointer}
+  label{font-size:13px;color:#cbd4df}small,.muted{color:#aab4c0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111722;padding:12px;border-radius:8px}
+  a{color:#9edcc8}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.row{grid-template-columns:1fr}}
   </style>
-  <main><h2>BotNexa Dashboard</h2>
-  <p>AI and Worker Dashboard</p>
-  <textarea id="q" placeholder="Test your AI"></textarea>
-  <button onclick="test()">Send Test Message</button>
-  <pre id="out">Ready</pre>
+  <main><h2>BotNexa · Business Knowledge</h2>
+  <p class="muted">Add accurate business information. Emmy will use these details when customers open your business chat link.</p>
+  <form id="profile">
+   <label>Business name *</label><input id="name" required maxlength="120" placeholder="Your business name">
+   <label>Business description</label><textarea id="description" maxlength="3000" placeholder="What does your business do?"></textarea>
+   <label>Services</label><textarea id="services" maxlength="5000" placeholder="List services you actually provide"></textarea>
+   <label>Pricing</label><textarea id="pricing" maxlength="3000" placeholder="Prices or write: Contact us for a quote"></textarea>
+   <label>Frequently asked questions</label><textarea id="faq" maxlength="5000" placeholder="Question: ... Answer: ..."></textarea>
+   <label>Contact details</label><textarea id="contact" maxlength="2000" placeholder="Phone, email, address, opening hours"></textarea>
+   <label>Extra instructions for Emmy</label><textarea id="instructions" maxlength="3000" placeholder="Preferred language, service area, rules for customer replies"></textarea>
+   <button type="submit" id="save">Save Business Profile</button>
+  </form>
+  <p id="status" role="status">Loading profile…</p>
+  <h3>Customer chat link</h3><p class="muted">Share this link with customers after saving your profile.</p>
+  <pre id="customerLink">Save your profile to create a link.</pre>
+  <button type="button" id="copy" style="background:#aebdce">Copy Customer Link</button>
   <p><a href="/admin/logout">Logout</a></p></main>
   <script>
-  async function test(){
-    const out=document.getElementById("out");
-    out.textContent="Please wait...";
-    try{
-      const r=await fetch("/api/chat",{method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({message:document.getElementById("q").value})});
-      const d=await r.json();
-      out.textContent=d.reply||d.error||JSON.stringify(d);
-    }catch(e){out.textContent="Connection error";}
+  const fields=["name","description","services","pricing","faq","contact","instructions"];
+  const statusEl=document.getElementById("status"),linkEl=document.getElementById("customerLink");
+  let businessId="";
+  function showLink(){if(!businessId)return;linkEl.textContent="https://mfiqoo-sketch.github.io/botnexa/?businessId="+encodeURIComponent(businessId);}
+  async function load(){
+    try{const r=await fetch("/admin/api/profile");const d=await r.json();if(!r.ok)throw Error(d.error||"Could not load profile");
+      businessId=d.business?.id||"";
+      for(const key of fields)document.getElementById(key).value=key==="name"?(d.business?.name||""):(d.profile?.[key]||"");
+      showLink();statusEl.textContent=businessId?"Existing profile loaded.":"Create your business profile below.";
+    }catch(e){statusEl.textContent=e.message;}
   }
+  document.getElementById("profile").addEventListener("submit",async e=>{
+    e.preventDefault();const save=document.getElementById("save");save.disabled=true;statusEl.textContent="Saving…";
+    const body={};for(const key of fields)body[key]=document.getElementById(key).value.trim();
+    try{const r=await fetch("/admin/api/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+      const d=await r.json();if(!r.ok)throw Error(d.error||"Save failed");businessId=d.businessId;showLink();statusEl.textContent="Profile saved successfully.";
+    }catch(err){statusEl.textContent=err.message;}finally{save.disabled=false;}
+  });
+  document.getElementById("copy").addEventListener("click",async()=>{
+    if(!businessId){statusEl.textContent="Save the profile first.";return;}
+    try{await navigator.clipboard.writeText(linkEl.textContent);statusEl.textContent="Customer link copied.";}
+    catch(e){statusEl.textContent="Select and copy the link shown above.";}
+  });
+  load();
   </script>`;
+}
+
+async function adminProfile(request, env, method) {
+  if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 500);
+  if (method === "GET") {
+    const business = await env.BOTNEXA_DB.prepare(
+      "SELECT id, name FROM businesses ORDER BY created_at LIMIT 1"
+    ).first();
+    if (!business) return json({ business: null, profile: null });
+    const profile = await env.BOTNEXA_DB.prepare(
+      "SELECT description, services, pricing, faq, contact, instructions FROM business_profiles WHERE business_id = ?"
+    ).bind(business.id).first();
+    return json({ business, profile: profile || null });
+  }
+  let body;
+  try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400); }
+  const name = typeof body.name === "string" ? body.name.trim().slice(0,120) : "";
+  if (!name) return json({ error: "Business name is required." }, 400);
+  const fields = ["description","services","pricing","faq","contact","instructions"];
+  const values = fields.map(key => typeof body[key] === "string" ? body[key].trim().slice(0,5000) : "");
+  const existing = await env.BOTNEXA_DB.prepare(
+    "SELECT id FROM businesses ORDER BY created_at LIMIT 1"
+  ).first();
+  const businessId = existing?.id || crypto.randomUUID();
+  await env.BOTNEXA_DB.prepare(
+    "INSERT INTO businesses (id,name,status) VALUES (?,?,'active') ON CONFLICT(id) DO UPDATE SET name=excluded.name,status='active'"
+  ).bind(businessId,name).run();
+  await env.BOTNEXA_DB.prepare(
+    "INSERT INTO business_profiles (business_id,description,services,pricing,faq,contact,instructions,updated_at) VALUES (?,?,?,?,?,?,?,datetime('now')) ON CONFLICT(business_id) DO UPDATE SET description=excluded.description,services=excluded.services,pricing=excluded.pricing,faq=excluded.faq,contact=excluded.contact,instructions=excluded.instructions,updated_at=datetime('now')"
+  ).bind(businessId,...values).run();
+  return json({ success: true, businessId });
 }
 
 async function chat(request, env) {
@@ -231,6 +288,12 @@ export default {
     if (path === "/api/chat" && method === "POST") {
       try { return await chat(request, env); }
       catch (e) { return json({ error: "Server error: " + e.message }, 500); }
+    }
+
+    if (path === "/admin/api/profile" && (method === "GET" || method === "POST")) {
+      if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
+      try { return await adminProfile(request, env, method); }
+      catch (e) { return json({ error: "Profile error: " + e.message }, 500); }
     }
 
     if (path === "/admin/login" && method === "POST") {
