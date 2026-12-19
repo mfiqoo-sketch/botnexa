@@ -121,6 +121,18 @@ function dashboard() {
    <div class="row"><div><label for="newBusinessName">New business name</label><input id="newBusinessName" maxlength="160" placeholder="Enter a business name"></div><div style="display:flex;align-items:end"><button type="button" id="createBusiness">+ Create Business</button></div></div>
    <p class="muted">Each business gets its own services, pricing, FAQs, contact details and customer chat link.</p>
   </section>
+  <section class="panel" aria-labelledby="inbox-title">
+   <h3 id="inbox-title">Customer conversations</h3>
+   <p class="muted">Review recent messages for the selected business. Only admins can access this inbox.</p>
+   <button type="button" id="refreshInbox" class="secondary">Refresh conversations</button>
+   <p id="inboxStatus" class="muted" role="status" aria-live="polite">Select a business to load conversations.</p>
+   <div id="conversationList"></div>
+   <div id="conversationDetail" hidden>
+    <button type="button" id="backToConversations" class="secondary">← Back to conversations</button>
+    <h4 id="conversationHeading">Conversation</h4>
+    <div id="conversationMessages"></div>
+   </div>
+  </section>
   <form id="profile">
    <h3>Business knowledge</h3>
    <label for="name">Business name *</label><input id="name" required maxlength="160" placeholder="Your business name">
@@ -147,6 +159,50 @@ function dashboard() {
   const businessSelect=document.getElementById("businessSelect"),newBusinessName=document.getElementById("newBusinessName");
   const createButton=document.getElementById("createBusiness");
   let businessId="",profileReady=false,savedSnapshot="";
+  const inboxStatus=document.getElementById("inboxStatus"),conversationList=document.getElementById("conversationList");
+  const conversationDetail=document.getElementById("conversationDetail"),conversationMessages=document.getElementById("conversationMessages");
+  let inboxRequest=0;
+  function safeDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?"Date unavailable":date.toLocaleString();}
+  function renderConversationButton(item){
+    const button=document.createElement("button");button.type="button";button.className="secondary";
+    button.style.textAlign="left";button.style.marginBottom="8px";
+    const title=document.createElement("strong");title.textContent=safeDate(item.created_at)+" · "+item.message_count+" messages";
+    const preview=document.createElement("div");preview.textContent=item.last_message||"No message preview";
+    preview.style.cssText="font-size:12px;font-weight:400;color:#cbd4df;margin-top:6px;overflow-wrap:anywhere";
+    button.append(title,preview);button.addEventListener("click",()=>loadConversation(item.id));return button;
+  }
+  async function loadConversations(){
+    const requestId=++inboxRequest;conversationDetail.hidden=true;conversationList.replaceChildren();conversationList.hidden=false;
+    if(!businessId){inboxStatus.textContent="Select a business to view its conversations.";return;}
+    inboxStatus.textContent="Loading conversations…";
+    try{
+      const response=await fetch("/admin/api/conversations?businessId="+encodeURIComponent(businessId),{headers:{"Accept":"application/json"}});
+      const data=await readJson(response);if(!response.ok)throw Error(data.error||"Could not load conversations.");
+      if(requestId!==inboxRequest)return;
+      const items=Array.isArray(data.conversations)?data.conversations:[];
+      if(!items.length){inboxStatus.textContent="No customer conversations yet.";return;}
+      inboxStatus.textContent="Showing the latest "+items.length+" conversations.";
+      for(const item of items)conversationList.append(renderConversationButton(item));
+    }catch(error){if(requestId===inboxRequest)inboxStatus.textContent=error.message||"Could not load conversations.";}
+  }
+  async function loadConversation(id){
+    inboxStatus.textContent="Loading conversation…";conversationMessages.replaceChildren();
+    try{
+      const url="/admin/api/conversations?businessId="+encodeURIComponent(businessId)+"&conversationId="+encodeURIComponent(id);
+      const response=await fetch(url,{headers:{"Accept":"application/json"}});
+      const data=await readJson(response);if(!response.ok)throw Error(data.error||"Could not load conversation.");
+      document.getElementById("conversationHeading").textContent="Conversation · "+safeDate(data.conversation?.created_at);
+      for(const message of (Array.isArray(data.messages)?data.messages:[])){
+        const card=document.createElement("div");card.className="panel";
+        const heading=document.createElement("strong");heading.textContent=(message.role==="user"?"Customer":"Emmy")+" · "+safeDate(message.created_at);
+        const body=document.createElement("p");body.textContent=message.content;body.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;color:#e5eaf0;font-size:13px;line-height:1.6";
+        card.append(heading,body);conversationMessages.append(card);
+      }
+      conversationList.hidden=true;conversationDetail.hidden=false;inboxStatus.textContent="Conversation loaded.";
+    }catch(error){inboxStatus.textContent=error.message||"Could not load conversation.";}
+  }
+  document.getElementById("refreshInbox").addEventListener("click",loadConversations);
+  document.getElementById("backToConversations").addEventListener("click",()=>{conversationDetail.hidden=true;conversationList.hidden=false;});
   function snapshot(){return JSON.stringify(fields.map(key=>document.getElementById(key).value.trim()));}
   function hasUnsavedChanges(){return profileReady&&snapshot()!==savedSnapshot;}
   function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;createButton.disabled=!enabled&&businessSelect.options.length>0;}
@@ -184,6 +240,7 @@ function dashboard() {
     }catch(e){businessSelect.disabled=false;statusEl.textContent=e.message||"Could not load business profiles.";}
   }
   businessSelect.addEventListener("change",async()=>{
+    loadConversations();
     if(hasUnsavedChanges()&&!window.confirm("Discard unsaved changes and switch business?")){businessSelect.value=businessId;return;}
     await loadProfile(businessSelect.value);
   });
@@ -215,7 +272,7 @@ function dashboard() {
     try{await navigator.clipboard.writeText(linkEl.textContent);statusEl.textContent="Customer link copied.";}
     catch(e){statusEl.textContent="Clipboard access is unavailable. Select and copy the link shown above.";}
   });
-  loadBusinesses();
+  loadBusinesses().then(loadConversations);
   </script></body></html>`;
 }
 
