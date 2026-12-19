@@ -55,3 +55,20 @@ The Worker uses this path for login POST requests. A path-only rule may also cou
 - [Create a rate-limiting rule in the dashboard](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/)
 - [Rate-limiting rule availability and parameters](https://developers.cloudflare.com/waf/rate-limiting-rules/)
 - [Rate-limiting rule examples](https://developers.cloudflare.com/waf/rate-limiting-rules/use-cases/)
+
+## Future account-authentication rules (not yet applicable)
+
+The account registration, login, verification-resend and recovery routes are not publicly exposed yet. When those routes are implemented, do not release them with only the two rules above. Add and verify separate edge protections for these exact POST paths:
+
+| Future path | Suggested initial per-IP threshold | Mitigation |
+|---|---:|---:|
+| `/account/register` | 3 requests per 10 minutes | 10 minutes |
+| `/account/login` | 5 requests per 1 minute | 5 minutes |
+| `/account/resend-verification` | 3 requests per 1 hour | 1 hour |
+| `/account/request-password-reset` | 3 requests per 1 hour | 1 hour |
+| `/account/verify-email` | 10 requests per 1 minute | 5 minutes |
+| `/account/reset-password` | 5 requests per 10 minutes | 10 minutes |
+
+These are starting values for review, not active rules or guaranteed final thresholds. Shared mobile-carrier and household IPs can cause false positives, so inspect Security Events and tune carefully.
+
+**Important:** IP-only edge limits are not enough for email abuse or account enumeration. The application must also apply server-side limits keyed by a privacy-preserving hash of the normalized email address (and, where appropriate, the account/session), return generic responses for known and unknown addresses, and avoid logging raw tokens or passwords. Do not expose any account write route until both the edge rules and application-level controls are implemented and tested. The current Free-plan rule capabilities may not support all required characteristics or mitigation windows; verify availability in the dashboard before release.
