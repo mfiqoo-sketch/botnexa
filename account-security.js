@@ -788,19 +788,20 @@ export async function pruneExpiredAccountRateLimits(db, now = Date.now(), maxRow
  * The caller must treat null as unavailable and fail closed for IP limits.
  */
 function isValidClientIp(ip) {
-  if (ip.includes(".")) {
-    const parts = ip.split(".");
-    return parts.length === 4 && parts.every(part =>
-      /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255
-    );
+  // Check IPv6 first because valid IPv4-mapped IPv6 addresses contain dots.
+  if (ip.includes(":")) {
+    if (ip.includes("%")) return false;
+    try {
+      const parsed = new URL("http://[" + ip + "]/");
+      return parsed.hostname.startsWith("[") && parsed.hostname.endsWith("]");
+    } catch {
+      return false;
+    }
   }
-  if (!ip.includes(":") || ip.includes("%")) return false;
-  try {
-    const parsed = new URL("http://[" + ip + "]/");
-    return parsed.hostname.startsWith("[") && parsed.hostname.endsWith("]");
-  } catch {
-    return false;
-  }
+  const parts = ip.split(".");
+  return parts.length === 4 && parts.every(part =>
+    /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255
+  );
 }
 
 export function getTrustedClientIp(request) {
