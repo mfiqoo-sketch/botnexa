@@ -534,3 +534,63 @@ export async function resetAccountPassword(token, newPassword, db, now = Date.no
   if (consumed !== 1 || updated !== 1) return null;
   return { passwordReset: true };
 }
+
+
+
+/**
+ * Prepare a new pending account, its first business, owner membership and
+ * verification token as one D1 batch. The caller must deliver the returned
+ * raw token through a verified email provider before exposing registration.
+ * No session is created until the email address is verified.
+ */
+export async function registerAccount(emailValue, password, businessName, db, now = Date.now()) {
+  const emailNormalized = normalizeAccountEmail(emailValue);
+  const email = typeof emailValue === "string" ? emailValue.trim() : "";
+  const name = typeof businessName === "string" ? businessName.trim() : "";
+  if (!emailNormalized || !isAccountPasswordLengthValid(password) ||
+      !name || name.length > 160 || typeof db?.batch !== "function" ||
+      typeof db?.prepare !== "function" || !Number.isSafeInteger(now) || now < 0) {
+    return null;
+  }
+
+  let passwordHash;
+  let token;
+  let tokenHash;
+  try {
+    passwordHash = await hashPassword(password);
+    token = createOneTimeToken();
+    tokenHash = await hashOneTimeToken(token);
+  } catch {
+    return null;
+  }
+
+  const userId = crypto.randomUUID();
+  const businessId = crypto.randomUUID();
+  const membershipId = crypto.randomUUID();
+  const expiresAt = now + EMAIL_VERIFICATION_TOKEN_MAX_AGE_MS;
+  if (!Number.isSafeInteger(expiresAt)) return null;
+
+  const results = await db.batch([
+    db.prepare(
+      "INSERT INTO users (id, email, email_normalized, password_hash, status, created_at, updated_at) " +
+      "VALUES (?, ?, ?, ?, 'pending', ?, ?)"
+    ).bind(userId, email, emailNormalized, passwordHash, now, now),
+    db.prepare(
+      "INSERT INTO businesses (id, name, status) VALUES (?, ?, 'active')"
+    ).bind(businessId, name),
+    db.prepare(
+      "INSERT INTO business_memberships (id, user_id, business_id, role, created_at) " +
+      "VALUES (?, ?, ?, 'owner', ?)"
+    ).bind(membershipId, userId, businessId, now),
+    db.prepare(
+      "INSERT INTO account_tokens (token_hash, user_id, purpose, created_at, expires_at) " +
+      "VALUES (?, ?, 'verify_email', ?, ?)"
+    ).bind(tokenHash, userId, now, expiresAt)
+  ]);
+
+  const changes = results?.map(result => result?.meta?.changes ?? result?.changes ?? 0);
+  if (!Array.isArray(changes) || changes.length !== 4 ||
+      changes.some(count => count !== 1)) return null;
+
+  return { userId, businessId, businessName: name, verificationToken: token, verificationExpiresAt: expiresAt };
+}
