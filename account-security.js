@@ -2,6 +2,8 @@ const HASH_NAME = "SHA-256";
 const PBKDF2_ITERATIONS = 310000;
 const SALT_BYTES = 16;
 const HASH_BYTES = 32;
+const EMAIL_VERIFICATION_TOKEN_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const PASSWORD_RESET_TOKEN_MAX_AGE_MS = 60 * 60 * 1000;
 
 function toBase64Url(bytes) {
   let binary = "";
@@ -131,6 +133,10 @@ export function isOneTimeTokenRecordActive(record, expectedPurpose, now = Date.n
       !Number.isSafeInteger(now) ||
       record.created_at > now ||
       record.expires_at <= record.created_at) return false;
+  const maximumAge = expectedPurpose === "verify_email"
+    ? EMAIL_VERIFICATION_TOKEN_MAX_AGE_MS
+    : PASSWORD_RESET_TOKEN_MAX_AGE_MS;
+  if (record.expires_at - record.created_at > maximumAge) return false;
   return record.expires_at > now;
 }
 
