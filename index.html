@@ -118,6 +118,19 @@ textarea::placeholder{color:#8994a1}
 @media(max-width:700px){.feature-grid,.steps-grid{grid-template-columns:1fr}.feature-card{min-height:0}.content-section{padding:48px 0}.business-cta{align-items:flex-start;flex-direction:column;margin-bottom:55px}.top-nav{gap:12px}.top-nav a{font-size:11px}}
 @media(max-width:420px){.top-nav{gap:9px}.top-nav a{font-size:10px}.brand-sub{font-size:9px}}
 
+/* frequently asked questions */
+.faq-list{width:min(790px,100%);margin:0 auto;display:grid;gap:10px}
+.faq-item{border:1px solid #ffffff18;border-radius:14px;background:#ffffff07;overflow:hidden}
+.faq-item summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 19px;color:#edf1f6;font-size:13px;font-weight:650}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-item summary::after{content:"+";font-size:20px;font-weight:400;color:#b9c5d3}
+.faq-item[open] summary::after{content:"−"}
+.faq-answer{padding:0 19px 17px;color:#a5afbb;font-size:12px;line-height:1.75}
+html[data-theme="light"] .faq-item{background:#ffffffc9;border-color:#d9e1eb}
+html[data-theme="light"] .faq-item summary{color:#1d2939}
+html[data-theme="light"] .faq-answer{color:#5c6878}
+@media(max-width:700px){.faq-item summary{padding:15px;font-size:12px}.faq-answer{padding:0 15px 15px}}
+
 /* keyboard and motion accessibility */
 :where(a,button,textarea):focus-visible{
  outline:2px solid #dce7f3;
@@ -179,7 +192,7 @@ html[data-theme="light"] .tool.send{background:linear-gradient(145deg,#263b55,#5
    <div class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></div>
    <div><div class="brand-name">BotNexa</div><div class="brand-sub">AI Business Platform</div></div>
   </div>
-  <nav class="top-nav" aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#business">For businesses</a></nav>
+  <nav class="top-nav" aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#business">For businesses</a><a href="#faq">FAQ</a></nav>
   <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" aria-pressed="false">☀ Light</button>
  </header>
  <main class="hero">
@@ -204,6 +217,15 @@ html[data-theme="light"] .tool.send{background:linear-gradient(145deg,#263b55,#5
    <article class="step-card"><div class="step-number">STEP 01</div><h3>Arrange your setup</h3><p>Contact the BotNexa team to arrange your initial business profile setup.</p></article>
    <article class="step-card"><div class="step-number">STEP 02</div><h3>Prepare your business profile</h3><p>Share accurate services, pricing, FAQs and contact details for the team to configure.</p></article>
    <article class="step-card"><div class="step-number">STEP 03</div><h3>Share your chat link</h3><p>Once setup is ready, share your dedicated customer chat link on your website or with customers.</p></article>
+  </div>
+ </section>
+ <section class="content-section" id="faq" aria-labelledby="faq-title">
+  <div class="section-heading"><div class="section-kicker">Helpful answers</div><h2 id="faq-title">Frequently asked questions</h2><p>What to expect when exploring BotNexa during its initial rollout.</p></div>
+  <div class="faq-list">
+   <details class="faq-item"><summary>Do customers need to create an account?</summary><div class="faq-answer">No. Customers can open a business chat link and start a conversation without creating a BotNexa account.</div></details>
+   <details class="faq-item"><summary>How does Emmy answer questions about a business?</summary><div class="faq-answer">Emmy can use the business information configured in that business profile, such as services, pricing and frequently asked questions. Businesses should keep this information accurate and up to date.</div></details>
+   <details class="faq-item"><summary>Can any business register itself right now?</summary><div class="faq-answer">Not yet. During the initial rollout, BotNexa's admin team manages business profiles. Public self-service registration is not currently open.</div></details>
+   <details class="faq-item"><summary>How can a business get started?</summary><div class="faq-answer">A business can contact the BotNexa team to discuss an initial setup and prepare the information needed for its profile.</div></details>
   </div>
  </section>
  <section class="business-cta" id="business" aria-labelledby="business-title">
