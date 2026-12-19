@@ -1,0 +1,76 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { webcrypto } from "node:crypto";
+
+globalThis.crypto ??= webcrypto;
+
+const source = await readFile(new URL("../worker.js", import.meta.url), "utf8");
+const workerModule = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+const worker = workerModule.default;
+
+const env = {
+  ADMIN_USERNAME: "test-admin",
+  ADMIN_PASSWORD: "a-long-test-only-secret",
+  BOTNEXA_DB: {
+    prepare() {
+      return { first: async () => null };
+    }
+  }
+};
+
+async function loginCookie(password = env.ADMIN_PASSWORD) {
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: new URLSearchParams({ username: env.ADMIN_USERNAME, password })
+  }), env);
+  assert.equal(response.status, 302);
+  const setCookie = response.headers.get("Set-Cookie");
+  assert.ok(setCookie, "login should issue a session cookie");
+  return setCookie.split(";")[0];
+}
+
+async function profileRequest(cookie) {
+  return worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    headers: { Cookie: cookie }
+  }), env);
+}
+
+test("valid admin login issues a session accepted by protected profile API", async () => {
+  const cookie = await loginCookie();
+  const response = await profileRequest(cookie);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal(response.headers.get("X-Frame-Options"), "DENY");
+  assert.deepEqual(await response.json(), { business: null, profile: null });
+});
+
+test("tampered session signature is rejected", async () => {
+  const cookie = await loginCookie();
+  const [name, value] = cookie.split("=");
+  const [payload, signature] = value.split(".");
+  const changed = (signature[0] === "A" ? "B" : "A") + signature.slice(1);
+  const response = await profileRequest(name + "=" + payload + "." + changed);
+  assert.equal(response.status, 401);
+});
+
+test("expired but correctly signed session is rejected", async () => {
+  const payload = btoa(JSON.stringify({
+    user: env.ADMIN_USERNAME,
+    exp: Date.now() - 1000
+  }));
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(env.ADMIN_PASSWORD),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const signatureBytes = new Uint8Array(await crypto.subtle.sign(
+    "HMAC", key, new TextEncoder().encode(payload)
+  ));
+  const signature = Buffer.from(signatureBytes).toString("base64url");
+  const response = await profileRequest("bn_admin=" + payload + "." + signature);
+  assert.equal(response.status, 401);
+});
