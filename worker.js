@@ -214,7 +214,11 @@ function dashboard() {
   }
   inboxSearch.addEventListener("input",renderConversationList);
   document.getElementById("refreshInbox").addEventListener("click",loadConversations);
-  function csvCell(value){return '"'+String(value??"").replace(/"/g,'""')+'"';}
+  function csvCell(value){
+    let text=String(value??"");
+    if(/^[\\t\\r ]*[=+\\-@]/.test(text))text="'"+text;
+    return '"'+text.replace(/"/g,'""')+'"';
+  }
   async function exportConversations(){
     if(!businessId||!inboxItems.length||exportingInbox)return;
     const selectedBusiness=businessId,items=[...inboxItems],rows=[["Business ID","Conversation ID","Conversation created","Message role","Message created","Message"]];
@@ -231,7 +235,7 @@ function dashboard() {
         }
       }
       if(businessId!==selectedBusiness)throw Error("The selected business changed. Please export again.");
-      const csv="\\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\\r\\n");
+      const csv=String.fromCharCode(0xFEFF)+rows.map(row=>row.map(csvCell).join(",")).join(String.fromCharCode(13,10));
       const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
       const objectUrl=URL.createObjectURL(blob),anchor=document.createElement("a");
       anchor.href=objectUrl;anchor.download="botnexa-conversations-"+new Date().toISOString().slice(0,10)+".csv";
