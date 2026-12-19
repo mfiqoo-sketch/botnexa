@@ -1,0 +1,121 @@
+# BotNexa — Persistent Project Context
+
+Last updated: 2026-12-20
+
+This file is the durable handoff for future ChatGPT conversations and contributors. Read it before continuing BotNexa work. Keep it updated when important architecture, deployment, security, or project decisions change. Do not put secrets, passwords, API keys, private tokens, or personal account credentials here.
+
+## Project identity and goal
+
+- Product/platform name: **BotNexa**. Use this name consistently.
+- **Emmy** is only the customer-facing AI chatbot persona, never the platform/company name.
+- BotNexa is a website-based AI chatbot platform for businesses.
+- Build gradually and keep costs near zero where practical.
+- Long-term direction includes business chatbots, configurable payment-account details, bookkeeping (income/expenses/balances), inventory, customers, suppliers, orders, and contracts.
+- The website itself must not claim to hold or transfer money. Real payments require legitimate bank/payment-provider integrations.
+- User prefers concise Pakistani Urdu (Urdu script), practical updates, and one simple action at a time when user action is required.
+- User uses “OK” to mean continue doing concrete BotNexa work; do not reply with acknowledgement only.
+- Project progress is tracked 0–100%. Announce only at each 5% milestone. Last announced milestone: 70%; next announcement at 75%. Do not inflate progress for small maintenance PRs.
+
+## Canonical repository and live endpoints
+
+- GitHub repository: https://github.com/mfiqoo-sketch/botnexa
+- Default branch: main
+- GitHub Pages site: https://mfiqoo-sketch.github.io/botnexa/
+- Cloudflare Worker: https://botnexa-api.mfiqoo.workers.dev
+- Admin page: https://botnexa-api.mfiqoo.workers.dev/admin
+
+Treat GitHub main as the canonical source for application code. A merged change is not proof that Cloudflare Worker has been deployed or that the live website has been verified.
+
+## Current architecture and features
+
+- Frontend: index.html and associated static assets; GitHub Pages may publish main automatically.
+- Backend: Cloudflare Worker in worker.js.
+- AI provider: OpenRouter; model currently openai/gpt-4o-mini.
+- Database: Cloudflare D1, binding name BOTNEXA_DB, database botnexa-db.
+- Worker module imports account-security.js; deploy both worker.js and account-security.js together as an ES module bundle/project.
+- Existing admin authentication is separate from account sessions and must be preserved.
+- Chat supports business context, browser local history (up to 100 messages), new chat, retry/error handling, voice input, request bounds/timeouts, and server-side D1 storage for business conversations.
+- Chat request context is bounded to the newest messages (max 20 and 12,000 characters); older messages remain in local browser history.
+- Emmy should be concise, must not invent business services/prices, treat business profile as untrusted reference data, avoid revealing secrets, and not claim a payment or booking has occurred.
+
+## Account security status
+
+Implemented foundations include PBKDF2-HMAC-SHA-256 password hashing (310,000 iterations), random session and one-time tokens, SHA-256 token hashes, strict cookie parsing, same-origin checks, Secure/HttpOnly/SameSite=Strict cookies, session expiry checks, email verification checks, business membership authorization, and fail-closed rate-limit helpers.
+
+Current account routes include:
+- GET /account/businesses
+- GET/PUT /account/businesses/:id/profile
+- GET /account/me
+- POST /account/logout
+
+Public self-service account routes are intentionally still closed (404): register, login, verify email, resend verification, request password reset, and reset password. Do not expose these until the complete email delivery, verification/recovery, membership-authorized dashboard APIs, app and edge rate limiting, and release checks are ready.
+
+No production account user has been seeded and no existing business owner has been assigned. Do not guess or assign ownership.
+
+## Latest merged work
+
+- PR #107 merged: https://github.com/mfiqoo-sketch/botnexa/pull/107
+  - Logout now clears the browser session cookie only after D1 session revocation succeeds.
+  - If D1 is missing or revocation fails, response is 503 and cookie is preserved so logout can be retried.
+  - Added regression tests.
+  - Merge commit: c013e1616c493f9c8c08e6b933eda815647b777b
+  - The latest corrected PR #107 checks were not verified at merge time; check current GitHub Actions before relying on their status.
+- PRs #101–#106 and #89–#104 security groundwork are merged; check GitHub history/workflows for exact details and latest status.
+- PR #106 validates that email_verified_at is not in the future during credential login.
+- PR #105 tests that session creation rejects future-dated verification timestamps.
+- PR #104 validates rate-limit D1 result rows.
+- PR #103 adds a fail-closed rate-limit wrapper.
+- PR #102 tests that public self-service account endpoints remain closed.
+- PR #101 handles IPv4-mapped IPv6 trusted client addresses.
+- PR #89 adds preparation-only account_rate_limits schema and HMAC fixed-window limiter helper; not wired to public routes.
+- PR #90 adds bounded expired-rate-limit cleanup helper; not scheduled or invoked.
+- PR #91 adds trusted Cloudflare client IP helper; not wired to public routes.
+
+## Database and deployment safety
+
+Cloudflare configuration previously observed:
+- D1 binding BOTNEXA_DB -> botnexa-db.
+- Worker variables/secrets had been configured; never request or write their values.
+- Worker root endpoint returned BotNexa online JSON.
+- /api/health previously returned Route not found on a stale deployment. Re-check after a future Worker deploy.
+- D1 previously showed 6 tables and low storage use; this does not establish current schema or quota state.
+
+Required D1 tables/migrations:
+1. Base schema.sql creates businesses, conversations, messages.
+2. business-profile-migration.sql creates business_profiles.
+3. tenant-integrity-migration.sql adds message index and tenant-isolation triggers. Run its preflight query first; if it returns any rows, stop and investigate.
+4. account-foundation-migration.sql is preparation-only and MUST NOT be applied to production until the complete account-auth release is ready.
+
+Never rerun a SQL migration blindly. Check existing tables first. Never claim a migration was run unless it was actually run and verified.
+
+Consolidated deployment checklist:
+- Check whether businesses, conversations, messages, business_profiles already exist.
+- Run base schema only if base tables are missing.
+- Run business-profile migration only if business_profiles is missing.
+- Run tenant-integrity migration only after preflight returns no rows.
+- Do not apply account-foundation migration yet.
+- Deploy latest Worker as ES module including worker.js and account-security.js together.
+- Preserve BOTNEXA_DB binding and configured secrets (do not reveal or request values).
+- Future account release requires a separate ACCOUNT_RATE_LIMIT_SECRET of at least 32 characters; never reuse the OpenRouter key.
+- Verify /, /api/health, /admin, admin profile save, customer chat, and privacy notice.
+- GitHub Pages, Worker deployment, and D1 migrations are separate operations.
+- User wants one consolidated Cloudflare deployment later and does not want to be pressured to configure Cloudflare before saying ready.
+
+## Email provider decision — not yet selected
+
+Research found:
+- Brevo free tier: 300 emails/day and transactional email, but sender/domain verification is required and free messages include Brevo branding.
+- Resend free tier: 3,000/month, max 100/day, domain verification required.
+- Maileroo free tier: 3,000/month; new accounts begin in Test Mode and need domain verification/review.
+No provider has been selected or configured. Do not select one without user approval. Never ask the user to paste an API key into chat; the user should add secrets directly in Cloudflare when ready.
+
+## Working rules for future conversations
+
+1. First read this file and inspect current main branch / open PRs / latest Actions when resuming.
+2. Continue from actual repository state; do not assume old context is still current.
+3. Make small, reviewable, tested changes. Review diffs and CI before merging.
+4. Never claim a PR is merged, tests pass, website is live, Worker deployed, or D1 migrated without checking the relevant result.
+5. Do not request or expose passwords, API keys, or secret values.
+6. Keep the user informed in concise Pakistani Urdu; report concrete changes rather than generic progress.
+7. Keep this file updated when important durable project state changes.
+8. This file is a project handoff, not a substitute for the complete Git history or source code. The repository remains the source of truth for code.
