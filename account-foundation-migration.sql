@@ -82,8 +82,8 @@ CREATE INDEX IF NOT EXISTS idx_account_tokens_user_purpose
   ON account_tokens(user_id, purpose, expires_at);
 
 
--- Application-level rate-limit buckets. Subject identifiers are SHA-256
--- hashes (for example, normalized email or client IP), never stored raw.
+-- Application-level rate-limit buckets. Subject identifiers are HMAC-SHA-256
+-- pseudonyms (for example, normalized email or client IP), never stored raw.
 CREATE TABLE IF NOT EXISTS account_rate_limits (
   scope TEXT NOT NULL
     CHECK (scope IN ('register', 'login', 'verify_email', 'resend_verification', 'password_reset')),
