@@ -691,3 +691,69 @@ export async function issueEmailVerificationToken(emailValue, db, now = Date.now
 
   return { userId: user.id, token, expiresAt };
 }
+
+
+const ACCOUNT_RATE_LIMIT_SCOPES = new Set([
+  "register",
+  "login",
+  "verify_email",
+  "resend_verification",
+  "password_reset"
+]);
+
+/**
+ * Atomically consume one application-level rate-limit attempt.
+ * The subject (normalized email or client IP) is HMAC-SHA-256 pseudonymized
+ * with a dedicated secret before it reaches D1. Returns { allowed, remaining,
+ * resetAt } or null on bad input. Never reuse the OpenRouter API key here.
+ */
+export async function consumeAccountRateLimit(
+  db, scope, subject, secret, now = Date.now(), windowMs = 60_000, maxAttempts = 5
+) {
+  if (!ACCOUNT_RATE_LIMIT_SCOPES.has(scope) ||
+      typeof subject !== "string" || !subject.trim() || subject.length > 512 ||
+      typeof secret !== "string" || secret.length < 32 || secret.length > 256 ||
+      typeof db?.prepare !== "function" ||
+      !Number.isSafeInteger(now) || now < 0 ||
+      !Number.isSafeInteger(windowMs) || windowMs < 1_000 || windowMs > 86_400_000 ||
+      !Number.isSafeInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 1_000) {
+    return null;
+  }
+
+  const windowStart = Math.floor(now / windowMs) * windowMs;
+  const windowEnd = windowStart + windowMs;
+  if (!Number.isSafeInteger(windowEnd)) return null;
+
+  const hmacKey = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const subjectDigest = await crypto.subtle.sign(
+    "HMAC",
+    hmacKey,
+    new TextEncoder().encode(`${scope}:${subject.trim().toLowerCase()}`)
+  );
+  const subjectHash = [...new Uint8Array(subjectDigest)]
+    .map(byte => byte.toString(16).padStart(2, "0"))
+    .join("");
+  const row = await db.prepare(
+    "INSERT INTO account_rate_limits " +
+    "(scope, subject_hash, window_start, window_end, attempt_count, updated_at) " +
+    "VALUES (?, ?, ?, ?, 1, ?) " +
+    "ON CONFLICT(scope, subject_hash, window_start) DO UPDATE SET " +
+    "attempt_count = account_rate_limits.attempt_count + 1, " +
+    "updated_at = excluded.updated_at " +
+    "WHERE account_rate_limits.attempt_count < ? " +
+    "RETURNING attempt_count, window_end"
+  ).bind(scope, subjectHash, windowStart, windowEnd, now, maxAttempts).first();
+
+  if (!row) return { allowed: false, remaining: 0, resetAt: windowEnd };
+  return {
+    allowed: true,
+    remaining: Math.max(0, maxAttempts - row.attempt_count),
+    resetAt: row.window_end
+  };
+}
