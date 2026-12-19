@@ -358,3 +358,18 @@ export async function createAccountSession(userId, db, now = Date.now(), maxAgeS
   if (!Number.isSafeInteger(changes) || changes !== 1) return null;
   return { token, cookie: buildAccountSessionCookie(token, maxAgeSeconds), expiresAt };
 }
+
+
+/**
+ * Verify credentials and create a session for the same active, verified user.
+ * Returns null for every credential/account rejection; database failures are
+ * allowed to throw so the Worker can log them and return a generic 503.
+ */
+export async function loginAccount(email, password, db, now = Date.now(), maxAgeSeconds = 28800) {
+  if (!Number.isSafeInteger(now) || now < 0) return null;
+  const account = await verifyAccountCredentials(email, password, db);
+  if (!account) return null;
+  const session = await createAccountSession(account.userId, db, now, maxAgeSeconds);
+  if (!session) return null;
+  return { userId: account.userId, ...session };
+}

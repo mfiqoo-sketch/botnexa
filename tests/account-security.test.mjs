@@ -438,3 +438,46 @@ test("account session creator rejects invalid user, database and lifetime inputs
   assert.equal(await createAccountSession("user-1", db, Date.now(), 604801), null);
   assert.equal(queried, false);
 });
+
+
+test("account login helper verifies credentials before creating a session", async () => {
+  const { hashPassword, loginAccount, hashSessionToken } = await import("../account-security.js");
+  const password = "Correct-Horse-Battery-42";
+  const password_hash = await hashPassword(password);
+  const now = 1_800_000_000_000;
+  let insertValues;
+  const db = { prepare(sql) {
+    if (sql.includes("SELECT id, password_hash")) {
+      return { bind(email) {
+        assert.equal(email, "owner@example.com");
+        return { first: async () => ({
+          id: "owner-1", password_hash, status: "active", email_verified_at: now - 1000
+        }) };
+      }};
+    }
+    assert.match(sql, /INSERT INTO account_sessions/);
+    return { bind(...values) {
+      insertValues = values;
+      return { run: async () => ({ meta: { changes: 1 } }) };
+    }};
+  }};
+  const result = await loginAccount("Owner@example.com", password, db, now);
+  assert.equal(result.userId, "owner-1");
+  assert.equal(insertValues[0], await hashSessionToken(result.token));
+  assert.notEqual(insertValues[0], result.token);
+  assert.equal(result.expiresAt, now + 8 * 60 * 60 * 1000);
+});
+
+test("account login helper does not create a session for rejected credentials", async () => {
+  const { loginAccount } = await import("../account-security.js");
+  let sessionInsert = false;
+  const db = { prepare(sql) {
+    if (sql.includes("SELECT id, password_hash")) {
+      return { bind() { return { first: async () => null }; }};
+    }
+    sessionInsert = true;
+    throw new Error("session insert must not run");
+  }};
+  assert.equal(await loginAccount("unknown@example.com", "Correct-Horse-Battery-42", db), null);
+  assert.equal(sessionInsert, false);
+});
