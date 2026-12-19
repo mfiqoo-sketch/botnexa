@@ -243,6 +243,45 @@ html[data-theme="light"] .tool.send{background:linear-gradient(145deg,#263b55,#5
 html[data-theme="light"] .char-count{color:#718096}
 @media(max-width:700px){.top-nav{flex-wrap:wrap}.theme-toggle{min-height:34px;padding:0 9px}}
 
+
+.platform-preview{width:min(1060px,90%);margin:-54px auto 20px;padding:0 0 34px}
+.preview-shell{overflow:hidden;border:1px solid #ffffff24;border-radius:22px;background:linear-gradient(145deg,#1b222c,#10151c);box-shadow:0 28px 85px #0008}
+.preview-topbar{height:48px;padding:0 17px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff14;background:#ffffff06}
+.preview-brand{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;color:#e8edf4}
+.preview-brand-mark{width:19px;height:19px;border-radius:6px;background:linear-gradient(145deg,#fff,#9eacbd);display:grid;place-items:center;color:#101820;font-size:11px}
+.preview-dots{display:flex;gap:5px}.preview-dots i{width:6px;height:6px;border-radius:50%;background:#7f8a99}
+.preview-layout{display:grid;grid-template-columns:185px minmax(0,1fr);min-height:285px}
+.preview-sidebar{padding:18px 12px;border-right:1px solid #ffffff12;background:#ffffff03}
+.preview-side-label{padding:0 9px 12px;color:#7f8b9a;font-size:9px;letter-spacing:1.5px;text-transform:uppercase}
+.preview-nav{display:flex;align-items:center;gap:9px;padding:10px 9px;border-radius:9px;color:#9eabb9;font-size:11px;margin:3px 0}
+.preview-nav.active{background:#ffffff12;color:#f1f4f8}.preview-nav b{font-size:13px;font-weight:500}
+.preview-main{padding:21px clamp(15px,3vw,27px)}
+.preview-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.preview-heading strong{font-size:15px;color:#f3f6fa}.preview-chip{font-size:9px;color:#c6d4e4;border:1px solid #ffffff20;border-radius:20px;padding:6px 9px}
+.preview-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:15px}
+.preview-stat{padding:12px;border:1px solid #ffffff13;border-radius:11px;background:#ffffff06}
+.preview-stat span{display:block;color:#8794a4;font-size:9px;margin-bottom:7px}.preview-stat strong{font-size:12px;color:#e8edf4;font-weight:650}
+.preview-chat{padding:14px;border:1px solid #ffffff16;border-radius:13px;background:#ffffff05}
+.preview-chat-head{display:flex;align-items:center;gap:8px;padding-bottom:11px;border-bottom:1px solid #ffffff12;color:#e7edf5;font-size:11px;font-weight:650}
+.preview-avatar{width:25px;height:25px;border-radius:8px;display:grid;place-items:center;color:#111923;background:linear-gradient(145deg,#fff,#9eacbd)}
+.preview-chat-row{display:flex;gap:8px;align-items:flex-start;margin-top:12px}
+.preview-bubble{max-width:90%;padding:9px 11px;border-radius:10px;background:#252e39;color:#dce4ed;font-size:10px;line-height:1.6}
+.preview-bubble.user{margin-left:auto;background:#d8e0e9;color:#182230}
+.preview-caption{text-align:center;color:#8793a2;font-size:10px;letter-spacing:.3px;margin:13px 0 0}
+@media(max-width:620px){.platform-preview{margin:-55px auto 10px}.preview-layout{grid-template-columns:1fr;min-height:0}.preview-sidebar{display:flex;gap:5px;padding:9px;border-right:0;border-bottom:1px solid #ffffff12;overflow:auto}.preview-side-label{display:none}.preview-nav{white-space:nowrap;margin:0;padding:8px}.preview-main{padding:15px}.preview-cards{gap:6px}.preview-stat{padding:9px}.preview-stat span{font-size:8px}.preview-stat strong{font-size:10px}}
+html[data-theme="light"] .preview-shell{background:linear-gradient(145deg,#fff,#edf2f8);border-color:#d3dce7;box-shadow:0 25px 70px #34465d20}
+html[data-theme="light"] .preview-topbar{background:#e9eff6;border-bottom-color:#d9e1eb}
+html[data-theme="light"] .preview-brand,html[data-theme="light"] .preview-heading strong{color:#1d2939}
+html[data-theme="light"] .preview-sidebar{background:#f5f8fc;border-right-color:#dce4ee}
+html[data-theme="light"] .preview-nav{color:#66758a}
+html[data-theme="light"] .preview-nav.active{background:#e3eaf3;color:#26364a}
+html[data-theme="light"] .preview-stat,html[data-theme="light"] .preview-chat{background:#fff;border-color:#dce4ee}
+html[data-theme="light"] .preview-stat strong{color:#253247}
+html[data-theme="light"] .preview-chat-head{color:#253247;border-bottom-color:#e1e7ef}
+html[data-theme="light"] .preview-bubble{background:#edf2f7;color:#253247}
+html[data-theme="light"] .preview-bubble.user{background:#334b68;color:#fff}
+html[data-theme="light"] .preview-chip{color:#52647b;border-color:#cbd5e1}
+
 </style>
 </head>
 <body>
@@ -265,6 +304,28 @@ html[data-theme="light"] .char-count{color:#718096}
   <div class="hero-actions"><button class="hero-action" id="installAppBtn" type="button">＋ Install BotNexa</button></div>
   <p class="install-status" id="installStatus" role="status" aria-live="polite"></p>
  </main>
+
+ <section class="platform-preview" aria-label="BotNexa product preview">
+  <div class="preview-shell">
+   <div class="preview-topbar"><div class="preview-brand"><span class="preview-brand-mark">✦</span> BotNexa workspace</div><div class="preview-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>
+   <div class="preview-layout">
+    <aside class="preview-sidebar" aria-label="Illustrative workspace navigation">
+     <div class="preview-side-label">Workspace</div><div class="preview-nav active"><b>⌂</b> Overview</div><div class="preview-nav"><b>▤</b> Conversations</div><div class="preview-nav"><b>◇</b> Business profile</div><div class="preview-nav"><b>⚙</b> Settings</div>
+    </aside>
+    <div class="preview-main">
+     <div class="preview-heading"><strong>Your AI support workspace</strong><span class="preview-chip">PRODUCT PREVIEW</span></div>
+     <div class="preview-cards"><div class="preview-stat"><span>Platform</span><strong>BotNexa</strong></div><div class="preview-stat"><span>AI assistant</span><strong>Emmy</strong></div><div class="preview-stat"><span>Designed for</span><strong>Businesses</strong></div></div>
+     <div class="preview-chat">
+      <div class="preview-chat-head"><span class="preview-avatar">✦</span> Emmy · Customer assistant</div>
+      <div class="preview-chat-row"><div class="preview-bubble">Hello! I’m Emmy. I can help customers with business services, common questions and useful information.</div></div>
+      <div class="preview-chat-row"><div class="preview-bubble user">Can I learn more about your services?</div></div>
+      <div class="preview-chat-row"><div class="preview-bubble">Of course. Ask a question and I’ll guide you using the business information available to me.</div></div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <p class="preview-caption">Illustrative product preview · Workspace controls shown here are not live yet.</p>
+ </section>
  <section class="content-section" id="features" aria-labelledby="features-title">
   <div class="section-heading"><div class="section-kicker">One platform · Practical support</div><h2 id="features-title">A smarter way to support your customers</h2><p>Give customers a simple place to ask questions and find the business information they need, with an AI assistant available through your website.</p></div>
   <div class="feature-grid">
