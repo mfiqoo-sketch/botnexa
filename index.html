@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0d10">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BotNexa">
 <meta name="description" content="BotNexa is an AI business platform for helpful customer conversations, business information and everyday support.">
 <meta name="robots" content="index,follow">
 <meta property="og:type" content="website">
@@ -491,6 +495,11 @@ if(SpeechRecognition){
 }else{
  micBtn.title="Voice input is not supported in this browser";
  micBtn.addEventListener("click",()=>addMessage("Voice input is not supported in this browser. You can type your message instead.","bot"));
+}
+
+// Register the installable app shell. The service worker never intercepts the AI API.
+if ("serviceWorker" in navigator) {
+ navigator.serviceWorker.register("./service-worker.js", {scope:"./"}).catch(()=>{});
 }
 </script>
 </body>

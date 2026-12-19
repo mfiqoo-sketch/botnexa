@@ -53,6 +53,29 @@ jobs:
           console.log("Website JavaScript syntax is valid.");
           NODE
 
+      - name: Validate installable PWA files
+        run: |
+          node --input-type=module --check < service-worker.js
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const manifest = JSON.parse(fs.readFileSync("manifest.webmanifest", "utf8"));
+          if (manifest.name !== "BotNexa — AI Business Platform" || manifest.start_url !== "./" || manifest.scope !== "./") {
+            throw new Error("PWA manifest identity or GitHub Pages paths are invalid.");
+          }
+          if (!manifest.icons?.some(icon => icon.src === "./icon.svg")) {
+            throw new Error("PWA app icon is missing.");
+          }
+          const html = fs.readFileSync("index.html", "utf8");
+          const worker = fs.readFileSync("service-worker.js", "utf8");
+          if (!html.includes('rel="manifest" href="./manifest.webmanifest"') || !html.includes('register("./service-worker.js"')) {
+            throw new Error("Homepage does not link and register the PWA.");
+          }
+          if (!worker.includes('url.pathname.includes("/api/")')) {
+            throw new Error("Service worker must not intercept API requests.");
+          }
+          console.log("Installable PWA files and API bypass checks passed.");
+          NODE
+
       - name: Validate account foundation schema
         run: python3 tests/validate_account_schema.py
 
