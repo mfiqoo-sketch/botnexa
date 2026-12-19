@@ -791,13 +791,13 @@ function isValidClientIp(ip) {
   if (ip.includes(".")) {
     const parts = ip.split(".");
     return parts.length === 4 && parts.every(part =>
-      /^(0|[1-9]\\d{0,2})$/.test(part) && Number(part) <= 255
+      /^(0|[1-9]\d{0,2})$/.test(part) && Number(part) <= 255
     );
   }
   if (!ip.includes(":") || ip.includes("%")) return false;
   try {
-    const parsed = new URL(`http://[${ip}]/`);
-    return parsed.hostname.toLowerCase() === `[${ip.toLowerCase()}]`;
+    const parsed = new URL(\`http://[\${ip}]/\`);
+    return parsed.hostname.startsWith("[") && parsed.hostname.endsWith("]");
   } catch {
     return false;
   }
@@ -808,6 +808,6 @@ export function getTrustedClientIp(request) {
   const value = request.headers.get("CF-Connecting-IP");
   if (typeof value !== "string") return null;
   const ip = value.trim();
-  if (!ip || ip.length > 45 || /[\\s,]/.test(ip) || !isValidClientIp(ip)) return null;
+  if (!ip || ip.length > 45 || /[\s,]/.test(ip) || !isValidClientIp(ip)) return null;
   return ip.toLowerCase();
 }
