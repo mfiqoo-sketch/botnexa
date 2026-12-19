@@ -137,7 +137,7 @@ textarea::placeholder{color:#8994a1}
 .send{background:linear-gradient(145deg,#fff,#b3bfcd);color:#111821;box-shadow:inset 0 1px 1px #fff}
 .send:hover{background:#fff;color:#111821}
 .send:disabled{opacity:.45;cursor:default}
-.composer-note{text-align:center;color:#8995a2;font-size:10px;line-height:1.5;margin:8px auto 0;max-width:330px}
+.composer-note{text-align:center;color:#8995a2;font-size:10px;line-height:1.5;margin:8px auto 0;max-width:330px}\n.char-count{text-align:right;color:#8995a2;font-size:10px;line-height:1.4;margin:5px 5px 0}
 @media(max-width:520px){
  .top{height:66px;padding:0 17px}.top-label{display:none}.hero{padding:78px 0 120px}h1{letter-spacing:-1.8px}
  .launcher{width:58px;height:58px;right:17px;bottom:17px;border-radius:20px}
@@ -328,7 +328,7 @@ html[data-theme="light"] .tool.send{background:linear-gradient(145deg,#263b55,#5
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
    </button>
   </div>
-  <div class="composer-note">AI replies may be inaccurate · <a href="./privacy.html" target="_blank" rel="noopener">Privacy</a></div>
+  <div class="composer-note">AI replies may be inaccurate · <a href="./privacy.html" target="_blank" rel="noopener">Privacy</a></div>\n  <div class="char-count" id="charCount" role="status" aria-live="polite">4000 characters remaining</div>
  </form>
 </section>
 <script>
@@ -385,7 +385,7 @@ const API_URL="https://botnexa-api.mfiqoo.workers.dev/api/chat";
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
 const closeBtn=document.getElementById("close"),newChatBtn=document.getElementById("newChat"),downloadChatBtn=document.getElementById("downloadChat"),launcherIcon=document.getElementById("launcherIcon");
 const chatBody=document.getElementById("chatBody"),chatForm=document.getElementById("chatForm");
-const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn");
+const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn"),charCount=document.getElementById("charCount");\nfunction updateCharacterCount(){const remaining=4000-messageInput.value.length;charCount.textContent=remaining+" characters remaining";charCount.setAttribute("aria-label",remaining+" of 4000 characters remaining");}\nupdateCharacterCount();
 const chatHistory=[];
 chatWindow.inert=true;
 let conversationId=null;
@@ -461,7 +461,7 @@ function getRequestMessages(){
  }
  return selected;
 }
-messageInput.addEventListener("input",()=>{messageInput.style.height="auto";messageInput.style.height=Math.min(messageInput.scrollHeight,105)+"px";});
+messageInput.addEventListener("input",()=>{messageInput.style.height="auto";messageInput.style.height=Math.min(messageInput.scrollHeight,105)+"px";updateCharacterCount();});
 chatForm.addEventListener("submit",async e=>{
  e.preventDefault();const message=messageInput.value.trim();if(!message)return;
  addMessage(message,"user");chatHistory.push({role:"user",content:message});saveChat();
