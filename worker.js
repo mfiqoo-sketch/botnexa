@@ -73,13 +73,13 @@ async function loggedIn(request, env) {
 
 function loginPage(error = "") {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>BotNexa Admin</title></head><body>
+  <title>BotNexa Admin</title>
   <style>
   body{background:#10131b;color:white;font-family:Arial;display:grid;place-items:center;min-height:90vh}
   main{background:#202635;padding:25px;border-radius:14px;width:85%;max-width:360px}
   input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border:0;border-radius:8px}
   button{background:#20c997;font-weight:bold}p{color:#ff8888}
-  </style>
+  </style></head><body>
   <main><h2>BotNexa Admin</h2><p role="alert">${error}</p>
   <form method="POST" action="/admin/login">
   <label for="admin-username">Username</label><input id="admin-username" name="username" autocomplete="username" placeholder="Username" required>
@@ -89,7 +89,7 @@ function loginPage(error = "") {
 
 function dashboard() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>BotNexa Business Admin</title></head><body>
+  <title>BotNexa Business Admin</title>
   <style>
   *{box-sizing:border-box}body{background:#10131b;color:#f4f6fa;font-family:Arial,sans-serif;padding:18px;margin:0}
   main{max-width:760px;margin:20px auto;background:#202635;padding:22px;border-radius:16px}
@@ -97,7 +97,7 @@ function dashboard() {
   textarea{min-height:82px;resize:vertical}button{background:#20c997;color:#07130f;font-weight:bold;border:0;cursor:pointer}
   label{font-size:13px;color:#cbd4df}small,.muted{color:#aab4c0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#111722;padding:12px;border-radius:8px}
   a{color:#9edcc8}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:560px){.row{grid-template-columns:1fr}}
-  </style>
+  </style></head><body>
   <main><h2>BotNexa · Business Knowledge</h2>
   <p class="muted">Add accurate business information. Emmy will use these details when customers open your business chat link.</p>
   <form id="profile">
