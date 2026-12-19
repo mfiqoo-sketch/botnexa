@@ -446,3 +446,42 @@ export async function issueOneTimeToken(userId, purpose, db, now = Date.now()) {
   if (!Number.isSafeInteger(changes) || changes !== 1) return null;
   return { token, purpose, expiresAt };
 }
+
+
+/**
+ * Verify a pending account's email with a single-use token.
+ * D1 batch runs both conditional updates transactionally: activate the account
+ * only for a valid unused verification token, then consume that token.
+ */
+export async function verifyAccountEmail(token, db, now = Date.now()) {
+  if (typeof db?.batch !== "function" || !Number.isSafeInteger(now) || now < 0) {
+    return null;
+  }
+  let tokenHash;
+  try {
+    tokenHash = await hashOneTimeToken(token);
+  } catch {
+    return null;
+  }
+  const maxAge = EMAIL_VERIFICATION_TOKEN_MAX_AGE_MS;
+  const results = await db.batch([
+    db.prepare(
+      "UPDATE users SET status = 'active', email_verified_at = ?, updated_at = ? " +
+      "WHERE id = (SELECT user_id FROM account_tokens " +
+      "WHERE token_hash = ? AND purpose = 'verify_email' AND consumed_at IS NULL " +
+      "AND created_at <= ? AND expires_at > ? AND expires_at > created_at " +
+      "AND expires_at - created_at <= ?) " +
+      "AND status = 'pending' AND email_verified_at IS NULL"
+    ).bind(now, now, tokenHash, now, now, maxAge),
+    db.prepare(
+      "UPDATE account_tokens SET consumed_at = ? " +
+      "WHERE token_hash = ? AND purpose = 'verify_email' AND consumed_at IS NULL " +
+      "AND EXISTS (SELECT 1 FROM users WHERE users.id = account_tokens.user_id " +
+      "AND users.status = 'active' AND users.email_verified_at = ?)"
+    ).bind(now, tokenHash, now)
+  ]);
+  const activated = results?.[0]?.meta?.changes ?? results?.[0]?.changes ?? 0;
+  const consumed = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
+  if (activated !== 1 || consumed !== 1) return null;
+  return { verified: true };
+}

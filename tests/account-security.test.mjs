@@ -585,3 +585,42 @@ test("one-time token issuer returns null for ineligible users and invalid argume
   assert.equal(await issueOneTimeToken("user-1", "unknown", db), null);
   assert.equal(queried, true);
 });
+
+
+test("email verification activates the pending user and consumes the token transactionally", async () => {
+  const { createOneTimeToken, hashOneTimeToken, verifyAccountEmail } = await import("../account-security.js");
+  const token = createOneTimeToken();
+  const tokenHash = await hashOneTimeToken(token);
+  const now = 1_800_000_000_000;
+  const statements = [];
+  const db = {
+    prepare(sql) {
+      statements.push({ sql, values: [] });
+      return { bind(...values) {
+        statements[statements.length - 1].values = values;
+        return statements[statements.length - 1];
+      }};
+    },
+    async batch(items) {
+      assert.equal(items.length, 2);
+      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
+    }
+  };
+  assert.deepEqual(await verifyAccountEmail(token, db, now), { verified: true });
+  assert.match(statements[0].sql, /UPDATE users SET status = 'active'/);
+  assert.match(statements[0].sql, /purpose = 'verify_email' AND consumed_at IS NULL/);
+  assert.equal(statements[0].values[2], tokenHash);
+  assert.notEqual(statements[0].values[2], token);
+  assert.match(statements[1].sql, /UPDATE account_tokens SET consumed_at/);
+});
+
+test("email verification rejects invalid tokens and unsuccessful conditional updates", async () => {
+  const { createOneTimeToken, verifyAccountEmail } = await import("../account-security.js");
+  const token = createOneTimeToken();
+  const db = {
+    prepare(sql) { return { bind() { return { sql }; }}; },
+    async batch() { return [{ meta: { changes: 0 } }, { meta: { changes: 0 } }]; }
+  };
+  assert.equal(await verifyAccountEmail("invalid", db, 1_800_000_000_000), null);
+  assert.equal(await verifyAccountEmail(token, db, 1_800_000_000_000), null);
+});
