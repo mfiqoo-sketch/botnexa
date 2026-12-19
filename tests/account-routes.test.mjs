@@ -45,3 +45,16 @@ test("account logout rejects unsupported methods", async () => {
   });
   assert.equal(response.status, 405);
 });
+
+test("account business profile rejects unsupported methods before database access", async () => {
+  const response = await request("/account/businesses/test-business/profile", "DELETE");
+  assert.equal(response.status, 405);
+  assert.deepEqual(await response.json(), {
+    error: "Method not allowed."
+  });
+});
+
+test("account business profile rejects PATCH without requiring a database", async () => {
+  const response = await request("/account/businesses/test-business/profile", "PATCH");
+  assert.equal(response.status, 405);
+});
