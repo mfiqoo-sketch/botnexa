@@ -119,6 +119,7 @@ function dashboard() {
    <h3 id="business-list-title">Your business profiles</h3>
    <label for="businessSelect">Select a business</label><select id="businessSelect"><option value="">Loading businesses…</option></select>
    <div class="row"><div><label for="newBusinessName">New business name</label><input id="newBusinessName" maxlength="160" placeholder="Enter a business name"></div><div style="display:flex;align-items:end"><button type="button" id="createBusiness">+ Create Business</button></div></div>
+   <button type="button" id="exportAllProfiles" class="secondary" disabled>Download All Profile Backups</button>
    <p class="muted">Each business gets its own services, pricing, FAQs, contact details and customer chat link.</p>
   </section>
   <section class="panel" aria-labelledby="inbox-title">
@@ -160,8 +161,8 @@ function dashboard() {
   const profileForm=document.getElementById("profile"),saveButton=document.getElementById("save");
   const copyButton=document.getElementById("copy"),previewLink=document.getElementById("preview"),exportProfileButton=document.getElementById("exportProfile"),importProfileButton=document.getElementById("importProfile"),profileBackupFile=document.getElementById("profileBackupFile");
   const businessSelect=document.getElementById("businessSelect"),newBusinessName=document.getElementById("newBusinessName");
-  const createButton=document.getElementById("createBusiness");
-  let businessId="",profileReady=false,savedSnapshot="";
+  const createButton=document.getElementById("createBusiness"),exportAllProfilesButton=document.getElementById("exportAllProfiles");
+  let businessId="",profileReady=false,savedSnapshot="",businessItems=[];
   const inboxStatus=document.getElementById("inboxStatus"),conversationList=document.getElementById("conversationList");
   const inboxSearch=document.getElementById("inboxSearch"),exportInboxButton=document.getElementById("exportInbox");
   const conversationDetail=document.getElementById("conversationDetail"),conversationMessages=document.getElementById("conversationMessages");
@@ -248,6 +249,32 @@ function dashboard() {
   exportInboxButton.addEventListener("click",exportConversations);
   document.getElementById("backToConversations").addEventListener("click",()=>{conversationDetail.hidden=true;conversationList.hidden=false;});
   function snapshot(){return JSON.stringify(fields.map(key=>document.getElementById(key).value.trim()));}
+  async function downloadAllProfileBackups(){
+    if(!businessItems.length||exportAllProfilesButton.disabled)return;
+    if(hasUnsavedChanges()&&!window.confirm("Download saved versions of all business profiles? Unsaved edits in the open form will not be included."))return;
+    exportAllProfilesButton.disabled=true;statusEl.textContent="Preparing backups for "+businessItems.length+" businesses…";
+    try{
+      const backups=[];
+      for(let index=0;index<businessItems.length;index++){
+        const item=businessItems[index];
+        statusEl.textContent="Backing up business "+(index+1)+" of "+businessItems.length+"…";
+        const response=await fetch("/admin/api/profile?businessId="+encodeURIComponent(item.id),{headers:{"Accept":"application/json"}});
+        const data=await readJson(response);if(!response.ok)throw Error(data.error||"Could not back up "+item.name+".");
+        const profile={};
+        for(const key of fields)profile[key]=key==="name"?(data.business?.name||""):(data.profile?.[key]||"");
+        if(!profile.name.trim())throw Error("A business profile is missing its name. No backup file was created.");
+        backups.push({format:"BotNexa business profile backup",version:1,exportedAt:new Date().toISOString(),businessId:item.id,profile});
+      }
+      const archive={format:"BotNexa business profiles backup",version:1,exportedAt:new Date().toISOString(),businesses:backups};
+      const blob=new Blob([JSON.stringify(archive,null,2)],{type:"application/json;charset=utf-8"});
+      const objectUrl=URL.createObjectURL(blob),anchor=document.createElement("a");
+      anchor.href=objectUrl;anchor.download="botnexa-all-profile-backups-"+new Date().toISOString().slice(0,10)+".json";
+      document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
+      statusEl.textContent="Backup downloaded for all "+backups.length+" businesses. Restore each profile by selecting that business and choosing Restore Profile Backup.";
+    }catch(error){statusEl.textContent=error.message||"Could not download all profile backups.";}
+    finally{exportAllProfilesButton.disabled=!businessItems.length;}
+  }
+  exportAllProfilesButton.addEventListener("click",downloadAllProfileBackups);
   function downloadProfileBackup(){
     if(!profileReady||!businessId)return;
     const profile={};
@@ -264,9 +291,11 @@ function dashboard() {
   profileBackupFile.addEventListener("change",async()=>{
     const file=profileBackupFile.files?.[0];profileBackupFile.value="";
     if(!file)return;
-    if(file.size>30000){statusEl.textContent="Backup file is too large (maximum 30 KB).";return;}
+    if(file.size>2097152){statusEl.textContent="Backup file is too large (maximum 2 MB).";return;}
     try{
-      const backup=JSON.parse(await file.text());
+      const imported=JSON.parse(await file.text());
+      const backup=imported?.format==="BotNexa business profiles backup"&&imported.version===1&&Array.isArray(imported.businesses)
+        ?imported.businesses.find(item=>item?.businessId===businessId):imported;
       if(!backup||backup.format!=="BotNexa business profile backup"||backup.version!==1||
          backup.businessId!==businessId||!backup.profile||typeof backup.profile!=="object"||Array.isArray(backup.profile)){
         throw Error("This backup is invalid or belongs to a different business.");
@@ -318,6 +347,8 @@ function dashboard() {
       const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not load businesses.");
       businessSelect.replaceChildren();
       const items=Array.isArray(d.businesses)?d.businesses:[];
+      businessItems=items.filter(item=>item&&typeof item.id==="string"&&typeof item.name==="string");
+      exportAllProfilesButton.disabled=!businessItems.length;
       if(!items.length){businessSelect.add(new Option("No businesses yet",""));businessSelect.disabled=false;await loadProfile("");return;}
       for(const item of items){const option=new Option(item.name,item.id);businessSelect.add(option);}
       const chosen=items.some(item=>item.id===selectId)?selectId:items[0].id;
