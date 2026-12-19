@@ -938,6 +938,33 @@ test("fail-closed account rate-limit wrapper denies invalid input and D1 errors"
   );
 });
 
+
+test("account rate limiter rejects malformed D1 result rows", async () => {
+  const { consumeAccountRateLimit, checkAccountRateLimit } =
+    await import("../account-security.js");
+  const secret = "test-rate-limit-secret-0123456789abcdef";
+  const now = 1_800_000_000_000;
+  for (const row of [
+    { attempt_count: "1", window_end: now + 60_000 },
+    { attempt_count: 0, window_end: now + 60_000 },
+    { attempt_count: 6, window_end: now + 60_000 },
+    { attempt_count: 1, window_end: "1800000060000" },
+    { attempt_count: 1, window_end: now + 120_000 }
+  ]) {
+    const db = { prepare() {
+      return { bind() { return { first: async () => row }; } };
+    }};
+    assert.equal(
+      await consumeAccountRateLimit(db, "login", "owner@example.com", secret, now, 60_000, 5),
+      null
+    );
+    assert.deepEqual(
+      await checkAccountRateLimit(db, "login", "owner@example.com", secret, now, 60_000, 5),
+      { allowed: false, remaining: 0, resetAt: null }
+    );
+  }
+});
+
 test("expired account rate-limit cleanup deletes only a bounded expired batch", async () => {
   const { pruneExpiredAccountRateLimits } = await import("../account-security.js");
   let statement = "";
