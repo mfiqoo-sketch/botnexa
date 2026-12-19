@@ -1,4 +1,4 @@
-import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie } from "./account-security.js";
+import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession } from "./account-security.js";
 
 const MODEL = "openai/gpt-4o-mini";
 const COOKIE = "bn_admin";
@@ -484,6 +484,25 @@ export default {
       });
     }
 
+
+
+    if (path === "/account/me" && method === "GET") {
+      if (!env.BOTNEXA_DB) {
+        return json({ error: "Account service is temporarily unavailable." }, 503);
+      }
+      try {
+        const account = await authenticateAccountSession(request, env.BOTNEXA_DB);
+        if (!account) return json({ error: "Authentication required." }, 401);
+        return json({ authenticated: true, userId: account.userId });
+      } catch (error) {
+        console.error("Account session lookup failed:", error?.message || "DatabaseError");
+        return json({ error: "Account service is temporarily unavailable." }, 503);
+      }
+    }
+
+    if (path === "/account/me" && method !== "GET") {
+      return json({ error: "Method not allowed." }, 405);
+    }
 
     if (path === "/account/logout" && method === "POST") {
       if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
