@@ -74,6 +74,18 @@ Open:
 
 Sign in with the credentials already configured in Cloudflare. Confirm the business profile loads and can be saved.
 
+### Admin conversation inbox checks
+
+After deploying the latest Worker:
+
+- Sign in at `/admin` with the existing admin account.
+- Select a business that has customer conversations and refresh the inbox.
+- Confirm recent conversation previews and message counts appear.
+- Open a conversation and confirm customer and Emmy messages are readable.
+- Switch to another business and confirm only that business's conversations appear.
+- Confirm unauthenticated inbox API requests are rejected.
+- This feature uses the existing `conversations` and `messages` tables; no new D1 migration or binding is required.
+
 ## 7. Verify the customer experience
 
 Open the published website:
