@@ -66,3 +66,26 @@ test("business authorization requires exact business membership and an allowed r
   assert.equal(membershipAllowsBusiness(null, "business-a", ["owner"]), false);
   assert.equal(membershipAllowsBusiness(membership, "", ["owner"]), false);
 });
+
+
+test("cookie parser matches exact names and rejects duplicates or malformed values", async () => {
+  const { readUniqueCookie } = await import("../account-security.js");
+  assert.equal(readUniqueCookie("theme=dark; bn_admin=abc.def; other=x", "bn_admin"), "abc.def");
+  assert.equal(readUniqueCookie("xbn_admin=wrong; bn_admin=right", "bn_admin"), "right");
+  assert.equal(readUniqueCookie("bn_admin=first; bn_admin=second", "bn_admin"), null);
+  assert.equal(readUniqueCookie("bn_admin=; theme=dark", "bn_admin"), null);
+  assert.equal(readUniqueCookie("bn_admin=bad\\r\\nvalue", "bn_admin"), null);
+  assert.equal(readUniqueCookie("bn_admin=value", "invalid name"), null);
+  assert.equal(readUniqueCookie("x".repeat(8193), "bn_admin"), null);
+});
+
+test("same-origin guard requires exact origin equality", async () => {
+  const { isSameOriginRequest } = await import("../account-security.js");
+  assert.equal(isSameOriginRequest("https://example.com/admin", "https://example.com"), true);
+  assert.equal(isSameOriginRequest("https://example.com/admin", "https://evil.example"), false);
+  assert.equal(isSameOriginRequest("https://example.com/admin", "https://example.com.attacker.test"), false);
+  assert.equal(isSameOriginRequest("https://example.com/admin", "null"), false);
+  assert.equal(isSameOriginRequest("https://example.com/admin", "https://example.com/"), false);
+  assert.equal(isSameOriginRequest("not a url", "https://example.com"), false);
+  assert.equal(isSameOriginRequest("https://example.com/admin", null), false);
+});
