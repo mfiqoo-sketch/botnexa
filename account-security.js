@@ -760,6 +760,32 @@ export async function consumeAccountRateLimit(
 
 
 /**
+ * Fail-closed wrapper for future public account routes.
+ * Any invalid input, missing result, cryptographic error, or D1 failure denies
+ * the request. Callers must not turn a denied result into an allow decision.
+ */
+export async function checkAccountRateLimit(
+  db, scope, subject, secret, now = Date.now(), windowMs = 60_000, maxAttempts = 5
+) {
+  try {
+    const result = await consumeAccountRateLimit(
+      db, scope, subject, secret, now, windowMs, maxAttempts
+    );
+    if (!result || result.allowed !== true) {
+      return {
+        allowed: false,
+        remaining: 0,
+        resetAt: Number.isSafeInteger(result?.resetAt) ? result.resetAt : null
+      };
+    }
+    return result;
+  } catch {
+    return { allowed: false, remaining: 0, resetAt: null };
+  }
+}
+
+
+/**
  * Remove a bounded batch of expired account rate-limit buckets.
  * Intended for a future scheduled maintenance task; never called per request.
  */
