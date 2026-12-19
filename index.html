@@ -151,6 +151,7 @@ textarea::placeholder{color:#8994a1}
 .hero-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:30px}
 .hero-action{display:inline-flex;align-items:center;justify-content:center;min-height:45px;padding:0 18px;border-radius:12px;text-decoration:none;font-size:13px;font-weight:650;border:1px solid #ffffff25;color:#edf2f7;background:#ffffff08}
 .hero-action.primary{background:linear-gradient(145deg,#fff,#b9c4d1);color:#111821;border-color:#dce3eb}
+.install-status{min-height:18px;margin:10px auto 0!important;font-size:11px!important;color:#9ba8b7!important}
 .content-section{width:min(1060px,90%);margin:0 auto;padding:70px 0}
 .section-heading{text-align:center;max-width:650px;margin:0 auto 30px}
 .section-kicker{font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:#aeb9c7}
@@ -213,6 +214,7 @@ html[data-theme="light"] .top-nav a:hover{color:#111c2c}
 html[data-theme="light"] .theme-toggle{background:#fff;color:#253247;border-color:#cbd5e1}
 html[data-theme="light"] .eyebrow,html[data-theme="light"] .tags span,html[data-theme="light"] .hero-action{color:#344256;border-color:#cbd5e1;background:#ffffffa8}
 html[data-theme="light"] h1 span{background:linear-gradient(100deg,#17263a 5%,#52657e 65%,#8293a8);background-clip:text;color:transparent}
+html[data-theme="light"] .install-status{color:#5c6878!important}
 html[data-theme="light"] .hero p,html[data-theme="light"] .section-heading p,html[data-theme="light"] .feature-card p,html[data-theme="light"] .step-card p,html[data-theme="light"] .business-cta p{color:#5c6878}
 html[data-theme="light"] .section-kicker,html[data-theme="light"] .step-number{color:#53647a}
 html[data-theme="light"] .feature-card{background:linear-gradient(145deg,#ffffffd9,#f5f8fc);border-color:#d9e1eb;box-shadow:0 12px 30px #30445c0b}
@@ -258,6 +260,8 @@ html[data-theme="light"] .tool.send{background:linear-gradient(145deg,#263b55,#5
   <div class="rule"></div>
   <div class="tags"><span>Intelligent assistance</span><span>Simple conversations</span><span>Business support</span></div>
   <div class="hero-actions"><button class="hero-action primary" id="heroChatBtn" type="button">Chat with Emmy <span aria-hidden="true">↗</span></button><a class="hero-action" href="#features">Explore BotNexa</a><a class="hero-action" href="#business">For your business</a></div>
+  <div class="hero-actions"><button class="hero-action" id="installAppBtn" type="button">＋ Install BotNexa</button></div>
+  <p class="install-status" id="installStatus" role="status" aria-live="polite"></p>
  </main>
  <section class="content-section" id="features" aria-labelledby="features-title">
   <div class="section-heading"><div class="section-kicker">One platform · Practical support</div><h2 id="features-title">A smarter way to support your customers</h2><p>Give customers a simple place to ask questions and find the business information they need, with an AI assistant available through your website.</p></div>
@@ -343,6 +347,39 @@ let savedTheme="dark";
 try{savedTheme=localStorage.getItem("botnexa-theme")||"dark";}catch(e){}
 applyTheme(savedTheme);
 themeToggle.addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="light"?"dark":"light"));
+
+// Offer the native install prompt where the browser supports it.
+const installAppBtn=document.getElementById("installAppBtn");
+const installStatus=document.getElementById("installStatus");
+let pendingInstallPrompt=null;
+const isStandalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+const isAppleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent);
+if(isStandalone){
+ installAppBtn.hidden=true;
+}else{
+ window.addEventListener("beforeinstallprompt",event=>{
+  event.preventDefault();
+  pendingInstallPrompt=event;
+  installAppBtn.hidden=false;
+ });
+ window.addEventListener("appinstalled",()=>{
+  pendingInstallPrompt=null;
+  installAppBtn.hidden=true;
+  installStatus.textContent="BotNexa has been installed on your device.";
+ });
+ installAppBtn.addEventListener("click",async()=>{
+  if(pendingInstallPrompt){
+   pendingInstallPrompt.prompt();
+   const choice=await pendingInstallPrompt.userChoice;
+   installStatus.textContent=choice.outcome==="accepted"?"BotNexa installation started.":"Installation was cancelled.";
+   pendingInstallPrompt=null;
+   return;
+  }
+  installStatus.textContent=isAppleMobile
+   ?"To install: open the Share menu in Safari, then choose “Add to Home Screen”."
+   :"If your browser offers installation, open its menu and choose “Install app” or “Add to Home screen”.";
+ });
+}
 
 const API_URL="https://botnexa-api.mfiqoo.workers.dev/api/chat";
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
