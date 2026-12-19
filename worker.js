@@ -108,7 +108,7 @@ function dashboard() {
   <h3>Customer chat link</h3><p class="muted">Share this link with customers after saving your profile.</p>
   <pre id="customerLink">Save your profile to create a link.</pre>
   <button type="button" id="copy" style="background:#aebdce">Copy Customer Link</button>
-  <p><a href="/admin/logout">Logout</a></p></main>
+  <form method="POST" action="/admin/logout"><button type="submit" style="background:#aebdce">Logout</button></form></main>
   <script>
   const fields=["name","description","services","pricing","faq","contact","instructions"];
   const statusEl=document.getElementById("status"),linkEl=document.getElementById("customerLink");
@@ -149,12 +149,35 @@ async function adminProfile(request, env, method) {
     ).bind(business.id).first();
     return json({ business, profile: profile || null });
   }
+  const origin = request.headers.get("Origin");
+  if (origin !== new URL(request.url).origin) {
+    return json({ error: "Request origin is not allowed." }, 403);
+  }
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > 20 * 1024) {
+    return json({ error: "Profile data is too large." }, 413);
+  }
+  let raw;
+  try { raw = await request.text(); }
+  catch { return json({ error: "Could not read profile data." }, 400); }
+  if (new TextEncoder().encode(raw).byteLength > 20 * 1024) {
+    return json({ error: "Profile data is too large." }, 413);
+  }
   let body;
-  try { body = await request.json(); } catch { return json({ error: "Invalid JSON." }, 400); }
-  const name = typeof body.name === "string" ? body.name.trim().slice(0,120) : "";
+  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ error: "Invalid profile format." }, 400);
+  }
+  const name = typeof body.name === "string" ? body.name.trim() : "";
   if (!name) return json({ error: "Business name is required." }, 400);
   const fields = ["description","services","pricing","faq","contact","instructions"];
-  const values = fields.map(key => typeof body[key] === "string" ? body[key].trim().slice(0,5000) : "");
+  const limits = { description: 3000, services: 5000, pricing: 3000, faq: 5000, contact: 2000, instructions: 3000 };
+  for (const key of fields) {
+    if (body[key] != null && (typeof body[key] !== "string" || body[key].length > limits[key])) {
+      return json({ error: "Invalid or oversized field: " + key }, 400);
+    }
+  }
+  const values = fields.map(key => typeof body[key] === "string" ? body[key].trim() : "");
   const existing = await env.BOTNEXA_DB.prepare(
     "SELECT id FROM businesses ORDER BY created_at LIMIT 1"
   ).first();
@@ -347,7 +370,7 @@ export default {
       });
     }
 
-    if (path === "/admin/logout") {
+    if (path === "/admin/logout" && method === "POST") {
       return new Response(null, {
         status: 302,
         headers: {
@@ -355,6 +378,10 @@ export default {
           "Set-Cookie": `${COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`
         }
       });
+    }
+
+    if (path === "/admin/logout" && method !== "POST") {
+      return json({ error: "Method not allowed." }, 405);
     }
 
     if (path === "/admin" || path === "/admin/") {
