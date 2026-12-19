@@ -89,6 +89,11 @@ test("one-time token records require the expected purpose, unused state, and fut
   assert.equal(isOneTimeTokenRecordActive({ ...valid, expires_at: "later" }, "verify_email", now), false);
   assert.equal(isOneTimeTokenRecordActive({ ...valid, created_at: "earlier" }, "verify_email", now), false);
   assert.equal(isOneTimeTokenRecordActive({ ...valid, expires_at: valid.created_at }, "verify_email", now), false);
+  assert.equal(isOneTimeTokenRecordActive({ ...valid, expires_at: valid.created_at + 86400001 }, "verify_email", now), false);
+  const resetValid = { ...valid, purpose: "password_reset", expires_at: now + 60_000 };
+  assert.equal(isOneTimeTokenRecordActive(resetValid, "password_reset", now), true);
+  assert.equal(isOneTimeTokenRecordActive({ ...resetValid, expires_at: resetValid.created_at + 3600001 }, "password_reset", now), false);
+  assert.equal(isOneTimeTokenRecordActive({ ...valid, created_at: now + 1 }, "verify_email", now), false);
   assert.equal(isOneTimeTokenRecordActive(null, "verify_email", now), false);
   assert.equal(isOneTimeTokenRecordActive(valid, "unknown", now), false);
 });
