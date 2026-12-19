@@ -191,6 +191,9 @@ async function chat(request, env) {
   let businessContext = "";
 
   // Load trusted business knowledge from D1; never trust profile data sent by the browser.
+  if (body.businessId && !env.BOTNEXA_DB) {
+    return json({ error: "Business chat database is unavailable." }, 503);
+  }
   if (body.businessId && env.BOTNEXA_DB) {
     const business = await env.BOTNEXA_DB.prepare(
       "SELECT id, name FROM businesses WHERE id = ? AND status = 'active'"
@@ -200,21 +203,24 @@ async function chat(request, env) {
     const profile = await env.BOTNEXA_DB.prepare(
       "SELECT description, services, pricing, faq, contact, instructions FROM business_profiles WHERE business_id = ?"
     ).bind(body.businessId).first();
-    if (profile) {
-      businessContext = [
-        "BUSINESS PROFILE (trusted data):",
-        "Business name: " + business.name,
-        "Description: " + (profile.description || "Not provided"),
-        "Services: " + (profile.services || "Not provided"),
-        "Pricing: " + (profile.pricing || "Not provided"),
-        "FAQs: " + (profile.faq || "Not provided"),
-        "Contact: " + (profile.contact || "Not provided"),
-        "Business instructions: " + (profile.instructions || "Not provided"),
-        "Use these details when relevant. Do not invent missing information."
-      ].join("\n");
-    }
+    businessContext = [
+      "BUSINESS PROFILE (trusted data):",
+      "Business name: " + business.name,
+      "Description: " + (profile?.description || "Not provided"),
+      "Services: " + (profile?.services || "Not provided"),
+      "Pricing: " + (profile?.pricing || "Not provided"),
+      "FAQs: " + (profile?.faq || "Not provided"),
+      "Contact: " + (profile?.contact || "Not provided"),
+      "Business instructions: " + (profile?.instructions || "Not provided"),
+      "Use these details when relevant. Do not invent missing information."
+    ].join("\n");
 
-    if (!conversationId) {
+    if (conversationId) {
+      const existingConversation = await env.BOTNEXA_DB.prepare(
+        "SELECT id FROM conversations WHERE id = ? AND business_id = ? AND status = 'open'"
+      ).bind(conversationId, body.businessId).first();
+      if (!existingConversation) return json({ error: "Conversation not found." }, 404);
+    } else {
       conversationId = crypto.randomUUID();
       await env.BOTNEXA_DB.prepare(
         "INSERT INTO conversations (id,business_id,status) VALUES (?,?,'open')"
@@ -240,7 +246,7 @@ async function chat(request, env) {
     },
     body: JSON.stringify({
       model: MODEL,
-      messages: [{ role: "system", content: SYSTEM + (businessContext ? "\\n\\n" + businessContext : "") }, ...messages]
+      messages: [{ role: "system", content: SYSTEM + (businessContext ? "\n\n" + businessContext : "") }, ...messages]
     })
   });
 
