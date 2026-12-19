@@ -861,7 +861,7 @@ test("application account rate limiter hashes subjects and atomically caps attem
       return { first: async () => ({ attempt_count: 2, window_end: 1_800_000_060_000 }) };
     }};
   }};
-  const result = await consumeAccountRateLimit(db, "login", "Owner@Example.com", now, 60_000, 5);
+  const result = await consumeAccountRateLimit(db, "login", "Owner@Example.com", "test-rate-limit-secret-0123456789abcdef", now, 60_000, 5);
   assert.deepEqual(result, {
     allowed: true,
     remaining: 3,
@@ -873,6 +873,7 @@ test("application account rate limiter hashes subjects and atomically caps attem
   assert.equal(bound[0], "login");
   assert.match(bound[1], /^[0-9a-f]{64}$/);
   assert.notEqual(bound[1], "owner@example.com");
+  assert.equal(bound[1].length, 64);
   assert.equal(bound[2], 1_800_000_060_000 - 60_000);
   assert.equal(bound[4], now);
   assert.equal(bound[5], 5);
@@ -887,12 +888,12 @@ test("application account rate limiter denies exhausted buckets and validates in
   }};
   const now = 1_800_000_000_000;
   assert.deepEqual(
-    await consumeAccountRateLimit(db, "password_reset", "user@example.com", now, 60_000, 3),
+    await consumeAccountRateLimit(db, "password_reset", "user@example.com", "test-rate-limit-secret-0123456789abcdef", now, 60_000, 3),
     { allowed: false, remaining: 0, resetAt: now + 60_000 }
   );
-  assert.equal(await consumeAccountRateLimit(db, "unknown", "x", now), null);
-  assert.equal(await consumeAccountRateLimit(db, "login", "", now), null);
-  assert.equal(await consumeAccountRateLimit(db, "login", "x", now, 500, 5), null);
-  assert.equal(await consumeAccountRateLimit(db, "login", "x", now, 60_000, 0), null);
+  assert.equal(await consumeAccountRateLimit(db, "unknown", "x", "test-rate-limit-secret-0123456789abcdef", now), null);
+  assert.equal(await consumeAccountRateLimit(db, "login", "", "test-rate-limit-secret-0123456789abcdef", now), null);
+  assert.equal(await consumeAccountRateLimit(db, "login", "x", "test-rate-limit-secret-0123456789abcdef", now, 500, 5), null);
+  assert.equal(await consumeAccountRateLimit(db, "login", "x", "test-rate-limit-secret-0123456789abcdef", now, 60_000, 0), null);
   assert.equal(calls, 1);
 });
