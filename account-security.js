@@ -373,3 +373,39 @@ export async function loginAccount(email, password, db, now = Date.now(), maxAge
   if (!session) return null;
   return { userId: account.userId, ...session };
 }
+
+
+/**
+ * Atomically consume a valid one-time verification or reset token.
+ * The conditional UPDATE is the single-use gate: concurrent requests can
+ * receive a user ID at most once. Only the token hash is sent to D1.
+ */
+export async function consumeOneTimeToken(token, expectedPurpose, db, now = Date.now()) {
+  if (!["verify_email", "password_reset"].includes(expectedPurpose) ||
+      typeof db?.prepare !== "function" || !Number.isSafeInteger(now) || now < 0) {
+    return null;
+  }
+  let tokenHash;
+  try {
+    tokenHash = await hashOneTimeToken(token);
+  } catch {
+    return null;
+  }
+  const maximumAge = expectedPurpose === "verify_email"
+    ? EMAIL_VERIFICATION_TOKEN_MAX_AGE_MS
+    : PASSWORD_RESET_TOKEN_MAX_AGE_MS;
+  const record = await db.prepare(
+    "UPDATE account_tokens SET consumed_at = ? " +
+    "WHERE token_hash = ? AND purpose = ? AND consumed_at IS NULL " +
+    "AND created_at <= ? AND expires_at > ? AND expires_at > created_at " +
+    "AND expires_at - created_at <= ? " +
+    "RETURNING user_id, purpose, created_at, expires_at, consumed_at"
+  ).bind(now, tokenHash, expectedPurpose, now, now, maximumAge).first();
+
+  if (!isOneTimeTokenRecordActive({
+    ...record,
+    consumed_at: null
+  }, expectedPurpose, now)) return null;
+  if (record.consumed_at !== now) return null;
+  return { userId: record.user_id, purpose: record.purpose };
+}
