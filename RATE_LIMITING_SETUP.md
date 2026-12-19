@@ -1,74 +1,49 @@
-# BotNexa rate-limiting setup (future Cloudflare step)
+# BotNexa AI chat rate-limiting plan
 
-This guide prepares rate limits for the public AI chat endpoint and the admin login endpoint. It does not create or activate Cloudflare rules.
+This document prepares an application-level Cloudflare Workers Rate Limiting binding for the public AI chat endpoint. It does not activate a binding or deploy Worker code.
 
-## Important prerequisite
+## Why this approach
 
-Cloudflare WAF rate-limiting rules are configured for a Cloudflare zone. BotNexa currently uses a `workers.dev` hostname and a GitHub Pages website. Do not assume these rules protect the current `workers.dev` address. First connect a custom hostname for the Worker through a domain/zone managed by Cloudflare, then confirm the Worker is reached through that hostname. Keep the existing Worker deployment and D1 setup unchanged until the planned deployment session.
+BotNexa currently uses a `workers.dev` Worker hostname and a GitHub Pages website. Cloudflare's Workers Rate Limiting API runs inside the Worker, so it does not require a custom domain or zone-level WAF rule. The binding is configured through Wrangler's Worker configuration, not the ordinary dashboard rate-limiting rules screen.
 
-Rate-limiting rule fields and actions depend on the Cloudflare plan. On Free plans, the documented rule-expression fields are limited (including URI path), and IP is the counting characteristic. If the dashboard does not offer a field or action below, do not substitute an unrelated rule.
+Official documentation: https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
 
-## Suggested rules
+## Proposed initial chat limit
 
-Create these as separate **Security rules → Rate limiting rules**. Start with the conservative thresholds below, then review Security Events and adjust if legitimate customers are affected.
+- Binding name: `BOTNEXA_CHAT_LIMITER`
+- Key: the trusted `CF-Connecting-IP` value, scoped to the public chat route.
+- Initial threshold: 20 requests per 60 seconds.
+- On denial: return HTTP 429 with a short retry message; do not call OpenRouter.
+- Apply the check after basic request validation and before any paid AI-provider request.
 
-### 1. Protect AI chat
+IP-based limits are imperfect: people sharing a household, school, office, or mobile-carrier address may share a counter. Review real traffic and adjust the threshold if legitimate customers are affected. Do not use a browser-supplied IP or trust arbitrary forwarding headers.
 
-- Rule name: `BotNexa - AI chat per-IP limit`
-- Match: URI Path **equals** `/api/chat`
-- Counting characteristic: **IP**
-- Rate: **20 requests per 1 minute**
-- Action: **Block**
-- Mitigation duration: **1 minute**
+## Important Cloudflare behavior
 
-The Worker accepts customer chat requests at this path. A low threshold can affect customers sharing one public IP, so review real traffic before tightening it.
+- The Workers Rate Limiting API is approximate and eventually consistent.
+- Counters are separate in each Cloudflare location; they are not one strict worldwide counter.
+- Requests can temporarily exceed the configured threshold while counters synchronize.
+- The binding is not currently shown in the Cloudflare dashboard. Monitor HTTP 429 responses through Workers Observability.
+- This is an abuse-reduction layer, not a billing cap or guaranteed spending ceiling. Also monitor OpenRouter usage and configure provider-side spending limits where available.
 
-### 2. Protect admin login
+## Configuration requirements
 
-- Rule name: `BotNexa - admin login per-IP limit`
-- Match: URI Path **equals** `/admin/login`
-- Counting characteristic: **IP**
-- Rate: **5 requests per 1 minute**
-- Action: **Block**
-- Mitigation duration: **5 minutes**
+Before enabling the Worker code:
 
-The Worker uses this path for login POST requests. A path-only rule may also count other methods to the same path; that is acceptable for this endpoint, which does not serve a public page there.
+1. Prepare a Wrangler configuration for the existing Worker entry point `worker.js`.
+2. Preserve the existing D1 binding `BOTNEXA_DB` and its exact database ID, plus existing compatibility settings and any other current bindings.
+3. Add a `ratelimits` entry named `BOTNEXA_CHAT_LIMITER`, with a positive integer `namespace_id` unique within this Cloudflare account and `simple.limit = 20`, `simple.period = 60`.
+4. Confirm the account supports this binding and use Wrangler 4.36.0 or later.
+5. Add the matching `env.BOTNEXA_CHAT_LIMITER.limit({ key })` check to the Worker and cover allow, deny, missing-binding, and limiter-error behavior with tests.
+6. Deploy the complete ES-module Worker, including `account-security.js`, without changing existing secrets or D1 data.
+7. Test normal chat, a 429 response, and confirm denied requests do not contact OpenRouter.
 
-## Deployment and verification
+Do not invent or reuse a namespace ID. Choose one that is confirmed unique in this Cloudflare account. Do not create a partial Wrangler configuration that omits the current D1 binding or other existing settings.
 
-1. Confirm the custom Worker hostname is proxied through the Cloudflare zone where the rules are created.
-2. Check that the account plan exposes zone rate-limiting rules and the required fields.
-3. Create the two rules and review the expression and thresholds before selecting Deploy.
-4. Test a normal customer chat and a valid admin login.
-5. Review **Security → Events** for false positives. If a shared network is affected, raise the threshold rather than disabling all protection.
-6. Record the rule names and final thresholds in the deployment notes.
+## Existing zone-level rules
 
-## Limits and privacy
+The previous zone-level WAF suggestions may still be useful after a custom hostname is connected, but they are not the first choice for the current `workers.dev` setup. Do not claim any edge or Worker rate limit is active until configured, deployed, and tested.
 
-- These rules are edge protection; they do not replace Worker input validation, admin authentication, or API-key protection.
-- IP-based counters can affect multiple people behind the same home, school, office, or mobile carrier network.
-- Do not store passwords, API keys, or raw customer messages in rate-limit configuration.
-- Do not claim rate limiting is active until the rules have actually been deployed and tested.
+## Public launch boundary
 
-## Official Cloudflare documentation
-
-- [Create a rate-limiting rule in the dashboard](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/)
-- [Rate-limiting rule availability and parameters](https://developers.cloudflare.com/waf/rate-limiting-rules/)
-- [Rate-limiting rule examples](https://developers.cloudflare.com/waf/rate-limiting-rules/use-cases/)
-
-## Future account-authentication rules (not yet applicable)
-
-The account registration, login, verification-resend and recovery routes are not publicly exposed yet. When those routes are implemented, do not release them with only the two rules above. Add and verify separate edge protections for these exact POST paths:
-
-| Future path | Suggested initial per-IP threshold | Mitigation |
-|---|---:|---:|
-| `/account/register` | 3 requests per 10 minutes | 10 minutes |
-| `/account/login` | 5 requests per 1 minute | 5 minutes |
-| `/account/resend-verification` | 3 requests per 1 hour | 1 hour |
-| `/account/request-password-reset` | 3 requests per 1 hour | 1 hour |
-| `/account/verify-email` | 10 requests per 1 minute | 5 minutes |
-| `/account/reset-password` | 5 requests per 10 minutes | 10 minutes |
-
-These are starting values for review, not active rules or guaranteed final thresholds. Shared mobile-carrier and household IPs can cause false positives, so inspect Security Events and tune carefully.
-
-**Important:** IP-only edge limits are not enough for email abuse or account enumeration. The application must also apply server-side limits keyed by a privacy-preserving hash of the normalized email address (and, where appropriate, the account/session), return generic responses for known and unknown addresses, and avoid logging raw tokens or passwords. Do not expose any account write route until both the edge rules and application-level controls are implemented and tested. The current Free-plan rule capabilities may not support all required characteristics or mitigation windows; verify availability in the dashboard before release.
+Do not promote unrestricted public AI chat until the Worker rate-limit binding is configured and verified, provider usage is monitored, and the production Worker health endpoint reports the D1 database connected. Self-service account registration and login remain closed until their separate release contract is complete.
