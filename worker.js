@@ -337,7 +337,7 @@ export default {
     const method = request.method;
 
     if (method === "OPTIONS") {
-      return new Response(null, { headers: corsHeaders });
+      return new Response(null, { headers: { ...securityHeaders, ...corsHeaders } });
     }
 
     if (path === "/" && method === "GET") {
