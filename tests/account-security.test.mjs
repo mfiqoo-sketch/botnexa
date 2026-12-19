@@ -919,3 +919,38 @@ test("expired account rate-limit cleanup deletes only a bounded expired batch", 
   assert.equal(await pruneExpiredAccountRateLimits(db, 1_800_000_000_000, 0), null);
   assert.equal(await pruneExpiredAccountRateLimits(db, 1_800_000_000_000, 1001), null);
 });
+
+
+test("trusted client IP reads only Cloudflare header and rejects forwarded fallbacks", async () => {
+  const { getTrustedClientIp } = await import("../account-security.js");
+  const request = headers => ({ headers: { get: name => headers[name] ?? null } });
+  assert.equal(getTrustedClientIp(request({
+    "CF-Connecting-IP": " 2001:DB8::1 "
+  })), "2001:db8::1");
+  assert.equal(getTrustedClientIp(request({
+    "X-Forwarded-For": "198.51.100.8"
+  })), null);
+  assert.equal(getTrustedClientIp(request({
+    "CF-Connecting-IP": "198.51.100.8, 203.0.113.5",
+    "X-Forwarded-For": "198.51.100.8"
+  })), null);
+  assert.equal(getTrustedClientIp(request({ "CF-Connecting-IP": " " })), null);
+  assert.equal(getTrustedClientIp(request({ "CF-Connecting-IP": "x".repeat(46) })), null);
+  assert.equal(getTrustedClientIp(null), null);
+});
+
+test("rate-limit HMAC pseudonyms are stable for normalized subjects and secret-specific", async () => {
+  const { consumeAccountRateLimit } = await import("../account-security.js");
+  const hashes = [];
+  const db = { prepare() {
+    return { bind(...values) {
+      hashes.push(values[1]);
+      return { first: async () => ({ attempt_count: 1, window_end: 1_800_000_060_000 }) };
+    }};
+  }};
+  await consumeAccountRateLimit(db, "login", "Owner@Example.com", "test-rate-limit-secret-0123456789abcdef", 1_800_000_000_000);
+  await consumeAccountRateLimit(db, "login", " owner@example.COM ", "test-rate-limit-secret-0123456789abcdef", 1_800_000_000_000);
+  await consumeAccountRateLimit(db, "login", "owner@example.com", "different-rate-limit-secret-0123456789", 1_800_000_000_000);
+  assert.equal(hashes[0], hashes[1]);
+  assert.notEqual(hashes[0], hashes[2]);
+});
