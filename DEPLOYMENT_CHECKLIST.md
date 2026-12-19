@@ -36,7 +36,7 @@ Review `RATE_LIMITING_SETUP.md`. The preferred first layer is a Cloudflare Worke
 Before deployment:
 
 - Confirm a positive integer namespace ID unique to this Cloudflare account.
-- Preserve the existing D1 binding `BOTNEXA_DB` and exact database ID, along with all existing Worker settings and bindings.
+- Preserve the existing D1 binding name `DB` and database `botnexa-db` (or use `BOTNEXA_DB` if the binding is deliberately renamed later). Worker source supports either name. Preserve the exact database ID and all existing Worker settings and bindings.
 - Add the `BOTNEXA_CHAT_LIMITER` binding with the reviewed threshold.
 - The Worker source now enforces the `BOTNEXA_CHAT_LIMITER` binding before calling OpenRouter and fails closed if the binding is missing or errors.
 - Configure the binding through Wrangler (4.36.0 or later) with a unique account namespace ID. The repository does not yet include a Wrangler config because the exact live D1 database ID and other Worker settings must be preserved first.
@@ -55,7 +55,7 @@ Deploy the Worker as an ES module using the latest files from the repository's `
 
 Keep these existing settings intact:
 
-- D1 binding name: `BOTNEXA_DB`
+- D1 binding name currently in Cloudflare: `DB` (Worker also accepts `BOTNEXA_DB`)
 - D1 database: `botnexa-db`
 - Secret: `OPENROUTER_API_KEY`
 - Variable: `ADMIN_USERNAME`
