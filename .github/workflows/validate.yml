@@ -73,6 +73,9 @@ jobs:
           if (!worker.includes('url.pathname.includes("/api/")')) {
             throw new Error("Service worker must not intercept API requests.");
           }
+          if (!html.includes('id="installAppBtn"') || !html.includes('"beforeinstallprompt"') || !html.includes('"appinstalled"') || !html.includes('id="installStatus"')) {
+            throw new Error("Homepage install button or native install lifecycle handling is missing.");
+          }
           console.log("Installable PWA files and API bypass checks passed.");
           NODE
 
