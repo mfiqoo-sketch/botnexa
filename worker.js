@@ -110,7 +110,7 @@ function dashboard() {
    <label>Extra instructions for Emmy</label><textarea id="instructions" maxlength="3000" placeholder="Preferred language, service area, rules for customer replies"></textarea>
    <button type="submit" id="save">Save Business Profile</button>
   </form>
-  <p id="status" role="status">Loading profile…</p>
+  <p id="status" role="status" aria-live="polite">Loading profile…</p>
   <h3>Customer chat link</h3><p class="muted">Share this link with customers after saving your profile.</p>
   <pre id="customerLink">Save your profile to create a link.</pre>
   <button type="button" id="copy" style="background:#aebdce">Copy Customer Link</button>
@@ -118,26 +118,35 @@ function dashboard() {
   <script>
   const fields=["name","description","services","pricing","faq","contact","instructions"];
   const statusEl=document.getElementById("status"),linkEl=document.getElementById("customerLink");
-  let businessId="";
-  function showLink(){if(!businessId)return;linkEl.textContent="https://mfiqoo-sketch.github.io/botnexa/?businessId="+encodeURIComponent(businessId);}
+  const profileForm=document.getElementById("profile"),saveButton=document.getElementById("save"),copyButton=document.getElementById("copy");
+  let businessId="",profileReady=false;
+  function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;}
+  function showLink(){if(!businessId){linkEl.textContent="Save your profile to create a link.";copyButton.disabled=true;return;}linkEl.textContent="https://mfiqoo-sketch.github.io/botnexa/?businessId="+encodeURIComponent(businessId);copyButton.disabled=false;}
+  async function readJson(response){const raw=await response.text();try{return raw?JSON.parse(raw):{};}catch(e){throw Error("The server returned an unexpected response. Please refresh and try again.");}}
   async function load(){
-    try{const r=await fetch("/admin/api/profile");const d=await r.json();if(!r.ok)throw Error(d.error||"Could not load profile");
+    setProfileEnabled(false);statusEl.textContent="Loading profile…";
+    try{const r=await fetch("/admin/api/profile",{headers:{"Accept":"application/json"}});
+      const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not load profile.");
       businessId=d.business?.id||"";
       for(const key of fields)document.getElementById(key).value=key==="name"?(d.business?.name||""):(d.profile?.[key]||"");
-      showLink();statusEl.textContent=businessId?"Existing profile loaded.":"Create your business profile below.";
-    }catch(e){statusEl.textContent=e.message;}
+      profileReady=true;showLink();setProfileEnabled(true);
+      statusEl.textContent=businessId?"Existing profile loaded.":"Create your business profile below.";
+    }catch(e){statusEl.textContent=e.message||"Could not load the profile. Refresh and try again.";statusEl.setAttribute("role","alert");}
   }
-  document.getElementById("profile").addEventListener("submit",async e=>{
-    e.preventDefault();const save=document.getElementById("save");save.disabled=true;statusEl.textContent="Saving…";
+  profileForm.addEventListener("submit",async e=>{
+    e.preventDefault();if(!profileReady)return;
+    saveButton.disabled=true;copyButton.disabled=true;statusEl.setAttribute("role","status");statusEl.textContent="Saving…";
     const body={};for(const key of fields)body[key]=document.getElementById(key).value.trim();
-    try{const r=await fetch("/admin/api/profile",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-      const d=await r.json();if(!r.ok)throw Error(d.error||"Save failed");businessId=d.businessId;showLink();statusEl.textContent="Profile saved successfully.";
-    }catch(err){statusEl.textContent=err.message;}finally{save.disabled=false;}
+    try{const r=await fetch("/admin/api/profile",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(body)});
+      const d=await readJson(r);if(!r.ok)throw Error(d.error||"Save failed. Please try again.");
+      businessId=d.businessId;showLink();statusEl.textContent="Profile saved successfully.";
+    }catch(err){statusEl.textContent=err.message||"Save failed. Please try again.";}
+    finally{saveButton.disabled=false;copyButton.disabled=!businessId;}
   });
-  document.getElementById("copy").addEventListener("click",async()=>{
+  copyButton.addEventListener("click",async()=>{
     if(!businessId){statusEl.textContent="Save the profile first.";return;}
     try{await navigator.clipboard.writeText(linkEl.textContent);statusEl.textContent="Customer link copied.";}
-    catch(e){statusEl.textContent="Select and copy the link shown above.";}
+    catch(e){statusEl.textContent="Clipboard access is unavailable. Select and copy the link shown above.";}
   });
   load();
   </script>`;
