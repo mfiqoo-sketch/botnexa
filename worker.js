@@ -237,6 +237,10 @@ async function chat(request, env) {
   if (!messages.length || !messages.some(m => m.role === "user")) {
     return json({ error: "A user message is required." }, 400);
   }
+  const totalCharacters = messages.reduce((total, message) => total + message.content.length, 0);
+  if (totalCharacters > 12000) {
+    return json({ error: "Conversation is too long. Please start a new chat or shorten the conversation." }, 413);
+  }
 
   let conversationId = body.conversationId || null;
   let businessContext = "";
@@ -297,6 +301,7 @@ async function chat(request, env) {
     },
     body: JSON.stringify({
       model: MODEL,
+      max_tokens: 700,
       messages: [{ role: "system", content: SYSTEM + (businessContext ? "\n\n" + businessContext : "") }, ...messages]
     })
   });
