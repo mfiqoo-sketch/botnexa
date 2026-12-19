@@ -71,7 +71,7 @@ h1 span{background:linear-gradient(100deg,#fff 5%,#b9c2ce 65%,#7e8b9a);backgroun
 .message.bot{margin-right:auto;background:#252c35;color:#e9edf2;border:1px solid #ffffff0e;border-bottom-left-radius:5px}
 .message.error{color:#f0c5c5;border-color:#704141}
 .typing{font-size:11px;color:#aab4c0;padding:5px}
-.composer-wrap{padding:11px 12px 12px;background:#11161c;border-top:1px solid var(--line)}
+.composer-wrap{padding:11px 12px calc(12px + env(safe-area-inset-bottom));background:#11161c;border-top:1px solid var(--line)}
 .composer{display:flex;align-items:flex-end;gap:7px;padding:7px 8px;border:1px solid #ffffff1b;border-radius:19px;background:#20262e}
 textarea{flex:1;min-width:0;max-height:105px;resize:none;outline:0;border:0;background:transparent;color:#f4f6f8;font:inherit;font-size:13px;line-height:1.45;padding:8px 3px}
 textarea::placeholder{color:#8994a1}
@@ -85,7 +85,7 @@ textarea::placeholder{color:#8994a1}
 @media(max-width:520px){
  .top{height:66px;padding:0 17px}.top-label{display:none}.hero{padding:78px 0 120px}h1{letter-spacing:-1.8px}
  .launcher{width:58px;height:58px;right:17px;bottom:17px;border-radius:20px}
- .window{right:12px;bottom:84px;width:calc(100vw - 24px);height:min(550px,calc(100dvh - 105px));border-radius:21px}
+ .window{right:12px;bottom:calc(84px + env(safe-area-inset-bottom));width:calc(100vw - 24px);height:min(550px,calc(100dvh - 105px - env(safe-area-inset-bottom)));border-radius:21px}
 }
  
 /* homepage navigation and business sections */
@@ -251,7 +251,7 @@ function addMessage(text,role,extra=""){
  const el=document.createElement("div");el.className=`message ${role} ${extra}`.trim();el.textContent=text;
  chatBody.appendChild(el);chatBody.scrollTop=chatBody.scrollHeight;return el;
 }
-function setBusy(v){sendBtn.disabled=v;messageInput.disabled=v;}
+function setBusy(v){sendBtn.disabled=v;micBtn.disabled=v;messageInput.disabled=v;chatForm.setAttribute("aria-busy",String(v));}
 function getRequestMessages(){
  const selected=[];let total=0;
  for(let i=chatHistory.length-1;i>=0&&selected.length<20;i--){
@@ -269,12 +269,16 @@ chatForm.addEventListener("submit",async e=>{
  const typing=addMessage("Emmy AI is thinking…","bot","typing");
  try{
   const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:getRequestMessages(),...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})})});
-  const data=await response.json();typing.remove();
-  if(!response.ok)throw new Error(data.error||data.message||"Connection problem. Please try again.");
+  const responseText=await response.text();
+  let data={},validJson=false;
+  try{data=JSON.parse(responseText);validJson=true;}catch(e){}
+  typing.remove();
+  if(!response.ok)throw new Error(data.error||data.message||"The service could not complete your request. Please try again.");
+  if(!responseText.trim()||!validJson||!data||typeof data!=="object")throw new Error("The assistant returned an unexpected response. Please try again.");
   if(data.conversationId)conversationId=data.conversationId;
   const answer=data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.";
   addMessage(answer,"bot");chatHistory.push({role:"assistant",content:answer});saveChat();
- }catch(err){typing.remove();addMessage(err.message||"Unable to connect. Please try again.","bot","error");}
+ }catch(err){typing.remove();const message=err instanceof TypeError?"Connection problem. Check your internet connection and try again.":(err.message||"Unable to connect. Please try again.");addMessage(message,"bot","error");}
  finally{setBusy(false);messageInput.focus();}
 });
 restoreChat();
