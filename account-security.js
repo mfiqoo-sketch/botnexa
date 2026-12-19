@@ -80,6 +80,22 @@ export async function hashSessionToken(token) {
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+/** Build a hardened account-session cookie for a bounded positive lifetime. */
+export function buildAccountSessionCookie(token, maxAgeSeconds) {
+  if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) {
+    throw new Error("Invalid session token.");
+  }
+  if (!Number.isSafeInteger(maxAgeSeconds) || maxAgeSeconds < 1 || maxAgeSeconds > 604800) {
+    throw new Error("Invalid session lifetime.");
+  }
+  return `bn_account=${token}; Max-Age=${maxAgeSeconds}; Path=/; Secure; HttpOnly; SameSite=Strict`;
+}
+
+/** Clear the account-session cookie using the same cookie scope and flags. */
+export function clearAccountSessionCookie() {
+  return "bn_account=; Max-Age=0; Path=/; Secure; HttpOnly; SameSite=Strict";
+}
+
 /** Create a 256-bit one-time verification or recovery token. Store only its hash. */
 export function createOneTimeToken() {
   return toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
