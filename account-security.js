@@ -42,8 +42,8 @@ export async function hashPassword(password) {
 }
 
 export async function verifyPassword(password, storedHash) {
-  if (typeof password !== "string" || typeof storedHash !== "string" ||
-      storedHash.length > 256) return false;
+  if (typeof password !== "string" || password.length < 12 || password.length > 256 ||
+      typeof storedHash !== "string" || storedHash.length > 256) return false;
   const parts = storedHash.split("$");
   if (parts.length !== 4 || parts[0] !== "pbkdf2-sha256" ||
       !/^\d+$/.test(parts[1])) return false;
