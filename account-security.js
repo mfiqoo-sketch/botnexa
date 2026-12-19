@@ -128,7 +128,8 @@ export function isOneTimeTokenRecordActive(record, expectedPurpose, now = Date.n
       record.purpose !== expectedPurpose || record.consumed_at != null) return false;
   if (!Number.isSafeInteger(record.created_at) ||
       !Number.isSafeInteger(record.expires_at) ||
-      !Number.isFinite(now) ||
+      !Number.isSafeInteger(now) ||
+      record.created_at > now ||
       record.expires_at <= record.created_at) return false;
   return record.expires_at > now;
 }
@@ -145,8 +146,12 @@ export function isSessionRecordActive(record, now = Date.now()) {
       !Number.isSafeInteger(record.email_verified_at)) return false;
   if (!Number.isSafeInteger(record.created_at) ||
       !Number.isSafeInteger(record.expires_at) ||
-      !Number.isFinite(now) ||
-      record.expires_at <= record.created_at) return false;
+      !Number.isSafeInteger(record.email_verified_at) ||
+      !Number.isSafeInteger(now) ||
+      record.created_at > now ||
+      record.email_verified_at > now ||
+      record.expires_at <= record.created_at ||
+      record.expires_at - record.created_at > 604800000) return false;
   return record.expires_at > now;
 }
 

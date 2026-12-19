@@ -112,6 +112,10 @@ test("session records require active verified users and an unexpired unrevoked s
   assert.equal(isSessionRecordActive({ ...valid, created_at: "yesterday" }, now), false);
   assert.equal(isSessionRecordActive({ ...valid, expires_at: "tomorrow" }, now), false);
   assert.equal(isSessionRecordActive({ ...valid, expires_at: valid.created_at }, now), false);
+  assert.equal(isSessionRecordActive({ ...valid, expires_at: valid.created_at + 604800001 }, now), false);
+  assert.equal(isSessionRecordActive({ ...valid, created_at: now + 1 }, now), false);
+  assert.equal(isSessionRecordActive({ ...valid, email_verified_at: now + 1 }, now), false);
+  assert.equal(isSessionRecordActive(valid, now + 0.5), false);
   assert.equal(isSessionRecordActive(null, now), false);
 });
 
