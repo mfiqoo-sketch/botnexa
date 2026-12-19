@@ -296,18 +296,8 @@ async function chat(request, env) {
       ).bind(conversationId, body.businessId).first();
       if (!existingConversation) return json({ error: "Conversation not found." }, 404);
     } else {
+      // Create the conversation only after the AI reply succeeds.
       conversationId = crypto.randomUUID();
-      await env.BOTNEXA_DB.prepare(
-        "INSERT INTO conversations (id,business_id,status) VALUES (?,?,'open')"
-      ).bind(conversationId, body.businessId).run();
-    }
-
-    const last = messages[messages.length - 1];
-    if (last.role === "user") {
-      await env.BOTNEXA_DB.prepare(
-        "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
-      ).bind(crypto.randomUUID(), body.businessId, conversationId,
-        "user", last.content).run();
     }
   }
 
@@ -357,10 +347,29 @@ async function chat(request, env) {
   }
 
   if (body.businessId && conversationId && env.BOTNEXA_DB) {
-    await env.BOTNEXA_DB.prepare(
-      "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
-    ).bind(crypto.randomUUID(), body.businessId, conversationId,
-      "assistant", reply).run();
+    const statements = [];
+    if (!body.conversationId) {
+      statements.push(env.BOTNEXA_DB.prepare(
+        "INSERT INTO conversations (id,business_id,status) VALUES (?,?,'open')"
+      ).bind(conversationId, body.businessId));
+    }
+    statements.push(
+      env.BOTNEXA_DB.prepare(
+        "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
+      ).bind(crypto.randomUUID(), body.businessId, conversationId,
+        "user", messages[messages.length - 1].content),
+      env.BOTNEXA_DB.prepare(
+        "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
+      ).bind(crypto.randomUUID(), body.businessId, conversationId,
+        "assistant", reply)
+    );
+    try {
+      // D1 batch keeps the conversation and its successful turn consistent.
+      await env.BOTNEXA_DB.batch(statements);
+    } catch (error) {
+      console.error("Could not save successful business chat:", error?.message || "DatabaseError");
+      return json({ error: "The reply could not be saved. Please try again." }, 503);
+    }
   }
 
   return json({ reply, conversationId });
