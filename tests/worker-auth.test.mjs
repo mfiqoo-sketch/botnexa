@@ -628,3 +628,108 @@ test("chat endpoint rejects oversized message batches before contacting the AI p
     error: "Each message must contain a valid role and a message of up to 4,000 characters."
   });
 });
+
+
+test("chat endpoint fails closed when the rate-limit binding is missing", async () => {
+  let providerCalls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { providerCalls++; return new Response("{}"); };
+  try {
+    const response = await worker.fetch(new Request("https://botnexa.test/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.10" },
+      body: JSON.stringify({ message: "Hello" })
+    }), { ...env, OPENROUTER_API_KEY: "test-key" });
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "The chat service is temporarily unavailable." });
+    assert.equal(providerCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("chat endpoint returns 429 and skips the AI provider when rate limited", async () => {
+  let providerCalls = 0;
+  let limiterKey = "";
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { providerCalls++; return new Response("{}"); };
+  try {
+    const response = await worker.fetch(new Request("https://botnexa.test/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.11" },
+      body: JSON.stringify({ message: "Hello" })
+    }), {
+      ...env,
+      OPENROUTER_API_KEY: "test-key",
+      BOTNEXA_CHAT_LIMITER: {
+        limit: async ({ key }) => { limiterKey = key; return { success: false }; }
+      }
+    });
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get("Retry-After"), "60");
+    assert.deepEqual(await response.json(), {
+      error: "Too many requests. Please wait a moment and try again."
+    });
+    assert.equal(limiterKey, "public-chat:203.0.113.11");
+    assert.equal(providerCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("chat endpoint permits an allowed request through the configured limiter", async () => {
+  let limiterCalls = 0;
+  let providerCalls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    providerCalls++;
+    assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: "Hello from Emmy." } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const response = await worker.fetch(new Request("https://botnexa.test/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.12" },
+      body: JSON.stringify({ message: "Hello" })
+    }), {
+      ...env,
+      OPENROUTER_API_KEY: "test-key",
+      BOTNEXA_CHAT_LIMITER: {
+        limit: async ({ key }) => {
+          limiterCalls++;
+          assert.equal(key, "public-chat:203.0.113.12");
+          return { success: true };
+        }
+      }
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { reply: "Hello from Emmy.", conversationId: null });
+    assert.equal(limiterCalls, 1);
+    assert.equal(providerCalls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("chat endpoint fails closed when the rate limiter throws", async () => {
+  let providerCalls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { providerCalls++; return new Response("{}"); };
+  try {
+    const response = await worker.fetch(new Request("https://botnexa.test/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.13" },
+      body: JSON.stringify({ message: "Hello" })
+    }), {
+      ...env,
+      OPENROUTER_API_KEY: "test-key",
+      BOTNEXA_CHAT_LIMITER: { limit: async () => { throw new Error("binding unavailable"); } }
+    });
+    assert.equal(response.status, 503);
+    assert.equal(providerCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
