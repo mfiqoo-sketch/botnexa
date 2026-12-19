@@ -2,9 +2,9 @@
 
 ## Status
 
-Planning contract only. No account route is enabled by this document. The current global admin login remains the only dashboard sign-in.
+Release contract and implementation status. The current global `/admin` login remains the only production dashboard sign-in. The account foundation schema is still a draft and has not been applied to production D1; account source changes have not been deployed to Cloudflare.
 
-The security helpers currently provide password hashing, opaque session and one-time token generation, token hashing, cookie construction/parsing, session-record validation, and membership checks. The account schema remains a draft and has not been applied to production D1.
+Implemented in source and covered by automated tests: password hashing, session creation/authentication/revocation, one-time token generation/hash/consumption/issuance, email verification, password reset with session revocation, and membership authorization. Source-level routes now include `GET /account/me`, `POST /account/logout`, `GET /account/businesses`, and `GET/PUT /account/businesses/:businessId/profile`. They remain unavailable in production until the account schema is reviewed and deployed.
 
 ## Decisions already encoded in reviewed helpers
 
@@ -27,24 +27,32 @@ Do not accept a provider choice based only on a free-tier claim. Confirm sender/
 
 Until this decision and delivery integration exist, do not expose registration, verification, or password-reset endpoints.
 
-## Future endpoint contract
+## Endpoint status and remaining contract
 
-All write endpoints must require POST, JSON content type, a strict request-size limit, exact same-origin validation, bounded field lengths, and rate limiting. Never trust a user ID, role, or business ID as proof of access.
+All write endpoints must require JSON content type, strict request-size limits, exact same-origin validation, bounded field lengths, and rate limiting. Never trust a user ID, role, or business ID as proof of access.
+
+| Source route | Current implementation | Production status |
+|---|---|---|
+| `GET /account/me` | Returns only authenticated user ID after session validation. | Not deployed; requires account schema. |
+| `POST /account/logout` | Revokes current D1 session and clears hardened cookie. | Not deployed; requires account schema. |
+| `GET /account/businesses` | Lists only active businesses linked to the authenticated user. | Not deployed; requires account schema. |
+| `GET /account/businesses/:businessId/profile` | Reads a profile only after exact membership authorization. | Not deployed; requires account schema. |
+| `PUT /account/businesses/:businessId/profile` | Owner/admin only; same-origin, bounded JSON; updates only the authorized active business. | Not deployed; requires account schema. |
+
+The following self-service flows are not yet exposed as Worker routes:
 
 | Endpoint | Intended behavior | Release condition |
 |---|---|---|
-| `POST /api/account/register` | Validate and normalize email; hash password; create pending user, initial business, owner membership, and verification-token hash atomically; send verification email. | Email provider, rate limits, schema migration, abuse controls, and tenant tests ready. |
-| `POST /api/account/login` | Verify password; refuse pending/disabled/unverified users; create hashed server-side session and set hardened cookie. | Account schema deployed and login throttling active. |
-| `POST /api/account/logout` | Revoke the current session in D1 and clear the cookie. | Session lookup and revocation implemented. |
-| `GET /api/account/me` | Return only safe account identity and businesses accessible through memberships. | Session and membership checks implemented. |
-| `POST /api/account/verify-email` | Validate purpose, expiry and unused token; atomically consume it and activate the account. | Email delivery and atomic one-time token consumption tested. |
-| `POST /api/account/request-password-reset` | Return the same public response whether or not the email exists; send a time-limited reset link only for eligible accounts. | Email delivery, abuse throttling and enumeration-safe tests ready. |
-| `POST /api/account/reset-password` | Validate and atomically consume reset token; replace password hash; revoke all existing sessions. | Recovery flow and session-revocation tests ready. |
+| `POST /account/register` | Validate and normalize email; hash password; create pending user, initial business, owner membership, and verification-token hash atomically; send verification email. | Email provider, rate limits, schema migration, abuse controls, and tenant tests ready. |
+| `POST /account/login` | Verify password; refuse pending/disabled/unverified users; create hashed server-side session and set hardened cookie. | Account schema deployed and login throttling active. |
+| `POST /account/verify-email` | Validate purpose, expiry and unused token; activate the account and consume the token transactionally. | Email delivery and production schema ready. |
+| `POST /account/request-password-reset` | Return the same public response whether or not the email exists; send a time-limited reset link only for eligible accounts. | Email delivery, abuse throttling and enumeration-safe tests ready. |
+| `POST /account/reset-password` | Validate and consume reset token; replace password hash and revoke all existing sessions. | Recovery flow and production schema ready. |
 
 ## Required implementation safeguards
 
 - Use D1 batch/transaction semantics for related account creation and token/session changes. A partially created user/business/membership must not be left behind.
-- Consume one-time tokens with a conditional database update that succeeds only if the token hash, purpose, expiry, and unused state all match. A token must not be reusable under concurrent requests.
+- Consume one-time tokens with conditional database updates that check token hash, purpose, expiry, and unused state. Email verification and password reset helpers use D1 batches; reset also revokes all sessions for that account.
 - Login, registration, verification resend, and password-reset requests need edge rate limiting before public exposure. The prepared Cloudflare guide is not active and may require a custom Worker hostname and an eligible plan.
 - Use generic login/recovery errors; never reveal whether an email is registered.
 - On password reset, revoke every existing session for that user. On logout, revoke the current session server-side before clearing its cookie.
@@ -67,4 +75,4 @@ All write endpoints must require POST, JSON content type, a strict request-size 
 
 ## Current boundary
 
-This file defines the release contract only. It does not add routes, send email, create users, change production D1, activate rate limiting, or deploy Cloudflare Worker code.
+This file records source-level account helper/route implementation and the remaining release gates. It does not send email, create users, apply production D1 migrations, activate rate limiting, or deploy Cloudflare Worker code.
