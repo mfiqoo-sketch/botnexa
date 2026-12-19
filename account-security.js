@@ -203,3 +203,33 @@ export function isSameOriginRequest(targetUrl, originHeader) {
     return false;
   }
 }
+
+
+/**
+ * Normalize a conventional ASCII email address for unique account lookup.
+ * Returns the lowercase address, or null for unsupported/malformed input.
+ * This intentionally rejects display-name syntax and internationalized addresses.
+ */
+export function normalizeAccountEmail(value) {
+  if (typeof value !== "string") return null;
+  const email = value.trim();
+  if (!email || email.length > 320 || /[^\x21-\x7E]/.test(email)) return null;
+  const at = email.indexOf("@");
+  if (at < 1 || at !== email.lastIndexOf("@") || at > 64) return null;
+  const local = email.slice(0, at);
+  const domain = email.slice(at + 1);
+  if (local.startsWith(".") || local.endsWith(".") || local.includes("..") ||
+      !/^[A-Za-z0-9.!#$%&'*+/=?^`{|}~_-]+$/.test(local)) return null;
+  if (domain.length > 253 || !domain.includes(".")) return null;
+  const labels = domain.split(".");
+  if (labels.some(label =>
+    !label || label.length > 63 || !/^[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?$/.test(label)
+  )) return null;
+  if (!/^[A-Za-z]{2,63}$/.test(labels[labels.length - 1])) return null;
+  return email.toLowerCase();
+}
+
+/** Check account password length before invoking the expensive PBKDF2 helper. */
+export function isAccountPasswordLengthValid(value) {
+  return typeof value === "string" && value.length >= 12 && value.length <= 256;
+}
