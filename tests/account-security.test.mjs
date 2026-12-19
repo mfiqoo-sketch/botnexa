@@ -760,11 +760,11 @@ test("password reset token issuance stores only its hash and replaces older unus
   assert.ok(result);
   assert.equal(result.userId, "user-1");
   assert.equal(result.expiresAt, now + 60 * 60 * 1000);
-  assert.match(prepared[1].sql, /INSERT INTO account_tokens/);
-  assert.equal(prepared[1].values[1], "user-1");
-  assert.equal(prepared[1].values[0], await hashOneTimeToken(result.token));
-  assert.notEqual(prepared[1].values[0], result.token);
-  assert.match(prepared[0].sql, /consumed_at = \? WHERE user_id = \? AND purpose = 'password_reset'/);
+  assert.match(prepared[2].sql, /INSERT INTO account_tokens/);
+  assert.equal(prepared[2].values[1], "user-1");
+  assert.equal(prepared[2].values[0], await hashOneTimeToken(result.token));
+  assert.notEqual(prepared[2].values[0], result.token);
+  assert.ok(prepared[1].sql.includes("consumed_at = ? WHERE user_id = ? AND purpose = 'password_reset'"));
 });
 
 test("password reset token issuance rejects unknown, pending, unverified and invalid requests", async () => {
