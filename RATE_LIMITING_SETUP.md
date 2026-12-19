@@ -36,7 +36,6 @@ Before deploying the Worker code:
 2. Preserve the existing D1 binding `BOTNEXA_DB` and its exact database ID, plus existing compatibility settings and any other current bindings.
 3. Add a `ratelimits` entry named `BOTNEXA_CHAT_LIMITER`, with a positive integer `namespace_id` unique within this Cloudflare account and `simple.limit = 20`, `simple.period = 60`.
 4. Confirm the account supports this binding and use Wrangler 4.36.0 or later.
-5. Add the matching `env.BOTNEXA_CHAT_LIMITER.limit({ key })` check to the Worker and cover allow, deny, missing-binding, and limiter-error behavior with tests.
 6. Configure the binding in the existing Worker project using Wrangler 4.36.0 or later. Do not invent a namespace ID; confirm it is unique in the account. The repository does not yet contain a Wrangler config because the current D1 database ID and all live Worker settings must first be captured accurately.
 7. Deploy the complete ES-module Worker, including `account-security.js`, without changing existing secrets or D1 data.
 8. Test normal chat, a 429 response, missing-binding fail-closed behavior, and confirm denied requests do not contact OpenRouter.
