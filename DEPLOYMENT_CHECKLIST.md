@@ -1,0 +1,67 @@
+# BotNexa deployment batch checklist
+
+Use this checklist when the next Cloudflare deployment is done. GitHub changes do not automatically update the Worker.
+
+## 1. Check D1 tables first
+
+Open Cloudflare Dashboard → Workers & Pages → D1 → `botnexa-db` → Console.
+
+Confirm these tables exist:
+
+- `businesses`
+- `conversations`
+- `messages`
+- `business_profiles`
+
+Do not run SQL again if the corresponding tables already exist.
+
+If the three base tables are missing, run the complete `schema.sql` first.
+
+If `business_profiles` is missing, run `business-profile-migration.sql` after the base tables exist.
+
+## 2. Deploy the latest Worker
+
+Open Workers & Pages → `botnexa-api`.
+
+Use the latest `worker.js` from the repository's `main` branch, then save and deploy it.
+
+Keep these existing settings intact:
+
+- D1 binding name: `BOTNEXA_DB`
+- D1 database: `botnexa-db`
+- Secret: `OPENROUTER_API_KEY`
+- Variable: `ADMIN_USERNAME`
+- Secret: `ADMIN_PASSWORD`
+
+Never put secret values in GitHub or in this file.
+
+## 3. Verify the Worker
+
+Open:
+
+- `https://botnexa-api.mfiqoo.workers.dev/` — should report BotNexa online.
+- `https://botnexa-api.mfiqoo.workers.dev/api/health` — should report database connected.
+- `https://botnexa-api.mfiqoo.workers.dev/admin` — should show the admin login page.
+
+Sign in with the credentials already configured in Cloudflare. Confirm the business profile loads and can be saved.
+
+## 4. Verify the customer experience
+
+Open the published website:
+
+`https://mfiqoo-sketch.github.io/botnexa/`
+
+Test:
+
+1. Open Emmy, send a short message and confirm an AI reply.
+2. Start a new chat and confirm the browser conversation clears.
+3. Open the saved business chat link from the admin page and confirm Emmy uses the saved business details.
+4. Confirm the data-handling notice is visible below the message box.
+5. Confirm a long conversation continues by sending only the newest context that fits the API limits.
+
+## 5. Important deployment boundary
+
+- GitHub Pages may publish the website changes automatically from `main`.
+- Worker code changes require a separate Cloudflare Worker deployment.
+- D1 migrations are separate from Worker deployment and should only be run when their tables are missing.
+- This checklist does not perform any deployment or database changes by itself.
