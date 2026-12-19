@@ -790,3 +790,60 @@ test("password reset token issuance rejects unknown, pending, unverified and inv
   assert.equal(await issuePasswordResetToken("owner@example.com", db, 1_800_000_000_000), null);
   assert.equal(batches, 0);
 });
+
+
+test("email verification resend replaces unused tokens and stores only the new token hash", async () => {
+  const { issueEmailVerificationToken, hashOneTimeToken } = await import("../account-security.js");
+  const now = 1_800_000_000_000;
+  const prepared = [];
+  const db = {
+    prepare(sql) {
+      const item = { sql, values: [] };
+      prepared.push(item);
+      return { bind(...values) {
+        item.values = values;
+        if (/SELECT id, status, email_verified_at/.test(sql)) {
+          assert.deepEqual(values, ["owner@example.com"]);
+          return { first: async () => ({ id: "user-1", status: "pending", email_verified_at: null }) };
+        }
+        return item;
+      }};
+    },
+    async batch(items) {
+      assert.equal(items.length, 2);
+      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
+    }
+  };
+  const result = await issueEmailVerificationToken(" Owner@Example.com ", db, now);
+  assert.ok(result);
+  assert.equal(result.userId, "user-1");
+  assert.equal(result.expiresAt, now + 24 * 60 * 60 * 1000);
+  assert.ok(prepared[1].sql.includes("purpose = 'verify_email' AND consumed_at IS NULL"));
+  assert.ok(prepared[2].sql.includes("SELECT ?, id, 'verify_email', ?, ? FROM users"));
+  assert.ok(prepared[2].sql.includes("status = 'pending' AND email_verified_at IS NULL"));
+  assert.equal(prepared[2].values[0], await hashOneTimeToken(result.token));
+  assert.notEqual(prepared[2].values[0], result.token);
+});
+
+test("email verification resend refuses unknown, active, verified and invalid accounts", async () => {
+  const { issueEmailVerificationToken } = await import("../account-security.js");
+  let user = null;
+  let batches = 0;
+  const db = {
+    prepare(sql) {
+      return { bind() {
+        if (/SELECT id, status, email_verified_at/.test(sql)) return { first: async () => user };
+        throw new Error("Unexpected write preparation");
+      }};
+    },
+    async batch() { batches++; return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }]; }
+  };
+  const now = 1_800_000_000_000;
+  assert.equal(await issueEmailVerificationToken("bad-email", db, now), null);
+  assert.equal(await issueEmailVerificationToken("owner@example.com", db, now), null);
+  user = { id: "user-1", status: "active", email_verified_at: now - 1 };
+  assert.equal(await issueEmailVerificationToken("owner@example.com", db, now), null);
+  user = { id: "user-1", status: "pending", email_verified_at: now - 1 };
+  assert.equal(await issueEmailVerificationToken("owner@example.com", db, now), null);
+  assert.equal(batches, 0);
+});
