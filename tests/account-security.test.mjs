@@ -13,7 +13,9 @@ const {
   hashOneTimeToken,
   buildAccountSessionCookie,
   clearAccountSessionCookie,
-  readAccountSessionToken
+  readAccountSessionToken,
+  createAccountSession,
+  hashSessionToken
 } = await import("../account-security.js");
 
 test("password hash verifies only the original password", async () => {
@@ -396,4 +398,44 @@ test("account credential verifier rejects malformed inputs without querying D1",
   assert.equal(await verifyAccountCredentials("not-an-email", "Correct-Horse-Battery-42", db), null);
   assert.equal(await verifyAccountCredentials("owner@example.com", "short", db), null);
   assert.equal(queries, 0);
+});
+
+
+test("account session creator stores only a token hash for active verified users", async () => {
+  const now = 1_800_000_000_000;
+  let inserted;
+  const db = { prepare(sql) {
+    assert.match(sql, /INSERT INTO account_sessions/);
+    assert.match(sql, /status = 'active'/);
+    assert.match(sql, /email_verified_at IS NOT NULL/);
+    return { bind(...values) {
+      inserted = values;
+      return { run: async () => ({ meta: { changes: 1 } }) };
+    }};
+  }};
+  const session = await createAccountSession("user-1", db, now);
+  assert.ok(session);
+  assert.match(session.token, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(inserted[0], await hashSessionToken(session.token));
+  assert.notEqual(inserted[0], session.token);
+  assert.equal(inserted[1], "user-1");
+  assert.equal(inserted[2], now);
+  assert.equal(inserted[3], now + 8 * 60 * 60 * 1000);
+  assert.match(session.cookie, /HttpOnly/);
+  assert.match(session.cookie, /Secure/);
+  assert.match(session.cookie, /SameSite=Strict/);
+});
+
+test("account session creator returns null when the user is not active and verified", async () => {
+  const db = { prepare() { return { bind() { return { run: async () => ({ meta: { changes: 0 } }) }; }}; }};
+  assert.equal(await createAccountSession("pending-user", db, 1_800_000_000_000), null);
+});
+
+test("account session creator rejects invalid user, database and lifetime inputs", async () => {
+  let queried = false;
+  const db = { prepare() { queried = true; throw new Error("unexpected query"); } };
+  assert.equal(await createAccountSession("", db), null);
+  assert.equal(await createAccountSession("user-1", null), null);
+  assert.equal(await createAccountSession("user-1", db, Date.now(), 604801), null);
+  assert.equal(queried, false);
 });
