@@ -113,4 +113,28 @@ visible = {
 if visible != {"biz-a"}:
     raise SystemExit("Membership scope test failed: " + repr(visible))
 
+
+# Account identity and membership timestamps use integer milliseconds,
+# matching sessions and one-time tokens throughout the account model.
+for table, columns in (
+    ("users", ("created_at", "updated_at")),
+    ("business_memberships", ("created_at",)),
+):
+    for column in columns:
+        value = db.execute(
+            f"SELECT {column} FROM {table} LIMIT 1"
+        ).fetchone()[0]
+        if not isinstance(value, int):
+            raise SystemExit(f"{table}.{column} must be integer milliseconds")
+
+must_reject(
+    "Non-normalized account email",
+    lambda: db.execute(
+        """INSERT INTO users
+           (id, email, email_normalized, password_hash)
+           VALUES (?, ?, ?, ?)""",
+        ("user-upper", "UPPER@example.com", "UPPER@example.com", "test-hash"),
+    ),
+)
+
 print("Account foundation schema and constraints passed.")
