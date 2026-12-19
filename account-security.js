@@ -275,3 +275,23 @@ export async function authorizeAccountBusiness(request, db, businessId, allowedR
   if (!membershipAllowsBusiness(membership, account.userId, businessId, allowedRoles)) return null;
   return { userId: account.userId, businessId, role: membership.role };
 }
+
+
+/**
+ * Revoke the current browser account session during logout.
+ * The raw cookie token is never sent to D1; only its SHA-256 hash is used.
+ * Returns true only when an active session row was changed.
+ */
+export async function revokeAccountSession(request, db, now = Date.now()) {
+  if (!request || typeof request.headers?.get !== "function" ||
+      !db || typeof db.prepare !== "function" || !Number.isSafeInteger(now)) return false;
+  const token = readAccountSessionToken(request.headers.get("Cookie") || "");
+  if (!token) return false;
+  const tokenHash = await hashSessionToken(token);
+  const result = await db.prepare(
+    "UPDATE account_sessions SET revoked_at = ? " +
+    "WHERE token_hash = ? AND revoked_at IS NULL"
+  ).bind(now, tokenHash).run();
+  const changes = result?.meta?.changes ?? result?.changes ?? 0;
+  return Number.isSafeInteger(changes) && changes > 0;
+}
