@@ -521,7 +521,6 @@ if(SpeechRecognition){
   const transcript=e.results?.[0]?.[0]?.transcript;
   if(typeof transcript==="string"&&transcript.trim()){
    messageInput.value=transcript.trim();messageInput.dispatchEvent(new Event("input"));
-   messageInput.dispatchEvent(new Event("input"));
    messageInput.focus();
   }
  };
