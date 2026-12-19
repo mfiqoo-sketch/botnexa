@@ -21,6 +21,9 @@ jobs:
       - name: Check Worker JavaScript syntax
         run: node --input-type=module --check < worker.js
 
+      - name: Test account security primitives
+        run: node --test tests/account-security.test.mjs
+
       - name: Test admin session authentication
         run: node --test tests/*.test.mjs
 
