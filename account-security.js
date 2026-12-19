@@ -634,8 +634,10 @@ export async function issuePasswordResetToken(emailValue, db, now = Date.now()) 
     ).bind(now, user.id),
     db.prepare(
       "INSERT INTO account_tokens (token_hash, user_id, purpose, created_at, expires_at) " +
-      "VALUES (?, ?, 'password_reset', ?, ?)"
-    ).bind(tokenHash, user.id, now, expiresAt)
+      "SELECT ?, id, 'password_reset', ?, ? FROM users " +
+      "WHERE id = ? AND status = 'active' AND email_verified_at IS NOT NULL " +
+      "AND email_verified_at <= ?"
+    ).bind(tokenHash, now, expiresAt, user.id, now)
   ]);
   const inserted = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
   if (inserted !== 1) return null;
