@@ -59,7 +59,11 @@ Test:
 4. Confirm the data-handling notice is visible below the message box.
 5. Confirm a long conversation continues by sending only the newest context that fits the API limits.
 
-## 5. Important deployment boundary
+## 5. Optional edge rate limiting (after a custom Worker hostname is connected)
+
+Use `RATE_LIMITING_SETUP.md` as the prepared guide. These rules are not active yet and may not protect the current `workers.dev` hostname. Confirm the Cloudflare zone/plan supports the required rules before deploying them.
+
+## 6. Important deployment boundary
 
 - GitHub Pages may publish the website changes automatically from `main`.
 - Worker code changes require a separate Cloudflare Worker deployment.
