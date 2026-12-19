@@ -481,3 +481,53 @@ test("account login helper does not create a session for rejected credentials", 
   assert.equal(await loginAccount("unknown@example.com", "Correct-Horse-Battery-42", db), null);
   assert.equal(sessionInsert, false);
 });
+
+
+test("one-time token consumption hashes the token and atomically marks it used", async () => {
+  const { createOneTimeToken, hashOneTimeToken, consumeOneTimeToken } = await import("../account-security.js");
+  const token = createOneTimeToken();
+  const tokenHash = await hashOneTimeToken(token);
+  const now = 1_800_000_000_000;
+  let bound;
+  const db = { prepare(sql) {
+    assert.match(sql, /^UPDATE account_tokens SET consumed_at = \?/);
+    assert.match(sql, /RETURNING user_id, purpose/);
+    return { bind(...values) {
+      bound = values;
+      return { first: async () => ({
+        user_id: "user-1", purpose: "verify_email",
+        created_at: now - 1000, expires_at: now + 3600000, consumed_at: now
+      }) };
+    }};
+  }};
+  assert.deepEqual(await consumeOneTimeToken(token, "verify_email", db, now), {
+    userId: "user-1", purpose: "verify_email"
+  });
+  assert.equal(bound[0], now);
+  assert.equal(bound[1], tokenHash);
+  assert.notEqual(bound[1], token);
+  assert.equal(bound[2], "verify_email");
+});
+
+test("one-time token consumption rejects invalid, wrong-purpose and already-used tokens", async () => {
+  const { createOneTimeToken, consumeOneTimeToken } = await import("../account-security.js");
+  const token = createOneTimeToken();
+  const db = { prepare(sql) {
+    assert.match(sql, /consumed_at IS NULL/);
+    return { bind() { return { first: async () => null }; }};
+  }};
+  assert.equal(await consumeOneTimeToken(token, "password_reset", db, 1_800_000_000_000), null);
+  assert.equal(await consumeOneTimeToken("bad-token", "verify_email", db), null);
+  assert.equal(await consumeOneTimeToken(token, "unknown", db), null);
+});
+
+test("one-time token consumption rejects malformed returned records", async () => {
+  const { createOneTimeToken, consumeOneTimeToken } = await import("../account-security.js");
+  const token = createOneTimeToken();
+  const now = 1_800_000_000_000;
+  const db = { prepare() { return { bind() { return { first: async () => ({
+    user_id: "user-1", purpose: "verify_email",
+    created_at: now + 1000, expires_at: now + 2000, consumed_at: now
+  }) }; }}; }};
+  assert.equal(await consumeOneTimeToken(token, "verify_email", db, now), null);
+});
