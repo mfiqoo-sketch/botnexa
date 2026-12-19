@@ -86,3 +86,24 @@ test("account business list rejects unsupported methods before database access",
     });
   }
 });
+
+test("self-service account endpoints remain unavailable until release gates are met", async () => {
+  const endpoints = [
+    "/account/register",
+    "/account/login",
+    "/account/verify-email",
+    "/account/resend-verification",
+    "/account/request-password-reset",
+    "/account/reset-password"
+  ];
+
+  for (const path of endpoints) {
+    const response = await request(path, "POST", {
+      Origin: siteOrigin,
+      "Content-Type": "application/json"
+    });
+    assert.equal(response.status, 404, path);
+    assert.equal(response.headers.get("Set-Cookie"), null, path);
+    assert.deepEqual(await response.json(), { error: "Not found" }, path);
+  }
+});
