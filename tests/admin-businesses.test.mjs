@@ -38,6 +38,11 @@ function database() {
         args: [],
         bind(...args) { this.args = args; return this; },
         async first() {
+          if (query.includes("FROM conversations WHERE id = ? AND business_id = ?")) {
+            return this.args[0] === "conversation-1" && this.args[1] === "business-2"
+              ? { id: "conversation-1", status: "open", created_at: "2026-12-20 10:00:00" }
+              : null;
+          }
           if (query.includes("FROM businesses WHERE id = ?")) {
             return this.args[0] === "business-2"
               ? (query.includes("SELECT id, name")
