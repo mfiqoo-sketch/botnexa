@@ -306,28 +306,50 @@ async function chat(request, env) {
     }
   }
 
-  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
-      "Content-Type": "application/json",
-      "HTTP-Referer": "https://mfiqoo-sketch.github.io/botnexa/",
-      "X-Title": "BotNexa"
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 700,
-      messages: [{ role: "system", content: SYSTEM + (businessContext ? "\n\n" + businessContext : "") }, ...messages]
-    })
-  });
+  let response;
+  try {
+    response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
+        "Content-Type": "application/json",
+        "HTTP-Referer": "https://mfiqoo-sketch.github.io/botnexa/",
+        "X-Title": "BotNexa"
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        max_tokens: 700,
+        messages: [{ role: "system", content: SYSTEM + (businessContext ? "\n\n" + businessContext : "") }, ...messages]
+      }),
+      signal: AbortSignal.timeout(30000)
+    });
+  } catch (error) {
+    console.error("OpenRouter connection failed:", error?.name || "NetworkError");
+    const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+    return json({
+      error: timedOut
+        ? "The AI service took too long to respond. Please try again."
+        : "The AI service could not be reached. Please try again."
+    }, timedOut ? 504 : 502);
+  }
 
-  const result = await response.json();
+  let result;
+  try {
+    result = await response.json();
+  } catch (error) {
+    console.error("OpenRouter returned an invalid response:", response.status);
+    return json({ error: "The AI service returned an unexpected response. Please try again." }, 502);
+  }
   if (!response.ok) {
     console.error("OpenRouter request failed:", response.status, result.error?.message || "Unknown upstream error");
     return json({ error: "The AI service is temporarily unavailable. Please try again." }, 502);
   }
 
-  const reply = result.choices?.[0]?.message?.content || "No reply received.";
+  const reply = result.choices?.[0]?.message?.content;
+  if (typeof reply !== "string" || !reply.trim()) {
+    console.error("OpenRouter response did not contain an assistant reply.");
+    return json({ error: "The AI service did not return a reply. Please try again." }, 502);
+  }
 
   if (body.businessId && conversationId && env.BOTNEXA_DB) {
     await env.BOTNEXA_DB.prepare(
