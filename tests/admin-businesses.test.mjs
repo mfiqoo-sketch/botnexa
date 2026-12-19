@@ -48,6 +48,12 @@ function database() {
           return null;
         },
         async all() {
+          if (query.includes("FROM conversations c")) {
+            return { results: [{ id: "conversation-1", status: "open", created_at: "2026-12-20 10:00:00", last_message: "Hello", message_count: 2 }] };
+          }
+          if (query.includes("FROM messages WHERE conversation_id")) {
+            return { results: [{ id: "message-1", role: "user", content: "Hello", created_at: "2026-12-20 10:00:00" }] };
+          }
           return { results: [{ id: "business-2", name: "Second Business", created_at: "2026-01-01" }] };
         }
       };
@@ -203,4 +209,48 @@ test("admin rejects oversized business profile fields before writing", async () 
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: "Invalid or oversized field: description" });
   assert.equal(db.statements.length, 0);
+});
+
+
+test("admin conversation inbox requires an authenticated session", async () => {
+  const response = await worker.fetch(
+    new Request("https://botnexa.test/admin/api/conversations?businessId=business-2"),
+    { ...admin, BOTNEXA_DB: database() }
+  );
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "Unauthorized." });
+});
+
+test("admin can list recent conversations for one business", async () => {
+  const cookie = await loginCookie();
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/conversations?businessId=business-2",
+    { headers: { Cookie: cookie } }
+  ), { ...admin, BOTNEXA_DB: database() });
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.conversations[0].id, "conversation-1");
+  assert.equal(data.conversations[0].message_count, 2);
+});
+
+test("admin can read messages only within the selected business conversation", async () => {
+  const cookie = await loginCookie();
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/conversations?businessId=business-2&conversationId=conversation-1",
+    { headers: { Cookie: cookie } }
+  ), { ...admin, BOTNEXA_DB: database() });
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.conversation.id, "conversation-1");
+  assert.equal(data.messages[0].content, "Hello");
+});
+
+test("admin conversation inbox requires a valid business ID", async () => {
+  const cookie = await loginCookie();
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/conversations",
+    { headers: { Cookie: cookie } }
+  ), { ...admin, BOTNEXA_DB: database() });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "Select a valid business first." });
 });
