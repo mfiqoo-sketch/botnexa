@@ -531,3 +531,57 @@ test("one-time token consumption rejects malformed returned records", async () =
   }) }; }}; }};
   assert.equal(await consumeOneTimeToken(token, "verify_email", db, now), null);
 });
+
+
+test("one-time token issuer stores only a hash for an eligible pending account", async () => {
+  const { issueOneTimeToken, hashOneTimeToken } = await import("../account-security.js");
+  const now = 1_800_000_000_000;
+  let values;
+  const db = { prepare(sql) {
+    assert.match(sql, /^INSERT INTO account_tokens/);
+    assert.match(sql, /status = 'pending' AND email_verified_at IS NULL/);
+    return { bind(...args) {
+      values = args;
+      return { run: async () => ({ meta: { changes: 1 } }) };
+    }};
+  }};
+  const issued = await issueOneTimeToken("user-pending", "verify_email", db, now);
+  assert.ok(issued);
+  assert.equal(issued.expiresAt, now + 24 * 60 * 60 * 1000);
+  assert.equal(values[0], await hashOneTimeToken(issued.token));
+  assert.notEqual(values[0], issued.token);
+  assert.equal(values[1], "user-pending");
+  assert.equal(values[2], "verify_email");
+});
+
+test("password reset token issuer requires an active verified account", async () => {
+  const { issueOneTimeToken } = await import("../account-security.js");
+  const now = 1_800_000_000_000;
+  let sqlText = "";
+  let values;
+  const db = { prepare(sql) {
+    sqlText = sql;
+    return { bind(...args) {
+      values = args;
+      return { run: async () => ({ meta: { changes: 1 } }) };
+    }};
+  }};
+  const issued = await issueOneTimeToken("user-active", "password_reset", db, now);
+  assert.ok(issued);
+  assert.match(sqlText, /status = 'active' AND email_verified_at IS NOT NULL/);
+  assert.equal(values[2], "password_reset");
+  assert.equal(issued.expiresAt, now + 60 * 60 * 1000);
+});
+
+test("one-time token issuer returns null for ineligible users and invalid arguments", async () => {
+  const { issueOneTimeToken } = await import("../account-security.js");
+  let queried = false;
+  const db = { prepare() {
+    queried = true;
+    return { bind() { return { run: async () => ({ meta: { changes: 0 } }) }; }};
+  }};
+  assert.equal(await issueOneTimeToken("disabled-user", "password_reset", db, 1_800_000_000_000), null);
+  assert.equal(await issueOneTimeToken("", "verify_email", db), null);
+  assert.equal(await issueOneTimeToken("user-1", "unknown", db), null);
+  assert.equal(queried, true);
+});

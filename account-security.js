@@ -409,3 +409,40 @@ export async function consumeOneTimeToken(token, expectedPurpose, db, now = Date
   if (record.consumed_at !== now) return null;
   return { userId: record.user_id, purpose: record.purpose };
 }
+
+
+/**
+ * Issue a bounded one-time email-verification or password-reset token.
+ * Eligibility is checked in the INSERT itself; only the token hash is stored.
+ * Email delivery is deliberately left to a separately configured provider.
+ */
+export async function issueOneTimeToken(userId, purpose, db, now = Date.now()) {
+  if (typeof userId !== "string" || !userId || userId.length > 128 ||
+      !["verify_email", "password_reset"].includes(purpose) ||
+      typeof db?.prepare !== "function" || !Number.isSafeInteger(now) || now < 0) {
+    return null;
+  }
+
+  const maximumAge = purpose === "verify_email"
+    ? EMAIL_VERIFICATION_TOKEN_MAX_AGE_MS
+    : PASSWORD_RESET_TOKEN_MAX_AGE_MS;
+  const token = createOneTimeToken();
+  const tokenHash = await hashOneTimeToken(token);
+  const expiresAt = now + maximumAge;
+  if (!Number.isSafeInteger(expiresAt)) return null;
+
+  const eligibility = purpose === "verify_email"
+    ? "status = 'pending' AND email_verified_at IS NULL"
+    : "status = 'active' AND email_verified_at IS NOT NULL AND email_verified_at <= ?";
+  const values = purpose === "verify_email"
+    ? [tokenHash, userId, purpose, now, expiresAt, userId]
+    : [tokenHash, userId, purpose, now, expiresAt, userId, now];
+  const result = await db.prepare(
+    "INSERT INTO account_tokens (token_hash, user_id, purpose, created_at, expires_at) " +
+    "SELECT ?, ?, ?, ?, ? FROM users WHERE id = ? AND " + eligibility
+  ).bind(...values).run();
+
+  const changes = result?.meta?.changes ?? result?.changes ?? 0;
+  if (!Number.isSafeInteger(changes) || changes !== 1) return null;
+  return { token, purpose, expiresAt };
+}
