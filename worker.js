@@ -249,8 +249,13 @@ async function chat(request, env) {
   }
   const messages = input;
 
-  if (!messages.length || !messages.some(m => m.role === "user")) {
-    return json({ error: "A user message is required." }, 400);
+  if (!messages.length || messages[messages.length - 1].role !== "user") {
+    return json({ error: "The latest message must be from the user." }, 400);
+  }
+  if (messages.some((message, index) =>
+      !message.content.trim() ||
+      (index > 0 && message.role === messages[index - 1].role))) {
+    return json({ error: "Messages must contain text and alternate between user and assistant." }, 400);
   }
   const totalCharacters = messages.reduce((total, message) => total + message.content.length, 0);
   if (totalCharacters > 12000) {
