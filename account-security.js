@@ -522,7 +522,12 @@ export async function resetAccountPassword(token, newPassword, db, now = Date.no
       "WHERE id = (SELECT user_id FROM account_tokens " +
       "WHERE token_hash = ? AND purpose = 'password_reset' AND consumed_at = ?) " +
       "AND status = 'active' AND email_verified_at IS NOT NULL AND email_verified_at <= ?"
-    ).bind(passwordHash, now, tokenHash, now, now)
+    ).bind(passwordHash, now, tokenHash, now, now),
+    db.prepare(
+      "UPDATE account_sessions SET revoked_at = ? WHERE user_id = (" +
+      "SELECT user_id FROM account_tokens WHERE token_hash = ? " +
+      "AND purpose = 'password_reset' AND consumed_at = ?) AND revoked_at IS NULL"
+    ).bind(now, tokenHash, now)
   ]);
   const consumed = results?.[0]?.meta?.changes ?? results?.[0]?.changes ?? 0;
   const updated = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
