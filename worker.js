@@ -14,7 +14,7 @@ const securityHeaders = {
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "https://mfiqoo-sketch.github.io",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Vary": "Origin"
 };
