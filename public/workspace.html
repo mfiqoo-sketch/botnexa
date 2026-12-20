@@ -103,6 +103,12 @@ body{background:radial-gradient(ellipse at 12% 0%,#263d79aa,transparent 35%),rad
      <button class="btn primary" type="submit">＋ Create AI draft</button>
     </form>
     <div id="cloneList" style="display:grid;gap:9px;margin-top:17px" aria-live="polite"></div>
+    <div class="actions" style="margin-top:14px">
+     <button class="btn" id="exportClones" type="button">Export AI backup</button>
+     <label class="btn" for="importClonesFile">Import AI backup</label>
+     <input id="importClonesFile" type="file" accept=".json,application/json" hidden>
+    </div>
+    <p id="cloneBackupStatus" class="muted" role="status" style="font-size:12px;margin:9px 0 0">Keep a backup if you change or reset your device. Import adds drafts without deleting existing ones.</p>
    </article>
    <article class="card">
     <h2 class="section-title">Knowledge folder</h2><p class="section-copy">Choose an assistant, then add the facts it should know.</p>
@@ -319,6 +325,44 @@ document.querySelectorAll("[data-export-records]").forEach(button=>button.addEve
 renderBusinessRecords();
 
 renderClones();
+
+// Portable AI Studio backup: exports drafts and safely merges validated imports.
+document.getElementById("exportClones").addEventListener("click",()=>{
+ try{
+  const payload={format:"botnexa-ai-studio-backup",version:1,exportedAt:new Date().toISOString(),assistants:clones};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download="botnexa-ai-backup.json";document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+  document.getElementById("cloneBackupStatus").textContent="AI backup exported. Store the file somewhere safe.";
+ }catch(error){document.getElementById("cloneBackupStatus").textContent="Could not export the AI backup.";}
+});
+document.getElementById("importClonesFile").addEventListener("change",async event=>{
+ const file=event.target.files?.[0];if(!file)return;
+ const status=document.getElementById("cloneBackupStatus");
+ try{
+  if(file.size>2*1024*1024)throw new Error("Backup file is larger than 2 MB.");
+  const data=JSON.parse(await file.text());
+  if(!data||data.format!=="botnexa-ai-studio-backup"||data.version!==1||!Array.isArray(data.assistants))throw new Error("Unsupported BotNexa AI backup.");
+  const valid=data.assistants.filter(item=>{
+   if(!item||typeof item!=="object"||typeof item.name!=="string"||typeof item.business!=="string"||!item.name.trim()||!item.business.trim())return false;
+   if(item.name.length>80||item.business.length>120||(typeof item.url==="string"&&item.url.length>300))return false;
+   const k=item.knowledge&&typeof item.knowledge==="object"&&!Array.isArray(item.knowledge)?item.knowledge:{};
+   return Object.entries(knowledgeFields).every(([key])=>k[key]===undefined||typeof k[key]==="string");
+  });
+  const existing=new Set(clones.map(item=>item.id));
+  const incoming=valid.filter(item=>typeof item.id!=="string"||!existing.has(item.id)).slice(0,Math.max(0,30-clones.length)).map((item,index)=>{
+   const k=item.knowledge||{},knowledge={};
+   Object.entries(knowledgeFields).forEach(([key])=>{const limit=key==="services"||key==="faq"?5000:key==="description"||key==="pricing"||key==="instructions"?3000:2000;knowledge[key]=typeof k[key]==="string"?k[key].slice(0,limit):"";});
+   if(typeof k.fileName==="string"&&typeof k.fileText==="string"){knowledge.fileName=k.fileName.slice(0,160);knowledge.fileText=k.fileText.slice(0,30000);}
+   return {id:typeof item.id==="string"&&item.id.length<=100?item.id:"import-"+Date.now().toString(36)+"-"+index,name:item.name.trim(),business:item.business.trim(),url:typeof item.url==="string"?item.url:"",knowledge,createdAt:typeof item.createdAt==="string"?item.createdAt:new Date().toISOString()};
+  });
+  if(!incoming.length)throw new Error(clones.length>=30?"This workspace already has 30 drafts.":"No new valid drafts were found.");
+  const previous=clones;clones=[...incoming,...clones].slice(0,30);
+  if(!persistClones()){clones=previous;throw new Error("Browser storage is full; no drafts were imported.");}
+  renderClones();status.textContent=incoming.length+" AI draft(s) imported. Existing drafts were kept.";
+ }catch(error){status.textContent=error.message||"Could not import this backup.";}
+ finally{event.target.value="";}
+});
 
 // Local text-file inspection: no upload, network request or AI claim.
 let analyzedDocument="";
