@@ -1038,7 +1038,26 @@ function setOpen(open){
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
 document.getElementById("heroChatBtn").addEventListener("click",()=>setOpen(true));
 for(const id of ["sideChatBtn","emmyPanelBtn","quickChat"]){const el=document.getElementById(id);if(el)el.addEventListener("click",()=>setOpen(true));}
-for(const id of ["emmyOpenInput","showFilesBtn","analyticsBtn","setupBtn","updatesBtn"]){const el=document.getElementById(id);if(el)el.addEventListener("click",()=>setOpen(true));}
+const quickPrompts={
+ "showFilesBtn":"Help me find and organize my files and projects.",
+ "analyticsBtn":"Show me an overview of the analytics available in BotNexa.",
+ "setupBtn":"Guide me through setting up my BotNexa workspace.",
+ "updatesBtn":"Show me the latest BotNexa platform updates."
+};
+for(const id of ["emmyOpenInput","showFilesBtn","analyticsBtn","setupBtn","updatesBtn"]){
+ const el=document.getElementById(id);
+ if(!el)continue;
+ el.addEventListener("click",()=>{
+  setOpen(true);
+  if(quickPrompts[id]){
+   messageInput.value=quickPrompts[id];
+   updateCharacterCount();
+   messageInput.style.height="auto";
+   messageInput.style.height=Math.min(messageInput.scrollHeight,105)+"px";
+   setTimeout(()=>messageInput.focus(),180);
+  }
+ });
+}
 
 
 closeBtn.addEventListener("click",()=>setOpen(false));
