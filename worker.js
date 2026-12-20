@@ -1264,3 +1264,5 @@ export default {
     return json({ error: "Not found" }, 404);
   }
 };
+
+// Deployment trigger: Cloudflare credentials are now configured in GitHub Actions.
