@@ -289,3 +289,5 @@ No provider has been selected or configured. Do not select one without user appr
 - Automated validation and website publishing workflows were triggered by these commits. Do not call the redesign deployed until the latest Pages build/publish workflow succeeds. Mobile/desktop visual QA on real devices is still required.
 
 - Follow-up UI polish: Emmy's floating launcher and chat header now use the same graphite/silver avatar treatment with restrained RGB edge accents; the hidden voice-input default remains Urdu (ur-PK). Latest index.html commit: c18328e06469149c9989d048e8c709988a02a61a.
+
+- Emmy's first-open greeting and unsupported-voice-language fallback are now in Pakistani Urdu; voice input remains configured for Urdu by default. Latest frontend commit: 9bc7a14b029974192b4fa781056265dcef12fa7a.
