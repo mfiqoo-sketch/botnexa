@@ -1145,7 +1145,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 <script src="./piper-urdu.js"></script>
 <script>
 const API_BASE=location.hostname==="mfiqoo-sketch.github.io"?"https://botnexa-api.mfiqoo.workers.dev":"";
-document.querySelectorAll('a[href="https://botnexa-api.mfiqoo.workers.dev/admin" data-admin-link="true"]').forEach(link=>link.href=`${API_BASE}/admin`);
+document.querySelectorAll('a[data-admin-link="true"]').forEach(link=>link.href=`${API_BASE}/admin`);
 
 const settingsToggle=document.getElementById("settingsToggle");
 const appearancePanel=document.getElementById("appearancePanel");
