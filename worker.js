@@ -1,6 +1,6 @@
 import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness } from "./account-security.js";
 
-const MODEL = "openai/gpt-4o-mini";
+const MODEL = "@cf/zai-org/glm-4.7-flash";
 const COOKIE = "bn_admin";
 const HOURS = 8;
 
@@ -717,7 +717,7 @@ async function adminBusinesses(request, env, method) {
 }
 
 async function chat(request, env) {
-  if (!env.OPENROUTER_API_KEY) return json({ error: "AI key is not configured." }, 500);
+  if (!env.AI || typeof env.AI.run !== "function") return json({ error: "The free AI service is not connected yet." }, 503);
 
   // Bound request size before parsing untrusted JSON.
   const contentLength = Number(request.headers.get("Content-Length") || 0);
@@ -772,7 +772,7 @@ async function chat(request, env) {
     return json({ error: "Conversation is too long. Please start a new chat or shorten the conversation." }, 413);
   }
 
-  // Require the Worker-native limiter before any paid provider request.
+  // Require the Worker-native limiter before any AI model request.
   // Cloudflare supplies CF-Connecting-IP; never trust browser forwarding headers.
   const clientIp = request.headers.get("CF-Connecting-IP");
   const chatLimiter = env.BOTNEXA_CHAT_LIMITER;
@@ -836,54 +836,36 @@ async function chat(request, env) {
     }
   }
 
-  let response;
-  try {
-    response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://mfiqoo-sketch.github.io/botnexa/",
-        "X-Title": "BotNexa"
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 700,
-        messages: [{ role: "system", content: SYSTEM +
-          (globalSettings.aiLanguage === "ur" ? "\n\nReply in Pakistani Urdu using Urdu script." :
-           globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
-           globalSettings.aiLanguage === "ur-en" ? "\n\nReply in a natural mix of Pakistani Urdu (Urdu script) and English." :
-           "\n\nRespond in the language used by the customer; prefer Pakistani Urdu when the customer writes in Urdu.") +
-          (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
-          (businessContext ? "\n\n" + businessContext : "") }, ...messages]
-      }),
-      signal: AbortSignal.timeout(30000)
-    });
-  } catch (error) {
-    console.error("OpenRouter connection failed:", error?.name || "NetworkError");
-    const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
-    return json({
-      error: timedOut
-        ? "The AI service took too long to respond. Please try again."
-        : "The AI service could not be reached. Please try again."
-    }, timedOut ? 504 : 502);
-  }
-
   let result;
   try {
-    result = await response.json();
+    result = await env.AI.run(MODEL, {
+      messages: [{ role: "system", content: SYSTEM +
+        (globalSettings.aiLanguage === "ur" ? "\n\nReply in Pakistani Urdu using Urdu script." :
+         globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
+         globalSettings.aiLanguage === "ur-en" ? "\n\nReply in a natural mix of Pakistani Urdu (Urdu script) and English." :
+         "\n\nAutomatically detect the language used by the customer and reply in that same language. Preserve Urdu in Urdu script and English in Latin script. Support language switching naturally.") +
+        (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
+        (businessContext ? "\n\n" + businessContext : "") }, ...messages],
+      max_completion_tokens: 700,
+      stream: false
+    });
   } catch (error) {
-    console.error("OpenRouter returned an invalid response:", response.status);
-    return json({ error: "The AI service returned an unexpected response. Please try again." }, 502);
-  }
-  if (!response.ok) {
-    console.error("OpenRouter request failed:", response.status, result.error?.message || "Unknown upstream error");
-    return json({ error: "The AI service is temporarily unavailable. Please try again." }, 502);
+    console.error("Workers AI chat failed:", error?.message || "AIError");
+    const detail = String(error?.message || "");
+    const quota = /limit|quota|neuron|capacity|rate/i.test(detail);
+    return json({
+      error: quota
+        ? "BotNexa's free AI daily limit is busy or has been reached. Please try again after the daily reset."
+        : "The free AI service is temporarily unavailable. Please try again shortly."
+    }, quota ? 429 : 503);
   }
 
-  const reply = result.choices?.[0]?.message?.content;
+  const reply = result?.response ||
+    result?.choices?.[0]?.message?.content ||
+    result?.output_text ||
+    result?.text;
   if (typeof reply !== "string" || !reply.trim()) {
-    console.error("OpenRouter response did not contain an assistant reply.");
+    console.error("Workers AI response did not contain an assistant reply.");
     return json({ error: "The AI service did not return a reply. Please try again." }, 502);
   }
 
@@ -995,7 +977,7 @@ export default {
     }
 
     if (path === "/" && method === "GET") {
-      return json({ name: "BotNexa", status: "online", ai: "OpenRouter" });
+      return json({ name: "BotNexa", status: "online", ai: "Cloudflare Workers AI" });
     }
 
     if (path === "/api/health" && method === "GET") {
