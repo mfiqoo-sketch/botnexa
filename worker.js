@@ -94,7 +94,7 @@ function loginPage(error = "") {
   main{background:#202635;padding:25px;border-radius:14px;width:85%;max-width:360px}
   input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border:0;border-radius:8px}
   button{background:#20c997;font-weight:bold}p{color:#ff8888}
-  <style>
+  </style><style>
   :root{color-scheme:dark;--bnx-bg:#0b0d10;--bnx-panel:#171c22;--bnx-line:#aeb9c526;--bnx-text:#edf1f5;--bnx-muted:#9ba6b2;--bnx-accent:#c4b18b}
   body{background:radial-gradient(ellipse at 50% -20%,#c4b18b14,transparent 45%),linear-gradient(145deg,#090b0e,#151a20 58%,#0a0c0f);color:var(--bnx-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial}
   main{border:1px solid var(--bnx-line);border-radius:20px;background:linear-gradient(145deg,#1b2128,#11151a);box-shadow:0 24px 70px #0009,inset 0 1px #ffffff0b}
@@ -280,7 +280,7 @@ function customizationPage() {
   .note{padding:14px;background:#0b1730;border:1px solid #395783;border-radius:14px}
   #status{padding:11px 13px;border-radius:12px;background:#0b1730;border:1px solid #30466f;font-size:12px}
   @media(max-width:560px){body{padding:12px 10px}main{margin:8px auto;padding:20px 16px;border-radius:21px}.grid{grid-template-columns:1fr}h2{margin-top:23px}}
-  <style>
+  </style></style><style>
   :root{color-scheme:dark;--bnx-line:#aeb9c526;--bnx-text:#edf1f5;--bnx-muted:#9ba6b2;--bnx-accent:#c4b18b}
   body{background:radial-gradient(ellipse at 50% -20%,#c4b18b14,transparent 45%),linear-gradient(145deg,#090b0e,#151a20 58%,#0a0c0f);color:var(--bnx-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial}
   main{border:1px solid var(--bnx-line);border-radius:22px;background:linear-gradient(145deg,#1b2128,#11151a);box-shadow:0 24px 70px #0009,inset 0 1px #ffffff0b}
