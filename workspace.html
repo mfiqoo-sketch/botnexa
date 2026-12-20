@@ -205,7 +205,7 @@ const recordTypes=["services","customers","orders","inventory","finance","projec
 let businessRecords={services:[],customers:[],orders:[],inventory:[],finance:[],projects:[]};
 try{
  const saved=JSON.parse(localStorage.getItem(recordsKey)||"{}");
- if(saved&&typeof saved==="object")recordTypes.forEach(type=>{if(Array.isArray(saved[type]))businessRecords[type]=saved[type].slice(0,2000);});
+ if(saved&&typeof saved==="object")recordTypes.forEach(type=>{if(Array.isArray(saved[type]))businessRecords[type]=saved[type].filter(item=>item&&typeof item==="object"&&!Array.isArray(item)&&typeof item.id==="string").slice(0,2000);});
 }catch(error){businessRecords={services:[],customers:[],orders:[],inventory:[],finance:[],projects:[]};}
 function saveBusinessRecords(){
  try{localStorage.setItem(recordsKey,JSON.stringify(businessRecords));return true;}
@@ -303,6 +303,7 @@ document.addEventListener("click",event=>{
  const remove=event.target.closest("[data-record-delete]");
  if(remove){
   const type=remove.dataset.recordDelete,id=remove.dataset.recordId;
+  if(!confirm("Delete this record?"))return;
   const old=businessRecords[type];businessRecords[type]=old.filter(x=>x.id!==id);
   if(!saveBusinessRecords()){businessRecords[type]=old;alert("Could not update browser storage.");return;}
   renderBusinessRecords();
