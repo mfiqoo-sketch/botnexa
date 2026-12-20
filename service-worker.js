@@ -1,4 +1,4 @@
-const CACHE_NAME = "botnexa-shell-v6";
+const CACHE_NAME = "botnexa-shell-v7";
 const APP_BASE = new URL("./", self.registration.scope);
 const SHELL_URLS = [
   APP_BASE.href,
@@ -33,7 +33,7 @@ self.addEventListener("fetch", event => {
 
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request)
+      fetch(new Request(request, {cache:"no-store"}))
         .then(response => {
           if (response.ok) {
             const copy = response.clone();
