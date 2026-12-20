@@ -4,8 +4,8 @@ const SHELL_URLS = [
   APP_BASE.href,
   new URL("manifest.webmanifest", APP_BASE).href,
   new URL("icon.svg", APP_BASE).href,
-  new URL("emmy-avatar.svg",
-  new URL("sophia-avatar.svg", APP_BASE).href, APP_BASE).href
+  new URL("emmy-avatar.svg", APP_BASE).href,
+  new URL("sophia-avatar.svg", APP_BASE).href
 ];
 
 self.addEventListener("install", event => {
