@@ -857,6 +857,33 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
 .launcher[aria-expanded="true"]{width:42px;height:42px;right:22px;bottom:22px;background:linear-gradient(145deg,#e7ebef,#9aa4ad);color:#20262c}
 .launcher-ring{display:none}.call-avatar-img{width:88px;height:88px;border:3px solid #c8d0d8;box-shadow:0 0 25px #aeb9c044}.call-name{font-size:18px;letter-spacing:.2px}
 @media(max-width:620px){.window{right:14px;bottom:calc(78px + env(safe-area-inset-bottom));width:calc(100vw - 28px);height:min(490px,calc(100dvh - 96px - env(safe-area-inset-bottom)));border-radius:20px}.window-head{padding:10px 11px}.launcher{width:49px;height:49px;right:15px;bottom:15px}.launcher[aria-expanded="true"]{width:40px;height:40px;right:19px;bottom:19px}}
+
+/* Single-entry Emmy assistant: compact silver glass UI */
+.window{z-index:40;width:min(338px,calc(100vw - 30px));height:min(448px,calc(100dvh - 112px));right:16px;bottom:82px;border-radius:21px;border:1px solid #dce4ed66;background:linear-gradient(150deg,#252b32f5,#11161cf7 72%);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 28px 90px #000e,0 0 0 1px #ffffff0b,inset 0 1px #ffffff28}
+.window-head{padding:9px 12px;min-height:54px}
+.ai-mark{width:30px;height:30px;padding:1px}
+.head-title{font-size:13px}.head-sub{font-size:9px}
+.chat-body{padding:10px}.welcome{padding:10px;margin-bottom:10px}
+.message{font-size:12px;padding:8px 10px;margin:7px 0}
+.composer-wrap{padding:8px 9px calc(8px + env(safe-area-inset-bottom))}
+.composer{gap:5px;padding:5px 6px;border-radius:17px}
+textarea{font-size:12px;padding:7px 2px}
+.tool{width:30px;height:30px;flex-basis:30px}
+.live-talk{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border:1px solid #c4ceda55;border-radius:50%;background:linear-gradient(145deg,#d9e0e7,#788592);color:#17212b;box-shadow:inset 0 1px 2px #fff5,0 3px 9px #0006;cursor:pointer;padding:0}
+.live-talk svg{width:16px;height:16px}
+.live-talk[aria-pressed="true"]{background:linear-gradient(145deg,#f0f3f6,#aeb8c3);box-shadow:0 0 0 3px #c5d0dd22,0 0 16px #c5d0dd55}
+.launcher{z-index:41;width:46px;height:46px;right:17px;bottom:17px;padding:2px;border-radius:50%;border:1px solid #eef2f6;background:linear-gradient(145deg,#f4f6f8 0%,#b9c2cc 48%,#737f8c 100%);box-shadow:0 8px 26px #000b,0 0 0 3px #c9d3df24,inset 0 1px 2px #fff;animation:emmySilverPulse 3.2s ease-in-out infinite}
+.launcher-avatar{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.launcher-ring{display:block;inset:-4px;border:1px solid #dce5ef88;border-radius:50%;animation:ring 3.2s ease-out infinite}
+.launcher[aria-expanded="true"]{width:38px;height:38px;right:21px;bottom:21px;background:linear-gradient(145deg,#f4f6f8,#a8b2bd);animation:none}
+.launcher[aria-expanded="true"] .launcher-avatar{display:none}
+.launcher[aria-expanded="true"] #launcherIcon{display:block;width:17px;height:17px}
+@keyframes emmySilverPulse{0%,100%{box-shadow:0 8px 26px #000b,0 0 0 3px #c9d3df20,inset 0 1px 2px #fff}50%{box-shadow:0 8px 28px #000b,0 0 0 5px #dbe4ee30,0 0 18px #cbd5e155,inset 0 1px 2px #fff}}
+body.assistant-open .site{filter:blur(7px) brightness(.42);pointer-events:none;user-select:none}
+body.assistant-open::after{z-index:38;background:#05080dbd;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+@media(max-width:620px){.window{right:12px;bottom:calc(72px + env(safe-area-inset-bottom));width:calc(100vw - 24px);height:min(430px,calc(100dvh - 94px - env(safe-area-inset-bottom)));border-radius:19px}.launcher{width:44px;height:44px;right:14px;bottom:14px}.launcher[aria-expanded="true"]{width:36px;height:36px;right:18px;bottom:18px}}
+@media(prefers-reduced-motion:reduce){.launcher,.launcher-ring{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -879,7 +906,7 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
   <a class="sd-side-brand" href="#dashboard"><span class="sd-side-logo">B</span><span><b>BotNexa</b><small>DREAM · BUILD · GROW</small></span></a>
   <div class="sd-label">WORKSPACE</div>
   <a class="sd-link active" href="#dashboard"><span>⌂</span>Dashboard</a>
-  <button class="sd-link" id="sideChatBtn"><span>♙</span>AI Assistant</button>
+
   <a class="sd-link" href="#file-library"><span>▣</span>Files &amp; Projects</a>
   <a class="sd-link" href="#features"><span>▥</span>Analytics</a>
   <a class="sd-link" href="#business"><span>▤</span>Business Tools</a>
@@ -891,7 +918,7 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
   <div class="sd-topline"><div class="sd-search"><span>⌕</span><span>Search anything...</span><kbd>Ctrl K</kbd></div><button class="sd-top-icon" aria-label="Notifications">♧<i>3</i></button><button class="sd-top-icon" aria-label="Language">◎</button><button class="sd-user"><span>S</span>BotNexa <b>⌄</b></button><button class="sd-theme" id="settingsToggleDashboard" aria-label="Appearance settings">☼</button></div>
   <div class="sd-content-grid">
    <div class="sd-primary-col">
-    <section class="sd-hero"><div class="sd-hero-copy"><div class="sd-kicker">✦ &nbsp; YOUR AI BUSINESS PLATFORM</div><h1>Welcome Back,<br/><span>BotNexa!</span></h1><p>Smarter Tools. Greater Possibilities.</p><button class="sd-primary" id="heroChatBtn">Meet Emmy &nbsp; ↗</button></div><div class="sd-orbit"><div class="sd-ring"></div><div class="sd-ring second"></div><div class="sd-platform"></div><div class="sd-b">B</div></div></section>
+    <section class="sd-hero"><div class="sd-hero-copy"><div class="sd-kicker">✦ &nbsp; YOUR AI BUSINESS PLATFORM</div><h1>Welcome Back,<br/><span>BotNexa!</span></h1><p>Smarter Tools. Greater Possibilities.</p></div><div class="sd-orbit"><div class="sd-ring"></div><div class="sd-ring second"></div><div class="sd-platform"></div><div class="sd-b">B</div></div></section>
     <div class="sd-stats"><article><i>▣</i><small>Total Projects</small><b>—</b><em>Workspace overview</em></article><article><i class="violet">♙</i><small>Active Users</small><b>—</b><em>Live data not connected</em></article><article><i class="red">⌁</i><small>Revenue</small><b>—</b><em>Connect business data</em></article><article><i class="silver">▤</i><small>Storage</small><b>—</b><em>Usage details soon</em></article></div>
     <div class="sd-workspace-row" id="file-library">
      <section class="sd-files"><div class="sd-heading"><div><small>YOUR WORKSPACE</small><h2>All Files <span>⌄</span></h2></div><a href="#business">View All &nbsp; →</a></div><div class="sd-file-grid">
@@ -900,11 +927,11 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
       <a href="#business" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><rect x="7" y="9" width="50" height="46" rx="8" fill="#db315e" stroke="#ffe4ed" stroke-width="2"/><circle cx="22" cy="23" r="5" fill="white"/><path d="m11 49 15-15 9 9 8-8 11 14" fill="none" stroke="white" stroke-width="3"/></svg></span><b>Media</b><small>Images &amp; creative</small></a>
       <a href="#business" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><path d="M10 10h44v12H10z" fill="#dce8f6" stroke="white" stroke-width="2"/><path d="M16 22h32v34H16z" fill="#1a3d63" stroke="#9ddcff" stroke-width="2"/><path d="M25 33h14M25 42h14" stroke="#6bcaff" stroke-width="4" stroke-linecap="round"/></svg></span><b>Others</b><small>More resources</small></a>
      </div></section>
-     <section class="sd-quick"><div class="sd-heading"><div><small>QUICK ACTIONS</small><h2>Get Things Done</h2></div><span>ϟ</span></div><button id="quickChat">✧ &nbsp; Ask Emmy <b>↗</b></button><a href="#features">⌁ &nbsp; Explore Features <b>↗</b></a><a href="#business">▣ &nbsp; Business Tools <b>↗</b></a><a href="#faq">⚙ &nbsp; Help &amp; Settings <b>↗</b></a><div class="sd-mini-status"><i>✓</i><span><b>All Systems Online</b><small>BotNexa services are ready</small></span></div></section>
+     <section class="sd-quick"><div class="sd-heading"><div><small>QUICK ACTIONS</small><h2>Get Things Done</h2></div><span>ϟ</span></div><a href="#features">⌁ &nbsp; Explore Features <b>↗</b></a><a href="#business">▣ &nbsp; Business Tools <b>↗</b></a><a href="#faq">⚙ &nbsp; Help &amp; Settings <b>↗</b></a><div class="sd-mini-status"><i>✓</i><span><b>All Systems Online</b><small>BotNexa services are ready</small></span></div></section>
     </div>
    </div>
    <aside class="sd-right-col">
-    <section class="sd-emmy"><div class="sd-emmy-head"><span class="sd-emmy-icon">♙</span><div><b>Emmy</b><small><i></i> Online · Ready to help</small></div><button class="sd-close-chat" id="emmyPanelBtn" aria-label="Open Emmy">↗</button></div><div class="sd-robot"><div class="sd-robot-face"><i></i><i></i></div><span class="sd-robot-orbit"></span></div><div class="sd-chat-bubble">Hello! I’m Emmy, your BotNexa assistant.<br/>How can I help you today?</div><div class="sd-chat-shortcuts"><button id="showFilesBtn">Show my files</button><button id="analyticsBtn">Analytics overview</button><button id="setupBtn">Help me with setup</button><button id="updatesBtn">Latest updates</button></div><button class="sd-chat-input" id="emmyOpenInput">Type a message... <span>➤</span></button></section>
+    
     <section class="sd-system-card"><div class="sd-heading"><h2>System Status</h2><span>→</span></div><div class="sd-pulse"><span>✓</span></div><b>All Systems Online</b><small>Platform interface is ready</small><a href="#faq">View Details &nbsp; →</a></section>
    </aside>
   </div>
@@ -938,11 +965,7 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
    <div class="ai-mark"><img src="./emmy-avatar.svg" alt=""></div>
    <div><div class="head-title">Emmy</div><div class="head-sub"><span class="live-dot"></span> Online</div></div>
   </div>
-  <div class="head-actions">
-   <button class="new-chat" id="downloadChat" type="button" aria-label="Download this conversation" title="Download conversation" disabled>↓ Save chat</button>
-   <button class="new-chat" id="newChat" type="button" aria-label="Start a new chat">+ New chat</button>
-  </div>
- </div>
+</div>
  <div class="chat-body" id="chatBody" aria-live="polite">
   <div class="welcome">
    <div class="welcome-top"><img class="mini-avatar" src="./emmy-avatar.svg" alt=""> Hello, welcome!</div>
@@ -953,7 +976,7 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
   <div class="call-orbit"><div class="call-orbit-ring"></div><img class="call-avatar-img" src="./emmy-avatar.svg" alt=""></div>
   <div class="call-name">Emmy</div>
   <div class="call-status" id="liveCallStatus">آپ کی بات سن رہی ہوں…</div>
-  <button class="call-audio-test" id="callAudioTest" type="button">🔊 آواز چیک کریں</button>
+
   <div class="call-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="call-hint">BotNexa Live Voice</div>
   <div class="call-timer" id="liveCallTimer" aria-live="polite">03:00</div>
@@ -969,7 +992,7 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
    <button class="tool voice-mic" id="micBtn" type="button" aria-label="Start voice input" title="Start voice input" aria-pressed="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
    </button>
-   <button class="live-talk" id="liveTalkBtn" type="button" aria-pressed="false" title="Start hands-free voice conversation">LIVE TALK</button>
+   <button class="live-talk" id="liveTalkBtn" type="button" aria-label="Start voice call" aria-pressed="false" title="Start hands-free voice conversation"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 3 4 5c-.8.6-.9 1.7-.5 2.7 2.1 5.4 6.4 9.7 11.8 11.8 1 .4 2.1.3 2.7-.5l2-3-5-3 2-2c-2.2-1.1-3.9-2.8-5-5l2-2-3-5Z" fill="currentColor"/></svg></button>
    <button class="tool send" id="sendBtn" type="submit" aria-label="Send message">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
    </button>
@@ -1126,7 +1149,7 @@ document.querySelector(".composer-note").textContent=businessId
 const historyKey="botnexa-chat-v1:"+(businessId||"general");
 function saveChat(){
  try{localStorage.setItem(historyKey,JSON.stringify({messages:chatHistory.slice(-100),conversationId}));}catch(e){}
- downloadChatBtn.disabled=chatHistory.length===0;
+ if(downloadChatBtn)downloadChatBtn.disabled=chatHistory.length===0;
 }
 function downloadChat(){
  if(!chatHistory.length)return;
@@ -1137,7 +1160,7 @@ function downloadChat(){
  anchor.href=objectUrl;anchor.download="botnexa-chat-"+new Date().toISOString().slice(0,10)+".txt";
  document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
 }
-downloadChatBtn.addEventListener("click",downloadChat);
+downloadChatBtn?.addEventListener("click",downloadChat);
 function showWelcome(){
  chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div><p>I’m Emmy. How can I help you today?</p></div>';
 }
@@ -1153,7 +1176,7 @@ function restoreChat(){
    addMessage(item.content,item.role==="assistant"?"bot":"user");
    previousRole=item.role;
   }
-  downloadChatBtn.disabled=chatHistory.length===0;
+  if(downloadChatBtn)downloadChatBtn.disabled=chatHistory.length===0;
  }catch(e){try{localStorage.removeItem(historyKey);}catch(ignore){}}
 }
 function setOpen(open){
@@ -1169,7 +1192,7 @@ function setOpen(open){
  else launcher.focus();
 }
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
-document.getElementById("heroChatBtn").addEventListener("click",()=>setOpen(true));
+document.getElementById("heroChatBtn")?.addEventListener("click",()=>setOpen(true));
 for(const id of ["sideChatBtn","emmyPanelBtn","quickChat"]){const el=document.getElementById(id);if(el)el.addEventListener("click",()=>setOpen(true));}
 const quickPrompts={
  "showFilesBtn":"Help me find and organize my files and projects.",
@@ -1195,7 +1218,7 @@ for(const id of ["emmyOpenInput","showFilesBtn","analyticsBtn","setupBtn","updat
 
 closeBtn?.addEventListener("click",()=>{if(liveTalkMode)endLiveTalk(false);setOpen(false);});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&chatWindow.classList.contains("open")){if(liveTalkMode)endLiveTalk(false);setOpen(false);}});
-newChatBtn.addEventListener("click",()=>{
+newChatBtn?.addEventListener("click",()=>{
  if(sendBtn.disabled)return;
  if(!chatHistory.length&&!conversationId)return;
  if(!window.confirm("Start a new chat? This clears the conversation from this browser only; saved business records are not deleted."))return;
@@ -1213,7 +1236,7 @@ function addMessage(text,role,extra=""){
  }
  chatBody.appendChild(el);chatBody.scrollTop=chatBody.scrollHeight;return el;
 }
-function setBusy(v){sendBtn.disabled=v;micBtn.disabled=v;messageInput.disabled=v;newChatBtn.disabled=v;chatForm.setAttribute("aria-busy",String(v));}
+function setBusy(v){sendBtn.disabled=v;micBtn.disabled=v;messageInput.disabled=v;if(newChatBtn)newChatBtn.disabled=v;chatForm.setAttribute("aria-busy",String(v));}
 function getRequestMessages(){
  const selected=[];let total=0;
  for(let i=chatHistory.length-1;i>=0&&selected.length<20;i--){
