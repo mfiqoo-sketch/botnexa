@@ -201,15 +201,25 @@ async function readGlobalSiteSettings(env) {
 function customizationPage() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>BotNexa · Super Admin Customization</title><style>
-  *{box-sizing:border-box}body{margin:0;padding:22px;background:#0b0d10;color:#edf1f6;font:15px system-ui,Arial}
-  main{max-width:760px;margin:20px auto;padding:24px;background:#171c23;border:1px solid #ffffff20;border-radius:18px}
-  h1{font-size:25px;margin:0 0 6px}h2{font-size:17px;margin:24px 0 10px;color:#d9e0e8}
-  p,small{color:#aeb8c4;line-height:1.6}label{display:block;margin:12px 0 6px;color:#dce3eb;font-size:13px}
-  input,select,textarea,button{width:100%;padding:12px;border-radius:9px;border:1px solid #566170;background:#0d1218;color:#f4f6f9;font:inherit}
-  input[type=color],input[type=checkbox]{width:auto;vertical-align:middle}textarea{min-height:90px}
-  button{margin-top:18px;background:linear-gradient(135deg,#f0f2f5,#9ba7b5);color:#11161c;font-weight:750;border:0}
-  a{color:#d1bdf5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.note{padding:12px;background:#101821;border:1px solid #354354;border-radius:10px}
-  @media(max-width:560px){.grid{grid-template-columns:1fr}main{padding:17px}}
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;padding:24px 16px;background:radial-gradient(ellipse at 12% 0%,#253f83 0%,transparent 42%),radial-gradient(ellipse at 100% 20%,#54347766 0%,transparent 35%),linear-gradient(145deg,#070b18,#101a31 58%,#080d1c);color:#f1f5ff;font:15px Inter,system-ui,-apple-system,"Segoe UI",Arial}
+  main{max-width:820px;margin:18px auto;padding:clamp(20px,4vw,34px);background:linear-gradient(145deg,#162746f5,#0d172bf5 65%,#11162af5);border:1px solid #536da8;border-radius:26px;box-shadow:0 28px 85px #020617b8,inset 0 1px #ffffff18;position:relative;overflow:hidden}
+  main:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#67e8f9,#818cf8,#c084fc,#5eead4)}
+  h1{font-size:clamp(24px,5vw,32px);letter-spacing:-.8px;margin:0 0 8px;background:linear-gradient(90deg,#fff,#a9c8ff 70%,#8cebe7);background-clip:text;color:transparent}
+  h2{font-size:16px;letter-spacing:.35px;margin:27px 0 12px;color:#b9d4ff}
+  p,small{color:#a9b9d6;line-height:1.65}label{display:block;margin:12px 0 7px;color:#dce8ff;font-size:13px;font-weight:600}
+  input,select,textarea,button{width:100%;padding:13px 14px;border-radius:13px;border:1px solid #3b527e;background:#0b1530;color:#f4f7ff;font:inherit;outline:none;box-shadow:inset 0 1px #ffffff08}
+  input:focus,select:focus,textarea:focus{border-color:#67dce8;box-shadow:0 0 0 3px #22d3ee20}
+  input[type=color]{width:58px;height:43px;padding:5px;vertical-align:middle}input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#67e8f9}
+  textarea{min-height:100px;resize:vertical}
+  button{margin-top:20px;min-height:48px;background:linear-gradient(110deg,#67e8f9,#8b9cff 55%,#c084fc);color:#071426;font-weight:800;border:0;cursor:pointer;box-shadow:0 10px 28px #4f46e544;transition:transform .18s,filter .18s}
+  button:hover{transform:translateY(-2px);filter:brightness(1.08)}button:disabled{opacity:.6;cursor:wait;transform:none}
+  a{color:#8ee9f3;text-decoration:none}a:hover{color:#fff;text-decoration:underline}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid>div{padding:13px;border:1px solid #30466f;border-radius:16px;background:linear-gradient(145deg,#ffffff0a,#ffffff03)}
+  .note{padding:14px;background:#0b1730;border:1px solid #395783;border-radius:14px}
+  #status{padding:11px 13px;border-radius:12px;background:#0b1730;border:1px solid #30466f;font-size:12px}
+  @media(max-width:560px){body{padding:12px 10px}main{margin:8px auto;padding:20px 16px;border-radius:21px}.grid{grid-template-columns:1fr}h2{margin-top:23px}}
   </style></head><body><main><h1>BotNexa · Super Admin</h1>
   <p>Global website settings. Only the authenticated BotNexa administrator can open and save this panel.</p>
   <p><a href="/admin">← Back to Business Admin</a></p>
