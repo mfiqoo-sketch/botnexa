@@ -717,8 +717,6 @@ async function adminBusinesses(request, env, method) {
 }
 
 async function chat(request, env) {
-  if (!env.AI || typeof env.AI.run !== "function") return json({ error: "The free AI service is not connected yet." }, 503);
-
   // Bound request size before parsing untrusted JSON.
   const contentLength = Number(request.headers.get("Content-Length") || 0);
   if (contentLength > 96 * 1024) {
@@ -795,6 +793,8 @@ async function chat(request, env) {
     console.error("Chat rate limiter unavailable:", error?.message || "RateLimitError");
     return json({ error: "The chat service is temporarily unavailable." }, 503);
   }
+
+  if (!env.AI || typeof env.AI.run !== "function") return json({ error: "The chat service is temporarily unavailable." }, 503);
 
   const globalSettings = await readGlobalSiteSettings(env);
   let conversationId = body.conversationId || null;
