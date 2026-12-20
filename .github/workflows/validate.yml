@@ -53,6 +53,9 @@ jobs:
           console.log("Website JavaScript syntax is valid.");
           NODE
 
+      - name: Check local Urdu voice JavaScript syntax
+        run: node --input-type=module --check < piper-urdu.js
+
       - name: Validate installable PWA files
         run: |
           node --input-type=module --check < service-worker.js
