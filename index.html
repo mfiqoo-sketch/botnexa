@@ -1316,7 +1316,7 @@ if(SpeechRecognition){
  }
  micBtn.addEventListener("click",()=>{
   if(listening){
-   manuallyStopped=true;listening=false;
+   manuallyStopped=true;listening=false;recognitionStarting=false;
    if(restartTimer)clearTimeout(restartTimer);
    try{recognition.stop();}catch(e){}
    setMicState(false);return;
