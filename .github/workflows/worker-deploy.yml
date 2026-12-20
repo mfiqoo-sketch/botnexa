@@ -98,3 +98,12 @@ jobs:
           curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/api/public-settings" -o "$RUNNER_TEMP/worker-settings.json"
           jq -e 'type == "object"' "$RUNNER_TEMP/worker-settings.json" >/dev/null
           echo "PASS: public settings endpoint returned valid JSON."
+
+          chat_status=$(curl --silent --show-error --output "$RUNNER_TEMP/worker-chat-check.json" --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --data '{}' "$WORKER_URL/api/chat")
+          if [ "$chat_status" != "400" ] || ! jq -e '.error == "Messages must contain text and alternate between user and assistant."' "$RUNNER_TEMP/worker-chat-check.json" >/dev/null; then
+            echo "::error::Chat API preflight failed. Expected validation response HTTP 400; received HTTP $chat_status."
+            exit 1
+          fi
+          echo "PASS: chat API is live, AI key is configured, and invalid input was rejected before any paid AI request."
