@@ -1059,6 +1059,83 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 }
 @media(max-width:420px){.sd-core-grid .sd-file{min-height:118px}.sd-hero h1{font-size:30px}}
 
+
+/* Full-screen app landing: the dashboard is the home screen, not a long marketing page */
+html,body{width:100%;height:100%;min-height:0;overflow:hidden}
+.site{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.site>.top{height:58px;min-height:58px;flex:0 0 58px;padding:0 22px}
+.site>.top .top-nav{display:none!important}
+.silver-dashboard{width:100%;max-width:none;flex:1 1 auto;min-height:0;height:auto;margin:0;padding:12px 14px 10px;display:grid;grid-template-columns:215px minmax(0,1fr);gap:12px;overflow:hidden;border-radius:0}
+.sd-side,.sd-main{border-radius:17px}
+.sd-side{min-height:0;height:100%;padding:15px 12px;gap:6px}
+.sd-side-brand{margin-bottom:9px}
+.sd-side .sd-link{padding:10px 11px;font-size:12px}
+.sd-main{height:100%;min-height:0;padding:12px 15px;display:flex;flex-direction:column}
+.sd-topline{height:35px;min-height:35px;flex:0 0 35px;margin-bottom:9px}
+.sd-content-grid{display:block;flex:1 1 auto;min-height:0;overflow:hidden}
+.sd-primary-col{height:100%;display:grid;grid-template-rows:minmax(145px, .9fr) minmax(0,1fr);gap:11px}
+.sd-hero{height:auto;min-height:145px;padding:20px 24px}
+.sd-hero h1{font-size:clamp(25px,3vw,39px);margin:11px 0 6px}
+.sd-hero p{font-size:11px;margin:0;max-width:450px}
+.sd-orbit{width:35%;height:90%}
+.sd-workspace-row{display:block;min-height:0;overflow:hidden}
+.sd-files{height:100%;min-height:0;padding:13px 15px;border:1px solid #c8d9ec28;border-radius:15px;background:#0d1726}
+.sd-heading{margin-bottom:10px}
+.sd-heading h2{font-size:17px}
+.sd-core-grid{height:calc(100% - 42px);grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important}
+.sd-core-grid .sd-file{min-height:0;height:100%;padding:14px;display:flex;flex-direction:column;justify-content:center}
+.sd-core-grid .sd-file-icon{width:36px;height:36px;font-size:17px}
+.sd-core-grid .sd-file b{font-size:13px;margin-top:10px}
+.sd-core-grid .sd-file small{font-size:10px}
+.sd-foot{height:24px;min-height:24px;flex:0 0 24px;margin-top:7px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid #c8d9ec26;color:#7188a4;font-size:8px;letter-spacing:1px}
+.content-section,.business-cta,.site>.footer{display:none!important}
+#installStatus{position:absolute;bottom:42px;left:18px;margin:0;font-size:10px}
+@media(max-width:760px){
+ .site>.top{height:48px;min-height:48px;flex-basis:48px;padding:0 12px}
+ .brand{gap:8px}.brand-icon{width:32px;height:32px;border-radius:10px}
+ .brand-name{font-size:15px}.brand-sub{font-size:8px;letter-spacing:.8px}
+ .theme-toggle{padding:7px 9px;font-size:10px}
+ .silver-dashboard{padding:7px;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:7px}
+ .sd-side{height:auto;min-height:0;padding:7px 8px;border-radius:13px;display:flex;flex-direction:row;align-items:center;gap:4px}
+ .sd-side-brand{flex:0 0 auto;margin:0 5px 0 0;gap:6px}
+ .sd-side-logo{width:29px;height:29px}
+ .sd-side-brand b{font-size:11px}.sd-side-brand small{display:none!important}
+ .sd-side .sd-label,.sd-side .sd-plan{display:none}
+ .sd-side .sd-link{flex:1 1 0;min-width:0;padding:7px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:9px;text-align:center}
+ .sd-side .sd-link span{font-size:15px}
+ .sd-main{padding:8px;border-radius:13px}
+ .sd-topline{height:27px;min-height:27px;flex-basis:27px;margin-bottom:6px}
+ .sd-top-title{font-size:11px}
+ .sd-install{padding:5px 8px;font-size:9px}
+ .sd-theme{width:28px;height:28px;font-size:17px}
+ .sd-primary-col{grid-template-rows:minmax(115px,.8fr) minmax(0,1fr);gap:7px}
+ .sd-hero{min-height:115px;padding:13px 14px;border-radius:13px}
+ .sd-hero h1{font-size:clamp(21px,5vw,29px);margin:7px 0 4px}
+ .sd-kicker{font-size:7px;letter-spacing:1.2px}
+ .sd-hero p{font-size:9px;line-height:1.35;max-width:62%}
+ .sd-orbit{right:0;width:43%;height:100%;transform:scale(.78)}
+ .sd-files{padding:9px;border-radius:12px}
+ .sd-heading{margin-bottom:7px}
+ .sd-heading small{font-size:7px}.sd-heading h2{font-size:13px}
+ .sd-heading>a{font-size:9px}
+ .sd-core-grid{height:calc(100% - 35px);grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:repeat(2,minmax(0,1fr));gap:7px!important}
+ .sd-core-grid .sd-file{padding:9px;border-radius:11px}
+ .sd-core-grid .sd-file-icon{width:29px;height:29px;font-size:14px;border-radius:9px}
+ .sd-core-grid .sd-file b{font-size:11px;margin-top:6px}
+ .sd-core-grid .sd-file small{font-size:8px}
+ .sd-foot{height:19px;min-height:19px;flex-basis:19px;margin-top:4px;font-size:7px}
+ #installStatus{bottom:28px;left:10px;font-size:8px}
+ .window{right:8px;left:8px;bottom:calc(7px + env(safe-area-inset-bottom));width:auto;height:calc(100dvh - 62px - env(safe-area-inset-bottom));max-height:calc(100dvh - 62px - env(safe-area-inset-bottom));border-radius:17px}
+ .launcher{right:12px;bottom:12px;width:48px;height:48px}
+}
+@media(max-width:380px){
+ .sd-side{gap:2px;padding:6px}
+ .sd-side-brand{margin-right:2px}
+ .sd-side-brand b{font-size:10px}
+ .sd-side .sd-link{font-size:8px}
+ .sd-hero p{max-width:65%}
+}
+
 </style>
 </head>
 <body>
