@@ -1008,7 +1008,58 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 @media(prefers-reduced-motion:reduce){.launcher-ai-mark .ai-orbit-two,.launcher-ai-mark .ai-core{animation:none!important}}
 
 \n.sd-search input{width:calc(100% - 54px);border:0;outline:0;background:transparent;color:#f4f7fb;font:inherit;font-size:12px;padding:0 7px}.sd-search input::placeholder{color:#aabbd0}.sd-search:focus-within{border-color:#75caff;box-shadow:0 0 0 3px #168bff22}.sd-install{border:1px solid #6e9ac7;border-radius:11px;padding:9px 13px;background:linear-gradient(110deg,#dceeff,#80a8d3);color:#0b1726;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}.sd-install:hover{filter:brightness(1.08)}.sd-install[hidden]{display:none}.sd-file-icon{font-size:27px;color:#bcecff}.sd-file[hidden]{display:none!important}.install-status{min-height:18px;margin:7px 0 0!important;text-align:right;font-size:10px;color:#a9bdd3}.sd-file-grid{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){.sd-topline{gap:7px}.sd-search{width:auto;flex:1;min-width:0;padding:9px 8px}.sd-search kbd{display:none}.sd-install{padding:9px 10px;font-size:10px}.sd-file-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* Lightweight mobile mode: avoid costly blur/compositing on mid-range phones. */\n@media(max-width:760px){.top,.window,.appearance-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body.assistant-open .site{filter:none!important}body.assistant-open::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}\n</style>
+/* Lightweight mobile mode: avoid costly blur/compositing on mid-range phones. */\n@media(max-width:760px){.top,.window,.appearance-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body.assistant-open .site{filter:none!important}body.assistant-open::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}\n
+/* Minimal four-area dashboard */
+.sd-top-title{font-size:14px;font-weight:700;letter-spacing:.2px;color:#dfe7f1}
+.sd-side-brand small{letter-spacing:.5px!important;font-size:9px!important}
+.sd-side-brand small{font-size:0!important}
+.sd-side-brand small:after{content:"AI BUSINESS WORKSPACE";font-size:9px;letter-spacing:.8px}
+.sd-side .sd-label{margin-top:24px}
+.sd-side .sd-link{margin:3px 0}
+.sd-side .sd-plan{margin-top:auto}
+.sd-hero{min-height:215px}
+.sd-hero h1{font-size:clamp(32px,4vw,48px)}
+.sd-core-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:15px!important}
+.sd-core-grid .sd-file{min-height:145px;padding:22px;border-radius:18px}
+.sd-core-grid .sd-file-icon{width:43px;height:43px;border-radius:13px;font-size:20px}
+.sd-core-grid .sd-file b{font-size:16px;margin-top:13px}
+.sd-core-grid .sd-file small{font-size:12px}
+.sd-files .sd-heading{margin-bottom:15px}
+.sd-quick,.sd-right-col{display:none!important}
+.sd-workspace-row{display:block!important}
+.sd-files{width:100%}
+.window{height:min(620px,calc(100dvh - 26px));max-height:calc(100dvh - 26px);bottom:12px;right:12px}
+.window.open{transform:none}
+.composer-wrap{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+#messageInput{max-height:120px;overflow-y:auto;resize:none}
+@media(max-width:760px){
+ .sd-side{width:100%;height:auto;position:relative;padding:10px 13px}
+ .sd-side-brand{padding-bottom:7px}
+ .sd-side .sd-label{display:none}
+ .sd-side .sd-link{display:inline-flex;width:24%;justify-content:center;padding:10px 3px;margin:0;font-size:11px;gap:5px}
+ .sd-side .sd-link span{font-size:15px}
+ .sd-side .sd-plan{display:none}
+ .sd-main{padding:12px}
+ .sd-topline{margin-bottom:12px}
+ .sd-hero{min-height:165px;padding:23px 18px}
+ .sd-hero p{font-size:13px;line-height:1.55}
+ .sd-orbit{transform:scale(.72);transform-origin:center}
+ .sd-core-grid{gap:10px!important}
+ .sd-core-grid .sd-file{min-height:125px;padding:14px}
+ .sd-core-grid .sd-file b{font-size:14px}
+ .sd-core-grid .sd-file small{font-size:10px}
+ .window{right:8px;left:8px;bottom:max(8px,env(safe-area-inset-bottom));width:auto;height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);border-radius:19px}
+ .window.open{transform:none}
+ .window-head{padding:12px 14px}
+ .chat-body{min-height:0;overscroll-behavior:contain}
+ .composer-wrap{flex-shrink:0;padding:8px 10px max(10px,env(safe-area-inset-bottom))}
+ .composer{align-items:flex-end}
+ #messageInput{min-height:42px;max-height:100px;font-size:16px;line-height:1.4}
+ .live-call-screen{overflow:auto}
+}
+@media(max-width:420px){.sd-core-grid .sd-file{min-height:118px}.sd-hero h1{font-size:30px}}
+
+</style>
 </head>
 <body>
 <div class="site">
@@ -1028,46 +1079,29 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
  <main class="silver-dashboard" id="dashboard">
  <aside class="sd-side">
   <a class="sd-side-brand" href="#dashboard"><span class="sd-side-logo"><img src="./icon.svg" alt=""></span><span><b>BotNexa</b><small>DREAM · BUILD · GROW</small></span></a>
-  <div class="sd-label">WORKSPACE</div>
+  <div class="sd-label">MAIN MENU</div>
   <a class="sd-link active" href="#dashboard"><span>⌂</span>Overview</a>
-  <a class="sd-link" href="./workspace.html#ai-studio"><span>✦</span>AI Studio</a>
-  <a class="sd-link" href="./workspace.html#profile"><span>▤</span>Business Profile</a>
-  <a class="sd-link" href="./workspace.html#services"><span>✧</span>Services &amp; Pricing</a>
-  <a class="sd-link" href="./workspace.html#customers"><span>♙</span>Customers</a>
-  <a class="sd-link" href="./workspace.html#orders"><span>▣</span>Orders</a>
-  <a class="sd-link" href="./workspace.html#inventory"><span>▦</span>Inventory</a>
-  <a class="sd-link" href="./workspace.html#finance"><span>◈</span>Finance</a>
-  <a class="sd-link" href="./workspace.html#projects"><span>▣</span>Projects</a>
-  <a class="sd-link" href="./workspace.html#file-analysis"><span>⌕</span>File Analysis</a>
-  <a class="sd-link" href="./workspace.html#support"><span>?</span>Help &amp; Support</a>
-  <a class="sd-link" href="./workspace.html#settings"><span>⚙</span>Settings</a>
-  <div class="sd-plan"><b>BOTNEXA WORKSPACE</b><small>Manage your business tools in one place.</small><a href="./workspace.html#overview">Open Workspace →</a></div>
+  <a class="sd-link" href="./workspace.html#ai-studio"><span>✧</span>AI Studio</a>
+  <a class="sd-link" href="./workspace.html#profile"><span>▤</span>Business</a>
+  <a class="sd-link" href="./workspace.html#orders"><span>▣</span>Operations</a>
+  <div class="sd-plan"><b>YOUR WORKSPACE</b><small>Four clear areas to manage your business.</small><a href="./workspace.html#overview">Open Workspace →</a></div>
  </aside>
  <div class="sd-main">
-  <div class="sd-topline"><label class="sd-search" for="dashboardSearch"><span>⌕</span><input id="dashboardSearch" type="search" placeholder="Search workspace..." autocomplete="off"><kbd>Ctrl K</kbd></label><button class="sd-install" id="installAppBtn" type="button">＋ Install App</button><button class="sd-theme" id="settingsToggleDashboard" aria-label="Appearance settings">☼</button></div>
+  <div class="sd-topline"><span class="sd-top-title">Your workspace</span><button class="sd-install" id="installAppBtn" type="button">＋ Install App</button><button class="sd-theme" id="settingsToggleDashboard" aria-label="Appearance settings">☼</button></div>
   <div class="sd-content-grid">
    <div class="sd-primary-col">
     <section class="sd-hero"><div class="sd-hero-copy"><div class="sd-kicker">✦ &nbsp; YOUR BUSINESS WORKSPACE</div><h1>Everything<br/><span>in one place.</span></h1><p>Open your tools, manage business information and build your AI assistant.</p></div><div class="sd-orbit"><div class="sd-ring"></div><div class="sd-ring second"></div><div class="sd-platform"></div><div class="sd-b">B</div></div></section>
     <div class="sd-workspace-row" id="file-library">
-     <section class="sd-files"><div class="sd-heading"><div><small>YOUR WORKSPACE</small><h2>Workspace modules</h2></div><a href="./workspace.html">Open Workspace →</a></div><div class="sd-file-grid">
-      <a href="./workspace.html#overview" class="sd-file" data-search-item="overview dashboard"><span class="sd-file-icon">⌂</span><b>Overview</b><small>Workspace home</small></a>
-      <a href="./workspace.html#ai-studio" class="sd-file" data-search-item="ai studio assistant files"><span class="sd-file-icon">✦</span><b>AI Studio</b><small>Assistant &amp; knowledge</small></a>
-      <a href="./workspace.html#profile" class="sd-file" data-search-item="business profile"><span class="sd-file-icon">▤</span><b>Business Profile</b><small>Business details</small></a>
-      <a href="./workspace.html#services" class="sd-file" data-search-item="services pricing products"><span class="sd-file-icon">✧</span><b>Services</b><small>Services &amp; pricing</small></a>
-      <a href="./workspace.html#customers" class="sd-file" data-search-item="customers contacts"><span class="sd-file-icon">♙</span><b>Customers</b><small>Customer records</small></a>
-      <a href="./workspace.html#orders" class="sd-file" data-search-item="orders requests"><span class="sd-file-icon">▣</span><b>Orders</b><small>Order tracking</small></a>
-      <a href="./workspace.html#inventory" class="sd-file" data-search-item="inventory stock products"><span class="sd-file-icon">▦</span><b>Inventory</b><small>Stock control</small></a>
-      <a href="./workspace.html#finance" class="sd-file" data-search-item="finance income expenses"><span class="sd-file-icon">◈</span><b>Finance</b><small>Income &amp; expenses</small></a>
-      <a href="./workspace.html#projects" class="sd-file" data-search-item="projects tasks work management"><span class="sd-file-icon">▣</span><b>Projects</b><small>Project tracking</small></a>
-      <a href="./workspace.html#file-analysis" class="sd-file" data-search-item="file analysis documents text markdown"><span class="sd-file-icon">⌕</span><b>File Analysis</b><small>Inspect text files</small></a>
+     <section class="sd-files"><div class="sd-heading"><div><small>YOUR WORKSPACE</small><h2>Workspace modules</h2></div><a href="./workspace.html">Open Workspace →</a></div><div class="sd-file-grid sd-core-grid">
+      <a href="./workspace.html#overview" class="sd-file"><span class="sd-file-icon">⌂</span><b>Overview</b><small>Business at a glance</small></a>
+      <a href="./workspace.html#ai-studio" class="sd-file"><span class="sd-file-icon">✧</span><b>AI Studio</b><small>Create your assistant</small></a>
+      <a href="./workspace.html#profile" class="sd-file"><span class="sd-file-icon">▤</span><b>Business</b><small>Profile, services &amp; customers</small></a>
+      <a href="./workspace.html#orders" class="sd-file"><span class="sd-file-icon">▣</span><b>Operations</b><small>Orders, stock &amp; finance</small></a>
      </div></section>
-     <section class="sd-quick"><div class="sd-heading"><div><small>QUICK ACCESS</small><h2>Useful links</h2></div><span>↗</span></div><a href="./workspace.html#ai-studio">✦ &nbsp; Build an AI assistant <b>↗</b></a><a href="./workspace.html#profile">▤ &nbsp; Edit business profile <b>↗</b></a><a href="./workspace.html#settings">⚙ &nbsp; Workspace settings <b>↗</b></a><a href="#faq">◉ &nbsp; Help &amp; answers <b>↗</b></a></section>
+
     </div>
    </div>
-   <aside class="sd-right-col">
-    
-    <section class="sd-system-card"><div class="sd-heading"><h2>Need help?</h2><span>?</span></div><div class="sd-pulse"><span>?</span></div><b>BotNexa Help</b><small>Find answers about the workspace and current features.</small><a href="#faq">Open Help Centre &nbsp; →</a></section>
-   </aside>
+
   </div>
   <p id="installStatus" class="install-status" aria-live="polite"></p><div class="sd-foot"><span>BOTNEXA</span><span>BUSINESS WORKSPACE</span></div>
  </div>
@@ -1116,13 +1150,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
   <div class="call-timer" id="liveCallTimer" aria-live="polite">03:00</div>
  </div>
  <form class="composer-wrap" id="chatForm">
-  <div class="voice-language-row">
-    <label for="voiceLanguage">Voice language</label>
-    <select id="voiceLanguage" aria-label="Voice input language">
-     <option value="en-US">English</option>
-     <option value="ur-PK">Roman Urdu (ABC)</option>
-    </select>
-   </div>
+  <select id="voiceLanguage" aria-label="Voice input language" hidden><option value="ur-PK" selected>Urdu</option></select>
    <div class="voice-live" id="voiceLive" role="status" aria-live="polite" hidden>
     <span class="voice-live-dot"></span><span class="voice-live-label">LIVE</span>
     <span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
