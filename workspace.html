@@ -558,7 +558,7 @@ try{profile=JSON.parse(localStorage.getItem("botnexa-business-profile")||"{}");}
 fields.forEach(id=>{document.getElementById(id).value=profile[id]||"";});
 function refreshProfile(){const ready=!!(document.getElementById("businessName").value.trim());document.getElementById("profileStatus").textContent=ready?"Draft saved":"Not set up";}
 refreshProfile();
-document.getElementById("profileForm").addEventListener("submit",e=>{e.preventDefault();const data={};fields.forEach(id=>data[id]=document.getElementById(id).value.trim());try{localStorage.setItem("botnexa-business-profile",JSON.stringify(data));document.getElementById("profileSaved").textContent="Saved on this device.";refreshProfile();}catch(err){document.getElementById("profileSaved").textContent="Could not save in this browser.";}}); 
+document.getElementById("profileForm").addEventListener("submit",e=>{e.preventDefault();const data={};fields.forEach(id=>data[id]=document.getElementById(id).value.trim());try{localStorage.setItem("botnexa-business-profile",JSON.stringify(data));profile=data;document.getElementById("profileSaved").textContent="Saved on this device.";refreshProfile();}catch(err){document.getElementById("profileSaved").textContent="Could not save in this browser.";}}); 
 
 const cloneStoreKey="botnexa-ai-clones-v1";
 let clones=[];let activeCloneId="";
