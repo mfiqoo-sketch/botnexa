@@ -957,6 +957,7 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
   <div class="char-count" id="charCount" role="status" aria-live="polite">4000 characters remaining</div>
  </form>
 </section>
+<script src="./piper-urdu.js"></script>
 <script>
 
 const settingsToggle=document.getElementById("settingsToggle");
@@ -1079,6 +1080,49 @@ function primeSpeechOutput(){
  try{window.speechSynthesis.resume();}catch(e){}
 }
 function playReplyAudio(text,button,onDone){
+ const isUrduText=/[\u0600-\u06FF]/.test(String(text||""));
+ if(isUrduText&&window.BotNexaUrduVoice){
+  let finished=false,playback=null;
+  const run={
+   cancel:()=>{
+    if(finished)return;
+    finished=true;
+    playback?.cancel();
+    if(button)button.textContent="🔊";
+    if(activeSpeechRun===run)activeSpeechRun=null;
+   }
+  };
+  if(activeSpeechRun)activeSpeechRun.cancel();
+  activeSpeechRun=run;
+  if(button)button.textContent="…";
+  const finish=(error)=>{
+   if(finished)return;
+   finished=true;
+   if(button)button.textContent="🔊";
+   if(activeSpeechRun===run)activeSpeechRun=null;
+   if(error){
+    const status=document.getElementById("liveCallStatus");
+    if(liveTalkMode&&status)status.textContent="اردو آواز لوڈ نہیں ہو سکی؛ انٹرنیٹ چیک کریں";
+    addMessage("مفت اردو آواز پہلی بار لوڈ نہیں ہو سکی۔ انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔","bot","error");
+   }
+   if(onDone)onDone();
+  };
+  try{
+   playback=window.BotNexaUrduVoice.speak(text,statusText=>{
+    const status=document.getElementById("liveCallStatus");
+    if(liveTalkMode&&status&&!finished)status.textContent=statusText;
+   });
+   playback.done.then(()=>finish(false)).catch(error=>{
+    console.warn("BotNexa Urdu speech failed:",error);
+    finish(true);
+   });
+  }catch(error){
+   console.warn("BotNexa Urdu speech could not start:",error);
+   finish(true);
+  }
+  return;
+ }
+
  if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){
   if(button)button.textContent="🔊";
   const status=document.getElementById("liveCallStatus");
