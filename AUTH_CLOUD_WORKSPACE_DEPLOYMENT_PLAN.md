@@ -54,7 +54,7 @@ With same-site hosting:
 4. Implement and test Worker email delivery, registration, login, email verification, resend, password reset and logout routes. Rate-limit by trusted Cloudflare client IP and normalized email, fail closed on missing configuration, and keep public responses enumeration-safe.
 5. Back up and inspect production D1, review rollback, then apply the additive account migration with explicit release approval.
 6. Establish the current business owner through a verified account. Do not guess an email or seed a password.
-7. Implement tenant-scoped CRUD APIs for services, customers, orders, inventory, finance, projects and AI Studio. Every read/write must derive business access from the authenticated membership, never a browser-supplied business ID alone.
+7. After verified account ownership and membership are established, apply the reviewed `ai-studio-migration.sql` and business-operations migration with backup/rollback controls. Implement tenant-scoped CRUD APIs for services, customers, orders, inventory, finance, projects and AI Studio. Every read/write must derive business access from the authenticated membership, never a browser-supplied business ID alone. The AI Studio schema already exists as preparation-only and must not be applied or exposed before these gates pass.
 8. Replace local-only workspace storage with authenticated cloud APIs, then run cross-tenant and existing-chat regression tests.
 9. Build the external website widget only after public widget IDs, allowed-domain verification, rate limits and business-specific AI context are ready.
 
