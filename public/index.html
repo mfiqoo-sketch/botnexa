@@ -1144,6 +1144,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 </section>
 <script src="./piper-urdu.js"></script>
 <script>
+const API_BASE=location.hostname==="mfiqoo-sketch.github.io"?"https://botnexa-api.mfiqoo.workers.dev":"";
 
 const settingsToggle=document.getElementById("settingsToggle");
 const appearancePanel=document.getElementById("appearancePanel");
@@ -1250,7 +1251,6 @@ document.addEventListener("keydown",event=>{
  if(event.key==="Escape"&&document.activeElement===dashboardSearch){dashboardSearch.value="";filterWorkspace("");dashboardSearch.blur();}
 });
 
-const API_BASE=location.hostname==="mfiqoo-sketch.github.io"?"https://botnexa-api.mfiqoo.workers.dev":"";
 const API_URL=`${API_BASE}/api/chat`;
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
 const closeBtn=null,newChatBtn=document.getElementById("newChat"),downloadChatBtn=document.getElementById("downloadChat"),launcherIcon=document.getElementById("launcherIcon");
