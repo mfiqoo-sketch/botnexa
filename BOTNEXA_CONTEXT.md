@@ -192,6 +192,15 @@ No provider has been selected or configured. Do not select one without user appr
 - Validation and Pages publish workflows for the latest workspace commit were queued at the last check. Do not claim publication or live device verification until they complete. The business modules (customers, orders, inventory, finance) remain informational/placeholder panels until secure account ownership and cloud-backed APIs are implemented.
 
 
+## AI Studio cloud database foundation — 2026-12-21
+
+- Confirmed that `ai-studio-migration.sql` already exists as PREPARATION ONLY and is included in `tests/validate_account_schema.py`.
+- The prepared schema defines `ai_clones` and `ai_knowledge_sources`. Each assistant is tied to a business and creator membership; knowledge sources are tied to the same business and assistant using composite foreign keys. Draft status is the default; supported states are draft, active and archived. Knowledge content is bounded to 30,000 characters.
+- Validation includes valid assistant/source inserts, rejection of non-member assistant creation, cross-business knowledge attachment, unsupported source types, oversized content and blank assistant names. Latest validation run `50679637222` completed successfully.
+- The migration has NOT been applied to production D1. No cloud CRUD endpoints, authenticated AI Studio sync, live clone provisioning or widget activation are enabled. Do not imply that local drafts have synced to the cloud.
+- AI Studio now has local JSON export/import backup controls in both the Worker-hosted workspace and GitHub Pages workspace. Import validates the backup format, merges rather than replacing existing drafts, and enforces the 30-draft limit. The feature remains browser-local.
+- Latest related commits: Worker-hosted workspace `8d378a5fc27b62f5242e6b4cfa4328b492ca1003`; GitHub Pages workspace `e9abc65180f234a73e19fbcda1092805573119fb`. For the latter, Validate BotNexa, Publish BotNexa website and Pages build/deployment all completed successfully. Worker deployment for the public static bundle completed successfully on the preceding commit `8d378a5f`; the subsequent Pages-only commit does not change Worker code.
+
 ## Business operations data foundation — 2026-12-21
 
 - Added `business-operations-migration.sql` as PREPARATION ONLY. It defines tenant-scoped tables for customers, services, inventory, orders, order items and finance entries.
