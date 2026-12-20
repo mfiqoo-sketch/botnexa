@@ -259,3 +259,12 @@ No provider has been selected or configured. Do not select one without user appr
 - Relevant commits: `6e5bc1d3b0ab9d3366e04dca4b050ea417ac8ea5` (workspace link handling) and `903f7abd054e41351e52011425cb64f6bcbe97b9` (homepage selector correction).
 - For latest commit `903f7abd054e41351e52011425cb64f6bcbe97b9`, GitHub Actions completed successfully: Deploy BotNexa API Worker run `50679026552`, Publish BotNexa website run `50679026566`, and Validate BotNexa run `50679026572`. The Worker deploy job's credential checks, Wrangler deployment, and live smoke tests all succeeded.
 - This is staging navigation only. It does not activate public account registration, cloud AI Studio endpoints, or production D1 migrations. The AI Studio cloud schema remains preparation-only; current clone drafts remain browser-local.
+
+
+## Full-screen software UI and mobile chat adjustment — 2026-12-21
+
+- Refined the public homepage and workspace into fixed-viewport software-style shells: desktop sidebar, compact mobile navigation, four primary workspace areas with less-used tools in More, internal panel scrolling, and a persistent bottom status strip. Long forms/registers still scroll inside their own panels; the whole page is not intended to scroll.
+- Updated the homepage mobile chat window to read Android/browser visual viewport changes. It now adjusts its top offset and height when the on-screen keyboard opens, rather than relying only on the layout viewport. The message field retains a 16px mobile font size to reduce unwanted browser zoom.
+- The keyboard behavior is a code-level improvement, not a claim of physical-device verification. Test on a real Android device after publication, especially opening the chat, focusing the composer, typing, sending, rotating the device, and closing the keyboard.
+- Commit `0871739accea83a5533c232475a7810d8eab0165` contains the visual-viewport adjustment. Validate BotNexa run `50683650281` and Publish BotNexa website run `50683650409` completed successfully. GitHub Pages build/deployment run `50683648785` was still queued/in progress at the time this note was written.
+- Public entry points remain `https://mfiqoo-sketch.github.io/botnexa/` and the no-purchase Worker-hosted staging path `https://botnexa-api.mfiqoo.workers.dev/`. No production auth, cloud business CRUD, or widget activation was added.
