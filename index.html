@@ -972,6 +972,41 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 /* Keep the AI mark visible only while closed; show the close icon only while open. */
 #launcherIcon[hidden]{display:none!important}
 .launcher[aria-expanded="true"] .launcher-ai-mark{display:none!important}
+
+/* Final clean icon-only launcher: no badge, circle, border or white button. */
+.launcher{
+ width:44px!important;height:44px!important;right:18px!important;bottom:18px!important;
+ padding:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;color:#8cecff!important;
+ animation:none!important;overflow:visible!important;
+}
+.launcher:hover{transform:translateY(-2px) scale(1.04)!important;box-shadow:none!important}
+.launcher:focus,.launcher:focus-visible{outline:none!important;box-shadow:none!important}
+.launcher:before,.launcher:after,.launcher-ring{display:none!important;content:none!important}
+.launcher-ai-mark{
+ display:grid!important;position:relative!important;place-items:center!important;
+ width:100%!important;height:100%!important;border:0!important;border-radius:0!important;
+ padding:0!important;overflow:visible!important;background:transparent!important;box-shadow:none!important;
+}
+.launcher-ai-mark:before,.launcher-ai-mark:after{display:none!important;content:none!important}
+.launcher-ai-mark svg{width:34px!important;height:34px!important;overflow:visible!important;filter:drop-shadow(0 0 5px #20cfff88)}
+.launcher-ai-mark .ai-orbit-two{stroke:#a98cff;stroke-width:1.6;stroke-dasharray:3 4;fill:none;transform-origin:24px 24px;animation:bnxIconSpin 5s linear infinite}
+.launcher-ai-mark .ai-core{fill:url(#bnxCoreGradient);stroke:#65dcff;stroke-width:1.25;stroke-linejoin:round;animation:bnxCoreGlow 2.5s ease-in-out infinite}
+.launcher-ai-mark .ai-node{fill:#9df4ff;stroke:#fff;stroke-width:1}
+.launcher[aria-expanded="true"]{
+ width:38px!important;height:38px!important;right:21px!important;bottom:21px!important;
+ padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;
+ box-shadow:none!important;animation:none!important;color:#a8dfff!important;
+}
+.launcher[aria-expanded="true"] .launcher-ai-mark{display:none!important}
+.launcher[aria-expanded="true"] #launcherIcon{display:block!important;width:20px!important;height:20px!important}
+@media(max-width:620px){
+ .launcher{width:42px!important;height:42px!important;right:13px!important;bottom:13px!important}
+ .launcher-ai-mark svg{width:32px!important;height:32px!important}
+ .launcher[aria-expanded="true"]{width:36px!important;height:36px!important;right:16px!important;bottom:16px!important}
+}
+@media(prefers-reduced-motion:reduce){.launcher-ai-mark .ai-orbit-two,.launcher-ai-mark .ai-core{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -1045,7 +1080,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
  <footer class="footer">BotNexa · Dream · Build · Grow · <a href="./privacy.html">Privacy</a> · <a href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login</a></footer>
 </div>
 
-<button class="launcher" id="launcher" aria-label="Open Sophia AI assistant" aria-expanded="false"><span class="launcher-ai-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="bnxCoreGradient" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#F4FFFF"/><stop offset="1" stop-color="#67DFFF"/></linearGradient></defs><path class="ai-orbit" d="M24 5.5a18.5 18.5 0 1 0 0 37 18.5 18.5 0 0 0 0-37Z"/><path class="ai-orbit ai-orbit-two" d="M10 13.5 24 5l14 8.5v21L24 43 10 34.5v-21Z"/><path class="ai-core" d="m24 11 4.3 8.7L37 24l-8.7 4.3L24 37l-4.3-8.7L11 24l8.7-4.3L24 11Z"/><circle class="ai-node" cx="24" cy="24" r="3.1"/><circle class="ai-node" cx="24" cy="5.5" r="1.5"/><circle class="ai-node" cx="40.5" cy="24" r="1.5"/></svg></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+<button class="launcher" id="launcher" aria-label="Open Sophia AI assistant" aria-expanded="false"><span class="launcher-ai-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="bnxCoreGradient" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#F4FFFF"/><stop offset="1" stop-color="#67DFFF"/></linearGradient></defs><path class="ai-orbit ai-orbit-two" d="M7 27.5C12 11 31 7 40 17" stroke-linecap="round"/><path class="ai-core" d="m24 5 5.2 13.8L43 24l-13.8 5.2L24 43l-5.2-13.8L5 24l13.8-5.2L24 5Z"/><path d="m35.5 32.5 2.1 5.4 5.4 2.1-5.4 2.1-2.1 5.4-2.1-5.4-5.4-2.1 5.4-2.1 2.1-5.4Z" fill="#a98cff"/><circle class="ai-node" cx="24" cy="24" r="2.7"/></svg></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 
 <section class="window" id="chatWindow" aria-label="Sophia chat" aria-hidden="true">
  <div class="window-head">
