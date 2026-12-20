@@ -19,7 +19,7 @@ Do not put API keys or passwords in GitHub files or send them in chat.
 
 Create a Cloudflare D1 database, open its Console, and run the complete SQL in `schema.sql`.
 
-The Worker expects the `businesses`, `conversations`, and `messages` tables. Run `business-profile-migration.sql` once to add the `business_profiles` table. After deploying the latest Worker, open `/admin`, sign in, and save your business name, description, services, pricing, FAQs, contact details, and instructions. The dashboard creates or updates the business record and provides a customer chat link. Share that link so customer messages include the correct `businessId` and Emmy can use the saved profile.
+The Worker expects the `businesses`, `conversations`, and `messages` tables. Run `business-profile-migration.sql` once to add the `business_profiles` table. After deploying the latest Worker, open `/admin`, sign in, and save your business name, description, services, pricing, FAQs, contact details, and instructions. The dashboard creates or updates the business record and provides a customer chat link. Share that link so customer messages include the correct `businessId` and Sophie can use the saved profile.
 
 ## Deploy
 
