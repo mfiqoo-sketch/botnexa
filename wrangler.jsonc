@@ -1,6 +1,11 @@
 {
   "name": "botnexa-api",
   "main": "worker.js",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/admin*", "/account/*"]
+  },
   "compatibility_date": "2026-12-20",
   "keep_vars": true,
   "observability": {
