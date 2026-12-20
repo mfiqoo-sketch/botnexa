@@ -925,6 +925,10 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 .launcher[aria-expanded="true"]{background:linear-gradient(145deg,#f0f3f6,#9ba8b5)!important}
 @media(prefers-reduced-motion:reduce){.launcher-ai-mark *{animation:none!important}}
 
+.voice-language-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 2px 7px;color:#9fb0c3;font-size:10px}
+.voice-language-row select{min-width:112px;padding:5px 9px;border:1px solid #9aabba66;border-radius:9px;background:#202c39;color:#eef5fc;font:600 11px inherit;outline:none}
+.voice-language-row select:focus{border-color:#9ec8ef;box-shadow:0 0 0 2px #8ab9e522}
+.voice-language-row label{letter-spacing:.2px}
 </style>
 </head>
 <body>
@@ -1023,12 +1027,19 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
   <div class="call-timer" id="liveCallTimer" aria-live="polite">03:00</div>
  </div>
  <form class="composer-wrap" id="chatForm">
-  <div class="voice-live" id="voiceLive" role="status" aria-live="polite" hidden>
-   <span class="voice-live-dot"></span><span class="voice-live-label">LIVE</span>
-   <span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-   <span class="voice-live-text" id="voiceLiveText">سن رہا ہوں…</span>
-  </div>
-  <div class="composer">
+  <div class="voice-language-row">
+    <label for="voiceLanguage">Voice language</label>
+    <select id="voiceLanguage" aria-label="Voice input language">
+     <option value="en-US">English</option>
+     <option value="ur-PK">Roman Urdu</option>
+    </select>
+   </div>
+   <div class="voice-live" id="voiceLive" role="status" aria-live="polite" hidden>
+    <span class="voice-live-dot"></span><span class="voice-live-label">LIVE</span>
+    <span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="voice-live-text" id="voiceLiveText">Listening…</span>
+   </div>
+   <div class="composer">
    <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Message Sophia..." aria-label="Message Sophia (maximum 4000 characters)"></textarea>
    <button class="tool voice-mic" id="micBtn" type="button" aria-label="Start voice input" title="Start voice input" aria-pressed="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
@@ -1346,7 +1357,14 @@ if(SpeechRecognition){
    try{recognition.start();return true;}
    catch(e){recognitionStarting=false;return false;}
   }
- recognition.lang="ur-PK";
+ const voiceLanguage=document.getElementById("voiceLanguage");
+ const romanizeUrdu=(value)=>{
+  const digraphs={"بھ":"bh","پھ":"ph","تھ":"th","ٹھ":"ṭh","جھ":"jh","چھ":"chh","دھ":"dh","ڈھ":"ḍh","ڑھ":"ṛh","کھ":"kh","گھ":"gh"};
+  const letters={"ا":"a","آ":"aa","ب":"b","پ":"p","ت":"t","ٹ":"ṭ","ث":"s","ج":"j","چ":"ch","ح":"h","خ":"kh","د":"d","ڈ":"ḍ","ذ":"z","ر":"r","ڑ":"ṛ","ز":"z","ژ":"zh","س":"s","ش":"sh","ص":"s","ض":"z","ط":"t","ظ":"z","ع":"a","غ":"gh","ف":"f","ق":"q","ک":"k","گ":"g","ل":"l","م":"m","ن":"n","ں":"n","و":"o","ہ":"h","ھ":"h","ء":"","ی":"i","ے":"ay","ئ":"i","ؤ":"o","ۃ":"h","،":",","۔":".","؟":"?"};
+  return String(value||"").replace(/[بھپھتھٹھجھچھدھڈھڑھکھگھ]/g,ch=>digraphs[ch]||ch).split("").map(ch=>letters[ch]??ch).join("").replace(/\\s+/g," ").trim();
+ };
+ recognition.lang=voiceLanguage?.value||"en-US";
+ voiceLanguage?.addEventListener("change",()=>{recognition.lang=voiceLanguage.value;usedUrduFallback=false;if(listening){manuallyStopped=true;try{recognition.stop();}catch(e){}manuallyStopped=false;setTimeout(startVoiceRecognition,250);}});
  recognition.continuous=true;
  recognition.interimResults=true;
  recognition.maxAlternatives=1;
@@ -1401,21 +1419,21 @@ if(SpeechRecognition){
   }else if(e.error==="audio-capture"){
    fail("فون کا مائیک دستیاب نہیں؛ مائیک چیک کریں۔");
   }else if(e.error==="network"){
-   if(recognition.lang==="ur-PK"&&!usedUrduFallback){
+   if(voiceLanguage?.value==="ur-PK"&&recognition.lang==="ur-PK"&&!usedUrduFallback){
     // Some Android speech providers reject the regional tag but accept generic Urdu.
     usedUrduFallback=true;recognition.lang="ur";manuallyStopped=false;
     if(status&&liveTalkMode)status.textContent="اردو وائس سروس دوبارہ آزما رہی ہوں…";
     else if(!liveTalkMode)voiceLiveText.textContent="اردو وائس سروس دوبارہ آزما رہی ہوں…";
     try{recognition.stop();}catch(err){}
    }else{
-    fail("اردو وائس سروس تک براؤزر کا رابطہ نہیں ہو سکا۔ یہ لازماً آپ کے Wi-Fi کی خرابی نہیں؛ Chrome یا Google کی Speech Recognition سروس جواب نہیں دے رہی۔ فی الحال پیغام ٹائپ کریں یا کی بورڈ کا مائیک استعمال کریں۔");
+    fail("Voice recognition could not connect. Check your browser speech service or type your message.");
    }
   }else if(e.error==="language-not-supported"){
-   if(recognition.lang==="ur-PK"){
+   if(voiceLanguage?.value==="ur-PK"&&recognition.lang==="ur-PK"){
     // Let the current recognition session finish; onend will restart with "ur".
     recognition.lang="ur";manuallyStopped=false;return;
    }
-   fail("اس براؤزر کی وائس سروس اردو زبان سپورٹ نہیں کر رہی۔");
+   fail("This browser does not support the selected voice language. Please choose English or type your message.");
   }else if(e.error!=="no-speech"&&e.error!=="aborted"){
    fail("وائس ریکارڈنگ ایرر: "+String(e.error||"unknown")+"۔ دوبارہ کوشش کریں۔");
   }
