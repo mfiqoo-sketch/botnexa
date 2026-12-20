@@ -143,6 +143,8 @@ body{background:radial-gradient(ellipse at 12% 0%,#263d79aa,transparent 35%),rad
 </main>
 </div>
 <script>
+const PLATFORM_API_BASE=location.hostname==="mfiqoo-sketch.github.io"?"https://botnexa-api.mfiqoo.workers.dev":"";
+document.querySelectorAll('a[href^="https://botnexa-api.mfiqoo.workers.dev/admin"]').forEach(link=>link.href=link.href.replace("https://botnexa-api.mfiqoo.workers.dev",PLATFORM_API_BASE));
 const labels={overview:"Overview","ai-studio":"AI Studio",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",projects:"Projects","file-analysis":"File Analysis",settings:"Settings",support:"Help & Support"};
 function openPage(name){if(!labels[name])return;document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("crumbName").textContent=labels[name];if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);}
 document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>openPage(b.dataset.page)));
