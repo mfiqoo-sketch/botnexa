@@ -141,6 +141,16 @@ function validateSiteSettings(value) {
 
 async function adminSiteSettings(request, env) {
   if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
+  // Ensure the settings table exists in the exact D1 database bound to this live request.
+  // This idempotent setup also repairs deployments where the migration was applied to
+  // a different D1 database (for example, Preview instead of Production).
+  await env.BOTNEXA_DB.prepare(
+    "CREATE TABLE IF NOT EXISTS site_settings (" +
+    "id INTEGER PRIMARY KEY CHECK (id = 1), " +
+    "settings_json TEXT NOT NULL, " +
+    "updated_at TEXT NOT NULL DEFAULT (datetime('now'))" +
+    ")"
+  ).run();
   if (request.method === "GET") {
     const row = await env.BOTNEXA_DB.prepare(
       "SELECT settings_json, updated_at FROM site_settings WHERE id = 1"
