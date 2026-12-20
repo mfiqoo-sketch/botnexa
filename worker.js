@@ -1201,6 +1201,17 @@ export default {
       }
     }
 
+
+    if (path === "/api/voice/transcribe" && method === "POST") {
+      try { return await transcribeVoiceRecording(request, env); }
+      catch (e) {
+        console.error("Voice transcription request failed:", e?.message || "TranscriptionError");
+        return json({ error: "The voice recording could not be transcribed. Please try again." }, 500);
+      }
+    }
+    if (path === "/api/voice/transcribe" && method !== "POST") {
+      return json({ error: "Method not allowed." }, 405);
+    }
     if (path === "/api/voice/session" && method === "POST") {
       try { return await createRealtimeVoiceSession(request, env); }
       catch (e) {
