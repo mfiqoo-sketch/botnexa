@@ -745,6 +745,10 @@ async function chat(request, env) {
       (typeof body.conversationId !== "string" || body.conversationId.length > 80)) {
     return json({ error: "Invalid conversation ID." }, 400);
   }
+  if (body.languageMode != null &&
+      !["auto", "roman-ur"].includes(body.languageMode)) {
+    return json({ error: "Invalid language mode." }, 400);
+  }
 
   const input = Array.isArray(body.messages)
     ? body.messages
@@ -855,7 +859,8 @@ async function chat(request, env) {
            globalSettings.aiLanguage === "ur-en" ? "\n\nReply in a natural mix of Pakistani Urdu (Urdu script) and English." :
            "\n\nRespond in the language used by the customer; prefer Pakistani Urdu when the customer writes in Urdu.") +
           (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
-          (businessContext ? "\n\n" + businessContext : "") }, ...messages]
+          (businessContext ? "\n\n" + businessContext : "") +
+          (body.languageMode === "roman-ur" ? "\n\nRESPONSE LANGUAGE OVERRIDE: Reply in natural Pakistani Roman Urdu using Latin/English letters only. Do not use Urdu/Arabic script or Hindi/Devanagari. Keep technical terms, model numbers, and names exactly as written. Continue in Roman Urdu unless the customer explicitly requests another language." : "") }, ...messages]
       }),
       signal: AbortSignal.timeout(30000)
     });
