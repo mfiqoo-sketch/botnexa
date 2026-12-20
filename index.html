@@ -884,6 +884,13 @@ body.assistant-open::after{z-index:38;background:#05080dbd;backdrop-filter:blur(
 @media(max-width:620px){.window{right:12px;bottom:calc(72px + env(safe-area-inset-bottom));width:calc(100vw - 24px);height:min(430px,calc(100dvh - 94px - env(safe-area-inset-bottom)));border-radius:19px}.launcher{width:44px;height:44px;right:14px;bottom:14px}.launcher[aria-expanded="true"]{width:36px;height:36px;right:18px;bottom:18px}}
 @media(prefers-reduced-motion:reduce){.launcher,.launcher-ring{animation:none!important}}
 
+
+/* Final compact polish: remove helper clutter and keep voice-call controls silver */
+.composer-note,.char-count{display:none!important}
+.window.live-call #liveTalkBtn{min-width:64px!important;width:64px!important;height:64px!important;padding:0!important;border-radius:50%!important;background:linear-gradient(145deg,#f1f4f7,#aab5c1 58%,#697786)!important;border:1px solid #edf2f7!important;color:#18232e!important;box-shadow:0 0 0 6px #cbd5df20,0 0 25px #d6e0eb33,inset 0 1px 2px #fff!important}
+.window.live-call #liveTalkBtn[aria-pressed="true"]{background:linear-gradient(145deg,#e4eaf0,#8c99a7)!important}
+.window.live-call .voice-live-dot{background:#cbd6e1;box-shadow:0 0 12px #dbe5ef}
+
 </style>
 </head>
 <body>
