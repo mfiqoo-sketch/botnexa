@@ -694,38 +694,33 @@ test("chat endpoint returns 429 and skips the AI provider when rate limited", as
 
 test("chat endpoint permits an allowed request through the configured limiter", async () => {
   let limiterCalls = 0;
-  let providerCalls = 0;
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    providerCalls++;
-    assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
-    return new Response(JSON.stringify({
-      choices: [{ message: { content: "Hello from Emmy." } }]
-    }), { status: 200, headers: { "Content-Type": "application/json" } });
-  };
-  try {
-    const response = await worker.fetch(new Request("https://botnexa.test/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.12" },
-      body: JSON.stringify({ message: "Hello" })
-    }), {
-      ...env,
-      OPENROUTER_API_KEY: "test-key",
-      BOTNEXA_CHAT_LIMITER: {
-        limit: async ({ key }) => {
-          limiterCalls++;
-          assert.equal(key, "public-chat:203.0.113.12");
-          return { success: true };
-        }
+  let modelCalls = 0;
+  const response = await worker.fetch(new Request("https://botnexa.test/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.12" },
+    body: JSON.stringify({ message: "Hello" })
+  }), {
+    ...env,
+    AI: {
+      run: async (model, input) => {
+        modelCalls++;
+        assert.equal(model, "@cf/zai-org/glm-4.7-flash");
+        assert.ok(Array.isArray(input.messages));
+        return { response: "Hello from Emmy." };
       }
-    });
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { reply: "Hello from Emmy.", conversationId: null });
-    assert.equal(limiterCalls, 1);
-    assert.equal(providerCalls, 1);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+    },
+    BOTNEXA_CHAT_LIMITER: {
+      limit: async ({ key }) => {
+        limiterCalls++;
+        assert.equal(key, "public-chat:203.0.113.12");
+        return { success: true };
+      }
+    }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { reply: "Hello from Emmy.", conversationId: null });
+  assert.equal(limiterCalls, 1);
+  assert.equal(modelCalls, 1);
 });
 
 test("chat endpoint fails closed when the rate limiter throws", async () => {
