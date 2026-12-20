@@ -598,7 +598,7 @@ function dashboard() {
     try{
       const r=await fetch("/admin/api/businesses",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({name})});
       const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not create business.");
-      newBusinessName.value="";createStatus.textContent="کاروبار بن گیا؛ فہرست اپ ڈیٹ ہو رہی ہے۔";await loadBusinesses(d.business?.id||"");
+      newBusinessName.value="";createStatus.textContent="کاروبار بن گیا؛ فہرست اپ ڈیٹ ہو رہی ہے۔";await loadBusinesses(d.business?.id||"");if(d.business?.id&&businessSelect.value===d.business.id){createStatus.textContent="کاروبار بن گیا اور پروفائل کھل گیا۔";}else{createStatus.textContent="کاروبار بن گیا، لیکن فہرست لوڈ نہیں ہوئی؛ دوبارہ ریفریش کریں۔";}
     }catch(e){createStatus.textContent=e.message||"Could not create business.";statusEl.textContent=e.message||"Could not create business.";}
     finally{createButton.disabled=false;}
   });
