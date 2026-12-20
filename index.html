@@ -902,6 +902,29 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 .window.live-call .voice-live-dot{background:#cbd6e1;box-shadow:0 0 12px #dbe5ef}
 .window.live-call .call-status{display:block!important;}
 
+
+/* BotNexa: silver AI-only floating launcher. Sophia portrait remains inside chat. */
+.launcher{
+ background:radial-gradient(circle at 32% 24%,#ffffff 0%,#e8edf2 22%,#aeb9c5 54%,#596878 100%)!important;
+ border:1px solid #f4f8fc!important;
+ color:#182432!important;
+ box-shadow:0 9px 28px #000a,0 0 0 1px #dce5ee55,0 0 20px #d8e7f055,inset 0 1px 3px #fff!important;
+ overflow:visible!important;
+}
+.launcher:before{border-color:#ffffffaa!important}
+.launcher-avatar{display:none!important}
+.launcher-ai-mark{position:relative;width:100%;height:100%;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle at 50% 45%,#f9fcff 0%,#cbd5df 48%,#718196 100%);box-shadow:inset 0 1px 4px #fff,0 0 14px #e7f3ff99;overflow:hidden}
+.launcher-ai-mark:after{content:"";position:absolute;inset:5px;border:1px solid #ffffffaa;border-radius:50%;box-shadow:0 0 10px #fff8}
+.launcher-ai-mark svg{width:34px;height:34px;overflow:visible;filter:drop-shadow(0 1px 2px #25384b88)}
+.launcher-ai-mark .ai-orbit{stroke:#637589;stroke-width:1.25;opacity:.75;transform-origin:24px 24px;animation:botnexaOrbit 18s linear infinite}
+.launcher-ai-mark .ai-orbit-two{stroke:#faffff;stroke-width:1;stroke-dasharray:3 3;animation-direction:reverse;animation-duration:24s}
+.launcher-ai-mark .ai-core{fill:url(#none);fill:#f9fcff;stroke:#53677d;stroke-width:1.2;stroke-linejoin:round}
+.launcher-ai-mark .ai-node{fill:#71859b;stroke:#fff;stroke-width:1.5}
+@keyframes botnexaOrbit{to{transform:rotate(360deg)}}
+.launcher[aria-expanded="true"] .launcher-ai-mark{display:none}
+.launcher[aria-expanded="true"]{background:linear-gradient(145deg,#f0f3f6,#9ba8b5)!important}
+@media(prefers-reduced-motion:reduce){.launcher-ai-mark *{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -975,7 +998,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
  <footer class="footer">BotNexa · Dream · Build · Grow · <a href="./privacy.html">Privacy</a> · <a href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login</a></footer>
 </div>
 
-<button class="launcher" id="launcher" aria-label="Open Sophia" aria-expanded="false"><span class="launcher-ring"></span><span class="launcher-avatar" aria-hidden="true"><img src="./sophia-avatar.svg" alt="Sophia AI" class="sophia-face"></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+<button class="launcher" id="launcher" aria-label="Open Sophia AI assistant" aria-expanded="false"><span class="launcher-ring"></span><span class="launcher-ai-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none"><path class="ai-orbit" d="M8 24c0-8.8 7.2-16 16-16s16 7.2 16 16-7.2 16-16 16S8 32.8 8 24Z"/><path class="ai-orbit ai-orbit-two" d="M13 13c6.2-6.2 15.8-6.2 22 0s6.2 15.8 0 22-15.8 6.2-22 0-6.2-15.8 0-22Z"/><path class="ai-core" d="m24 8 3.9 11.1L39 24l-11.1 3.9L24 39l-3.9-11.1L9 24l11.1-4.9L24 8Z"/><circle class="ai-node" cx="24" cy="24" r="3.2"/></svg></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 
 <section class="window" id="chatWindow" aria-label="Sophia chat" aria-hidden="true">
  <div class="window-head">
