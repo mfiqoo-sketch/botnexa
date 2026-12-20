@@ -929,8 +929,18 @@ export default {
       if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
       try { return await adminSiteSettings(request, env); }
       catch (error) {
-        console.error("Admin site settings failed:", error?.message || "DatabaseError");
-        return json({ error: "Global settings could not be processed." }, 503);
+        const diagnostic = error instanceof Error ? error.message : String(error || "Unknown error");
+        console.error("Admin site settings failed:", {
+          name: error?.name || "Error",
+          message: diagnostic,
+          stack: error?.stack || null
+        });
+        // This endpoint is available only after Super Admin authentication.
+        // Return the database diagnostic to the authenticated admin for troubleshooting.
+        return json({
+          error: "Global settings could not be processed.",
+          diagnostic: diagnostic.slice(0, 500)
+        }, 503);
       }
     }
     if (path === "/admin/api/site-settings" && method !== "GET" && method !== "PUT") {
