@@ -2,8 +2,7 @@
 set -euo pipefail
 
 # Apply only the core BotNexa schema to the isolated preview database.
-# This script deliberately never targets the production database and does not
-# apply account-foundation-migration.sql.
+# This script deliberately never targets production or applies account setup.
 
 readonly DATABASE="botnexa-preview-db"
 readonly ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -21,8 +20,27 @@ if [[ "${confirmation}" != "PREVIEW" ]]; then
   exit 1
 fi
 
+echo "Applying schema.sql to ${DATABASE}..."
+npx wrangler d1 execute "${DATABASE}" --remote --file="${ROOT_DIR}/schema.sql"
+
+echo
+echo "Checking for messages linked to another business."
+echo "Review the query result below. It must return zero rows."
+npx wrangler d1 execute "${DATABASE}" --remote --command="
+SELECT m.id, m.business_id, m.conversation_id
+FROM messages m
+LEFT JOIN conversations c
+  ON c.id = m.conversation_id AND c.business_id = m.business_id
+WHERE c.id IS NULL;
+"
+
+read -r -p "If and only if the query returned zero rows, type CLEAN: " clean_confirmation
+if [[ "${clean_confirmation}" != "CLEAN" ]]; then
+  echo "Stopped. Profile and tenant-integrity migrations were not applied."
+  exit 1
+fi
+
 for migration in \
-  "schema.sql" \
   "business-profile-migration.sql" \
   "tenant-integrity-migration.sql"
 do
