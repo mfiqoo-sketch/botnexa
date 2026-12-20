@@ -1079,8 +1079,9 @@ function primeSpeechOutput(){
  try{window.speechSynthesis.resume();}catch(e){}
 }
 function detectSpeechLanguage(text){
- const value=String(text||"");
- if(/[ٹڈڑںھہپچژگ]/.test(value))return "ur-PK";
+ const value=String(text||""),lower=value.toLowerCase();
+ if(/[ٹڈڑںھہپچژگ]/.test(value)||/(السلام علیکم|علیکم|آپ|میں|ہے|ہیں|کا|کی|کے|کو|کیا|کیسے|شکریہ|نہیں|ٹھیک|جی)/.test(value))return "ur-PK";
+ if(/[ۀؤ]/.test(value))return "fa-IR";
  if(/[\u0600-\u06FF]/.test(value))return "ar";
  if(/[\u0900-\u097F]/.test(value))return "hi-IN";
  if(/[\u0980-\u09FF]/.test(value))return "bn-BD";
@@ -1098,6 +1099,14 @@ function detectSpeechLanguage(text){
  if(/[\u0590-\u05FF]/.test(value))return "he-IL";
  if(/[\u0370-\u03FF]/.test(value))return "el-GR";
  if(/[\u0B00-\u0B7F]/.test(value))return "or-IN";
+ if(/[àâçéèêëîïôùûüÿœ]/i.test(value)||/\b(bonjour|merci|vous|je|nous|avec|une|les|des)\b/i.test(lower))return "fr-FR";
+ if(/[ñ¿¡]/i.test(value)||/\b(hola|gracias|usted|cómo|buenos|buenas|por favor)\b/i.test(lower))return "es-ES";
+ if(/[äöüß]/i.test(value)||/\b(ich|und|nicht|danke|bitte|guten|hallo)\b/i.test(lower))return "de-DE";
+ if(/[ãõ]/i.test(value)||/\b(olá|obrigado|obrigada|você|não|bom dia)\b/i.test(lower))return "pt-BR";
+ if(/\b(ciao|grazie|buongiorno|sono|per favore)\b/i.test(lower))return "it-IT";
+ if(/[çğıİş]/i.test(value)||/\b(merhaba|teşekkür|nasılsın|güzel)\b/i.test(lower))return "tr-TR";
+ if(/\b(selamat|terima kasih|saya|anda|tidak|yang)\b/i.test(lower))return "id-ID";
+ if(/\b(hallo|dank je|ik ben|het is|alsjeblieft)\b/i.test(lower))return "nl-NL";
  return "en-US";
 }
 function playReplyAudio(text,button,onDone){
