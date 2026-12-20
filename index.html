@@ -807,6 +807,12 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
 .window.live-call .voice-live,.window.live-call .composer-note,.window.live-call .char-count{display:none!important}
 .window.live-call .voice-live{justify-content:center;padding-bottom:12px}
 .window.live-call .call-hint{display:none}
+.window.live-call .window-head{padding:12px 16px;border-bottom-color:#ffffff0b}
+.window.live-call .head-sub,.window.live-call .head-actions .new-chat{display:none!important}
+.window.live-call .head-title{font-size:15px}
+.window.live-call .head-actions{margin-left:auto}
+.window.live-call .head-actions .close{width:34px;height:34px;border-radius:50%;background:#ffffff0c;color:#dce8f8}
+.window.live-call .chat-body{display:none!important}
 .window.live-call #liveTalkBtn{font-size:0;position:relative;min-width:64px;width:64px;height:64px;padding:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ff536d,#b91f43);border:2px solid #ffb0bd;color:#fff;box-shadow:0 0 0 7px #ff52651a,0 0 32px #ff315f66}
 .window.live-call #liveTalkBtn svg{width:25px;height:25px}
 .window.live-call #liveTalkBtn[aria-pressed=true]{background:linear-gradient(145deg,#ff536d,#b91f43)}
@@ -1276,7 +1282,7 @@ chatForm.addEventListener("submit",async e=>{
   chatHistory.push({role:"assistant",content:answer});saveChat();
   if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=true;const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="ایمی جواب دے رہی ہے…";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";restartLiveListening();}});}
  }catch(err){typing.remove();if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");if(liveTalkMode){liveCallTranscript.push({role:"bot",text:errorMessage});const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="کنکشن میں مسئلہ — دوبارہ بولیں";}else addMessage(errorMessage,"bot","error");}
- finally{setBusy(false);messageInput.focus();}
+ finally{setBusy(false);if(!liveTalkMode)messageInput.focus();}
 });
 const dashSettings=document.getElementById("settingsToggleDashboard");if(dashSettings)dashSettings.addEventListener("click",()=>document.getElementById("settingsToggle")?.click());
 restoreChat();
@@ -1357,19 +1363,19 @@ if(SpeechRecognition){
   liveTalkMode=false;clearInterval(liveCallTimerInterval);liveCallTimerInterval=null;
   stopVoiceInput();activeSpeechRun?.cancel();window.speechSynthesis?.cancel();
   voiceLive.hidden=true;chatWindow.classList.remove("live-call");
-  liveTalkBtn.setAttribute("aria-pressed","false");liveTalkBtn.textContent="LIVE TALK";
+  liveTalkBtn.setAttribute("aria-pressed","false");liveTalkBtn.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M7 3 4 5c-.8.6-.9 1.7-.5 2.7 2.1 5.4 6.4 9.7 11.8 11.8 1 .4 2.1.3 2.7-.5l2-3-5-3-2 2c-2.2-1.1-3.9-2.8-5-5l2-2-3-5Z" fill="currentColor"/></svg>';
   const status=document.getElementById("liveCallStatus");
   if(status)status.textContent=timeExpired?"مفت وقت ختم ہو گیا":"کال ختم ہو گئی";
   const timer=document.getElementById("liveCallTimer");if(timer)timer.textContent="03:00";
   if(liveCallTranscript.length){
-   addMessage("Live Talk transcript","bot","transcript-heading");
+   addMessage("Live Talk transcript","bot","error");
    liveCallTranscript.forEach(item=>addMessage(item.text,item.role));
    liveCallTranscript=[];chatBody.scrollTop=chatBody.scrollHeight;
   }
  }
  finishLiveTalk=endLiveTalk;
  restartLiveListening=()=>{if(!liveTalkMode||!chatWindow.classList.contains("open"))return;manuallyStopped=false;try{recognition.start();}catch(e){setTimeout(()=>{if(liveTalkMode&&!listening){try{recognition.start();}catch(ignore){setMicState(false);}}},700);}};
- liveTalkBtn.addEventListener("click",()=>{if(liveTalkMode){endLiveTalk(false);return;}liveTalkMode=true;primeSpeechOutput();chatWindow.classList.add("live-call");liveTalkBtn.setAttribute("aria-pressed","true");liveTalkBtn.textContent="END TALK";setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="آپ کی بات سن رہی ہوں…";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";startLiveCallTimer();if(!listening){manuallyStopped=false;try{recognition.start();}catch(e){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");endLiveTalk(false);}}});
+ liveTalkBtn.addEventListener("click",()=>{if(liveTalkMode){endLiveTalk(false);return;}liveTalkMode=true;primeSpeechOutput();chatWindow.classList.add("live-call");liveTalkBtn.setAttribute("aria-pressed","true");liveTalkBtn.textContent="END TALK";liveTalkBtn.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M7 3 4 5c-.8.6-.9 1.7-.5 2.7 2.1 5.4 6.4 9.7 11.8 11.8 1 .4 2.1.3 2.7-.5l2-3-5-3-2 2c-2.2-1.1-3.9-2.8-5-5l2-2-3-5Z" fill="currentColor"/></svg>';setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="آپ کی بات سن رہی ہوں…";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";startLiveCallTimer();if(!listening){manuallyStopped=false;try{recognition.start();}catch(e){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");endLiveTalk(false);}}});
  closeBtn.addEventListener("click",stopVoiceInput);
  launcher.addEventListener("click",()=>{if(!chatWindow.classList.contains("open"))stopVoiceInput();});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&listening)stopVoiceInput();});
