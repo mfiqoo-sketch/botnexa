@@ -243,3 +243,10 @@ No provider has been selected or configured. Do not select one without user appr
 - Successful Worker deployment on commit `a6aa2f69654ad8535ed20cbfe192e92b3cd857d6`; Worker version `f30bd192-c62b-4ee8-b1bf-d972a835fded`. All six live smoke checks passed. Test URL: `https://botnexa-api.mfiqoo.workers.dev/`; workspace: `https://botnexa-api.mfiqoo.workers.dev/workspace.html`.
 - This is a live no-purchase same-origin staging/early-access path. It is not yet declared the permanent production domain. Keep GitHub Pages fallback available until manual Android/browser checks are complete. The current public site still uses local-first workspace data; no account registration, cloud business CRUD, email verification, or tenant migration was enabled.
 - No production database migration or domain purchase occurred. Cloudflare recommends custom domains/Worker routes for business-critical production use; workers.dev remains a staging path until the owner chooses a production domain.
+
+## Same-origin admin navigation — verified 2026-12-21
+
+- Updated the Worker-hosted public homepage and workspace so Admin Login links resolve to the active BotNexa origin. On GitHub Pages, links continue to use the Cloudflare Worker origin; on the Worker-hosted staging site, they resolve to the same-origin `/admin` path. This avoids sending a user from the staging website to a different host for the admin session.
+- Relevant commits: `6e5bc1d3b0ab9d3366e04dca4b050ea417ac8ea5` (workspace link handling) and `903f7abd054e41351e52011425cb64f6bcbe97b9` (homepage selector correction).
+- For latest commit `903f7abd054e41351e52011425cb64f6bcbe97b9`, GitHub Actions completed successfully: Deploy BotNexa API Worker run `50679026552`, Publish BotNexa website run `50679026566`, and Validate BotNexa run `50679026572`. The Worker deploy job's credential checks, Wrangler deployment, and live smoke tests all succeeded.
+- This is staging navigation only. It does not activate public account registration, cloud AI Studio endpoints, or production D1 migrations. The AI Studio cloud schema remains preparation-only; current clone drafts remain browser-local.
