@@ -777,6 +777,7 @@ textarea::placeholder{color:#9eafc4}
 
 
 .message-speak{display:inline-grid;place-items:center;margin:8px 0 0 7px;width:30px;height:28px;border:1px solid #ffffff22;border-radius:9px;background:#ffffff0b;color:#dbe5f0;cursor:pointer;font-size:14px;vertical-align:middle}.message-speak:hover{background:#ffffff1b;color:#fff}
+.live-talk{height:32px;padding:0 10px;border:1px solid #8eb8e655;border-radius:11px;background:#152238;color:#dceaff;font:inherit;font-size:10px;font-weight:750;letter-spacing:.5px;white-space:nowrap;cursor:pointer}.live-talk[aria-pressed="true"]{background:linear-gradient(110deg,#4c1725,#25152c);border-color:#ff7185;color:#ffdce1;box-shadow:0 0 16px #ff536533}
 
 /* Live voice input indicator */
 .voice-live{display:flex;align-items:center;gap:9px;min-height:30px;padding:0 8px 9px;color:#dbe7f5;font-size:11px;letter-spacing:.2px}
@@ -902,6 +903,7 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
    <button class="tool voice-mic" id="micBtn" type="button" aria-label="Start voice input" title="Start voice input" aria-pressed="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
    </button>
+   <button class="live-talk" id="liveTalkBtn" type="button" aria-pressed="false" title="Start hands-free voice conversation">LIVE TALK</button>
    <button class="tool send" id="sendBtn" type="submit" aria-label="Send message">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
    </button>
@@ -1007,7 +1009,15 @@ const API_URL="https://botnexa-api.mfiqoo.workers.dev/api/chat";
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
 const closeBtn=document.getElementById("close"),newChatBtn=document.getElementById("newChat"),downloadChatBtn=document.getElementById("downloadChat"),launcherIcon=document.getElementById("launcherIcon");
 const chatBody=document.getElementById("chatBody"),chatForm=document.getElementById("chatForm");
-const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn"),charCount=document.getElementById("charCount");
+const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn"),charCount=document.getElementById("charCount"),liveTalkBtn=document.getElementById("liveTalkBtn");
+let liveTalkMode=false;
+let restartLiveListening=()=>{};
+function playReplyAudio(text,button,onDone){
+ if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){if(button)button.textContent="🔊";addMessage("Audio playback is not supported by this browser. Try Chrome or your device speech settings.","bot","error");if(onDone)onDone();return;}
+ const synth=window.speechSynthesis;
+ const start=()=>{const voices=synth.getVoices();const utterance=new SpeechSynthesisUtterance(text);const isUrdu=/[\\u0600-\\u06FF]/.test(text);utterance.lang=isUrdu?"ur-PK":"en-US";const preferred=voices.find(v=>isUrdu?/^ur(-|$)/i.test(v.lang):/^en(-|$)/i.test(v.lang));if(preferred)utterance.voice=preferred;utterance.rate=0.94;utterance.pitch=1;utterance.onend=()=>{if(button)button.textContent="🔊";if(onDone)onDone();};utterance.onerror=()=>{if(button)button.textContent="🔊";if(onDone)onDone();};if(button)button.textContent="⏹";synth.resume();synth.speak(utterance);};
+ synth.cancel();if(synth.getVoices().length)start();else{let done=false;const ready=()=>{if(done)return;done=true;synth.removeEventListener?.("voiceschanged",ready);start();};synth.addEventListener?.("voiceschanged",ready);setTimeout(ready,900);}
+}
 function updateCharacterCount(){const remaining=4000-messageInput.value.length;charCount.textContent=remaining+" characters remaining";charCount.setAttribute("aria-label",remaining+" of 4000 characters remaining");}
 updateCharacterCount();
 const chatHistory=[];
@@ -1101,13 +1111,8 @@ function addMessage(text,role,extra=""){
  if(role==="bot"&&!extra.includes("typing")&&!extra.includes("error")){
   const speak=document.createElement("button");speak.type="button";speak.className="message-speak";speak.title="Listen to Emmy's reply";speak.setAttribute("aria-label","Listen to this reply");speak.textContent="🔊";
   speak.addEventListener("click",()=>{
-   if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){addMessage("Audio playback is not supported in this browser.","bot","error");return;}
-   if(window.speechSynthesis.speaking){window.speechSynthesis.cancel();speak.textContent="🔊";return;}
-   document.querySelectorAll(".message-speak").forEach(b=>b.textContent="🔊");
-   const utterance=new SpeechSynthesisUtterance(text);
-   utterance.lang=/[\u0600-\u06FF]/.test(text)?"ur-PK":"en-US";
-   utterance.rate=1;utterance.onend=()=>{speak.textContent="🔊";};utterance.onerror=()=>{speak.textContent="🔊";};
-   speak.textContent="⏹";window.speechSynthesis.speak(utterance);
+   if(window.speechSynthesis?.speaking){window.speechSynthesis.cancel();speak.textContent="🔊";return;}
+   document.querySelectorAll(".message-speak").forEach(b=>b.textContent="🔊");playReplyAudio(text,speak);
   });
   el.appendChild(speak);
  }
@@ -1150,6 +1155,7 @@ chatForm.addEventListener("submit",async e=>{
   if(data.conversationId)conversationId=data.conversationId;
   const answer=data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.";
   addMessage(answer,"bot");chatHistory.push({role:"assistant",content:answer});saveChat();
+  if(liveTalkMode){voiceLiveText.textContent="ایمی بول رہی ہے…";playReplyAudio(answer,null,()=>{if(liveTalkMode)restartLiveListening();});}
  }catch(err){typing.remove();if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");addMessage(errorMessage,"bot","error");}
  finally{setBusy(false);messageInput.focus();}
 });
@@ -1194,9 +1200,8 @@ if(SpeechRecognition){
    else interimText+=part;
   }
   if(finalText.trim()){
-   const previous=messageInput.value.trim();
-   messageInput.value=(previous?previous+" ":"")+finalText.trim();
-   messageInput.dispatchEvent(new Event("input"));
+   const previous=messageInput.value.trim();messageInput.value=(previous?previous+" ":"")+finalText.trim();messageInput.dispatchEvent(new Event("input"));
+   if(liveTalkMode&&!sendBtn.disabled)setTimeout(()=>chatForm.requestSubmit(),120);
   }
   voiceLiveText.textContent=interimText.trim()||"سن رہا ہوں…";
  };
@@ -1228,15 +1233,15 @@ if(SpeechRecognition){
    },450);
   }else{listening=false;setMicState(false);}
  };
- function stopVoiceInput(){
-  manuallyStopped=true;listening=false;if(restartTimer)clearTimeout(restartTimer);
-  try{recognition.stop();}catch(e){}setMicState(false);
- }
+ function stopVoiceInput(){manuallyStopped=true;listening=false;if(restartTimer)clearTimeout(restartTimer);try{recognition.stop();}catch(e){}setMicState(false);}
+ restartLiveListening=()=>{if(!liveTalkMode||!chatWindow.classList.contains("open"))return;manuallyStopped=false;try{recognition.start();}catch(e){setTimeout(()=>{if(liveTalkMode&&!listening){try{recognition.start();}catch(ignore){setMicState(false);}}},700);}};
+ liveTalkBtn.addEventListener("click",()=>{liveTalkMode=!liveTalkMode;liveTalkBtn.setAttribute("aria-pressed",String(liveTalkMode));liveTalkBtn.textContent=liveTalkMode?"END TALK":"LIVE TALK";if(liveTalkMode){setOpen(true);voiceLiveText.textContent="آپ کی بات سن رہا ہوں…";if(!listening){manuallyStopped=false;try{recognition.start();}catch(e){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");liveTalkMode=false;liveTalkBtn.setAttribute("aria-pressed","false");liveTalkBtn.textContent="LIVE TALK";}}}else{stopVoiceInput();window.speechSynthesis?.cancel();voiceLive.hidden=true;}});
  closeBtn.addEventListener("click",stopVoiceInput);
  launcher.addEventListener("click",()=>{if(!chatWindow.classList.contains("open"))stopVoiceInput();});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&listening)stopVoiceInput();});
  chatForm.addEventListener("submit",stopVoiceInput);
 }else{
+ liveTalkBtn.disabled=true;liveTalkBtn.title="Live Talk requires browser speech recognition";
  micBtn.title="Voice input is not supported in this browser";
  micBtn.addEventListener("click",()=>addMessage("Voice input is not supported in this browser. You can type your message instead.","bot","error"));
 }
