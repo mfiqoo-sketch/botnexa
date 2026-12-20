@@ -81,7 +81,10 @@ body{background:radial-gradient(ellipse at 12% 0%,#263d79aa,transparent 35%),rad
   <div class="grid">
    <article class="card stat"><div class="stat-label">AI assistant</div><div class="stat-value">Emmy</div><div class="stat-note">Open Emmy from the top bar</div></article>
    <article class="card stat"><div class="stat-label">Business profile</div><div class="stat-value" id="profileStatus">Not set up</div><div class="stat-note">Local draft only · cloud sync not enabled</div></article>
-   <article class="card stat"><div class="stat-label">Workspace sections</div><div class="stat-value">11</div><div class="stat-note">Your main business tools</div></article>
+   <article class="card stat"><div class="stat-label">Customers</div><div class="stat-value" id="dashboardCustomerCount">0</div><div class="stat-note">Saved in this browser</div></article>
+   <article class="card stat"><div class="stat-label">Open orders</div><div class="stat-value" id="dashboardOrderCount">0</div><div class="stat-note">Not completed or cancelled</div></article>
+   <article class="card stat"><div class="stat-label">Stock items</div><div class="stat-value" id="dashboardStockCount">0</div><div class="stat-note">Inventory records</div></article>
+   <article class="card stat"><div class="stat-label">Net finance</div><div class="stat-value" id="dashboardNetFinance">PKR 0.00</div><div class="stat-note">Local bookkeeping total</div></article>
    <article class="card wide"><h2 class="section-title">Quick access</h2><p class="section-copy">Open a section from here or use the navigation.</p><div class="quick"><a href="#" data-go="profile"><strong>▤ Business profile</strong><span>Set your business name and contact details</span></a><a href="#" data-go="services"><strong>✧ Services & pricing</strong><span>Prepare your service list</span></a><a href="#" data-go="customers"><strong>♙ Customers</strong><span>Customer records module</span></a><a href="#" data-go="settings"><strong>⚙ Workspace settings</strong><span>Preferences and configuration</span></a></div></article>
    <article class="card"><h2 class="section-title">Getting started</h2><p class="section-copy">Add your business details, then prepare services and an AI assistant.</p><div class="actions"><button class="btn" type="button" data-go="profile">Set up profile</button><button class="btn" type="button" data-go="ai-studio">Open AI Studio</button></div></article>
   </div>
@@ -247,6 +250,10 @@ function renderBusinessRecords(){
  document.getElementById("financeIncome").textContent=money(income);
  document.getElementById("financeExpenses").textContent=money(expenses);
  document.getElementById("financeBalance").textContent=money(income-expenses);
+ document.getElementById("dashboardCustomerCount").textContent=businessRecords.customers.length.toLocaleString();
+ document.getElementById("dashboardOrderCount").textContent=businessRecords.orders.filter(x=>!["completed","cancelled"].includes(x.status)).length.toLocaleString();
+ document.getElementById("dashboardStockCount").textContent=businessRecords.inventory.length.toLocaleString();
+ document.getElementById("dashboardNetFinance").textContent=money(income-expenses);
 }
 function formValues(form){
  const data={};new FormData(form).forEach((value,key)=>{if(key!=="editId")data[key]=String(value).trim();});
