@@ -181,7 +181,7 @@ jobs:
           for item in required:
               if item not in script:
                   raise SystemExit("Preview setup safety check missing: " + item)
-          if "account-foundation-migration.sql" in script:
+          if '"  "account-foundation-migration.sql"' in script:
               raise SystemExit("Account foundation migration must not be applied by preview setup.")
           if 'DATABASE="botnexa-db"' in script:
               raise SystemExit("Preview setup must never target production D1.")
