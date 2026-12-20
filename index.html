@@ -1311,7 +1311,9 @@ function showWelcome(){
 }
 function restoreChat(){
  // Clear any older persisted conversation from previous versions.
- try{localStorage.removeItem(historyKey);}catch(e){}
+ try{
+  for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&key.startsWith("botnexa-chat-v1:"))localStorage.removeItem(key);}
+ }catch(e){}
  chatHistory.length=0;conversationId=null;
  showWelcome();
  if(downloadChatBtn)downloadChatBtn.disabled=true;
@@ -1574,7 +1576,7 @@ if(SpeechRecognition){
 }
 // Register the installable app shell. The service worker never intercepts the AI API.
 if ("serviceWorker" in navigator) {
- navigator.serviceWorker.register("./service-worker.js", {scope:"./"}).catch(()=>{});
+ navigator.serviceWorker.register("./service-worker.js", {scope:"./",updateViaCache:"none"}).then(registration=>registration.update()).catch(()=>{});
 }
 </script>
 </body>
