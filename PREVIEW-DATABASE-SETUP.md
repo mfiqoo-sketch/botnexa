@@ -1,6 +1,6 @@
 # BotNexa Preview D1 setup
 
-This procedure is for the isolated **preview** database only. Do not select `botnexa-db` (production).
+This procedure is for the isolated **preview** database only. Never select `botnexa-db` (production).
 
 ## 1. Open the preview database
 
@@ -9,9 +9,13 @@ This procedure is for the isolated **preview** database only. Do not select `bot
 3. Select **botnexa-preview-db** (database ID: `f63b3fd2-a41a-4ee8-99c8-12478b6c0dc3`).
 4. Open its **Console**.
 
-## 2. Check for existing cross-business message records
+## 2. Create the core tables
 
-Run this query first:
+Open [schema.sql](../blob/setup/wrangler-production-config/schema.sql), copy its complete SQL, and run it in the preview database Console. This creates the businesses, conversations and messages tables if they do not already exist.
+
+## 3. Check existing message-to-business links
+
+Run this query after `schema.sql`:
 
 ```sql
 SELECT m.id, m.business_id, m.conversation_id
@@ -23,17 +27,16 @@ WHERE c.id IS NULL;
 
 Continue only if the query returns **zero rows**. If it returns any rows, stop and investigate; do not apply the tenant-integrity migration yet.
 
-## 3. Apply the three core migrations in order
+## 4. Apply the remaining two migrations in order
 
-Open each file in this repository, copy its complete SQL, and run it in the preview database Console. Wait for success before moving to the next file.
+Run each complete SQL file in the preview database Console. Wait for success before moving to the next file.
 
-1. [schema.sql](../blob/setup/wrangler-production-config/schema.sql)
-2. [business-profile-migration.sql](../blob/setup/wrangler-production-config/business-profile-migration.sql)
-3. [tenant-integrity-migration.sql](../blob/setup/wrangler-production-config/tenant-integrity-migration.sql)
+1. [business-profile-migration.sql](../blob/setup/wrangler-production-config/business-profile-migration.sql)
+2. [tenant-integrity-migration.sql](../blob/setup/wrangler-production-config/tenant-integrity-migration.sql)
 
-These create the business, conversation, message, business-profile tables and tenant-isolation triggers. The migrations use `IF NOT EXISTS` for safe repeat creation of these objects.
+These add business-specific profile data and three tenant-isolation triggers.
 
-## 4. Verify the preview schema
+## 5. Verify the preview schema
 
 Run:
 
@@ -51,5 +54,6 @@ Confirm that the core tables and three tenant-integrity triggers are listed.
 
 - Never select the production database for these steps.
 - Do **not** run `account-foundation-migration.sql`; customer registration and account authentication are not part of this setup.
+- The optional [guarded setup script](../blob/setup/wrangler-production-config/scripts/apply-preview-schema.sh) also pauses for a manual `CLEAN` confirmation after displaying the preflight query. Type it only when the query returned zero rows.
 - This guide does not deploy the Worker or alter Cloudflare secrets.
 - After setup, test preview admin login and AI chat before considering any production release.
