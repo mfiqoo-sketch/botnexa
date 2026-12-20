@@ -1095,10 +1095,16 @@ export default {
       }
       const originHeader = request.headers.get("Origin");
       let sameOriginLogin = isSameOriginRequest(request.url, originHeader);
-      if (!originHeader) {
+      // Some Android in-app browsers send a missing, opaque, or non-canonical
+      // Origin on a normal form POST. Accept a same-origin Referer as a
+      // fallback, but never accept a cross-origin Referer.
+      if (!sameOriginLogin) {
         try {
-          const referer = new URL(request.headers.get("Referer") || "");
-          sameOriginLogin = referer.origin === new URL(request.url).origin;
+          const refererHeader = request.headers.get("Referer") || "";
+          const referer = new URL(refererHeader);
+          const target = new URL(request.url);
+          sameOriginLogin = referer.origin === target.origin &&
+            (referer.protocol === "https:" || target.hostname === "localhost");
         } catch {
           sameOriginLogin = false;
         }
