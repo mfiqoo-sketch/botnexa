@@ -1073,14 +1073,10 @@ function startLiveCallTimer(){
 }
 let activeSpeechRun=null;
 function primeSpeechOutput(){
- if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return;
- try{
-  const synth=window.speechSynthesis;
-  synth.resume();
-  const unlock=new SpeechSynthesisUtterance(" ");
-  unlock.volume=0;unlock.rate=1;
-  synth.speak(unlock);
- }catch(e){}
+ // Resume the browser speech engine from the user's tap without queuing
+ // a silent utterance, which can produce a short beep on some Android devices.
+ if(!("speechSynthesis" in window))return;
+ try{window.speechSynthesis.resume();}catch(e){}
 }
 function playReplyAudio(text,button,onDone){
  if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){
@@ -1360,8 +1356,6 @@ if(SpeechRecognition){
     recognition.lang="ur";manuallyStopped=false;return;
    }
    fail("اس براؤزر کی وائس سروس اردو زبان سپورٹ نہیں کر رہی۔");
-  }else if(e.error==="network"){
-   fail("مائیک چل رہا ہے، مگر وائس شناخت کی آن لائن سروس سے رابطہ نہیں ہو رہا۔ انٹرنیٹ یا براؤزر کی Speech سروس چیک کریں۔");
   }else if(e.error!=="no-speech"&&e.error!=="aborted"){
    fail("وائس ریکارڈنگ ایرر: "+String(e.error||"unknown")+"۔ دوبارہ کوشش کریں۔");
   }
