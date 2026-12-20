@@ -1114,15 +1114,22 @@ function playReplyAudio(text,button,onDone){
   if(finished)return;
   if(chunkIndex>=cleanChunks.length){finish(false);return;}
   started=false;
-  const piece=cleanChunks[chunkIndex++],voices=synth.getVoices(),isUrdu=/[\u0600-\u06FF]/.test(piece);
-  const voice=(isUrdu?voices.find(v=>/^ur([_-]|$)/i.test(v.lang)):voices.find(v=>/^en([_-]|$)/i.test(v.lang)))||voices.find(v=>v.default)||voices[0]||null;
+  const piece=cleanChunks[chunkIndex++],voices=synth.getVoices(),isUrdu=/[\\u0600-\\u06FF]/.test(piece);
+  // Do not route Urdu text through an unrelated English/default voice.
+  const voice=isUrdu
+   ?(voices.find(v=>/^ur([_-]|$)/i.test(v.lang))||null)
+   :(voices.find(v=>/^en([_-]|$)/i.test(v.lang))||voices.find(v=>v.default)||voices[0]||null);
   const utterance=new SpeechSynthesisUtterance(piece);
   utterance.lang=voice?.lang||(isUrdu?"ur-PK":"en-US");
   if(voice)utterance.voice=voice;
   utterance.rate=.9;utterance.pitch=1;utterance.volume=1;
   utterance.onstart=()=>{started=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="⏹";};
   utterance.onend=()=>{if(finished)return;speakNext();};
-  utterance.onerror=e=>{if(e.error==="canceled"||e.error==="interrupted")return;finish(true);};
+  utterance.onerror=e=>{
+   // Release interrupted Android TTS runs so the microphone can resume.
+   if(e.error==="canceled"||e.error==="interrupted"){finish(false);return;}
+   finish(true);
+  };
   if(button)button.textContent="…";
   try{
    synth.resume();
@@ -1332,16 +1339,24 @@ if(SpeechRecognition){
   voiceLiveText.textContent=interimText.trim()||"سن رہا ہوں…";if(liveTalkMode){const s=document.getElementById("liveCallStatus");if(s)s.textContent=finalText.trim()?"آپ کی بات سمجھ رہی ہوں…":interimText.trim()?"آپ بول رہے ہیں…":"آپ کی بات سن رہی ہوں…";}
  };
  recognition.onerror=e=>{
+  const status=document.getElementById("liveCallStatus");
+  const fail=(message)=>{
+   manuallyStopped=true;listening=false;setMicState(false);
+   if(liveTalkMode&&status)status.textContent=message;
+   else addMessage(message,"bot","error");
+  };
   if(e.error==="not-allowed"||e.error==="service-not-allowed"){
-   manuallyStopped=true;listening=false;setMicState(false);
-   addMessage("Microphone permission is blocked. Allow microphone access in your browser settings.","bot","error");
+   fail("مائیک کی اجازت بند ہے؛ براؤزر کی Site Settings میں Microphone اجازت دیں۔");
   }else if(e.error==="audio-capture"){
-   manuallyStopped=true;listening=false;setMicState(false);
-   addMessage("No microphone was found. Check your device microphone.","bot","error");
+   fail("فون کا مائیک دستیاب نہیں؛ مائیک چیک کریں۔");
+  }else if(e.error==="network"){
+   fail("وائس ریکارڈنگ سروس کا نیٹ ورک کنکشن نہیں بن رہا؛ انٹرنیٹ چیک کریں۔");
+  }else if(e.error==="language-not-supported"){
+   fail("اس براؤزر میں اردو وائس شناخت دستیاب نہیں؛ زبان کی سپورٹ کا مسئلہ ہے۔");
   }else if(e.error!=="no-speech"&&e.error!=="aborted"){
-   addMessage("Voice input had a connection issue. I will try listening again.","bot","error");
+   fail("وائس ان پٹ ایرر: "+String(e.error||"unknown"));
   }
- };
+ };;
  recognition.onend=()=>{
   if(!manuallyStopped&&chatWindow.classList.contains("open")&&!sendBtn.disabled){
    // Keep the LIVE indicator steady while the browser restarts its speech service.
