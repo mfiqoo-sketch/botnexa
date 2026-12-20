@@ -183,6 +183,21 @@ async function adminSiteSettings(request, env) {
   return json({ success: true, settings });
 }
 
+async function readGlobalSiteSettings(env) {
+  if (!env.BOTNEXA_DB) return { ...DEFAULT_SITE_SETTINGS };
+  try {
+    const row = await env.BOTNEXA_DB.prepare(
+      "SELECT settings_json FROM site_settings WHERE id = 1"
+    ).first();
+    if (!row) return { ...DEFAULT_SITE_SETTINGS };
+    const parsed = JSON.parse(row.settings_json);
+    return validateSiteSettings(parsed) || { ...DEFAULT_SITE_SETTINGS };
+  } catch (error) {
+    console.error("Global site settings lookup failed:", error?.message || "DatabaseError");
+    return { ...DEFAULT_SITE_SETTINGS };
+  }
+}
+
 function customizationPage() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>BotNexa · Super Admin Customization</title><style>
@@ -771,6 +786,7 @@ async function chat(request, env) {
     return json({ error: "The chat service is temporarily unavailable." }, 503);
   }
 
+  const globalSettings = await readGlobalSiteSettings(env);
   let conversationId = body.conversationId || null;
   let businessContext = "";
 
@@ -823,7 +839,13 @@ async function chat(request, env) {
       body: JSON.stringify({
         model: MODEL,
         max_tokens: 700,
-        messages: [{ role: "system", content: SYSTEM + (businessContext ? "\n\n" + businessContext : "") }, ...messages]
+        messages: [{ role: "system", content: SYSTEM +
+          (globalSettings.aiLanguage === "ur" ? "\n\nReply in Pakistani Urdu using Urdu script." :
+           globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
+           globalSettings.aiLanguage === "ur-en" ? "\n\nReply in a natural mix of Pakistani Urdu (Urdu script) and English." :
+           "\n\nRespond in the language used by the customer; prefer Pakistani Urdu when the customer writes in Urdu.") +
+          (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
+          (businessContext ? "\n\n" + businessContext : "") }, ...messages]
       }),
       signal: AbortSignal.timeout(30000)
     });
@@ -925,6 +947,18 @@ export default {
         console.error("Health check failed:", e);
         return json({ status: "error", database: "unavailable" }, 500);
       }
+    }
+
+    if (path === "/api/public-settings" && method === "GET") {
+      const settings = await readGlobalSiteSettings(env);
+      return json({ settings: {
+        theme: settings.theme,
+        accentColor: settings.accentColor,
+        buttonStyle: settings.buttonStyle,
+        animations: settings.animations,
+        logoUrl: settings.logoUrl,
+        popupStyle: settings.popupStyle
+      } });
     }
 
     if (path === "/api/chat" && method === "POST") {
