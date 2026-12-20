@@ -432,7 +432,7 @@ html,body{min-height:100%;height:100%;overflow:hidden}
   <section class="bnx-hero bnx-hero-centered" aria-label="BotNexa brand and workspace">
    <div class="bnx-brand-lockup" aria-label="BotNexa brand">
     <div class="bnx-brand-orbit" aria-hidden="true">
-     <svg viewBox="0 0 100 100"><path d="M17 19h29c23 0 38 12 38 31S69 81 46 81H17V19Zm0 0v62m29-62L17 50m29 31L17 50m35-31 31 31-31 31" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+     <svg viewBox="0 0 100 100" role="img" aria-label="BotNexa connected B monogram"><path d="M27 18h27c17 0 27 9 27 22 0 9-5 16-13 19 11 3 17 11 17 21 0 14-11 22-29 22H27V18Z" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M27 50h27c9 0 14-4 14-10s-5-10-14-10H27m0 40h29c9 0 14-4 14-10s-5-10-14-10H27" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M73 18 87 9M77 82l12 9" fill="none" stroke="#9b8cff" stroke-width="5" stroke-linecap="round"/><circle cx="87" cy="9" r="5" fill="#64e7ff"/><circle cx="89" cy="91" r="5" fill="#c09cff"/></svg>
     </div>
     <div class="bnx-brand-word"><strong>BOT<span>NEXA</span></strong><small>BUSINESS OPERATING SYSTEM</small></div>
    </div>
@@ -1135,8 +1135,16 @@ const initial=location.hash.slice(1);if(labels[initial])openPage(initial);
 </script>
 
 
-<style id="bnx-remove-top-corner-copy">
-/* Keep the compact local clock; remove the unwanted opposite-side hero text. */
-#page-overview .bnx-hero-copy{display:none!important}
-#page-overview .bnx-hero{justify-content:center!important}
+<style id="bnx-brand-refresh">
+/* Restore the full hero and give BotNexa a native, crisp software-brand mark. */
+#page-overview .bnx-hero-copy{display:flex!important}
+#page-overview .bnx-hero{justify-content:space-between!important;gap:clamp(18px,3vw,42px)!important}
+.bnx-brand-lockup{transform:none!important;animation:none!important;border-color:#9ca8b84d!important;background:linear-gradient(135deg,#ffffff12,#a78bfa0c 55%,#64e7ff08)!important;box-shadow:0 12px 30px #0005,inset 0 1px #ffffff20!important}
+.bnx-brand-orbit{position:relative;width:76px!important;height:76px!important;flex-basis:76px!important;border-radius:22px!important;padding:1.5px!important;background:linear-gradient(145deg,#e4edf7,#8f9eaf 34%,#a78bfa 68%,#64e7ff)!important;box-shadow:0 0 24px #a78bfa30,0 0 34px #64e7ff13!important}
+.bnx-brand-orbit:before{width:73px!important;height:73px!important;border-radius:21px!important;background:linear-gradient(145deg,#202630,#11161d)!important}
+.bnx-brand-orbit svg{width:51px!important;height:51px!important;color:#edf4fb!important;filter:drop-shadow(0 0 6px #9d8bff66)!important}
+.bnx-brand-word strong{letter-spacing:2.1px!important;text-shadow:0 2px 18px #0008!important}
+.bnx-brand-word strong span{background:linear-gradient(100deg,#dce6f0 0%,#a9b8cb 30%,#b9a6ff 68%,#75dcf4 100%)!important;background-clip:text!important;-webkit-background-clip:text!important}
+.bnx-brand-word small{color:#aeb9c8!important;letter-spacing:1.45px!important}
+@media(max-width:700px){#page-overview .bnx-hero{justify-content:center!important;gap:14px!important}.bnx-brand-lockup{min-width:0!important;max-width:100%!important}.bnx-brand-orbit{width:62px!important;height:62px!important;flex-basis:62px!important}.bnx-brand-orbit:before{width:59px!important;height:59px!important}.bnx-brand-orbit svg{width:43px!important;height:43px!important}}
 </style>
