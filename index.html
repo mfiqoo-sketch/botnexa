@@ -903,35 +903,42 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 .window.live-call .call-status{display:block!important;}
 
 
-/* BotNexa premium AI assistant launcher — larger orbital neural mark */
+/* Final premium assistant launcher: clean neural emblem, no idle close icon or tap overlay */
 .launcher{
- width:58px!important;height:58px!important;right:19px!important;bottom:19px!important;
- padding:3px!important;border:1.5px solid #b9d9ff!important;border-radius:50%!important;
- color:#eaf7ff!important;
- background:radial-gradient(circle at 32% 22%,#314f83 0%,#172746 48%,#090f20 100%)!important;
- box-shadow:0 8px 28px #000c,0 0 0 3px #6e9fff22,0 0 22px #3d8dff88,inset 0 1px 3px #ffffff66!important;
- overflow:visible!important;animation:aiLauncherGlow 3.4s ease-in-out infinite!important;
+ z-index:41!important;position:fixed!important;width:62px!important;height:62px!important;
+ right:18px!important;bottom:18px!important;padding:3px!important;border-radius:50%!important;
+ border:1px solid #a9caff!important;color:#eaf7ff!important;
+ background:radial-gradient(circle at 32% 22%,#314c82 0%,#152747 50%,#070e1d 100%)!important;
+ box-shadow:0 9px 28px #000c,0 0 0 2px #8baeff2b,0 0 24px #438cff88,inset 0 1px 3px #fff8!important;
+ overflow:visible!important;animation:bnxPulse 3s ease-in-out infinite!important;
+ -webkit-tap-highlight-color:transparent!important;outline:none!important;touch-action:manipulation;
 }
-.launcher:before{border-color:#b8d8ffbb!important}
+.launcher:focus,.launcher:focus-visible{outline:none!important;box-shadow:0 9px 28px #000c,0 0 0 2px #8baeff2b,0 0 24px #438cff88,inset 0 1px 3px #fff8!important}
+.launcher:before,.launcher:after{pointer-events:none!important}
 .launcher-avatar{display:none!important}
+.launcher-ring{display:none!important}
 .launcher-ai-mark{
- position:relative!important;width:100%!important;height:100%!important;display:grid!important;place-items:center!important;
- border-radius:50%!important;overflow:hidden!important;
- background:radial-gradient(circle at 38% 28%,#385d91 0%,#172b50 52%,#0a1328 100%)!important;
- box-shadow:inset 0 1px 5px #d9edff66,0 0 16px #438dff88!important;
+ display:grid!important;position:relative!important;place-items:center!important;width:100%!important;height:100%!important;
+ overflow:hidden!important;border-radius:50%!important;
+ background:radial-gradient(circle at 38% 25%,#355b98 0%,#172d54 52%,#091326 100%)!important;
+ box-shadow:inset 0 1px 5px #e1f3ff55,0 0 18px #438dff77!important;
 }
-.launcher-ai-mark:after{content:"";position:absolute;inset:3px;border:1px solid #b9dcff99;border-radius:50%;box-shadow:0 0 12px #69b7ff66}
-.launcher-ai-mark svg{width:43px!important;height:43px!important;overflow:visible;filter:drop-shadow(0 2px 4px #020817aa)}
-.launcher-ai-mark .ai-orbit{stroke:#64cfff;stroke-width:1.5;opacity:.95;transform-origin:24px 24px;animation:botnexaOrbit 12s linear infinite}
-.launcher-ai-mark .ai-orbit-two{stroke:#c2a4ff;stroke-width:1.25;stroke-dasharray:2.5 3;animation-direction:reverse;animation-duration:17s}
-.launcher-ai-mark .ai-core{fill:#e9f7ff;stroke:#75cfff;stroke-width:1.4;stroke-linejoin:round}
-.launcher-ai-mark .ai-node{fill:#7ceaff;stroke:#f5fdff;stroke-width:1.5}
-.launcher[aria-expanded="true"]{width:44px!important;height:44px!important;right:26px!important;bottom:26px!important;background:linear-gradient(145deg,#dceaff,#8299b8)!important;animation:none!important}
-.launcher[aria-expanded="true"] .launcher-ai-mark{display:none!important}
+.launcher-ai-mark:after{content:"";position:absolute;inset:3px;border:1px solid #b7d9ff99;border-radius:50%;box-shadow:0 0 12px #66baff66;pointer-events:none}
+.launcher-ai-mark svg{width:48px!important;height:48px!important;overflow:visible!important;filter:drop-shadow(0 2px 4px #020817aa)}
+.launcher-ai-mark .ai-orbit{stroke:#65d8ff;stroke-width:1.35;opacity:.95;transform-origin:24px 24px;animation:botnexaOrbit 10s linear infinite}
+.launcher-ai-mark .ai-orbit-two{stroke:#c6a6ff;stroke-width:1.15;stroke-dasharray:2.5 3;animation-direction:reverse;animation-duration:15s}
+.launcher-ai-mark .ai-core{fill:#f3fbff;stroke:#7ad8ff;stroke-width:1.2;stroke-linejoin:round}
+.launcher-ai-mark .ai-node{fill:#8df0ff;stroke:#fff;stroke-width:1.4}
 #launcherIcon[hidden]{display:none!important}
+.launcher[aria-expanded="true"]{
+ width:44px!important;height:44px!important;right:27px!important;bottom:27px!important;
+ background:linear-gradient(145deg,#e7f0ff,#8ea6c5)!important;animation:none!important;
+ box-shadow:0 7px 22px #000b,0 0 0 2px #b9d6ff33!important;
+}
+.launcher[aria-expanded="true"] .launcher-ai-mark{display:none!important}
 .launcher[aria-expanded="true"] #launcherIcon{display:block!important;width:19px!important;height:19px!important}
-@keyframes aiLauncherGlow{0%,100%{box-shadow:0 8px 28px #000c,0 0 0 3px #6e9fff22,0 0 18px #3d8dff66,inset 0 1px 3px #ffffff66}50%{box-shadow:0 8px 30px #000c,0 0 0 5px #8b79ff30,0 0 25px #4d9fffaa,inset 0 1px 3px #ffffff88}}
-@media(max-width:620px){.launcher{width:58px!important;height:58px!important;right:16px!important;bottom:16px!important}.launcher[aria-expanded="true"]{width:44px!important;height:44px!important;right:23px!important;bottom:23px!important}}
+@keyframes bnxPulse{0%,100%{box-shadow:0 9px 28px #000c,0 0 0 2px #8baeff20,0 0 18px #438cff66,inset 0 1px 3px #fff8}50%{box-shadow:0 9px 30px #000c,0 0 0 5px #9b8cff25,0 0 28px #438cffaa,inset 0 1px 3px #fff9}}
+@media(max-width:620px){.launcher{width:60px!important;height:60px!important;right:15px!important;bottom:15px!important}.launcher[aria-expanded="true"]{width:43px!important;height:43px!important;right:23px!important;bottom:23px!important}}
 @media(prefers-reduced-motion:reduce){.launcher,.launcher-ai-mark *{animation:none!important}}
 
 .voice-language-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 2px 7px;color:#9fb0c3;font-size:10px}
@@ -1015,7 +1022,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
  <footer class="footer">BotNexa · Dream · Build · Grow · <a href="./privacy.html">Privacy</a> · <a href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login</a></footer>
 </div>
 
-<button class="launcher" id="launcher" aria-label="Open Sophia AI assistant" aria-expanded="false"><span class="launcher-ring"></span><span class="launcher-ai-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path class="ai-orbit" d="M8 24c0-8.8 7.2-16 16-16s16 7.2 16 16-7.2 16-16 16S8 32.8 8 24Z"/><path class="ai-orbit ai-orbit-two" d="M13 13c6.2-6.2 15.8-6.2 22 0s6.2 15.8 0 22-15.8 6.2-22 0-6.2-15.8 0-22Z"/><path d="M24 12.5c-4.8 0-8.7 3.7-8.7 8.3 0 3.2 1.9 6 4.7 7.4v5.1h8v-5.1c2.8-1.4 4.7-4.2 4.7-7.4 0-4.6-3.9-8.3-8.7-8.3Z" fill="#eaf7ff" stroke="#70d7ff" stroke-width="1.4"/><path d="M20 21.5h.1M28 21.5h.1M21 26c1.8 1.4 4.2 1.4 6 0" stroke="#17365e" stroke-width="2.1" stroke-linecap="round"/><path d="M21 35.5h6M22 38h4" stroke="#9feaff" stroke-width="1.5" stroke-linecap="round"/><circle class="ai-node" cx="9" cy="24" r="2.1"/><circle class="ai-node" cx="39" cy="24" r="2.1"/></svg></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+<button class="launcher" id="launcher" aria-label="Open Sophia AI assistant" aria-expanded="false"><span class="launcher-ring"></span><span class="launcher-ai-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path class="ai-orbit" d="M24 4.5a19.5 19.5 0 1 0 0 39 19.5 19.5 0 0 0 0-39Z"/><path class="ai-orbit ai-orbit-two" d="M9.5 10.5c8-7.8 21-7.8 29 0s8 19 0 27-21 7.8-29 0-8-19 0-27Z"/><path class="ai-core" d="M24 9.5 28.2 19l9.8 5-9.8 4.1L24 38l-4.1-9.9L10 24l9.9-5L24 9.5Z"/><circle class="ai-node" cx="24" cy="24" r="3.3"/><circle cx="24" cy="5.5" r="1.4" fill="#fff"/><circle cx="42.5" cy="24" r="1.4" fill="#fff"/></svg></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 
 <section class="window" id="chatWindow" aria-label="Sophia chat" aria-hidden="true">
  <div class="window-head">
