@@ -1412,7 +1412,7 @@ micBtn.addEventListener("click",()=>{
 });
 function setCallStatus(message){
  const status=document.getElementById("liveCallStatus");if(status)status.textContent=message;
- const state=/جواب دے رہی|بول رہی|speaking|responding/i.test(message)?"speaking":/سمجھ رہی|سوچ رہی|connecting|کنکشن/i.test(message)?"thinking":"listening";
+ const state=/جواب دے رہی|بول رہی|بول رہے|speaking|responding/i.test(message)?"speaking":/سمجھ رہی|سوچ رہی|connecting|کنکشن/i.test(message)?"thinking":"listening";
  chatWindow.classList.remove("is-listening","is-thinking","is-speaking");
  if(liveTalkMode)chatWindow.classList.add("is-"+state);
 }
@@ -1463,6 +1463,9 @@ function monitorLiveVoice(){
  liveAnalyser.getByteTimeDomainData(liveMeter);
  let sum=0;for(let i=0;i<liveMeter.length;i++){const sample=(liveMeter[i]-128)/128;sum+=sample*sample;}
  const rms=Math.sqrt(sum/liveMeter.length),speaking=rms>0.035,now=performance.now();
+ const voiceLevel=Math.max(0,Math.min(1,rms*12));
+ const orb=document.querySelector(".call-orbit");
+ if(orb&&liveTalkMode&& !liveTtsActive)orb.style.transform="scale("+(1+voiceLevel*.1).toFixed(3)+")";
  if(speaking&&!liveSpeechActive&&!liveRecorder&&!liveTranscribing&&!liveTtsActive&&!liveAwaitingReply)startLiveUtterance();
  if(liveSpeechActive&&liveRecorder){
   if(speaking)liveSilenceSince=0;
