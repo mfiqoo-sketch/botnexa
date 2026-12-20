@@ -484,6 +484,12 @@ html[data-theme="light"] .appearance-field select{background:#fff;color:#1d2939;
 html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(max-width:700px){.appearance-panel{top:76px;right:14px}}
 
+
+:root{--global-accent:#cbd2dc}
+html[data-button-style="solid"] .hero-action.primary,html[data-button-style="solid"] .launcher,html[data-button-style="solid"] .send{background:var(--global-accent);border-color:var(--global-accent);color:#10151c}
+html[data-button-style="outline"] .hero-action.primary,html[data-button-style="outline"] .launcher,html[data-button-style="outline"] .send{background:transparent;border:1px solid var(--global-accent);color:var(--global-accent);box-shadow:none}
+html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+.brand-icon img{width:100%;height:100%;object-fit:contain;border-radius:inherit}
 </style>
 </head>
 <body>
@@ -615,6 +621,32 @@ settingsToggle.addEventListener("click",()=>setAppearanceOpen(appearancePanel.hi
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!appearancePanel.hidden){setAppearanceOpen(false);settingsToggle.focus();}});
 document.addEventListener("click",event=>{if(!appearancePanel.hidden&&!appearancePanel.contains(event.target)&&!settingsToggle.contains(event.target))setAppearanceOpen(false);});
 window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change",()=>{if(themeSelect.value==="system")applyTheme("system",false);});
+
+// Load platform-wide defaults configured by the authenticated Super Admin.
+async function applyGlobalSiteSettings(){
+ try{
+  const response=await fetch("https://botnexa-api.mfiqoo.workers.dev/api/public-settings",{headers:{Accept:"application/json"}});
+  if(!response.ok)return;
+  const data=await response.json(),settings=data.settings||{};
+  if(["light","dark","system"].includes(settings.theme)){
+   let hasLocalTheme=false;try{hasLocalTheme=localStorage.getItem("botnexa-theme")!==null;}catch(e){}
+   if(!hasLocalTheme)applyTheme(settings.theme,false);
+  }
+  if(typeof settings.animations==="boolean"){
+   let hasLocalMotion=false;try{hasLocalMotion=localStorage.getItem("botnexa-motion")!==null;}catch(e){}
+   if(!hasLocalMotion)applyMotion(settings.animations,false);
+  }
+  if(typeof settings.accentColor==="string"&&/^#[0-9a-f]{6}$/i.test(settings.accentColor))document.documentElement.style.setProperty("--global-accent",settings.accentColor);
+  if(["silver","solid","outline"].includes(settings.buttonStyle))document.documentElement.dataset.buttonStyle=settings.buttonStyle;
+  if(settings.popupStyle==="wide")chatWindow.style.width="min(520px,calc(100vw - 26px))";
+  if(settings.popupStyle==="compact")chatWindow.style.removeProperty("width");
+  if(typeof settings.logoUrl==="string"&&settings.logoUrl.startsWith("https://")){
+   const brandIcon=document.querySelector(".brand-icon");
+   if(brandIcon){const logo=document.createElement("img");logo.src=settings.logoUrl;logo.alt="BotNexa";brandIcon.replaceChildren(logo);}
+  }
+ }catch(error){console.warn("Global appearance defaults could not be loaded.");}
+}
+applyGlobalSiteSettings();
 
 // Offer the native install prompt where the browser supports it.
 const installAppBtn=document.getElementById("installAppBtn");
