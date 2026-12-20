@@ -1356,8 +1356,8 @@ if(SpeechRecognition){
    fail("وائس ریکارڈنگ سروس کا نیٹ ورک کنکشن نہیں بن رہا؛ انٹرنیٹ چیک کریں۔");
   }else if(e.error==="language-not-supported"){
    if(recognition.lang==="ur-PK"){
-    recognition.lang="ur";manuallyStopped=false;
-    try{recognition.start();return;}catch(retryError){}
+    // Let the current recognition session finish; onend will restart with "ur".
+    recognition.lang="ur";manuallyStopped=false;return;
    }
    fail("اس براؤزر کی وائس سروس اردو زبان سپورٹ نہیں کر رہی۔");
   }else if(e.error==="network"){
