@@ -283,7 +283,7 @@ body{background:radial-gradient(ellipse at 8% 0%,#64e7ff12,transparent 34%),radi
      <div class="field"><label for="cloneName">Assistant name</label><input id="cloneName" maxlength="80" placeholder="e.g. Store Support AI" required></div>
      <div class="field"><label for="cloneBusiness">Business / website name</label><input id="cloneBusiness" maxlength="120" placeholder="Business name" required></div>
      <div class="field"><label for="cloneUrl">Website URL</label><input id="cloneUrl" type="url" maxlength="300" placeholder="https://example.com"></div>
-     <button class="btn primary" type="submit">＋ Create AI draft</button>
+     <button class="btn primary" id="cloneSubmit" type="submit">＋ Create AI draft</button>
     </form>
     <div id="cloneList" style="display:grid;gap:9px;margin-top:17px" aria-live="polite"></div>
     <div class="actions" style="margin-top:14px">
@@ -361,24 +361,58 @@ function renderClones(){
   button.style.borderColor=clone.id===activeCloneId?"#73e9e2":"#3b5684";
   const strong=document.createElement("strong");strong.textContent=clone.name;
   const small=document.createElement("span");small.textContent=clone.business+(clone.url?" · "+clone.url:"");
-  button.append(strong,small);button.addEventListener("click",()=>selectClone(clone.id));card.append(button);list.append(card);
+  button.append(strong,small);button.setAttribute("aria-pressed",String(clone.id===activeCloneId));button.addEventListener("click",()=>selectClone(clone.id));
+  const remove=document.createElement("button");remove.type="button";remove.className="btn";remove.textContent="Delete";remove.style.marginTop="7px";remove.addEventListener("click",()=>deleteClone(clone.id));
+  card.append(button,remove);list.append(card);
  });
 }
 const knowledgeFields={description:"knowledgeDescription",services:"knowledgeServices",pricing:"knowledgePricing",faq:"knowledgeFaq",contact:"knowledgeContact",instructions:"knowledgeRules"};
+function resetCloneEditor(){
+ activeCloneId="";
+ document.getElementById("cloneForm").reset();
+ document.getElementById("cloneSubmit").textContent="＋ Create AI draft";
+ Object.values(knowledgeFields).forEach(fieldId=>document.getElementById(fieldId).value="");
+ document.getElementById("knowledgeSaved").textContent="Select an assistant draft to edit its knowledge.";
+ document.getElementById("knowledgeFileStatus").textContent="Files are read locally; max 30 KB per file.";
+ document.getElementById("knowledgeFile").value="";
+ renderClones();
+}
 function selectClone(id){
  const clone=clones.find(item=>item.id===id);if(!clone)return;activeCloneId=id;
+ document.getElementById("cloneName").value=clone.name||"";
+ document.getElementById("cloneBusiness").value=clone.business||"";
+ document.getElementById("cloneUrl").value=clone.url||"";
+ document.getElementById("cloneSubmit").textContent="Save assistant details";
  Object.entries(knowledgeFields).forEach(([key,fieldId])=>document.getElementById(fieldId).value=clone.knowledge?.[key]||"");
  document.getElementById("knowledgeSaved").textContent="Editing draft: "+clone.name;
+ document.getElementById("knowledgeFileStatus").textContent=clone.knowledge?.fileName?"Saved file: "+clone.knowledge.fileName:"No text file saved in this draft.";
+ document.getElementById("knowledgeFile").value="";
  renderClones();
+}
+function deleteClone(id){
+ const clone=clones.find(item=>item.id===id);if(!clone)return;
+ if(!confirm("Delete the local draft “"+clone.name+"” and its saved knowledge? This cannot be undone."))return;
+ const previous=clones;clones=clones.filter(item=>item.id!==id);
+ if(!persistClones()){clones=previous;document.getElementById("cloneBackupStatus").textContent="Could not delete this draft; browser storage is unavailable.";return;}
+ if(activeCloneId===id)resetCloneEditor();else renderClones();
+ document.getElementById("cloneBackupStatus").textContent="Draft deleted from this device.";
 }
 document.getElementById("cloneForm").addEventListener("submit",event=>{
  event.preventDefault();
- if(clones.length>=30){document.getElementById("knowledgeSaved").textContent="Maximum 30 local drafts reached.";return;}
  const name=document.getElementById("cloneName").value.trim(),business=document.getElementById("cloneBusiness").value.trim(),url=document.getElementById("cloneUrl").value.trim();
  if(!name||!business)return;
+ if(activeCloneId){
+  const clone=clones.find(item=>item.id===activeCloneId);if(!clone)return;
+  const previous={name:clone.name,business:clone.business,url:clone.url};
+  Object.assign(clone,{name,business,url,updatedAt:new Date().toISOString()});
+  if(!persistClones()){Object.assign(clone,previous);document.getElementById("knowledgeSaved").textContent="Could not update this draft in browser storage.";return;}
+  document.getElementById("knowledgeSaved").textContent="Assistant details updated on this device.";
+  renderClones();return;
+ }
+ if(clones.length>=30){document.getElementById("knowledgeSaved").textContent="Maximum 30 local drafts reached.";return;}
  const clone={id:"draft-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),name,business,url,knowledge:{},createdAt:new Date().toISOString()};
  clones.unshift(clone);if(!persistClones()){clones.shift();document.getElementById("knowledgeSaved").textContent="Browser storage is unavailable.";return;}
- document.getElementById("cloneForm").reset();selectClone(clone.id);document.getElementById("knowledgeSaved").textContent="AI draft created on this device.";
+ selectClone(clone.id);document.getElementById("knowledgeSaved").textContent="AI draft created on this device.";
 });
 document.getElementById("saveKnowledge").addEventListener("click",()=>{
  const clone=clones.find(item=>item.id===activeCloneId);if(!clone){document.getElementById("knowledgeSaved").textContent="Create or select an AI draft first.";return;}
