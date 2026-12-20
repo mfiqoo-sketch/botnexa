@@ -820,11 +820,9 @@ const initial=location.hash.slice(1);if(labels[initial])openPage(initial);
 <script>
 (()=>{
  const timeNode=document.getElementById('bnx-smart-clock');
- const dateNode=document.getElementById('bnx-smart-date');
- if(!timeNode||!dateNode)return;
- const timeFormat=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Karachi',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
- const dateFormat=new Intl.DateTimeFormat('en-PK',{timeZone:'Asia/Karachi',weekday:'long',day:'2-digit',month:'long',year:'numeric'});
- const update=()=>{const now=new Date();timeNode.textContent=timeFormat.format(now);dateNode.textContent=dateFormat.format(now);};
+ if(!timeNode)return;
+ const timeFormat=new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',hour12:false});
+ const update=()=>{timeNode.textContent=timeFormat.format(new Date());};
  update();setInterval(update,1000);
 })();
 </script>
@@ -1038,3 +1036,83 @@ const initial=location.hash.slice(1);if(labels[initial])openPage(initial);
 /* The workspace opens directly on its tools; no intermediate launcher prompt. */
 
 </style>
+
+
+<style id="bnx-final-workspace-fix">
+/* Clean header, compact live local clock and reliable workspace launcher */
+#page-overview .bnx-hero{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:18px!important;padding:20px 24px!important;min-height:145px!important}
+#page-overview .bnx-hero .bnx-brand-lockup{display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important;width:auto!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#page-overview .bnx-brand-orbit{width:68px!important;height:68px!important;flex:0 0 68px!important;border-radius:20px!important}
+#page-overview .bnx-brand-orbit:before{width:64px!important;height:64px!important;border-radius:18px!important}
+#page-overview .bnx-brand-orbit svg{width:43px!important;height:43px!important}
+#page-overview .bnx-brand-word strong{font-size:clamp(22px,2.5vw,31px)!important;letter-spacing:1.8px!important}
+#page-overview .bnx-brand-word small{font-size:8px!important;letter-spacing:1px!important}
+#page-overview .bnx-hero-copy{flex:1 1 auto!important;text-align:left!important;min-width:0!important}
+#page-overview .bnx-hero-copy .bnx-kicker,#page-overview .bnx-motion-line{display:none!important}
+#page-overview .bnx-hero-copy h1{font-size:clamp(22px,2.5vw,34px)!important;overflow-wrap:anywhere!important;margin:0 0 5px!important}
+#page-overview .bnx-hero-copy p{font-size:11px!important}
+#page-overview .bnx-clock-dock{position:absolute!important;right:17px!important;top:12px!important;z-index:5!important;display:flex!important;align-items:center!important;justify-content:center!important;min-height:0!important;margin:0!important;padding:5px 9px!important;border:1px solid #626a75!important;border-radius:9px!important;background:#111419!important;color:#e5e8ed!important}
+#page-overview .bnx-clock-live,#page-overview .bnx-clock-label,#page-overview .bnx-clock-date{display:none!important}
+#page-overview .bnx-clock-time{font-size:12px!important;font-weight:750!important;letter-spacing:1px!important;line-height:1.2!important;margin:0!important;color:#f1f3f6!important}
+#page-overview .app-launcher{position:relative!important;z-index:2!important}
+#page-overview .app-tile{position:relative!important;z-index:1!important;pointer-events:auto!important;cursor:pointer!important;user-select:none!important;-webkit-user-select:none!important}
+#page-overview .app-tile>*{pointer-events:none!important}
+#page-overview .app-tile[draggable="true"]{cursor:grab!important}
+#page-overview .app-tile.is-dragging{opacity:.45!important;transform:scale(.97)!important}
+#page-overview .app-tile.drop-target{outline:2px solid #b7a2d8!important;outline-offset:2px!important}
+#page-overview .app-tile:focus-visible{outline:2px solid #c5b1e6!important;outline-offset:3px!important}
+@media(max-width:680px){
+ #page-overview .bnx-hero{align-items:center!important;gap:12px!important;padding:17px 12px!important;min-height:125px!important}
+ #page-overview .bnx-brand-orbit{width:49px!important;height:49px!important;flex-basis:49px!important;border-radius:15px!important}
+ #page-overview .bnx-brand-orbit:before{width:45px!important;height:45px!important;border-radius:13px!important}
+ #page-overview .bnx-brand-orbit svg{width:31px!important;height:31px!important}
+ #page-overview .bnx-brand-word strong{font-size:20px!important;letter-spacing:1px!important}
+ #page-overview .bnx-brand-word small{font-size:6px!important;letter-spacing:.7px!important}
+ #page-overview .bnx-hero-copy h1{font-size:20px!important;line-height:1.12!important}
+ #page-overview .bnx-hero-copy p{font-size:9px!important}
+ #page-overview .bnx-clock-dock{top:7px!important;right:8px!important;padding:4px 7px!important}
+ #page-overview .bnx-clock-time{font-size:10px!important}
+}
+</style>
+<script id="bnx-workspace-interaction-fix">
+(()=>{
+ const root=document.querySelector('#page-overview .app-launcher');
+ if(!root||root.dataset.bnxReady==='1')return;
+ root.dataset.bnxReady='1';
+ const tiles=[...root.querySelectorAll('.app-tile:not(.admin-tile)')];
+ tiles.forEach(tile=>{tile.draggable=true;tile.setAttribute('aria-grabbed','false');});
+ let dragged=null;
+ root.addEventListener('click',event=>{
+   const tile=event.target.closest('.app-tile[data-go]');
+   if(!tile||!root.contains(tile))return;
+   event.preventDefault();event.stopPropagation();
+   const page=tile.getAttribute('data-go');
+   if(typeof window.openPage==='function')window.openPage(page);
+   else {const nav=document.querySelector('[data-page="'+CSS.escape(page)+'"]');if(nav)nav.click();}
+ },true);
+ root.addEventListener('dragstart',event=>{
+   const tile=event.target.closest('.app-tile:not(.admin-tile)');
+   if(!tile)return;
+   dragged=tile;tile.classList.add('is-dragging');tile.setAttribute('aria-grabbed','true');
+   if(event.dataTransfer){event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',tile.dataset.go||'');}
+ });
+ root.addEventListener('dragover',event=>{
+   if(!dragged)return;event.preventDefault();
+   const target=event.target.closest('.app-tile:not(.admin-tile)');
+   root.querySelectorAll('.drop-target').forEach(x=>x.classList.remove('drop-target'));
+   if(target&&target!==dragged)target.classList.add('drop-target');
+ });
+ root.addEventListener('drop',event=>{
+   if(!dragged)return;event.preventDefault();
+   const target=event.target.closest('.app-tile:not(.admin-tile)');
+   if(target&&target!==dragged){
+     const r=target.getBoundingClientRect();
+     const after=(event.clientY-r.top)>r.height/2;
+     root.insertBefore(dragged,after?target.nextSibling:target);
+   }
+ });
+ const finish=()=>{if(dragged){dragged.classList.remove('is-dragging');dragged.setAttribute('aria-grabbed','false');}root.querySelectorAll('.drop-target').forEach(x=>x.classList.remove('drop-target'));dragged=null;};
+ root.addEventListener('dragend',finish);
+})();
+</script>
+
