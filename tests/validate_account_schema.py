@@ -277,6 +277,13 @@ db.execute(
     ("finance-a", "biz-a", "user-a", "income", "Sales", 250000, 1000),
 )
 
+db.execute(
+    """INSERT INTO business_projects
+       (id, business_id, created_by_user_id, name, description, status, due_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+    ("project-a", "biz-a", "user-a", "Website refresh", "Prepare new pages", "in_progress", "2027-01-15"),
+)
+
 must_reject(
     "Customer cannot be created by a non-member",
     lambda: db.execute(
@@ -336,6 +343,21 @@ must_reject(
            (id, business_id, created_by_user_id, entry_type, category, amount_minor, occurred_at)
            VALUES (?, ?, ?, ?, ?, ?, ?)""",
         ("finance-invalid", "biz-a", "user-a", "expense", "Supplies", -1, 1000),
+    ),
+)
+
+must_reject(
+    "Project cannot be created by a non-member",
+    lambda: db.execute(
+        "INSERT INTO business_projects (id, business_id, created_by_user_id, name) VALUES (?, ?, ?, ?)",
+        ("project-cross", "biz-b", "user-a", "Cross tenant"),
+    ),
+)
+must_reject(
+    "Invalid project status",
+    lambda: db.execute(
+        "INSERT INTO business_projects (id, business_id, created_by_user_id, name, status) VALUES (?, ?, ?, ?, ?)",
+        ("project-invalid", "biz-a", "user-a", "Invalid status", "started"),
     ),
 )
 print("Business operations schema and tenant-isolation constraints passed.")
