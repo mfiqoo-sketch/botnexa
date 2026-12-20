@@ -172,3 +172,10 @@ No provider has been selected or configured. Do not select one without user appr
 - Next implementation gate: complete/release secure account onboarding (including email sender/domain, verification and recovery, rate limiting, owner mapping, and account schema/migration review) or deliberately design an admin-only controlled provisioning workflow. Then add owner-scoped AI clone and knowledge tables/endpoints with strict tenant isolation. Only after that implement per-business widget IDs, verified allowed domains, public config/chat endpoints, rate limits, and an external `widget.js` loader.
 - Latest reviewed Worker file SHA at this audit: `2740c3f5f942e30bbd298f5811ac1440f1a4008b`. Do not infer that this Worker version is deployed from the Pages publish workflow.
 
+## AI Studio cloud schema preparation — 2026-12-21
+
+- Added `ai-studio-migration.sql` as a **preparation-only** migration. It defines business-scoped `ai_clones` and `ai_knowledge_sources` tables.
+- Clone creation is constrained by a composite foreign key requiring the creator to have a membership in the same business. Knowledge sources are constrained to the same business and clone, with cascading cleanup and bounded text sizes/types.
+- Extended `tests/validate_account_schema.py` to load the draft migration and test cross-business creator rejection, cross-business knowledge attachment rejection, invalid source types, blank clone names, and oversized knowledge content.
+- Latest code commit: `6c6960baaeec3869dec67e548cd20cab9fe18819`. At last check, Validate BotNexa, Publish BotNexa website, and Pages build/deployment were queued for this commit; no success claim until they finish.
+- This migration is not applied to production D1. No Worker endpoints or live cloud clone provisioning have been added. The current AI Studio remains browser-local draft mode.
