@@ -798,7 +798,7 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
 @media(prefers-reduced-motion:reduce){.voice-wave i,.voice-live-dot,.voice-mic[aria-pressed="true"]{animation:none}}
 /* Phone-style Live Talk screen */
 .live-call-screen{display:none;flex:1;min-height:260px;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 16px;background:radial-gradient(ellipse at 50% 42%,#1b477455,transparent 53%)}
-.window.live-call .chat-body .welcome,.window.live-call .chat-body .message,.window.live-call .chat-body .typing{display:none!important}
+.window.live-call .chat-body{display:none!important}
 .window.live-call .live-call-screen{display:flex}
 .window.live-call .composer-wrap{padding-top:13px}
 .window.live-call .composer{justify-content:center;background:transparent;border:0;box-shadow:none}
@@ -1242,7 +1242,7 @@ if(SpeechRecognition){
    addMessage("Voice input could not start. Please allow microphone access and try again.","bot","error");
   }
  });
- recognition.onstart=()=>{listening=true;setMicState(true);};
+ recognition.onstart=()=>{listening=true;setMicState(true);if(liveTalkMode){const s=document.getElementById("liveCallStatus");if(s)s.textContent="آپ کی بات سن رہی ہوں…";}};
  recognition.onresult=e=>{
   let finalText="",interimText="";
   for(let n=e.resultIndex;n<e.results.length;n++){
@@ -1254,7 +1254,7 @@ if(SpeechRecognition){
    if(liveTalkMode){messageInput.value=finalText.trim();if(!sendBtn.disabled)setTimeout(()=>chatForm.requestSubmit(),120);}
    else{const previous=messageInput.value.trim();messageInput.value=(previous?previous+" ":"")+finalText.trim();messageInput.dispatchEvent(new Event("input"));}
   }
-  voiceLiveText.textContent=interimText.trim()||"سن رہا ہوں…";
+  voiceLiveText.textContent=interimText.trim()||"سن رہا ہوں…";if(liveTalkMode){const s=document.getElementById("liveCallStatus");if(s)s.textContent=finalText.trim()?"آپ کی بات سمجھ رہی ہوں…":interimText.trim()?"آپ بول رہے ہیں…":"آپ کی بات سن رہی ہوں…";}
  };
  recognition.onerror=e=>{
   if(e.error==="not-allowed"||e.error==="service-not-allowed"){
