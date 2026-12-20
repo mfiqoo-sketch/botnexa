@@ -181,7 +181,7 @@ document.getElementById("saveKnowledge").addEventListener("click",()=>{
  const save=()=>{clone.knowledge=knowledge;if(!persistClones()){document.getElementById("knowledgeSaved").textContent="Could not save this draft in browser storage.";return;}document.getElementById("knowledgeSaved").textContent="Knowledge draft saved on this device.";};
  if(file){
   if(file.size>30*1024){document.getElementById("knowledgeFileStatus").textContent="File too large. Maximum 30 KB.";return;}
-  if(!/\.(txt|md)$/i.test(file.name)){document.getElementById("knowledgeFileStatus").textContent="Only .txt and .md files are supported in this version.";return;}
+  if(![".txt",".md"].some(ext=>file.name.toLowerCase().endsWith(ext))){document.getElementById("knowledgeFileStatus").textContent="Only .txt and .md files are supported in this version.";return;}
   file.text().then(text=>{knowledge.fileName=file.name;knowledge.fileText=text.slice(0,30000);save();document.getElementById("knowledgeFileStatus").textContent="Added locally: "+file.name;}).catch(()=>{document.getElementById("knowledgeFileStatus").textContent="Could not read this file.";});
  }else save();
 });
