@@ -139,6 +139,52 @@ function validateSiteSettings(value) {
   return settings;
 }
 
+async function adminPntrStatus(env) {
+  if (!env.PNTR_API_TOKEN) {
+    return json({ connected: false, error: "PNTR_API_TOKEN is not configured." }, 503);
+  }
+  let response;
+  try {
+    response = await fetch("https://api.pntr.dev/api/subdomains", {
+      method: "GET",
+      headers: {
+        "Authorization": "Bearer " + env.PNTR_API_TOKEN,
+        "Accept": "application/json"
+      },
+      signal: AbortSignal.timeout(10000)
+    });
+  } catch (error) {
+    console.error("PNTR connection request failed:", error?.name || "NetworkError");
+    return json({ connected: false, error: "PNTR could not be reached. Please retry." }, 502);
+  }
+  if (!response.ok) {
+    console.error("PNTR API returned HTTP", response.status);
+    return json({
+      connected: false,
+      error: response.status === 401 || response.status === 403
+        ? "PNTR rejected the API token. Check the Cloudflare secret."
+        : "PNTR API request failed. Please retry later."
+    }, response.status === 401 || response.status === 403 ? 502 : 503);
+  }
+  let data;
+  try { data = await response.json(); }
+  catch {
+    return json({ connected: false, error: "PNTR returned an invalid response." }, 502);
+  }
+  const subdomains = Array.isArray(data) ? data :
+    (Array.isArray(data?.subdomains) ? data.subdomains :
+    (Array.isArray(data?.data) ? data.data : []));
+  return json({
+    connected: true,
+    subdomains: subdomains.slice(0, 10).map(item => ({
+      id: typeof item?.id === "string" ? item.id : null,
+      name: typeof item?.name === "string" ? item.name : null,
+      description: typeof item?.description === "string" ? item.description : null,
+      status: typeof item?.status === "string" ? item.status : null
+    }))
+  });
+}
+
 async function adminSiteSettings(request, env) {
   if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
   // Ensure the settings table exists in the exact D1 database bound to this live request.
@@ -982,6 +1028,14 @@ export default {
         console.error("Chat request failed:", e);
         return json({ error: "The assistant could not complete this request. Please try again." }, 500);
       }
+    }
+
+    if (path === "/admin/api/pntr" && method === "GET") {
+      if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
+      return adminPntrStatus(env);
+    }
+    if (path === "/admin/api/pntr" && method !== "GET") {
+      return json({ error: "Method not allowed." }, 405);
     }
 
     if (path === "/admin/api/site-settings" && (method === "GET" || method === "PUT")) {
