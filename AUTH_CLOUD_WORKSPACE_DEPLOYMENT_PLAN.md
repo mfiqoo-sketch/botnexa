@@ -1,0 +1,46 @@
+# BotNexa account and cloud workspace activation plan
+
+## Current deployment facts
+
+- Public website: `https://mfiqoo-sketch.github.io/botnexa/`
+- API Worker: `https://botnexa-api.mfiqoo.workers.dev`
+- These are different registrable sites (`github.io` and `workers.dev`).
+- Account session cookies are deliberately `Secure; HttpOnly; SameSite=Strict`.
+- The present Worker CORS policy allows the GitHub Pages origin but does not enable credentialed cross-origin requests.
+- The account source helpers are implemented and tested, but registration/login/recovery routes are not exposed and the account D1 migration is not applied.
+
+## Why account login must not be enabled on the current hostnames
+
+A browser session cookie created for the Worker host is not a reliable authenticated session for a frontend on a different site. With `SameSite=Strict`, cross-site fetches from GitHub Pages to the Worker will not send the cookie; browser third-party-cookie restrictions make weaker cross-site arrangements unreliable. In addition, the current exact same-origin helper compares the API request URL origin with the supplied Origin, which is not the GitHub Pages origin. Simply adding `credentials: include` or changing the cookie to `SameSite=None` would not solve the overall deployment, and would unnecessarily weaken the boundary.
+
+## Required hosting decision before cloud accounts
+
+Choose a domain controlled by the project owner and place both front end and API under the same registrable domain, for example:
+
+- Website: `https://<owned-domain>`
+- API: `https://api.<owned-domain>`
+
+These are examples only; no domain is assumed to be owned or purchased. An alternative is serving the API under a same-origin `/api/*` route. Do not purchase or register a domain without explicit approval and a clear first-year and renewal cost comparison.
+
+With same-site hosting:
+- Keep account cookies Secure, HttpOnly and SameSite=Strict.
+- Set browser fetches to include credentials for the API subdomain.
+- Configure exact credentialed CORS for the verified website origin only; never use wildcard origins.
+- Replace hard-coded origin checks with a validated configured website origin and test all private writes for CSRF.
+- Use a separate sending subdomain or authenticated sender domain for verification and recovery email.
+
+## Release sequence
+
+1. Decide and configure the project-owned website/API hostname. No purchase or DNS change without approval.
+2. Configure an email sender with verified ownership and domain authentication (SPF/DKIM/DMARC). Brevo remains only a candidate; it is not connected.
+3. Add provider key and a dedicated `ACCOUNT_RATE_LIMIT_SECRET` as Cloudflare Worker secrets. Never commit them to GitHub or browser code.
+4. Implement and test Worker email delivery, registration, login, email verification, resend, password reset and logout routes. Rate-limit by trusted Cloudflare client IP and normalized email, fail closed on missing configuration, and keep public responses enumeration-safe.
+5. Back up and inspect production D1, review rollback, then apply the additive account migration with explicit release approval.
+6. Establish the current business owner through a verified account. Do not guess an email or seed a password.
+7. Implement tenant-scoped CRUD APIs for services, customers, orders, inventory, finance, projects and AI Studio. Every read/write must derive business access from the authenticated membership, never a browser-supplied business ID alone.
+8. Replace local-only workspace storage with authenticated cloud APIs, then run cross-tenant and existing-chat regression tests.
+9. Build the external website widget only after public widget IDs, allowed-domain verification, rate limits and business-specific AI context are ready.
+
+## Current safe boundary
+
+The current workspace modules are functional local-first tools in the browser. They support create/edit/delete, local summaries and JSON backup where applicable. They are not multi-user cloud storage and should not be used for confidential customer or financial records. The production D1 schema for business operations is prepared and validated in CI only; it has not been applied. No registration, login, verification or password-reset endpoint is live.
