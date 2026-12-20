@@ -845,7 +845,7 @@ body.assistant-open .site{filter:blur(2px) brightness(.98) saturate(.92);pointer
 body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;background:#080b10a8;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);pointer-events:none}
 .window{z-index:29;width:min(360px,calc(100vw - 28px));height:min(500px,calc(100dvh - 104px));right:18px;bottom:88px;border:1px solid #aeb8c455;background:linear-gradient(155deg,#252a30,#121619 72%);box-shadow:0 28px 90px #000e,0 0 0 1px #ffffff08,inset 0 1px #ffffff20;border-radius:22px}
 .window-head{padding:11px 13px;background:linear-gradient(110deg,#3b4249,#22282e);border-bottom:1px solid #ffffff1d}
-.ai-mark{width:38px;height:38px;overflow:visible;position:relative;border-radius:50%;background:#102d55;padding:0;flex:none}.ai-mark .sophia-face{width:38px;height:38px}
+.ai-mark{width:38px;height:38px;overflow:visible;position:relative;border-radius:50%;background:#102d55;padding:0;flex:none}.ai-mark .emmy-portrait{width:38px;height:38px}
 .ai-mark img,.mini-avatar,.call-avatar-img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}.ai-mark .ai-spark{width:14px;height:14px;font-size:10px}.ai-mark{background:radial-gradient(circle at 30% 25%,#4bd7ff,#1766d5 58%,#091b45);color:#e8faff;border:1px solid #68cfff;box-shadow:0 0 18px #168bff55}.ai-mark svg{width:27px;height:27px}
 .head-title{font-size:14px;letter-spacing:.2px}.head-sub{font-size:10px;color:#b9c1c9}
 .new-chat{padding:7px 9px;font-size:10px;border-radius:9px}
@@ -1175,6 +1175,19 @@ body{background:radial-gradient(ellipse at 15% 0%,#77707e20,transparent 34%),rad
 @media(max-width:800px){.sd-side{background:#15171beF!important;border-bottom-color:#3b3e46!important}.sd-main{background:transparent}.sd-hero{min-height:190px}.sd-launch-card{padding:18px}}
 @media(prefers-reduced-motion:reduce){.sd-launch-button{transition:none}}
 
+
+/* Assistant window: silver portrait and balanced RGB edge lighting */
+.ai-mark{background:linear-gradient(145deg,#e2e3e7,#858a94 58%,#292c32)!important;border:1px solid #dfe1e8!important;box-shadow:0 0 15px #d7d9e422,0 0 20px #b18bc51a!important;overflow:hidden!important;padding:0!important}
+.ai-mark .emmy-portrait{width:100%;height:100%;display:block;object-fit:cover;border-radius:50%}
+.window-head{background:linear-gradient(110deg,#292b31,#181a1f)!important;border-bottom:1px solid #4a4d55!important}
+.head-title{color:#f4f4f5!important}.head-sub{color:#b0b2b9!important}
+.window{border:1px solid #5a5d66!important;box-shadow:0 28px 90px #000e,0 0 20px #d8dbe31b,0 0 26px #ad88c51b!important}
+.window.open .live-dot{background:#a8e5b9!important;box-shadow:0 0 8px #a8e5b9,0 0 13px #d39be8!important}
+.call-orbit-ring{border-color:#b6b9c655!important;box-shadow:0 0 22px #c5b0d62b!important}
+.call-avatar-img{border:1px solid #d2d4db!important;box-shadow:0 0 25px #d0d2dc24!important}
+.call-equalizer i{background:linear-gradient(180deg,#e0e2e7,#a68bb8)!important}
+@media(prefers-reduced-motion:reduce){.window.open .live-dot{animation:none}}
+
 </style>
 <style id="botnexa-silver-rgb">
 /* Silver Dark + restrained RGB ambient lighting */
@@ -1256,7 +1269,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#64e7ff12,transparent 32%),rad
 <section class="window" id="chatWindow" aria-label="Emmy chat" aria-hidden="true">
  <div class="window-head">
   <div class="head-left">
-   <div class="ai-mark"><img src="./emmy-avatar.svg" alt="Emmy AI" class="sophia-face"></div>
+   <div class="ai-mark"><img src="./emmy-avatar.svg" alt="Emmy AI" class="emmy-portrait"></div>
    <div><div class="head-title">Emmy</div><div class="head-sub"><span class="live-dot"></span> Online</div></div>
   </div>
 </div>
