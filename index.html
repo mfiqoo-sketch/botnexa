@@ -467,6 +467,23 @@ h1 span{background:linear-gradient(100deg,#f1f2f3 4%,#a6ded8 42%,#b59bdb 78%,#e2
  .preview-sidebar{border-bottom-color:#ffffff18}
 }
 
+
+/* compact, accessible appearance settings */
+.appearance-panel{position:fixed;z-index:50;top:88px;right:clamp(14px,4vw,54px);width:min(310px,calc(100vw - 28px));padding:18px;border:1px solid #ffffff25;border-radius:18px;background:linear-gradient(155deg,#202833,#11161d);box-shadow:0 22px 65px #000b;color:#f4f7fb}
+.appearance-panel[hidden]{display:none}
+.appearance-title{font-size:14px;font-weight:750;margin:0 0 5px}
+.appearance-copy{font-size:11px;line-height:1.6;color:#aab5c2;margin:0 0 16px}
+.appearance-field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #ffffff16;font-size:12px}
+.appearance-field select{max-width:145px;padding:8px 10px;border:1px solid #ffffff25;border-radius:9px;background:#202a36;color:#f4f7fb;font:inherit}
+.appearance-field input{width:18px;height:18px;accent-color:#aebdce}
+.appearance-hint{font-size:10px;line-height:1.55;color:#8e9bab;margin:12px 0 0}
+html[data-theme="light"] .appearance-panel{background:linear-gradient(155deg,#fff,#edf2f8);border-color:#cbd5e1;color:#1d2939;box-shadow:0 22px 65px #24364b30}
+html[data-theme="light"] .appearance-copy,html[data-theme="light"] .appearance-hint{color:#617084}
+html[data-theme="light"] .appearance-field{border-top-color:#dce4ed}
+html[data-theme="light"] .appearance-field select{background:#fff;color:#1d2939;border-color:#cbd5e1}
+html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(max-width:700px){.appearance-panel{top:76px;right:14px}}
+
 </style>
 </head>
 <body>
@@ -474,8 +491,16 @@ h1 span{background:linear-gradient(100deg,#f1f2f3 4%,#a6ded8 42%,#b59bdb 78%,#e2
  <header class="top">
   <div class="brand"><div class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></div><div><div class="brand-name">BotNexa</div><div class="brand-sub">Dream · Build · Grow</div></div></div>
   <nav class="top-nav" aria-label="Main navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#business">Business</a><a href="#faq">Help</a><a class="admin-nav" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login ↗</a></nav>
-  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to light theme" aria-pressed="false">☀ Light</button>
+  <button class="theme-toggle" id="settingsToggle" type="button" aria-label="Open appearance settings" aria-expanded="false" aria-controls="appearancePanel">⚙ Settings</button>
  </header>
+ <section class="appearance-panel" id="appearancePanel" aria-label="Appearance settings" hidden>
+  <h2 class="appearance-title">Quick appearance settings</h2>
+  <p class="appearance-copy">Make BotNexa comfortable to use. These preferences are saved on this device.</p>
+  <label class="appearance-field" for="themeSelect"><span>Color theme</span><select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Use device setting</option></select></label>
+  <label class="appearance-field" for="motionToggle"><span>Interface animations</span><input id="motionToggle" type="checkbox" checked></label>
+  <p class="appearance-hint">Brand logo, AI behavior and business-wide settings will be managed separately in the future admin workspace.</p>
+ </section>
+
  <main class="hero">
   <div>
    <div class="eyebrow"><span class="eyedot"></span> Next-generation AI business platform</div>
@@ -559,20 +584,37 @@ h1 span{background:linear-gradient(100deg,#f1f2f3 4%,#a6ded8 42%,#b59bdb 78%,#e2
 </section>
 <script>
 
-const themeToggle=document.getElementById("themeToggle");
-function applyTheme(theme){
- const selected=theme==="light"?"light":"dark";
- document.documentElement.dataset.theme=selected;
- const light=selected==="light";
- themeToggle.textContent=light?"☾ Dark":"☀ Light";
- themeToggle.setAttribute("aria-label",light?"Switch to dark theme":"Switch to light theme");
- themeToggle.setAttribute("aria-pressed",String(light));
- try{localStorage.setItem("botnexa-theme",selected);}catch(e){}
+const settingsToggle=document.getElementById("settingsToggle");
+const appearancePanel=document.getElementById("appearancePanel");
+const themeSelect=document.getElementById("themeSelect");
+const motionToggle=document.getElementById("motionToggle");
+function applyTheme(theme,save=true){
+ const selected=["light","dark","system"].includes(theme)?theme:"dark";
+ const resolved=selected==="system"?(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):selected;
+ document.documentElement.dataset.theme=resolved;
+ themeSelect.value=selected;
+ if(save){try{localStorage.setItem("botnexa-theme",selected);}catch(e){}}
 }
-let savedTheme="dark";
-try{savedTheme=localStorage.getItem("botnexa-theme")||"dark";}catch(e){}
-applyTheme(savedTheme);
-themeToggle.addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="light"?"dark":"light"));
+function applyMotion(enabled,save=true){
+ document.documentElement.dataset.motion=enabled?"on":"off";
+ motionToggle.checked=enabled;
+ if(save){try{localStorage.setItem("botnexa-motion",enabled?"on":"off");}catch(e){}}
+}
+let savedTheme="dark",savedMotion="on";
+try{savedTheme=localStorage.getItem("botnexa-theme")||"dark";savedMotion=localStorage.getItem("botnexa-motion")||"on";}catch(e){}
+applyTheme(savedTheme,false);
+applyMotion(savedMotion!=="off",false);
+themeSelect.addEventListener("change",()=>applyTheme(themeSelect.value));
+motionToggle.addEventListener("change",()=>applyMotion(motionToggle.checked));
+function setAppearanceOpen(open){
+ appearancePanel.hidden=!open;
+ settingsToggle.setAttribute("aria-expanded",String(open));
+ if(open)themeSelect.focus();
+}
+settingsToggle.addEventListener("click",()=>setAppearanceOpen(appearancePanel.hidden));
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!appearancePanel.hidden){setAppearanceOpen(false);settingsToggle.focus();}});
+document.addEventListener("click",event=>{if(!appearancePanel.hidden&&!appearancePanel.contains(event.target)&&!settingsToggle.contains(event.target))setAppearanceOpen(false);});
+window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change",()=>{if(themeSelect.value==="system")applyTheme("system",false);});
 
 // Offer the native install prompt where the browser supports it.
 const installAppBtn=document.getElementById("installAppBtn");
