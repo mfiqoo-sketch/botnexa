@@ -5,8 +5,8 @@ import worker from "../worker.js";
 const base = "https://botnexa-api.mfiqoo.workers.dev";
 const siteOrigin = "https://mfiqoo-sketch.github.io";
 
-async function request(path, method = "GET", headers = {}) {
-  return worker.fetch(new Request(base + path, { method, headers }), {});
+async function request(path, method = "GET", headers = {}, env = {}) {
+  return worker.fetch(new Request(base + path, { method, headers }), env);
 }
 
 test("account identity route fails closed when the D1 binding is unavailable", async () => {
@@ -115,4 +115,45 @@ test("self-service account endpoints remain unavailable until release gates are 
     assert.equal(response.headers.get("Set-Cookie"), null, path);
     assert.deepEqual(await response.json(), { error: "Not found" }, path);
   }
+});
+
+
+const emptyAccountDb = {
+  prepare() {
+    throw new Error("Unauthenticated requests must not query D1.");
+  }
+};
+
+test("account identity route requires a session before querying D1", async () => {
+  const response = await request("/account/me", "GET", {}, {
+    BOTNEXA_DB: emptyAccountDb
+  });
+  assert.equal(response.status, 401);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await response.json(), {
+    error: "Authentication required."
+  });
+});
+
+test("account business list requires a session before querying D1", async () => {
+  const response = await request("/account/businesses", "GET", {}, {
+    BOTNEXA_DB: emptyAccountDb
+  });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), {
+    error: "Authentication required."
+  });
+});
+
+test("account business profile denies access without a session", async () => {
+  const response = await request(
+    "/account/businesses/test-business/profile",
+    "GET",
+    {},
+    { BOTNEXA_DB: emptyAccountDb }
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), {
+    error: "Business access denied."
+  });
 });
