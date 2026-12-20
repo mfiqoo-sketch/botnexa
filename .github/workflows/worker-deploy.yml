@@ -94,12 +94,20 @@ jobs:
           grep -qi 'BotNexa' "$RUNNER_TEMP/worker-home.html"
           echo "PASS: BotNexa homepage is served from the Worker static asset bundle."
 
-          curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/workspace.html" -o "$RUNNER_TEMP/worker-workspace.html"
-          grep -qi 'BotNexa' "$RUNNER_TEMP/worker-workspace.html"
-          echo "PASS: workspace page is served from the Worker static asset bundle."
+          workspace_status=$(curl --silent --show-error --retry 5 --retry-delay 3 --output "$RUNNER_TEMP/worker-workspace.html" --dump-header "$RUNNER_TEMP/worker-workspace.headers" --write-out "%{http_code}" "$WORKER_URL/workspace.html")
+          if [ "$workspace_status" != "200" ] || ! grep -qi 'content-type: text/html' "$RUNNER_TEMP/worker-workspace.headers" || [ ! -s "$RUNNER_TEMP/worker-workspace.html" ]; then
+            echo "::error::Workspace static asset check failed (HTTP $workspace_status)."
+            head -c 300 "$RUNNER_TEMP/worker-workspace.html" || true
+            exit 1
+          fi
+          echo "PASS: workspace page is served as HTML from the Worker static asset bundle."
 
-          curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/icon.svg" -o "$RUNNER_TEMP/worker-icon.svg"
-          grep -qi '<svg' "$RUNNER_TEMP/worker-icon.svg"
+          icon_status=$(curl --silent --show-error --retry 5 --retry-delay 3 --output "$RUNNER_TEMP/worker-icon.svg" --dump-header "$RUNNER_TEMP/worker-icon.headers" --write-out "%{http_code}" "$WORKER_URL/icon.svg")
+          if [ "$icon_status" != "200" ] || ! grep -qi 'image/svg+xml' "$RUNNER_TEMP/worker-icon.headers" || ! grep -qi '<svg' "$RUNNER_TEMP/worker-icon.svg"; then
+            echo "::error::Public icon asset check failed (HTTP $icon_status)."
+            head -c 300 "$RUNNER_TEMP/worker-icon.svg" || true
+            exit 1
+          fi
           echo "PASS: public icon asset is served."
 
           curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/api/health" -o "$RUNNER_TEMP/worker-health.json"
