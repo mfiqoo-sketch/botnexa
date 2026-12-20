@@ -848,7 +848,7 @@ async function chat(request, env) {
       },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 700,
+        max_tokens: 450,
         messages: [{ role: "system", content: SYSTEM +
           (globalSettings.aiLanguage === "ur" ? "\n\nReply in Pakistani Urdu using Urdu script." :
            globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
