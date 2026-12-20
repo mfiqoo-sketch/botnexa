@@ -1,0 +1,171 @@
+import { authorizeAccountBusiness } from "./account-security.js";
+
+const JSON_HEADERS = {
+  "Content-Type": "application/json",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer"
+};
+const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_CLONES = 30;
+const MAX_SOURCES = 20;
+const MAX_SOURCE_CHARS = 30000;
+
+function reply(data, status = 200) {
+  return new Response(JSON.stringify(data), { status, headers: JSON_HEADERS });
+}
+
+function cleanText(value, max, { required = false } = {}) {
+  if (typeof value !== "string") return required ? null : "";
+  const result = value.trim();
+  if ((required && !result) || result.length > max) return null;
+  return result;
+}
+
+function validateClone(body, { requireName = true } = {}) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+  const name = cleanText(body.name, 80, { required: requireName });
+  const websiteName = cleanText(body.websiteName ?? "", 120);
+  const websiteUrl = cleanText(body.websiteUrl ?? "", 300);
+  if (name === null || websiteName === null || websiteUrl === null) return null;
+  if (websiteUrl) {
+    try {
+      const url = new URL(websiteUrl);
+      if (url.protocol !== "https:" || url.username || url.password) return null;
+    } catch { return null; }
+  }
+  const rawSources = body.knowledgeSources ?? [];
+  if (!Array.isArray(rawSources) || rawSources.length > MAX_SOURCES) return null;
+  const sources = [];
+  for (const item of rawSources) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return null;
+    const sourceType = item.sourceType;
+    if (!["manual", "text", "markdown"].includes(sourceType)) return null;
+    const title = cleanText(item.title ?? "", 160);
+    const sourceContent = typeof item.content === "string" ? item.content : null;
+    if (title === null || sourceContent === null || sourceContent.length > MAX_SOURCE_CHARS) return null;
+    sources.push({ sourceType, title, content: sourceContent });
+  }
+  return { name, websiteName, websiteUrl, sources };
+}
+
+function changes(result) {
+  return result?.meta?.changes ?? result?.changes ?? 0;
+}
+
+export async function handleAiStudioRequest(request, db, businessId, cloneId = null) {
+  const method = request.method;
+  if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
+    return reply({ error: "Method not allowed." }, 405);
+  }
+  if (!db || typeof db.prepare !== "function" || typeof db.batch !== "function") {
+    return reply({ error: "AI Studio cloud service is not available." }, 503);
+  }
+
+  try {
+    const membership = await authorizeAccountBusiness(
+      request, db, businessId,
+      method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+    );
+    if (!membership) return reply({ error: "Business access denied." }, 403);
+
+    if (method !== "GET") {
+      const origin = request.headers.get("Origin");
+      let sameOrigin = false;
+      try {
+        const target = new URL(request.url);
+        sameOrigin = typeof origin === "string" && new URL(origin).origin === origin &&
+          new URL(origin).origin === target.origin;
+      } catch { sameOrigin = false; }
+      if (!sameOrigin) return reply({ error: "Request origin is not allowed." }, 403);
+      if ((request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase() !== "application/json") {
+        return reply({ error: "Unsupported content type." }, 415);
+      }
+    }
+
+    if (!cloneId && method === "GET") {
+      const result = await db.prepare(
+        "SELECT id, name, website_name AS websiteName, website_url AS websiteUrl, status, created_at AS createdAt, updated_at AS updatedAt " +
+        "FROM ai_clones WHERE business_id = ? ORDER BY updated_at DESC LIMIT 30"
+      ).bind(businessId).all();
+      return reply({ assistants: Array.isArray(result?.results) ? result.results : [] });
+    }
+
+    if (!cloneId && method === "POST") {
+      const raw = await request.text();
+      if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return reply({ error: "AI assistant data is too large." }, 413);
+      let body;
+      try { body = JSON.parse(raw); } catch { return reply({ error: "Invalid JSON." }, 400); }
+      const data = validateClone(body);
+      if (!data) return reply({ error: "One or more assistant fields are invalid." }, 400);
+      const count = await db.prepare("SELECT COUNT(*) AS total FROM ai_clones WHERE business_id = ?")
+        .bind(businessId).first();
+      if (!Number.isSafeInteger(count?.total) || count.total >= MAX_CLONES) {
+        return reply({ error: "This business has reached the 30-assistant limit." }, 409);
+      }
+      const cloneIdNew = crypto.randomUUID();
+      const now = Date.now();
+      const statements = [db.prepare(
+        "INSERT INTO ai_clones (id, business_id, created_by_user_id, name, website_name, website_url, status, created_at, updated_at) " +
+        "VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?)"
+      ).bind(cloneIdNew, businessId, membership.userId, data.name, data.websiteName, data.websiteUrl, now, now)];
+      for (const source of data.sources) {
+        statements.push(db.prepare(
+          "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+        ).bind(crypto.randomUUID(), businessId, cloneIdNew, source.sourceType, source.title, source.content, now, now));
+      }
+      await db.batch(statements);
+      return reply({ success: true, assistantId: cloneIdNew, status: "draft" }, 201);
+    }
+
+    if (!cloneId) return reply({ error: "Not found." }, 404);
+    if (cloneId.length > 80) return reply({ error: "Not found." }, 404);
+
+    if (method === "GET") {
+      const assistant = await db.prepare(
+        "SELECT id, name, website_name AS websiteName, website_url AS websiteUrl, status, created_at AS createdAt, updated_at AS updatedAt " +
+        "FROM ai_clones WHERE business_id = ? AND id = ?"
+      ).bind(businessId, cloneId).first();
+      if (!assistant) return reply({ error: "Assistant not found." }, 404);
+      const sources = await db.prepare(
+        "SELECT id, source_type AS sourceType, title, content, created_at AS createdAt, updated_at AS updatedAt " +
+        "FROM ai_knowledge_sources WHERE business_id = ? AND clone_id = ? ORDER BY created_at ASC"
+      ).bind(businessId, cloneId).all();
+      return reply({ assistant, knowledgeSources: Array.isArray(sources?.results) ? sources.results : [] });
+    }
+
+    if (method === "DELETE") {
+      const result = await db.prepare("DELETE FROM ai_clones WHERE business_id = ? AND id = ?")
+        .bind(businessId, cloneId).run();
+      if (changes(result) !== 1) return reply({ error: "Assistant not found." }, 404);
+      return reply({ success: true });
+    }
+
+    const raw = await request.text();
+    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return reply({ error: "AI assistant data is too large." }, 413);
+    let body;
+    try { body = JSON.parse(raw); } catch { return reply({ error: "Invalid JSON." }, 400); }
+    const data = validateClone(body);
+    if (!data) return reply({ error: "One or more assistant fields are invalid." }, 400);
+    const now = Date.now();
+    const statements = [
+      db.prepare(
+        "UPDATE ai_clones SET name = ?, website_name = ?, website_url = ?, updated_at = ? WHERE business_id = ? AND id = ?"
+      ).bind(data.name, data.websiteName, data.websiteUrl, now, businessId, cloneId),
+      db.prepare("DELETE FROM ai_knowledge_sources WHERE business_id = ? AND clone_id = ?")
+        .bind(businessId, cloneId)
+    ];
+    for (const source of data.sources) {
+      statements.push(db.prepare(
+        "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+      ).bind(crypto.randomUUID(), businessId, cloneId, source.sourceType, source.title, source.content, now, now));
+    }
+    const result = await db.batch(statements);
+    if (changes(result?.[0]) !== 1) return reply({ error: "Assistant not found." }, 404);
+    return reply({ success: true, assistantId: cloneId, status: "draft" });
+  } catch (error) {
+    console.error("AI Studio cloud request failed:", error?.message || "DatabaseError");
+    return reply({ error: "AI Studio cloud service is temporarily unavailable." }, 503);
+  }
+}
