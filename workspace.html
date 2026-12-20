@@ -291,7 +291,7 @@ body{background:radial-gradient(ellipse at 8% 0%,#64e7ff12,transparent 34%),radi
 <div class="app">
 <aside class="side">
  <div class="brand"><div class="mark"><img src="./icon.svg" alt="BotNexa"></div><div><strong>BotNexa</strong><small>Business workspace</small></div></div>
- <div class="nav-label">WORKSPACE SHORTCUTS</div>
+ <div class="nav-label">QUICK ACCESS</div>
  <div class="side-tools" aria-label="Workspace shortcuts">
   <a class="side-tool" href="./index.html"><span class="side-tool-icon">⌂</span><span><b>Website home</b><small>Public landing page</small></span><i>↗</i></a>
   <a class="side-tool" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener"><span class="side-tool-icon">▣</span><span><b>Admin console</b><small>Platform administration</small></span><i>↗</i></a>
@@ -300,7 +300,7 @@ body{background:radial-gradient(ellipse at 8% 0%,#64e7ff12,transparent 34%),radi
  <div class="side-bottom"><span class="side-brand-mini">BNX</span><span>BOTNEXA WORKSPACE</span><small>One platform · Clear workflow</small></div>
 </aside>
 <main class="main">
- <header class="top"><div class="crumb"><span class="crumb-mark" aria-hidden="true">BN</span> BotNexa <span aria-hidden="true">/</span> <strong id="crumbName">App launcher</strong></div><div class="top-actions"><span class="top-caption">BUSINESS OPERATING SPACE</span></div></header>
+ <header class="top"><div class="crumb"><span class="crumb-mark" aria-hidden="true">BN</span> BotNexa <span aria-hidden="true">/</span> <strong id="crumbName">Overview</strong></div><div class="top-actions"><span class="top-caption">BUSINESS OPERATING SPACE</span></div></header>
  <section class="panel active" id="page-overview">
   <section class="bnx-hero" aria-label="BotNexa workspace welcome">
    <div class="bnx-hero-copy">
@@ -394,7 +394,7 @@ body{background:radial-gradient(ellipse at 8% 0%,#64e7ff12,transparent 34%),radi
 </main>
 </div>
 <script>
-const labels={overview:"Workspace","ai-studio":"AI Studio",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",projects:"Projects","file-analysis":"File Analysis",settings:"Settings",support:"Help & Support"};
+const labels={overview:"Overview","ai-studio":"AI Studio",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",projects:"Projects","file-analysis":"File Analysis",settings:"Settings",support:"Help & Support"};
 function openPage(name){if(!labels[name])return;document.querySelector(".more-menu")?.removeAttribute("open");document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("crumbName").textContent=labels[name];const statusCurrent=document.getElementById("statusCurrent");if(statusCurrent)statusCurrent.textContent=labels[name];if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>openPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();openPage(a.dataset.go)}));
