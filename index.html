@@ -1136,6 +1136,45 @@ html,body{width:100%;height:100%;min-height:0;overflow:hidden}
  .sd-hero p{max-width:65%}
 }
 
+
+/* BotNexa unified graphite / silver / restrained RGB skin */
+:root{--bn-bg:#090a0d;--bn-surface:#17191e;--bn-line:#3b3e46;--bn-silver:#d8dbe2}
+body{background:radial-gradient(ellipse at 15% 0%,#77707e20,transparent 34%),radial-gradient(ellipse at 90% 12%,#9b7ba51c,transparent 30%),linear-gradient(145deg,#08090b,#15161a 55%,#090a0d);color:#f2f2f4}
+.site{background:transparent}
+.top{background:#111216eF;border-bottom:1px solid #383b43;box-shadow:0 8px 25px #0006}
+.brand-name{color:#f4f4f6}.brand-sub{color:#a4a6ad}
+.brand-icon{background:linear-gradient(145deg,#e2e4e8,#737984 52%,#272a30)!important;border:1px solid #d5d7df66;box-shadow:0 0 18px #dfe1e41b,0 0 24px #ae91c51b!important}
+.top-nav a{color:#c1c3c9}.top-nav a:hover{color:#fff}
+.theme-toggle,.sd-theme{background:linear-gradient(145deg,#2b2d33,#17191d)!important;border:1px solid #51545d!important;color:#eee!important}
+.silver-dashboard{background:transparent}
+.sd-side{background:linear-gradient(180deg,#181a1f,#101114)!important;border-right:1px solid #383b43!important;box-shadow:12px 0 35px #0005}
+.sd-side-brand b{color:#f4f4f5}.sd-side-brand small,.sd-label{color:#898c95}
+.sd-plan{background:linear-gradient(145deg,#24262c,#17191e)!important;border:1px solid #454951!important;box-shadow:inset 0 1px #ffffff0a}
+.sd-plan b{color:#e4e5e9}.sd-plan small{color:#a5a7af}
+.sd-plan-state{display:inline-flex;margin-top:12px;padding:5px 8px;border-radius:20px;border:1px solid #59615b;color:#bfe2c8;font-size:9px;letter-spacing:1px}
+.sd-main{background:radial-gradient(ellipse at 65% 10%,#bda6d10d,transparent 45%)}
+.sd-topline{border-bottom-color:#383b43!important;color:#d9dbe0}
+.sd-install{background:linear-gradient(110deg,#e2e4e8,#858a94)!important;color:#17191e!important;border:1px solid #f0f1f4!important;box-shadow:0 6px 18px #d6d8e01a}
+.sd-hero{background:linear-gradient(125deg,#24262c,#15171b 65%,#201c25)!important;border:1px solid #474a52!important;box-shadow:0 18px 45px #0007,inset 0 1px #fff0!important}
+.sd-kicker{color:#c5c7ce!important}.sd-hero h1{color:#f3f3f5!important}.sd-hero h1 span{color:#b7bac3!important}.sd-hero p{color:#a7a9b0!important}
+.sd-ring{border-color:#aeb2bd55!important;box-shadow:0 0 22px #b5a4c42a!important}.sd-ring.second{border-color:#c1c4ce44!important}
+.sd-platform{background:linear-gradient(145deg,#e4e5e8,#6f747d 60%,#272a30)!important;box-shadow:0 0 30px #c8cbd733!important}
+.sd-b{color:#17191d!important;text-shadow:0 1px #fff8}
+.sd-files{background:linear-gradient(145deg,#1d2025,#14161a)!important;border:1px solid #3e424a!important;box-shadow:0 12px 34px #0006!important}
+.sd-heading small{color:#aeb0b8!important}.sd-heading h2{color:#f0f0f2!important}
+.sd-launch-card p{max-width:560px;color:#a8abb2;font-size:13px;line-height:1.7;margin:10px 0 17px}
+.sd-launch-symbol{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#dedfe5,#777c86);color:#191b20;box-shadow:0 0 20px #d6d8e522}
+.sd-launch-button{display:inline-flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:linear-gradient(110deg,#e2e4e8,#858a94);border:1px solid #f0f1f4;color:#15171b;text-decoration:none;font-size:12px;font-weight:800;box-shadow:0 8px 22px #c7c9d31a}
+.sd-launch-button span{font-size:18px}.sd-launch-button b{font-size:16px;margin-left:12px}
+.sd-launch-button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.sd-launch-note{display:block;margin-top:13px;color:#858891;font-size:10px}
+.sd-foot{border-top-color:#35383f!important;color:#888b93!important}
+.appearance-panel{background:linear-gradient(145deg,#22242a,#14161a)!important;border:1px solid #4b4e56!important;box-shadow:0 18px 50px #000a!important}
+.appearance-title{color:#eee!important}.appearance-copy,.appearance-hint{color:#a5a7af!important}
+.appearance-field{color:#d7d9de!important}.appearance-field select{background:#111317!important;border-color:#51545d!important;color:#eee!important}
+@media(max-width:800px){.sd-side{background:#15171beF!important;border-bottom-color:#3b3e46!important}.sd-main{background:transparent}.sd-hero{min-height:190px}.sd-launch-card{padding:18px}}
+@media(prefers-reduced-motion:reduce){.sd-launch-button{transition:none}}
+
 </style>
 <style id="botnexa-silver-rgb">
 /* Silver Dark + restrained RGB ambient lighting */
@@ -1176,12 +1215,8 @@ body{background:radial-gradient(ellipse at 12% 8%,#64e7ff12,transparent 32%),rad
  <main class="silver-dashboard" id="dashboard">
  <aside class="sd-side">
   <a class="sd-side-brand" href="#dashboard"><span class="sd-side-logo"><img src="./icon.svg" alt=""></span><span><b>BotNexa</b><small>DREAM · BUILD · GROW</small></span></a>
-  <div class="sd-label">MAIN MENU</div>
-  <a class="sd-link active" href="#dashboard"><span>⌂</span>Overview</a>
-  <a class="sd-link" href="./workspace.html#ai-studio"><span>✧</span>AI Studio</a>
-  <a class="sd-link" href="./workspace.html#profile"><span>▤</span>Business</a>
-  <a class="sd-link" href="./workspace.html#orders"><span>▣</span>Operations</a>
-  <div class="sd-plan"><b>YOUR WORKSPACE</b><small>Four clear areas to manage your business.</small><a href="./workspace.html#overview">Open Workspace →</a></div>
+  <div class="sd-label">APPLICATION SPACE</div>
+  <div class="sd-plan"><b>ALL APPS IN ONE PLACE</b><small>Eleven tools, one clean launcher. Open the workspace to get started.</small><span class="sd-plan-state">LOCAL WORKSPACE</span></div>
  </aside>
  <div class="sd-main">
   <div class="sd-topline"><span class="sd-top-title">Your workspace</span><button class="sd-install" id="installAppBtn" type="button">＋ Install App</button><button class="sd-theme" id="settingsToggleDashboard" aria-label="Appearance settings">☼</button></div>
@@ -1189,13 +1224,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#64e7ff12,transparent 32%),rad
    <div class="sd-primary-col">
     <section class="sd-hero"><div class="sd-hero-copy"><div class="sd-kicker">✦ &nbsp; YOUR BUSINESS WORKSPACE</div><h1>Everything<br/><span>in one place.</span></h1><p>Open your tools, manage business information and build your AI assistant.</p></div><div class="sd-orbit"><div class="sd-ring"></div><div class="sd-ring second"></div><div class="sd-platform"></div><div class="sd-b">B</div></div></section>
     <div class="sd-workspace-row" id="file-library">
-     <section class="sd-files"><div class="sd-heading"><div><small>YOUR WORKSPACE</small><h2>Workspace modules</h2></div><a href="./workspace.html">Open Workspace →</a></div><div class="sd-file-grid sd-core-grid">
-      <a href="./workspace.html#overview" class="sd-file"><span class="sd-file-icon">⌂</span><b>Overview</b><small>Business at a glance</small></a>
-      <a href="./workspace.html#ai-studio" class="sd-file"><span class="sd-file-icon">✧</span><b>AI Studio</b><small>Create your assistant</small></a>
-      <a href="./workspace.html#profile" class="sd-file"><span class="sd-file-icon">▤</span><b>Business</b><small>Profile, services &amp; customers</small></a>
-      <a href="./workspace.html#orders" class="sd-file"><span class="sd-file-icon">▣</span><b>Operations</b><small>Orders, stock &amp; finance</small></a>
-     </div></section>
-
+     <section class="sd-files sd-launch-card"><div class="sd-heading"><div><small>BOTNEXA APPLICATIONS</small><h2>Your tools are ready</h2></div><span class="sd-launch-symbol">✦</span></div><p>AI Studio, business tools, customers, orders, finance and more — arranged in one simple app launcher.</p><a class="sd-launch-button" href="./workspace.html#overview"><span>▦</span> Open App Launcher <b>↗</b></a><small class="sd-launch-note">One place · No repeated menus · Desktop and mobile ready</small></section>
     </div>
    </div>
 
