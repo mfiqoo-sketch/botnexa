@@ -30,13 +30,19 @@ async function loginCookie() {
 
 function database() {
   const statements = [];
+  const schemaStatements = [];
   const db = {
     statements,
+    schemaStatements,
     prepare(query) {
       const statement = {
         query,
         args: [],
         bind(...args) { this.args = args; return this; },
+        async run() {
+          schemaStatements.push(query);
+          return { success: true };
+        },
         async first() {
           if (query.includes("FROM conversations WHERE id = ? AND business_id = ?")) {
             return this.args[0] === "conversation-1" && this.args[1] === "business-2"
@@ -107,6 +113,8 @@ test("admin can create a business and its empty profile in one D1 batch", async 
   assert.equal(data.business.name, "New Business");
   assert.equal(typeof data.business.id, "string");
   assert.equal(db.statements.length, 2);
+  assert.equal(db.schemaStatements.length, 1);
+  assert.match(db.schemaStatements[0], /CREATE TABLE IF NOT EXISTS business_profiles/);
   assert.match(db.statements[0].query, /INSERT INTO businesses/);
   assert.match(db.statements[1].query, /INSERT INTO business_profiles/);
 });
