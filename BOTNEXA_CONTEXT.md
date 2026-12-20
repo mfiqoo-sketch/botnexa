@@ -277,3 +277,13 @@ No provider has been selected or configured. Do not select one without user appr
 - GitHub Pages build and deployment run #50683746954 completed successfully.
 - This confirms CI and Pages workflow completion for the current main commit. It does not constitute a manual Android/desktop interaction test, verify the on-screen keyboard behavior on a physical device, or independently confirm live Worker/D1 behavior.
 - The earlier Pages run #50683648785 was cancelled after a newer commit triggered the replacement run; the replacement run #50683746954 succeeded.
+
+
+## 2026-12-21 interface redesign
+- workspace.html redesigned as a single Android-style application launcher using graphite black, silver surfaces and restrained RGB ambient accents. Blue/navy-heavy styling is overridden by the new final design layer.
+- The duplicate four-item sidebar navigation and Overview quick-access cards were removed. The workspace sidebar now has only the App Launcher entry; all 11 tools appear once in the central launcher grid with purpose-specific inline SVG icons. A single “All apps” control returns from any module to the launcher.
+- Launcher modules: AI Studio, Business profile, Services & pricing, Customers, Orders, Inventory, Finance, Projects, File analysis, Settings, and Help & support. Existing module IDs and local data behaviors are preserved.
+- index.html home screen no longer repeats four main module links in both the sidebar and front grid. It now provides one App Launcher entry point and shares the graphite/silver dark theme.
+- emmy-avatar.svg replaced the previous embedded raster portrait with a lightweight original SVG illustration for Emmy, matching the silver/dark assistant UI. No external image service or third-party image dependency is required.
+- Current commits: workspace launcher 200cf524c9c7e95b5732e868cd13d6039a831376; home layout/theme 718f80033809ebbd1128ddd0205ac25a620a5599; assistant avatar 19103a5c18e5dd11610b297f54c923a7c43659a5.
+- Automated validation and website publishing workflows were triggered by these commits. Do not call the redesign deployed until the latest Pages build/publish workflow succeeds. Mobile/desktop visual QA on real devices is still required.
