@@ -1113,9 +1113,11 @@ function playReplyAudio(text,button,onDone){
   const piece=cleanChunks[chunkIndex++],voices=synth.getVoices(),isUrdu=/[\u0600-\u06FF]/.test(piece);
   // Do not route Urdu text through an unrelated English/default voice.
   const voice=isUrdu
-   ?(voices.find(v=>/^ur([_-]|$)/i.test(v.lang))||null)
+   ?(voices.find(v=>/^ur([_-]|$)/i.test(v.lang))||voices.find(v=>v.default)||voices[0]||null)
    :(voices.find(v=>/^en([_-]|$)/i.test(v.lang))||voices.find(v=>v.default)||voices[0]||null);
   const utterance=new SpeechSynthesisUtterance(piece);
+  // Prefer a real Urdu voice, but do not leave speech silent when this phone
+  // has no Urdu voice installed. In that case use its available default voice.
   utterance.lang=voice?.lang||(isUrdu?"ur-PK":"en-US");
   if(voice)utterance.voice=voice;
   utterance.rate=.9;utterance.pitch=1;utterance.volume=1;
