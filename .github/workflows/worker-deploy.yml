@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - "worker.js"
+      - "public/**"
       - "account-security.js"
       - "wrangler.jsonc"
       - ".github/workflows/worker-deploy.yml"
@@ -88,9 +89,18 @@ jobs:
           WORKER_URL: https://botnexa-api.mfiqoo.workers.dev
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/" -o "$RUNNER_TEMP/worker-root.json"
-          jq -e '.name == "BotNexa" and .status == "online"' "$RUNNER_TEMP/worker-root.json" >/dev/null
-          echo "PASS: public Worker endpoint is online."
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/" -o "$RUNNER_TEMP/worker-home.html"
+          grep -qi '<html' "$RUNNER_TEMP/worker-home.html"
+          grep -qi 'BotNexa' "$RUNNER_TEMP/worker-home.html"
+          echo "PASS: BotNexa homepage is served from the Worker static asset bundle."
+
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/workspace.html" -o "$RUNNER_TEMP/worker-workspace.html"
+          grep -qi 'BotNexa' "$RUNNER_TEMP/worker-workspace.html"
+          echo "PASS: workspace page is served from the Worker static asset bundle."
+
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/icon.svg" -o "$RUNNER_TEMP/worker-icon.svg"
+          grep -qi '<svg' "$RUNNER_TEMP/worker-icon.svg"
+          echo "PASS: public icon asset is served."
 
           curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/api/health" -o "$RUNNER_TEMP/worker-health.json"
           jq -e '.status == "online" and .database == "connected"' "$RUNNER_TEMP/worker-health.json" >/dev/null
