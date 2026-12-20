@@ -1403,7 +1403,7 @@ restartLiveListening=function(){
 };
 function stopLiveUtterance(){
  if(!liveRecorder||liveRecorder.state==="inactive")return;
- liveSilenceSince=0;try{liveRecorder.stop();}catch(error){liveRecorder=null;liveSpeechActive=false;}
+ liveSilenceSince=0;try{liveRecorder.stop();}catch(error){liveRecorder=null;liveSpeechActive=false;liveChunks=[];liveTranscribing=false;liveAwaitingReply=false;setCallStatus("آواز ریکارڈ نہیں ہو سکی؛ دوبارہ بولیں۔");if(liveTalkMode)setTimeout(()=>restartLiveListening(),800);}
 }
 function startLiveUtterance(){
  if(!liveTalkMode||!liveStream||liveRecorder||liveTranscribing||liveTtsActive||liveAwaitingReply)return;
