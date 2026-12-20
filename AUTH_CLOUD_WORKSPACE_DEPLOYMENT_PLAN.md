@@ -13,6 +13,23 @@
 
 A browser session cookie created for the Worker host is not a reliable authenticated session for a frontend on a different site. With `SameSite=Strict`, cross-site fetches from GitHub Pages to the Worker will not send the cookie; browser third-party-cookie restrictions make weaker cross-site arrangements unreliable. In addition, the current exact same-origin helper compares the API request URL origin with the supplied Origin, which is not the GitHub Pages origin. Simply adding `credentials: include` or changing the cookie to `SameSite=None` would not solve the overall deployment, and would unnecessarily weaken the boundary.
 
+## No-purchase same-origin staging option (newly verified)
+
+Cloudflare Workers Static Assets can serve the BotNexa frontend and API from the **same existing Worker hostname**, without buying a domain:
+
+- Existing hostname: `https://botnexa-api.mfiqoo.workers.dev`
+- Configure a dedicated static asset directory (for example `./public`) in `wrangler.jsonc` with an `ASSETS` binding.
+- Route API/admin/account requests through `worker.js`; forward frontend paths and files to `env.ASSETS.fetch(request)`.
+- Serve the public app at the Worker origin, so browser requests to `/api/*` and account session cookies are same-origin. Keep cookies Secure, HttpOnly and SameSite=Strict; retain exact-origin checks and never enable wildcard or unnecessary credentialed CORS.
+- Keep GitHub Pages available as a fallback during a staged migration. Update the Worker deployment smoke tests to verify the HTML app and its assets as well as API/D1 health before changing the primary public link.
+
+Cloudflare's current documentation confirms that Workers Static Assets are configured alongside a Worker script and can be served through an assets binding. It also recommends custom domains or Workers routes for business-critical production workloads rather than relying on a `workers.dev` hostname. Therefore this is a **no-purchase staging/early-access path**, not a claim that a free Worker hostname is the final production hosting choice. Do not enable account registration or migrate production data merely by adding static assets; all existing email, rate-limit, schema, ownership, and tenant-CRUD release gates still apply.
+
+Official Cloudflare references (checked 2026-12-21):
+- https://developers.cloudflare.com/workers/static-assets/
+- https://developers.cloudflare.com/workers/static-assets/binding/
+- https://developers.cloudflare.com/workers/configuration/routing/workers-dev/
+
 ## Required hosting decision before cloud accounts
 
 Choose a domain controlled by the project owner and place both front end and API under the same registrable domain, for example:
