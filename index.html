@@ -1007,7 +1007,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 }
 @media(prefers-reduced-motion:reduce){.launcher-ai-mark .ai-orbit-two,.launcher-ai-mark .ai-core{animation:none!important}}
 
-</style>
+\n/* Lightweight mobile mode: avoid costly blur/compositing on mid-range phones. */\n@media(max-width:760px){.top,.window,.appearance-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body.assistant-open .site{filter:none!important}body.assistant-open::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}\n</style>
 </head>
 <body>
 <div class="site">
@@ -1020,7 +1020,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
   <h2 class="appearance-title">Quick appearance settings</h2>
   <p class="appearance-copy">Make BotNexa comfortable to use. These preferences are saved on this device.</p>
   <label class="appearance-field" for="themeSelect"><span>Color theme</span><select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Use device setting</option></select></label>
-  <label class="appearance-field" for="motionToggle"><span>Interface animations</span><input id="motionToggle" type="checkbox" checked></label>
+  <label class="appearance-field" for="motionToggle"><span>Interface animations</span><input id="motionToggle" type="checkbox"></label>
   <p class="appearance-hint">Global branding and Emmy defaults are managed by the BotNexa Super Admin. Business-specific details are managed separately in Business Admin.</p>
  </section>
 
@@ -1150,7 +1150,7 @@ function applyMotion(enabled,save=true){
  motionToggle.checked=enabled;
  if(save){try{localStorage.setItem("botnexa-motion",enabled?"on":"off");}catch(e){}}
 }
-let savedTheme="dark",savedMotion="on";
+let savedTheme="dark",savedMotion="off";
 try{savedTheme=localStorage.getItem("botnexa-theme")||"dark";savedMotion=localStorage.getItem("botnexa-motion")||"on";}catch(e){}
 applyTheme(savedTheme,false);
 applyMotion(savedMotion!=="off",false);
