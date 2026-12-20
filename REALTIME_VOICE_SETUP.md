@@ -37,3 +37,25 @@ The app selects a matching installed voice for the reply language. It cannot ins
 8. Confirm daily quota exhaustion stops requests and never falls back to a paid provider.
 
 This remains a preview branch. Production \`main\` has not been changed or deployed.
+
+
+## Android Chrome test procedure
+
+Run these checks only against a deployed preview of this branch, not production:
+
+1. Open the preview in Android Chrome and allow microphone access when prompted.
+2. Tap **LIVE TALK** once. Expected: the call starts, the timer begins at `02:00`, and only the single connection tone plays.
+3. Say a short Urdu sentence, pause, and wait for Emmy's reply. Expected: the transcript stays in Urdu script where Whisper recognizes Urdu, and the call remains open.
+4. Repeat in English, then switch between Urdu and English in the same call. Expected: each turn is transcribed independently and the reply language follows the text detected by the app.
+5. While Emmy is speaking, stay quiet. Expected: the microphone does not capture Emmy's reply as a new user turn; there is no extra turn beep.
+6. After Emmy finishes, speak again without tapping LIVE TALK. Expected: listening resumes automatically.
+7. Test a quiet pause and a longer sentence. Expected: short pauses do not cut a sentence off; a completed turn is submitted once, not duplicated.
+8. Tap **END TALK**. Expected: microphone access stops, the call closes, and only the single end tone plays.
+9. Repeat and let the timer reach `00:00`. Expected: the call ends automatically at two minutes.
+10. If the phone has no Urdu text-to-speech voice, record that separately: Urdu text recognition may work even when spoken Urdu output does not.
+
+### Record each result
+
+For each check, mark **Pass**, **Fail**, or **Not tested**, and note the Android version, Chrome version, device model, and whether an Urdu TTS voice is installed. Do not mark the voice feature as fully verified until these real-device checks are completed.
+
+A failed or unavailable free AI request must show an understandable error and must not trigger a paid-provider fallback.
