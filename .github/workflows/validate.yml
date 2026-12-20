@@ -134,3 +134,58 @@ jobs:
           )
           print("D1 migrations and tenant integrity checks passed.")
           PY
+
+      - name: Validate isolated Wrangler production and preview bindings
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const config = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8"));
+          const productionDb = config.d1_databases?.find(item => item.binding === "BOTNEXA_DB");
+          const previewDb = config.previews?.d1_databases?.find(item => item.binding === "BOTNEXA_DB");
+          const productionLimit = config.ratelimits?.find(item => item.name === "BOTNEXA_CHAT_LIMITER");
+          const previewLimit = config.previews?.ratelimits?.find(item => item.name === "BOTNEXA_CHAT_LIMITER");
+          if (!productionDb?.database_id || !previewDb?.database_id) {
+            throw new Error("Production and preview D1 bindings must both be configured.");
+          }
+          if (productionDb.database_id === previewDb.database_id) {
+            throw new Error("Preview D1 must never point to the production database.");
+          }
+          if (productionDb.database_name !== "botnexa-db" || previewDb.database_name !== "botnexa-preview-db") {
+            throw new Error("Unexpected BotNexa D1 database names.");
+          }
+          if (!productionLimit?.namespace_id || !previewLimit?.namespace_id ||
+              productionLimit.namespace_id === previewLimit.namespace_id) {
+            throw new Error("Production and preview rate-limit namespaces must be distinct.");
+          }
+          for (const [label, binding] of [["production", productionDb], ["preview", previewDb]]) {
+            if (binding.binding !== "BOTNEXA_DB") {
+              throw new Error(label + " D1 binding must match the Worker source.");
+            }
+          }
+          console.log("Wrangler production/preview D1 and rate-limit isolation checks passed.");
+          NODE
+
+      - name: Validate guarded preview D1 setup script
+        run: |
+          bash -n scripts/apply-preview-schema.sh
+          python3 - <<'PY'
+          from pathlib import Path
+          script = Path("scripts/apply-preview-schema.sh").read_text(encoding="utf-8")
+          required = [
+              'readonly DATABASE="botnexa-preview-db"',
+              "schema.sql",
+              '"business-profile-migration.sql"',
+              '"tenant-integrity-migration.sql"',
+              '[[ "${confirmation}" != "PREVIEW" ]]',
+              '[[ "${clean_confirmation}" != "CLEAN" ]]',
+              'WHERE c.id IS NULL',
+          ]
+          for item in required:
+              if item not in script:
+                  raise SystemExit("Preview setup safety check missing: " + item)
+          if "account-foundation-migration.sql" in script:
+              raise SystemExit("Account foundation migration must not be applied by preview setup.")
+          if 'DATABASE="botnexa-db"' in script:
+              raise SystemExit("Preview setup must never target production D1.")
+          print("Guarded preview D1 setup script checks passed.")
+          PY
