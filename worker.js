@@ -347,7 +347,7 @@ function dashboard() {
    <h3 id="business-list-title">Your business profiles</h3>
    <label for="businessSelect">Select a business</label><select id="businessSelect"><option value="">Loading businesses…</option></select>
    <div class="row"><div><label for="newBusinessName">New business name</label><input id="newBusinessName" maxlength="160" placeholder="Enter a business name"></div><div style="display:flex;align-items:end"><button type="button" id="createBusiness">+ Create Business</button></div></div>
-   <p id="createStatus" role="status" aria-live="polite" style="min-height:20px;margin:0 0 10px;color:#cbd2dc;font-size:13px"></p>
+   <p id="createStatus" role="status" aria-live="polite" style="min-height:24px;margin:0 0 10px;padding:8px 10px;border-radius:8px;background:#11161c;color:#f0f2f5;font-size:13px"></p>
    <button type="button" id="exportAllProfiles" class="secondary" disabled>Download All Profile Backups</button>
    <p class="muted">Each business gets its own services, pricing, FAQs, contact details and customer chat link.</p>
   </section>
