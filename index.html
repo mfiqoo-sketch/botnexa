@@ -1288,11 +1288,11 @@ chatWindow.inert=true;
 let conversationId=null;
 const businessId=new URLSearchParams(window.location.search).get("businessId");
 document.querySelector(".composer-note").textContent=businessId
- ? "Business chat may be saved in BotNexa’s database and processed by AI services. Chat history is also saved in this browser. Avoid sharing sensitive information."
- : "Messages are processed by AI services. Chat history is saved in this browser. Avoid sharing sensitive information.";
+ ? "Business messages may be processed by AI services and retained as business records. This chat window starts a fresh session when reopened. Avoid sharing sensitive information."
+ : "Messages are processed by AI services. This chat starts fresh whenever you reopen it. Avoid sharing sensitive information.";
 const historyKey="botnexa-chat-v1:"+(businessId||"general");
 function saveChat(){
- try{localStorage.setItem(historyKey,JSON.stringify({messages:chatHistory.slice(-100),conversationId}));}catch(e){}
+ // Conversation history is session-only; never persist it in this browser.
  if(downloadChatBtn)downloadChatBtn.disabled=chatHistory.length===0;
 }
 function downloadChat(){
@@ -1309,21 +1309,22 @@ function showWelcome(){
  chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div><p>I’m Sophia. How can I help you today?</p></div>';
 }
 function restoreChat(){
- try{
-  const saved=JSON.parse(localStorage.getItem(historyKey)||"null");
-  if(!saved||!Array.isArray(saved.messages))return;
-  conversationId=typeof saved.conversationId==="string"&&saved.conversationId.length<=80?saved.conversationId:null;
-  let previousRole=null;
-  for(const item of saved.messages.slice(-100)){
-   if(!item||!["user","assistant"].includes(item.role)||typeof item.content!=="string"||!item.content.trim()||item.content.length>4000||item.role===previousRole)continue;
-   chatHistory.push({role:item.role,content:item.content});
-   addMessage(item.content,item.role==="assistant"?"bot":"user");
-   previousRole=item.role;
-  }
-  if(downloadChatBtn)downloadChatBtn.disabled=chatHistory.length===0;
- }catch(e){try{localStorage.removeItem(historyKey);}catch(ignore){}}
+ // Clear any older persisted conversation from previous versions.
+ try{localStorage.removeItem(historyKey);}catch(e){}
+ chatHistory.length=0;conversationId=null;
+ showWelcome();
+ if(downloadChatBtn)downloadChatBtn.disabled=true;
+}
+function resetChatSession(){
+ chatHistory.length=0;conversationId=null;
+ try{localStorage.removeItem(historyKey);}catch(e){}
+ if(activeSpeechRun){try{activeSpeechRun.cancel();}catch(e){}}
+ messageInput.value="";messageInput.style.height="auto";updateCharacterCount();
+ showWelcome();
+ if(downloadChatBtn)downloadChatBtn.disabled=true;
 }
 function setOpen(open){
+ if(!open)resetChatSession();
  chatWindow.classList.toggle("open",open);
  chatWindow.setAttribute("aria-hidden",String(!open));
  chatWindow.inert=!open;
