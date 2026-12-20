@@ -54,6 +54,8 @@ No production account user has been seeded and no existing business owner has be
 
 ## Latest merged work
 
+- PR #166 merged: documents the cross-site account-session limitation between GitHub Pages and workers.dev, the recommended same-site custom-domain architecture, and the remaining account release gates. Merge commit: 4ccf741329dd26953a26e6049cb653172e21271f. Documentation only; no domain was purchased, no provider was selected, no production migration was applied, and public registration remains closed.
+
 - PR #120 merged: admin customer-conversation inbox. Merge commit: 121437e5a5e34d95606e553acaca50014dd6f19c.
   - Authenticated admin API lists the latest 50 conversations for a selected business and retrieves up to 200 messages for a selected conversation.
   - Admin dashboard includes a recent-conversations list, message previews/counts, refresh, and a read-only message view.
