@@ -190,3 +190,12 @@ No provider has been selected or configured. Do not select one without user appr
 - Added a Help & Support panel in the workspace linking to the FAQ and authorized admin entry point. Corrected stale Sophia text and removed repeated early-access-preview filler from the workspace overview.
 - Commits: dashboard cleanup e2b0645899a291fe1c69e7227ecf5c362ebce5e7, dashboard controls styling 2d3165f7dd1a50896f43db83c5ae7c3649d98622, workspace overview/support 34ce3502885a7f66e0e268670dfed1839ed6047f.
 - Validation and Pages publish workflows for the latest workspace commit were queued at the last check. Do not claim publication or live device verification until they complete. The business modules (customers, orders, inventory, finance) remain informational/placeholder panels until secure account ownership and cloud-backed APIs are implemented.
+
+
+## Business operations data foundation — 2026-12-21
+
+- Added `business-operations-migration.sql` as PREPARATION ONLY. It defines tenant-scoped tables for customers, services, inventory, orders, order items and finance entries.
+- Every primary business record is tied to a business and a creator who must be a member of that business. Order/customer and order-item/inventory relationships use composite business-scoped foreign keys to prevent cross-business references.
+- Finance uses integer minor currency units (for example, paisa for PKR), with explicit three-letter currency codes; BotNexa does not hold or transfer customer funds.
+- Added schema tests in `tests/validate_account_schema.py` for valid records, membership enforcement, cross-tenant customer/order/inventory/finance references, invalid statuses and negative amounts/stock. The validation workflow for the latest test commit is queued/in progress; do not claim it passed until completed.
+- This migration has NOT been applied to production D1. No customer or financial data is being stored, and no live CRUD APIs are enabled. Secure account authentication, business ownership, API authorization and rollback review remain prerequisites.
