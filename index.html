@@ -929,6 +929,10 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 .voice-language-row select{min-width:112px;padding:5px 9px;border:1px solid #9aabba66;border-radius:9px;background:#202c39;color:#eef5fc;font:600 11px inherit;outline:none}
 .voice-language-row select:focus{border-color:#9ec8ef;box-shadow:0 0 0 2px #8ab9e522}
 .voice-language-row label{letter-spacing:.2px}
+
+/* Keep the AI mark visible only while closed; show the close icon only while open. */
+#launcherIcon[hidden]{display:none!important}
+.launcher[aria-expanded="true"] .launcher-ai-mark{display:none!important}
 </style>
 </head>
 <body>
@@ -1251,7 +1255,7 @@ function setOpen(open){
  chatWindow.inert=!open;
  launcher.setAttribute("aria-expanded",String(open));
  launcher.setAttribute("aria-label",open?"Close Sophia":"Open Sophia");
- launcherIcon.hidden=!open;document.querySelector(".launcher-avatar").hidden=open;
+ launcherIcon.hidden=!open;
  launcherIcon.innerHTML=open?'<path d="m6 6 12 12M18 6 6 18"/>':'<path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>';
  document.body.classList.toggle("assistant-open",open);
  if(open&&!liveTalkMode)setTimeout(()=>messageInput.focus(),160);
