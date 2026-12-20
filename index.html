@@ -404,6 +404,18 @@ html[data-theme="light"] .feature-card h3,html[data-theme="light"] .step-card h3
 html[data-theme="light"] .business-cta{background:linear-gradient(120deg,#e3edff,#f7faff);border-color:#c4d4ec}
 html[data-theme="light"] .footer{color:#657894}
 
+
+/* Fix desktop layout width: remove the empty pseudo-sidebar that squeezed the page */
+@media (min-width:901px){
+ .site{display:flex;flex-direction:column;min-height:100vh}
+ .site:before{display:none}
+ .site>.top,.site>.hero,.site>.platform-preview,.site>.content-section,.site>.business-cta,.site>.footer{grid-column:auto;grid-row:auto}
+ .site>.top{width:100%;flex:0 0 auto}
+ .site>.hero{width:min(1180px,calc(100% - 64px));margin:0 auto}
+ .platform-preview,.content-section,.business-cta{width:min(1180px,calc(100% - 64px));margin-left:auto;margin-right:auto}
+ .site>.footer{width:100%}
+}
+
 </style>
 </head>
 <body>
