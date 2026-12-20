@@ -1149,7 +1149,7 @@ function playReplyAudio(text,button,onDone){
   utterance.lang=voice?.lang||lang;
   if(voice)utterance.voice=voice;
   utterance.rate=.92;utterance.pitch=1;utterance.volume=1;
-  utterance.onstart=()=>{started=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="⏹";};
+  utterance.onstart=()=>{started=true;if(watchdog)clearTimeout(watchdog);watchdog=setTimeout(()=>finish(true),45000);if(button)button.textContent="⏹";};
   utterance.onend=()=>{if(finished)return;speakNext();};
   utterance.onerror=event=>{
    if(event.error==="canceled"||event.error==="interrupted"){finish(false);return;}
