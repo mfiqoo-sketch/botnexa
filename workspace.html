@@ -1113,6 +1113,24 @@ const initial=location.hash.slice(1);if(labels[initial])openPage(initial);
  });
  const finish=()=>{if(dragged){dragged.classList.remove('is-dragging');dragged.setAttribute('aria-grabbed','false');}root.querySelectorAll('.drop-target').forEach(x=>x.classList.remove('drop-target'));dragged=null;};
  root.addEventListener('dragend',finish);
+ let holdTimer=null,touchTile=null,touchMoved=false;
+ root.addEventListener('touchstart',event=>{
+   const tile=event.target.closest('.app-tile:not(.admin-tile)');
+   if(!tile)return;
+   touchTile=tile;touchMoved=false;
+   holdTimer=setTimeout(()=>{dragged=touchTile;dragged.classList.add('is-dragging');dragged.setAttribute('aria-grabbed','true');},380);
+ },{passive:true});
+ root.addEventListener('touchmove',event=>{
+   if(!touchTile)return;
+   if(!dragged){touchMoved=true;return;}
+   event.preventDefault();
+   const t=event.touches[0],target=document.elementFromPoint(t.clientX,t.clientY)?.closest('.app-tile:not(.admin-tile)');
+   root.querySelectorAll('.drop-target').forEach(x=>x.classList.remove('drop-target'));
+   if(target&&target!==dragged){target.classList.add('drop-target');const r=target.getBoundingClientRect();root.insertBefore(dragged,t.clientY>r.top+r.height/2?target.nextSibling:target);}
+ },{passive:false});
+ const touchFinish=()=>{if(holdTimer)clearTimeout(holdTimer);if(dragged)finish();touchTile=null;holdTimer=null;};
+ root.addEventListener('touchend',touchFinish,{passive:true});
+ root.addEventListener('touchcancel',touchFinish,{passive:true});
 })();
 </script>
 
