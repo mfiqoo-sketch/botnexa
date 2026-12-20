@@ -888,8 +888,15 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 @media(prefers-reduced-motion:reduce){.launcher,.launcher-ring{animation:none!important}}
 
 
-/* Final compact polish: remove helper clutter and keep voice-call controls silver */
+/* Final compact polish: remove Live Talk and keep Sophia's avatar clean */
 .composer-note,.char-count{display:none!important}
+#liveTalkBtn,.live-call-screen{display:none!important}
+.launcher{padding:1px!important;border:1px solid #aeb9c6!important;background:transparent!important;box-shadow:0 7px 20px #0008!important;animation:none!important}
+.launcher-avatar{background:transparent!important;box-shadow:none!important;overflow:hidden!important;border-radius:50%!important}
+.sophia-face{border:0!important;box-shadow:none!important}
+.ai-mark{background:transparent!important;border:1px solid #8b9aaa!important;box-shadow:none!important;overflow:hidden!important;padding:0!important}
+.ai-mark .sophia-face{width:100%!important;height:100%!important;object-fit:cover!important}
+.ai-spark,.launcher-ring{display:none!important}
 .window.live-call #liveTalkBtn{min-width:64px!important;width:64px!important;height:64px!important;padding:0!important;border-radius:50%!important;background:linear-gradient(145deg,#f1f4f7,#aab5c1 58%,#697786)!important;border:1px solid #edf2f7!important;color:#18232e!important;box-shadow:0 0 0 6px #cbd5df20,0 0 25px #d6e0eb33,inset 0 1px 2px #fff!important}
 .window.live-call #liveTalkBtn[aria-pressed="true"]{background:linear-gradient(145deg,#e4eaf0,#8c99a7)!important}
 .window.live-call .voice-live-dot{background:#cbd6e1;box-shadow:0 0 12px #dbe5ef}
@@ -968,12 +975,12 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
  <footer class="footer">BotNexa · Dream · Build · Grow · <a href="./privacy.html">Privacy</a> · <a href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login</a></footer>
 </div>
 
-<button class="launcher" id="launcher" aria-label="Open Sophia" aria-expanded="false"><span class="launcher-ring"></span><span class="launcher-avatar" aria-hidden="true"><img src="./sophia-avatar.svg" alt="Sophia AI" class="sophia-face"><span class="ai-spark">✦</span></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+<button class="launcher" id="launcher" aria-label="Open Sophia" aria-expanded="false"><span class="launcher-ring"></span><span class="launcher-avatar" aria-hidden="true"><img src="./sophia-avatar.svg" alt="Sophia AI" class="sophia-face"></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 
 <section class="window" id="chatWindow" aria-label="Sophia chat" aria-hidden="true">
  <div class="window-head">
   <div class="head-left">
-   <div class="ai-mark"><img src="./sophia-avatar.svg" alt="Sophia AI" class="sophia-face"><span class="ai-spark">✦</span></div>
+   <div class="ai-mark"><img src="./sophia-avatar.svg" alt="Sophia AI" class="sophia-face"></div>
    <div><div class="head-title">Sophia</div><div class="head-sub"><span class="live-dot"></span> Online</div></div>
   </div>
 </div>
