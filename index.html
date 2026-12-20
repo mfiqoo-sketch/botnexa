@@ -1190,7 +1190,7 @@ function setOpen(open){
  launcher.setAttribute("aria-expanded",String(open));
  launcher.setAttribute("aria-label",open?"Close Emmy AI":"Open Emmy AI");
  launcherIcon.innerHTML=open?'<path d="m6 6 12 12M18 6 6 18"/>':'<path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>';
- if(open)setTimeout(()=>messageInput.focus(),160);
+ if(open&&!liveTalkMode)setTimeout(()=>messageInput.focus(),160);
  else launcher.focus();
 }
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
@@ -1218,8 +1218,8 @@ for(const id of ["emmyOpenInput","showFilesBtn","analyticsBtn","setupBtn","updat
 }
 
 
-closeBtn.addEventListener("click",()=>setOpen(false));
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&chatWindow.classList.contains("open"))setOpen(false);});
+closeBtn.addEventListener("click",()=>{if(liveTalkMode)endLiveTalk(false);setOpen(false);});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&chatWindow.classList.contains("open")){if(liveTalkMode)endLiveTalk(false);setOpen(false);}});
 newChatBtn.addEventListener("click",()=>{
  if(sendBtn.disabled)return;
  if(!chatHistory.length&&!conversationId)return;
