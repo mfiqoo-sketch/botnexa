@@ -268,3 +268,12 @@ No provider has been selected or configured. Do not select one without user appr
 - The keyboard behavior is a code-level improvement, not a claim of physical-device verification. Test on a real Android device after publication, especially opening the chat, focusing the composer, typing, sending, rotating the device, and closing the keyboard.
 - Commit `0871739accea83a5533c232475a7810d8eab0165` contains the visual-viewport adjustment. Validate BotNexa run `50683650281` and Publish BotNexa website run `50683650409` completed successfully. GitHub Pages build/deployment run `50683648785` was still queued/in progress at the time this note was written.
 - Public entry points remain `https://mfiqoo-sketch.github.io/botnexa/` and the no-purchase Worker-hosted staging path `https://botnexa-api.mfiqoo.workers.dev/`. No production auth, cloud business CRUD, or widget activation was added.
+
+## Follow-up deployment verification — 2026-12-21
+
+- Latest main commit checked: `94784e2dcd9306952b01852f94186f6c9a6b84bb`.
+- GitHub Actions run #50683748149 (**Validate BotNexa**) completed successfully.
+- GitHub Actions run #50683748138 (**Publish BotNexa website**) completed successfully.
+- GitHub Pages build and deployment run #50683746954 completed successfully.
+- This confirms CI and Pages workflow completion for the current main commit. It does not constitute a manual Android/desktop interaction test, verify the on-screen keyboard behavior on a physical device, or independently confirm live Worker/D1 behavior.
+- The earlier Pages run #50683648785 was cancelled after a newer commit triggered the replacement run; the replacement run #50683746954 succeeded.
