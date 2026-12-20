@@ -23,7 +23,14 @@ The Worker expects the `businesses`, `conversations`, and `messages` tables. Run
 
 ## Deploy
 
-After setting the bindings and secrets and applying both SQL files as appropriate, deploy the latest `worker.js` from the `main` branch as the Worker named `botnexa-api`.
+The repository now includes a guarded GitHub Actions deployment workflow for the Worker. To enable automatic deployment, add these two repository Actions secrets in GitHub → Settings → Secrets and variables → Actions:
+
+- `CLOUDFLARE_API_TOKEN`: a Cloudflare API token authorized to deploy the `botnexa-api` Worker.
+- `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account ID that owns the Worker.
+
+Never put either value in a source file or send it in chat. Once both secrets exist, changes to `worker.js`, `account-security.js`, or `wrangler.jsonc` will deploy the Worker using the repository's Wrangler configuration. That configuration includes the production D1 and chat rate-limit bindings. If the secrets are absent, the workflow deliberately skips deployment and reports that setup is still required.
+
+The repository update by itself does not deploy the Worker or configure Cloudflare secrets/database bindings.
 
 ## Verify
 
