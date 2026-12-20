@@ -217,3 +217,11 @@ No provider has been selected or configured. Do not select one without user appr
 - Added `AUTH_CLOUD_WORKSPACE_DEPLOYMENT_PLAN.md` after identifying the same-site session-cookie/CORS constraint between `github.io` and `workers.dev`. It specifies the secure custom-domain hosting decision, verified email sender, secret configuration, migration approval, ownership migration and tenant-scoped cloud API release sequence. No domain purchase, DNS change, email provider setup or production migration was performed.
 
 - Follow-up schema alignment: added `business_projects` to `business-operations-migration.sql`, with business membership ownership, status/date checks, and tenant-scoped indexes. Extended `tests/validate_account_schema.py` with valid project creation plus cross-tenant/non-member and invalid-status rejection tests. This remains a preparation-only migration; production D1 was not changed. Commits: `e81b35d140741d9235fea2ada36a7737877f8326` and `fc4fbd8c7861934ed3354cbb6dd3eaa7d7054cbe`.
+
+## Follow-up verification — 2026-12-21
+
+- Commit `f7f0397695cdadfca66f323b2e0832058c544e16` adds three CORS regression tests: exact GitHub Pages origin is allowed for preflight, hostile suffix origins are rejected, unsupported methods/headers are rejected, and credentialed cross-site access is not enabled.
+- For this commit, GitHub Actions run `50677542382` (Validate BotNexa) completed successfully; all validation steps passed, including Worker/website JS syntax, account security/session tests, D1 migration and tenant-isolation tests, and guarded preview D1 checks.
+- Publish BotNexa website run `50677542386` completed successfully, including build and deploy.
+- GitHub Pages build/deployment run `50677541182` completed successfully, including build and deploy.
+- This confirms GitHub-hosted validation and Pages publication for the commit. It does not confirm Cloudflare Worker deployment, production D1 migrations, or manual Android/browser UX. The production CORS policy remains limited to the current GitHub Pages origin and does not enable credentialed cross-site account sessions.
