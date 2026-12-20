@@ -416,9 +416,9 @@ document.getElementById("cloneForm").addEventListener("submit",event=>{
 });
 document.getElementById("saveKnowledge").addEventListener("click",()=>{
  const clone=clones.find(item=>item.id===activeCloneId);if(!clone){document.getElementById("knowledgeSaved").textContent="Create or select an AI draft first.";return;}
- const knowledge={};Object.entries(knowledgeFields).forEach(([key,fieldId])=>knowledge[key]=document.getElementById(fieldId).value.trim());
+ const knowledge={...(clone.knowledge||{})};Object.entries(knowledgeFields).forEach(([key,fieldId])=>knowledge[key]=document.getElementById(fieldId).value.trim());
  const file=document.getElementById("knowledgeFile").files[0];
- const save=()=>{clone.knowledge=knowledge;if(!persistClones()){document.getElementById("knowledgeSaved").textContent="Could not save this draft in browser storage.";return;}document.getElementById("knowledgeSaved").textContent="Knowledge draft saved on this device.";};
+ const save=()=>{const previous=clone.knowledge;clone.knowledge=knowledge;if(!persistClones()){clone.knowledge=previous;document.getElementById("knowledgeSaved").textContent="Could not save this draft in browser storage.";return;}document.getElementById("knowledgeSaved").textContent="Knowledge draft saved on this device.";document.getElementById("knowledgeFileStatus").textContent=knowledge.fileName?"Saved file: "+knowledge.fileName:"No text file saved in this draft.";document.getElementById("knowledgeFile").value="";};
  if(file){
   if(file.size>30*1024){document.getElementById("knowledgeFileStatus").textContent="File too large. Maximum 30 KB.";return;}
   if(![".txt",".md"].some(ext=>file.name.toLowerCase().endsWith(ext))){document.getElementById("knowledgeFileStatus").textContent="Only .txt and .md files are supported in this version.";return;}
