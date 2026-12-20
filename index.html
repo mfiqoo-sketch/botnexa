@@ -1388,10 +1388,10 @@ micBtn.addEventListener("click",()=>{
 function setCallStatus(message){
  const status=document.getElementById("liveCallStatus");if(status)status.textContent=message;
 }
-function restartLiveListening(){
+restartLiveListening=function(){
  liveTranscribing=false;liveAwaitingReply=false;liveSpeechActive=false;liveSilenceSince=0;
  if(liveTalkMode)setCallStatus("آپ کی بات سن رہی ہوں…");
-}
+};
 function stopLiveUtterance(){
  if(!liveRecorder||liveRecorder.state==="inactive")return;
  liveSilenceSince=0;try{liveRecorder.stop();}catch(error){liveRecorder=null;liveSpeechActive=false;}
