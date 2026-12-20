@@ -1301,7 +1301,7 @@ function getRequestMessages(){
 messageInput.addEventListener("input",()=>{messageInput.style.height="auto";messageInput.style.height=Math.min(messageInput.scrollHeight,105)+"px";updateCharacterCount();});
 chatForm.addEventListener("submit",async e=>{
  e.preventDefault();const message=messageInput.value.trim();if(!message)return;
- if(liveTalkMode){liveCallTranscript.push({role:"user",text:message});liveAwaitingReply=true;}else addMessage(message,"user");
+ if(liveTalkMode){liveCallTranscript.push({role:"user",text:message});liveAwaitingReply=true;if(activeSpeechRun){activeSpeechRun.cancel();activeSpeechRun=null;}if("speechSynthesis" in window){try{window.speechSynthesis.cancel();}catch(error){}}liveTtsActive=false;setCallStatus("آپ کا پیغام سمجھ رہی ہوں…");}else addMessage(message,"user");
  chatHistory.push({role:"user",content:message});saveChat();
  messageInput.value="";updateCharacterCount();messageInput.style.height="auto";setBusy(true);
  const typing=liveTalkMode?{remove:()=>{}}:addMessage("Emmy AI is thinking…","bot","typing");
