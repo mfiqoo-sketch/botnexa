@@ -1014,7 +1014,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 <div class="site">
  <header class="top">
   <div class="brand"><div class="brand-icon sd-brand" aria-label="BotNexa logo"><img src="./icon.svg" alt="BotNexa"><i></i></div><div><div class="brand-name">BotNexa</div><div class="brand-sub">Dream · Build · Grow</div></div></div>
-  <nav class="top-nav" aria-label="Main navigation"><a href="./workspace.html">Workspace</a><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#business">Business</a><a href="#faq">Help</a><a class="admin-nav" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login ↗</a></nav>
+  <nav class="top-nav" aria-label="Main navigation"><a href="./workspace.html">Workspace</a><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#business">Business</a><a href="#faq">Help</a><a class="admin-nav" href="https://botnexa-api.mfiqoo.workers.dev/admin" data-admin-link="true" target="_blank" rel="noopener">Admin Login ↗</a></nav>
   <button class="theme-toggle" id="settingsToggle" type="button" aria-label="Open appearance settings" aria-expanded="false" aria-controls="appearancePanel">⚙ Settings</button>
  </header>
  <section class="appearance-panel" id="appearancePanel" aria-label="Appearance settings" hidden>
@@ -1088,7 +1088,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
   <details class="faq-item"><summary>Can businesses register themselves?</summary><div class="faq-answer">Public self-service registration is not open yet. Business profiles are currently managed through the admin area.</div></details>
  </div></section>
  <section class="business-cta" id="business" aria-labelledby="business-title"><div><div class="section-kicker">YOUR NEXT STEP</div><h2 id="business-title">Bring your business into one workspace.</h2><p>Start with your business profile, organize the information your customers need and prepare your AI assistant.</p></div><a class="hero-action primary" href="./workspace.html#overview">Open Workspace ↗</a></section>
- <footer class="footer">BotNexa · Business tools, together · <a href="./privacy.html">Privacy</a> · <a href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login</a></footer>
+ <footer class="footer">BotNexa · Business tools, together · <a href="./privacy.html">Privacy</a> · <a href="https://botnexa-api.mfiqoo.workers.dev/admin" data-admin-link="true" target="_blank" rel="noopener">Admin Login</a></footer>
 </div>
 
 <button class="launcher" id="launcher" aria-label="Open Emmy AI assistant" aria-expanded="false"><span class="launcher-ai-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="bnxCoreGradient" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#F4FFFF"/><stop offset="1" stop-color="#67DFFF"/></linearGradient></defs><path class="ai-orbit ai-orbit-two" d="M7 27.5C12 11 31 7 40 17" stroke-linecap="round"/><path class="ai-core" d="m24 5 5.2 13.8L43 24l-13.8 5.2L24 43l-5.2-13.8L5 24l13.8-5.2L24 5Z"/><path d="m35.5 32.5 2.1 5.4 5.4 2.1-5.4 2.1-2.1 5.4-2.1-5.4-5.4-2.1 5.4-2.1 2.1-5.4Z" fill="#a98cff"/><circle class="ai-node" cx="24" cy="24" r="2.7"/></svg></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
@@ -1145,6 +1145,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 <script src="./piper-urdu.js"></script>
 <script>
 const API_BASE=location.hostname==="mfiqoo-sketch.github.io"?"https://botnexa-api.mfiqoo.workers.dev":"";
+document.querySelectorAll('a[href="https://botnexa-api.mfiqoo.workers.dev/admin" data-admin-link="true"]').forEach(link=>link.href=`${API_BASE}/admin`);
 
 const settingsToggle=document.getElementById("settingsToggle");
 const appearancePanel=document.getElementById("appearancePanel");
