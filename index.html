@@ -1444,8 +1444,8 @@ if(SpeechRecognition){
   }
  const voiceLanguage=document.getElementById("voiceLanguage");
  const romanizeUrdu=(value)=>{
-  const digraphs={"بھ":"bh","پھ":"ph","تھ":"th","ٹھ":"ṭh","جھ":"jh","چھ":"chh","دھ":"dh","ڈھ":"ḍh","ڑھ":"ṛh","کھ":"kh","گھ":"gh"};
-  const letters={"ا":"a","آ":"aa","ب":"b","پ":"p","ت":"t","ٹ":"ṭ","ث":"s","ج":"j","چ":"ch","ح":"h","خ":"kh","د":"d","ڈ":"ḍ","ذ":"z","ر":"r","ڑ":"ṛ","ز":"z","ژ":"zh","س":"s","ش":"sh","ص":"s","ض":"z","ط":"t","ظ":"z","ع":"a","غ":"gh","ف":"f","ق":"q","ک":"k","گ":"g","ل":"l","م":"m","ن":"n","ں":"n","و":"o","ہ":"h","ھ":"h","ء":"","ی":"i","ے":"ay","ئ":"i","ؤ":"o","ۃ":"h","،":",","۔":".","؟":"?"};
+  const digraphs={"بھ":"bh","پھ":"ph","تھ":"th","ٹھ":"th","جھ":"jh","چھ":"chh","دھ":"dh","ڈھ":"dh","ڑھ":"rh","کھ":"kh","گھ":"gh"};
+  const letters={"ا":"a","آ":"aa","ب":"b","پ":"p","ت":"t","ٹ":"t","ث":"s","ج":"j","چ":"ch","ح":"h","خ":"kh","د":"d","ڈ":"d","ذ":"z","ر":"r","ڑ":"r","ز":"z","ژ":"zh","س":"s","ش":"sh","ص":"s","ض":"z","ط":"t","ظ":"z","ع":"a","غ":"gh","ف":"f","ق":"q","ک":"k","گ":"g","ل":"l","م":"m","ن":"n","ں":"n","و":"o","ہ":"h","ھ":"h","ء":"","ی":"i","ے":"ay","ئ":"i","ؤ":"o","ۃ":"h","،":",","۔":".","؟":"?"};
   let source=String(value||"");
   Object.entries(digraphs).forEach(([from,to])=>{source=source.split(from).join(to);});
   return source.split("").map(ch=>letters[ch]??ch).join("").replace(/\s+/g," ").trim();
