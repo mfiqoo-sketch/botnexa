@@ -199,11 +199,11 @@ document.getElementById("saveKnowledge").addEventListener("click",()=>{
 // sessions and tenant-scoped cloud APIs are deployed; never label it cloud sync.
 const recordsKey="botnexa-business-records-v1";
 const recordTypes=["services","customers","orders","inventory","finance","projects"];
-let businessRecords={services:[],customers:[],orders:[],inventory:[],finance:[]};
+let businessRecords={services:[],customers:[],orders:[],inventory:[],finance:[],projects:[]};
 try{
  const saved=JSON.parse(localStorage.getItem(recordsKey)||"{}");
  if(saved&&typeof saved==="object")recordTypes.forEach(type=>{if(Array.isArray(saved[type]))businessRecords[type]=saved[type].slice(0,2000);});
-}catch(error){businessRecords={services:[],customers:[],orders:[],inventory:[],finance:[]};}
+}catch(error){businessRecords={services:[],customers:[],orders:[],inventory:[],finance:[],projects:[]};}
 function saveBusinessRecords(){
  try{localStorage.setItem(recordsKey,JSON.stringify(businessRecords));return true;}
  catch(error){return false;}
