@@ -1172,6 +1172,9 @@ export default {
 
     const aiStudioMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones(?:\/([^/]+))?$/);
     if (aiStudioMatch) {
+      if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
+        return json({ error: "Method not allowed." }, 405);
+      }
       if (!env.BOTNEXA_DB) return json({ error: "AI Studio cloud service is not available." }, 503);
       let businessId;
       let cloneId;
