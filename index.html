@@ -1309,7 +1309,7 @@ restoreChat();
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SpeechRecognition){
  const recognition=new SpeechRecognition();
- let listening=false,manuallyStopped=true,restartTimer=null,recognitionStarting=false;
+ let listening=false,manuallyStopped=true,restartTimer=null,recognitionStarting=false,usedUrduFallback=false;
   function startVoiceRecognition(){
    if(manuallyStopped||listening||recognitionStarting)return true;
    recognitionStarting=true;
@@ -1371,7 +1371,14 @@ if(SpeechRecognition){
   }else if(e.error==="audio-capture"){
    fail("فون کا مائیک دستیاب نہیں؛ مائیک چیک کریں۔");
   }else if(e.error==="network"){
-   fail("وائس ریکارڈنگ سروس کا نیٹ ورک کنکشن نہیں بن رہا؛ انٹرنیٹ چیک کریں۔");
+   if(recognition.lang==="ur-PK"&&!usedUrduFallback){
+    // Some Android speech providers reject the regional tag but accept generic Urdu.
+    usedUrduFallback=true;recognition.lang="ur";manuallyStopped=false;
+    if(status&&liveTalkMode)status.textContent="اردو وائس سروس دوبارہ آزما رہی ہوں…";
+    else if(!liveTalkMode)voiceLiveText.textContent="اردو وائس سروس دوبارہ آزما رہی ہوں…";
+   }else{
+    fail("مائیک چل رہا ہے، مگر براؤزر کی اردو وائس سروس جواب نہیں دے رہی۔ Chrome اور Google کی Voice input سروس، انٹرنیٹ، اور Microphone اجازت چیک کریں۔");
+   }
   }else if(e.error==="language-not-supported"){
    if(recognition.lang==="ur-PK"){
     // Let the current recognition session finish; onend will restart with "ur".
