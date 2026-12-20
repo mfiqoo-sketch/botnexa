@@ -11,6 +11,13 @@
     }
   ],
   "previews": {
+    "d1_databases": [
+      {
+        "binding": "BOTNEXA_DB",
+        "database_name": "botnexa-preview-db",
+        "database_id": "f63b3fd2-a41a-4ee8-99c8-12478b6c0dc3"
+      }
+    ],
     "ratelimits": [
       {
         "name": "BOTNEXA_CHAT_LIMITER",
