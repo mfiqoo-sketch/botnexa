@@ -1114,7 +1114,7 @@ function playReplyAudio(text,button,onDone){
   if(finished)return;
   if(chunkIndex>=cleanChunks.length){finish(false);return;}
   started=false;
-  const piece=cleanChunks[chunkIndex++],voices=synth.getVoices(),isUrdu=/[\\u0600-\\u06FF]/.test(piece);
+  const piece=cleanChunks[chunkIndex++],voices=synth.getVoices(),isUrdu=/[\u0600-\u06FF]/.test(piece);
   // Do not route Urdu text through an unrelated English/default voice.
   const voice=isUrdu
    ?(voices.find(v=>/^ur([_-]|$)/i.test(v.lang))||null)
@@ -1356,7 +1356,7 @@ if(SpeechRecognition){
   }else if(e.error!=="no-speech"&&e.error!=="aborted"){
    fail("وائس ان پٹ ایرر: "+String(e.error||"unknown"));
   }
- };;
+ };
  recognition.onend=()=>{
   if(!manuallyStopped&&chatWindow.classList.contains("open")&&!sendBtn.disabled){
    // Keep the LIVE indicator steady while the browser restarts its speech service.
