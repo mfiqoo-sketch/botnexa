@@ -1321,7 +1321,10 @@ if(SpeechRecognition){
   }
   manuallyStopped=false;
   try{recognition.start();}catch(e){
-   addMessage("Voice input could not start. Please allow microphone access and try again.","bot","error");
+   manuallyStopped=true;listening=false;setMicState(false);
+   const message="وائس ریکارڈنگ شروع نہیں ہو سکی۔ مائیک کی اجازت، انٹرنیٹ اور Chrome کی وائس سروس چیک کریں۔";
+   if(liveTalkMode){const status=document.getElementById("liveCallStatus");if(status)status.textContent=message;}
+   else addMessage(message,"bot","error");
   }
  });
  recognition.onstart=()=>{listening=true;setMicState(true);if(liveTalkMode){const s=document.getElementById("liveCallStatus");if(s)s.textContent="آپ کی بات سن رہی ہوں…";}};
@@ -1352,9 +1355,15 @@ if(SpeechRecognition){
   }else if(e.error==="network"){
    fail("وائس ریکارڈنگ سروس کا نیٹ ورک کنکشن نہیں بن رہا؛ انٹرنیٹ چیک کریں۔");
   }else if(e.error==="language-not-supported"){
-   fail("اس براؤزر میں اردو وائس شناخت دستیاب نہیں؛ زبان کی سپورٹ کا مسئلہ ہے۔");
+   if(recognition.lang==="ur-PK"){
+    recognition.lang="ur";manuallyStopped=false;
+    try{recognition.start();return;}catch(retryError){}
+   }
+   fail("اس براؤزر کی وائس سروس اردو زبان سپورٹ نہیں کر رہی۔");
+  }else if(e.error==="network"){
+   fail("مائیک چل رہا ہے، مگر وائس شناخت کی آن لائن سروس سے رابطہ نہیں ہو رہا۔ انٹرنیٹ یا براؤزر کی Speech سروس چیک کریں۔");
   }else if(e.error!=="no-speech"&&e.error!=="aborted"){
-   fail("وائس ان پٹ ایرر: "+String(e.error||"unknown"));
+   fail("وائس ریکارڈنگ ایرر: "+String(e.error||"unknown")+"۔ دوبارہ کوشش کریں۔");
   }
  };
  recognition.onend=()=>{
@@ -1401,7 +1410,7 @@ if(SpeechRecognition){
 }else{
  liveTalkBtn.disabled=true;liveTalkBtn.title="Live Talk requires browser speech recognition";
  micBtn.title="Voice input is not supported in this browser";
- micBtn.addEventListener("click",()=>addMessage("Voice input is not supported in this browser. You can type your message instead.","bot","error"));
+ micBtn.addEventListener("click",()=>addMessage("اس براؤزر میں وائس ریکارڈنگ سپورٹ نہیں ہے۔ تازہ Google Chrome استعمال کریں یا پیغام ٹائپ کریں۔","bot","error"));
 }
 // Register the installable app shell. The service worker never intercepts the AI API.
 if ("serviceWorker" in navigator) {
