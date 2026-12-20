@@ -233,7 +233,7 @@ function customizationPage() {
    <label><input id="animations" type="checkbox"> Enable website animations</label>
    <h2>Branding</h2><label for="logoUrl">Logo image URL (HTTPS)</label><input id="logoUrl" type="url" maxlength="500" placeholder="Add your BotNexa logo URL later">
    <small>Logo upload and visual preview will be added in a later stage.</small>
-   <h2>Sophie AI defaults</h2><label for="aiLanguage">Default reply language</label><select id="aiLanguage"><option value="auto">Automatic</option><option value="ur">Urdu</option><option value="en">English</option><option value="ur-en">Urdu + English</option></select>
+   <h2>Sophie defaults</h2><label for="aiLanguage">Default reply language</label><select id="aiLanguage"><option value="auto">Automatic</option><option value="ur">Urdu</option><option value="en">English</option><option value="ur-en">Urdu + English</option></select>
    <label for="aiInstructions">Global instructions for Sophie</label><textarea id="aiInstructions" maxlength="2000" placeholder="Optional platform-wide guidance for Sophie"></textarea>
    <div class="note"><small>These are platform-wide defaults. Individual businesses will not be able to edit this panel. Business-specific profile instructions remain separate.</small></div>
    <button id="saveSettings" type="submit">Save Global Settings</button>
