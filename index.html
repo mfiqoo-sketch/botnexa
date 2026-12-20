@@ -80,7 +80,7 @@ body{background:radial-gradient(ellipse at 50% -15%,#6570802b,transparent 43%),l
 .site{min-height:100vh;display:flex;flex-direction:column}
 .top{height:76px;padding:0 clamp(20px,5vw,72px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff12;background:#090b0dbd;backdrop-filter:blur(18px)}
 .brand{display:flex;align-items:center;gap:12px}
-.brand-icon{width:39px;height:39px;border-radius:13px;display:grid;place-items:center;color:#10151c;background:linear-gradient(145deg,#fff,#aeb8c5 55%,#737f8d);box-shadow:inset 0 1px 2px #fff,0 7px 22px #0009}
+.brand-icon{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;overflow:hidden;background:#0b1428;border:1px solid #45638f;box-shadow:0 8px 24px #0007,0 0 18px #658cff33}
 .brand-icon svg{width:23px;height:23px}
 .brand-name{font-size:18px;font-weight:760;letter-spacing:.2px}
 .brand-sub{font-size:10px;color:#8e99a6;letter-spacing:1.25px;text-transform:uppercase;margin-top:2px}
@@ -663,7 +663,7 @@ body{background:radial-gradient(ellipse at 74% 10%,#153e6a55,transparent 40%),ra
 .silver-dashboard{width:100%;max-width:1800px;min-height:100vh;margin:0 auto;padding:12px;grid-template-columns:215px minmax(0,1fr);gap:12px}
 .sd-side{position:sticky;top:12px;height:calc(100vh - 24px);min-height:650px;padding:16px 12px;border-color:#d9e8f04a;background:linear-gradient(145deg,#111c2c,#050912 78%)}
 .sd-side-brand{display:flex;align-items:center;gap:10px;padding:3px 8px 18px;margin-bottom:8px;border-bottom:1px solid #dcecff22;color:#fff;text-decoration:none}
-.sd-side-logo{width:42px;height:42px;display:grid;place-items:center;border:1px solid #f1f7ff;border-radius:13px;background:linear-gradient(140deg,#fff,#9eafc4 48%,#168bff);color:#061323;font-size:36px;font-weight:950;font-style:italic;box-shadow:0 0 20px #168bff77}
+.sd-side-logo{width:42px;height:42px;display:grid;place-items:center;border:1px solid #6e9dcb88;border-radius:13px;background:#0b1428;overflow:hidden;box-shadow:0 0 20px #168bff44}.sd-side-logo img{width:100%;height:100%;object-fit:cover;display:block}
 .sd-side-brand b{display:block;font-size:18px}.sd-side-brand small{display:block;margin-top:3px;font-size:7px;letter-spacing:1.4px;color:#8da8c5}
 .sd-link{min-height:43px;display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:12px;font-size:12px}
 .sd-link.active,.sd-link:hover{background:linear-gradient(100deg,#087dff9c,#1363bd45 75%,#ffffff08);border-color:#66caffbb;box-shadow:0 0 22px #168bff66}
@@ -1012,7 +1012,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 <body>
 <div class="site">
  <header class="top">
-  <div class="brand"><div class="brand-icon sd-brand" aria-label="Animated BotNexa logo"><svg viewBox="0 0 64 64" role="img" aria-label="BotNexa B"><defs><linearGradient id="bnChrome" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".35" stop-color="#9eafc2"/><stop offset=".6" stop-color="#f5fbff"/><stop offset="1" stop-color="#238cff"/></linearGradient></defs><path d="M13 7h25c16 0 24 7 24 19 0 7-4 12-10 15 8 2 12 8 12 16 0 12-9 19-25 19H13V7Zm15 13v17h10c6 0 9-3 9-9s-3-8-9-8H28Zm0 29v15h12c6 0 9-3 9-8s-3-7-9-7H28Z" transform="translate(0 -6)" fill="url(#bnChrome)" stroke="#f5faff" stroke-width="1.6"/></svg><i></i></div><div><div class="brand-name">BotNexa</div><div class="brand-sub">Dream · Build · Grow</div></div></div>
+  <div class="brand"><div class="brand-icon sd-brand" aria-label="BotNexa logo"><img src="./icon.svg" alt="BotNexa"><i></i></div><div><div class="brand-name">BotNexa</div><div class="brand-sub">Dream · Build · Grow</div></div></div>
   <nav class="top-nav" aria-label="Main navigation"><a href="./workspace.html">Workspace</a><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#business">Business</a><a href="#faq">Help</a><a class="admin-nav" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login ↗</a></nav>
   <button class="theme-toggle" id="settingsToggle" type="button" aria-label="Open appearance settings" aria-expanded="false" aria-controls="appearancePanel">⚙ Settings</button>
  </header>
@@ -1026,7 +1026,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 
  <main class="silver-dashboard" id="dashboard">
  <aside class="sd-side">
-  <a class="sd-side-brand" href="#dashboard"><span class="sd-side-logo">B</span><span><b>BotNexa</b><small>DREAM · BUILD · GROW</small></span></a>
+  <a class="sd-side-brand" href="#dashboard"><span class="sd-side-logo"><img src="./icon.svg" alt=""></span><span><b>BotNexa</b><small>DREAM · BUILD · GROW</small></span></a>
   <div class="sd-label">WORKSPACE</div>
   <a class="sd-link active" href="#dashboard"><span>⌂</span>Dashboard</a>
 
@@ -1035,7 +1035,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
   <a class="sd-link" href="#business"><span>▤</span>Business Tools</a>
   <a class="sd-link" href="#faq"><span>⚙</span>Settings</a>
   <a class="sd-link" href="#faq"><span>◉</span>Support</a>
-  <div class="sd-plan"><div class="sd-crown">♛</div><b>Premium Plan</b><small>Silver Nexus workspace</small><a href="#business">✦ &nbsp; Explore features</a></div>
+  <div class="sd-plan"><div class="sd-crown">✦</div><b>Early Access</b><small>Core platform preview</small><a href="./workspace.html">Open Workspace →</a></div>
  </aside>
  <div class="sd-main">
   <div class="sd-topline"><div class="sd-search"><span>⌕</span><span>Search anything...</span><kbd>Ctrl K</kbd></div><button class="sd-top-icon" aria-label="Notifications">♧<i>3</i></button><button class="sd-top-icon" aria-label="Language">◎</button><button class="sd-user"><span>S</span>BotNexa <b>⌄</b></button><button class="sd-theme" id="settingsToggleDashboard" aria-label="Appearance settings">☼</button></div>
@@ -1044,21 +1044,21 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
     <section class="sd-hero"><div class="sd-hero-copy"><div class="sd-kicker">✦ &nbsp; YOUR AI BUSINESS PLATFORM</div><h1>Welcome Back,<br/><span>BotNexa!</span></h1><p>Smarter Tools. Greater Possibilities.</p></div><div class="sd-orbit"><div class="sd-ring"></div><div class="sd-ring second"></div><div class="sd-platform"></div><div class="sd-b">B</div></div></section>
     <div class="sd-stats"><article><i>▣</i><small>Total Projects</small><b>—</b><em>Workspace overview</em></article><article><i class="violet">♙</i><small>Active Users</small><b>—</b><em>Live data not connected</em></article><article><i class="red">⌁</i><small>Revenue</small><b>—</b><em>Connect business data</em></article><article><i class="silver">▤</i><small>Storage</small><b>—</b><em>Usage details soon</em></article></div>
     <div class="sd-workspace-row" id="file-library">
-     <section class="sd-files"><div class="sd-heading"><div><small>YOUR WORKSPACE</small><h2>All Files <span>⌄</span></h2></div><a href="#business">View All &nbsp; →</a></div><div class="sd-file-grid">
-      <a href="#business" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><path d="m32 5 23 13v28L32 59 9 46V18L32 5Z" fill="#168bff" stroke="#dff5ff" stroke-width="2"/><path d="m9 18 23 13 23-13M32 31v28" fill="none" stroke="#dff5ff" stroke-width="2"/></svg></span><b>Projects</b><small>Workspace files</small></a>
-      <a href="#business" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><path d="M16 6h23l12 12v40H16z" fill="#dbe6f4" stroke="white" stroke-width="2"/><path d="M39 6v13h12M24 31h19M24 40h19M24 49h13" stroke="#31465f" stroke-width="3" stroke-linecap="round"/></svg></span><b>Documents</b><small>Files &amp; records</small></a>
-      <a href="#business" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><rect x="7" y="9" width="50" height="46" rx="8" fill="#db315e" stroke="#ffe4ed" stroke-width="2"/><circle cx="22" cy="23" r="5" fill="white"/><path d="m11 49 15-15 9 9 8-8 11 14" fill="none" stroke="white" stroke-width="3"/></svg></span><b>Media</b><small>Images &amp; creative</small></a>
-      <a href="#business" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><path d="M10 10h44v12H10z" fill="#dce8f6" stroke="white" stroke-width="2"/><path d="M16 22h32v34H16z" fill="#1a3d63" stroke="#9ddcff" stroke-width="2"/><path d="M25 33h14M25 42h14" stroke="#6bcaff" stroke-width="4" stroke-linecap="round"/></svg></span><b>Others</b><small>More resources</small></a>
+     <section class="sd-files"><div class="sd-heading"><div><small>YOUR WORKSPACE</small><h2>Workspace modules</h2></div><a href="./workspace.html">Open Workspace →</a></div><div class="sd-file-grid">
+      <a href="./workspace.html#overview" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><path d="M8 13h48v38H8z" fill="#168bff" stroke="#dff5ff" stroke-width="2"/><path d="M8 24h48M18 18h2m7 0h2" stroke="#dff5ff" stroke-width="3" stroke-linecap="round"/></svg></span><b>Overview</b><small>Workspace home</small></a>
+      <a href="./workspace.html#profile" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><path d="M12 8h40v48H12z" fill="#dbe6f4" stroke="white" stroke-width="2"/><path d="M22 23h20M22 33h20M22 43h13" stroke="#31465f" stroke-width="3" stroke-linecap="round"/></svg></span><b>Business profile</b><small>Business details</small></a>
+      <a href="./workspace.html#customers" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><circle cx="24" cy="22" r="10" fill="#8c9cff" stroke="#e6edff" stroke-width="2"/><path d="M7 53c1-11 7-17 17-17s16 6 17 17" fill="#315a9a" stroke="#dff5ff" stroke-width="2"/><circle cx="46" cy="26" r="7" fill="#72e6dc"/><path d="M43 39c9-2 14 3 15 12" stroke="#72e6dc" stroke-width="4" stroke-linecap="round"/></svg></span><b>Customers</b><small>Customer records</small></a>
+      <a href="./workspace.html#finance" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><rect x="8" y="12" width="48" height="40" rx="7" fill="#163c58" stroke="#a6e9ff" stroke-width="2"/><path d="M8 24h48M19 40h10" stroke="#a6e9ff" stroke-width="3" stroke-linecap="round"/><circle cx="43" cy="40" r="6" fill="#76e7d8"/></svg></span><b>Finance</b><small>Records preview</small></a>
      </div></section>
-     <section class="sd-quick"><div class="sd-heading"><div><small>QUICK ACTIONS</small><h2>Get Things Done</h2></div><span>ϟ</span></div><a href="#features">⌁ &nbsp; Explore Features <b>↗</b></a><a href="#business">▣ &nbsp; Business Tools <b>↗</b></a><a href="#faq">⚙ &nbsp; Help &amp; Settings <b>↗</b></a><div class="sd-mini-status"><i>✓</i><span><b>All Systems Online</b><small>BotNexa services are ready</small></span></div></section>
+     <section class="sd-quick"><div class="sd-heading"><div><small>QUICK ACTIONS</small><h2>Get Things Done</h2></div><span>ϟ</span></div><a href="#features">⌁ &nbsp; Explore Features <b>↗</b></a><a href="#business">▣ &nbsp; Business Tools <b>↗</b></a><a href="#faq">⚙ &nbsp; Help &amp; Settings <b>↗</b></a><div class="sd-mini-status"><i>✓</i><span><b>Early-access preview</b><small>Some modules are not connected yet</small></span></div></section>
     </div>
    </div>
    <aside class="sd-right-col">
     
-    <section class="sd-system-card"><div class="sd-heading"><h2>System Status</h2><span>→</span></div><div class="sd-pulse"><span>✓</span></div><b>All Systems Online</b><small>Platform interface is ready</small><a href="#faq">View Details &nbsp; →</a></section>
+    <section class="sd-system-card"><div class="sd-heading"><h2>System Status</h2><span>→</span></div><div class="sd-pulse"><span>✓</span></div><b>Platform preview</b><small>Core services and business modules are released in stages</small><a href="#faq">View Details &nbsp; →</a></section>
    </aside>
   </div>
-  <button id="installAppBtn" type="button" hidden>Install BotNexa</button><p id="installStatus" hidden aria-live="polite"></p><div class="sd-foot"><span>BOTNEXA · SILVER NEXUS</span><span>SMARTER TOOLS. GREATER POSSIBILITIES.</span></div>
+  <button id="installAppBtn" type="button" hidden>Install BotNexa</button><p id="installStatus" hidden aria-live="polite"></p><div class="sd-foot"><span>BOTNEXA · EARLY ACCESS</span><span>SMARTER TOOLS. GREATER POSSIBILITIES.</span></div>
  </div>
 </main>
  <section class="content-section" id="features" aria-labelledby="features-title"><div class="section-heading"><div class="section-kicker">One platform · Many possibilities</div><h2 id="features-title">Everything in one smart workspace</h2><p>BotNexa is being developed as a practical AI platform for businesses, with a clear experience across desktop and mobile.</p></div><div class="feature-grid">
