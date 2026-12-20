@@ -1322,7 +1322,7 @@ if(SpeechRecognition){
    setMicState(false);return;
   }
   manuallyStopped=false;
-  try{recognition.start();}catch(e){
+  if(!startVoiceRecognition()){
    manuallyStopped=true;listening=false;setMicState(false);
    const message="وائس ریکارڈنگ شروع نہیں ہو سکی۔ مائیک کی اجازت، انٹرنیٹ اور Chrome کی وائس سروس چیک کریں۔";
    if(liveTalkMode){const status=document.getElementById("liveCallStatus");if(status)status.textContent=message;}
@@ -1372,13 +1372,15 @@ if(SpeechRecognition){
    // Keep the LIVE indicator steady while the browser restarts its speech service.
    restartTimer=setTimeout(()=>{
     if(manuallyStopped||!chatWindow.classList.contains("open"))return;
-    try{recognition.start();}
-    catch(e){
-     // A brief browser "already started" state is recoverable; retry once.
+    if(!startVoiceRecognition()){
+     // Retry once after Android Chrome releases the previous recognition session.
      restartTimer=setTimeout(()=>{
       if(manuallyStopped)return;
-      try{recognition.start();}
-      catch(retryError){listening=false;setMicState(false);addMessage("Voice listening stopped in this browser. Tap the microphone to start again.","bot","error");}
+      if(!startVoiceRecognition()){
+       listening=false;setMicState(false);
+       if(liveTalkMode){const status=document.getElementById("liveCallStatus");if(status)status.textContent="وائس سننا رک گیا؛ دوبارہ بات شروع کریں۔";}
+       else addMessage("Voice listening stopped in this browser. Tap the microphone to start again.","bot","error");
+      }
      },650);
     }
    },450);
