@@ -777,6 +777,24 @@ textarea::placeholder{color:#9eafc4}
 
 
 .message-speak{display:inline-grid;place-items:center;margin:8px 0 0 7px;width:30px;height:28px;border:1px solid #ffffff22;border-radius:9px;background:#ffffff0b;color:#dbe5f0;cursor:pointer;font-size:14px;vertical-align:middle}.message-speak:hover{background:#ffffff1b;color:#fff}
+
+/* Live voice input indicator */
+.voice-live{display:flex;align-items:center;gap:9px;min-height:30px;padding:0 8px 9px;color:#dbe7f5;font-size:11px;letter-spacing:.2px}
+.voice-live[hidden]{display:none}
+.voice-live-dot{width:7px;height:7px;border-radius:50%;background:#ff5b68;box-shadow:0 0 0 0 #ff5b6866;animation:voiceDot 1.25s infinite}
+.voice-live-label{font-size:10px;font-weight:800;letter-spacing:1.5px;color:#ff8992}
+.voice-live-text{color:#b8c6d7;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.voice-wave{height:19px;display:flex;align-items:center;gap:3px;margin-left:1px}
+.voice-wave i{display:block;width:3px;height:5px;border-radius:5px;background:linear-gradient(#f7fbff,#83baff);animation:voiceWave .72s ease-in-out infinite alternate}
+.voice-wave i:nth-child(2){animation-delay:.12s}.voice-wave i:nth-child(3){animation-delay:.24s}.voice-wave i:nth-child(4){animation-delay:.36s}.voice-wave i:nth-child(5){animation-delay:.48s}
+.voice-mic[aria-pressed="true"]{color:#ff8c96;background:#ff53651a;box-shadow:0 0 0 1px #ff647044,0 0 17px #ff536533;animation:micPulse 1.7s ease-in-out infinite}
+.voice-mic[aria-pressed="true"] svg{filter:drop-shadow(0 0 5px #ff7180)}
+.voice-mic:focus-visible,textarea:focus-visible{outline:none!important;box-shadow:none}
+@keyframes voiceWave{from{height:4px;opacity:.65}to{height:18px;opacity:1}}
+@keyframes voiceDot{70%{box-shadow:0 0 0 7px #ff5b6800}100%{box-shadow:0 0 0 0 #ff5b6800}}
+@keyframes micPulse{50%{box-shadow:0 0 0 1px #ff647055,0 0 22px #ff536555}}
+html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voice-live-text{color:#53647a}
+@media(prefers-reduced-motion:reduce){.voice-wave i,.voice-live-dot,.voice-mic[aria-pressed="true"]{animation:none}}
 </style>
 </head>
 <body>
@@ -874,9 +892,14 @@ textarea::placeholder{color:#9eafc4}
   </div>
  </div>
  <form class="composer-wrap" id="chatForm">
+  <div class="voice-live" id="voiceLive" role="status" aria-live="polite" hidden>
+   <span class="voice-live-dot"></span><span class="voice-live-label">LIVE</span>
+   <span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+   <span class="voice-live-text" id="voiceLiveText">سن رہا ہوں…</span>
+  </div>
   <div class="composer">
    <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Message Emmy..." aria-label="Message Emmy (maximum 4000 characters)"></textarea>
-   <button class="tool" id="micBtn" type="button" aria-label="Voice input" title="Voice input">
+   <button class="tool voice-mic" id="micBtn" type="button" aria-label="Start voice input" title="Start voice input" aria-pressed="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
    </button>
    <button class="tool send" id="sendBtn" type="submit" aria-label="Send message">
@@ -1141,12 +1164,14 @@ if(SpeechRecognition){
  recognition.interimResults=true;
  recognition.maxAlternatives=1;
  micBtn.setAttribute("aria-pressed","false");
+ const voiceLive=document.getElementById("voiceLive");
+ const voiceLiveText=document.getElementById("voiceLiveText");
  function setMicState(active){
-  micBtn.style.color=active?"#d8e6f3":"";
-  micBtn.textContent=active?"■":"🎙";
   micBtn.title=active?"Stop voice input":"Start voice input";
   micBtn.setAttribute("aria-label",micBtn.title);
   micBtn.setAttribute("aria-pressed",String(active));
+  voiceLive.hidden=!active;
+  if(!active)voiceLiveText.textContent="سن رہا ہوں…";
  }
  micBtn.addEventListener("click",()=>{
   if(listening){
@@ -1173,7 +1198,7 @@ if(SpeechRecognition){
    messageInput.value=(previous?previous+" ":"")+finalText.trim();
    messageInput.dispatchEvent(new Event("input"));
   }
-  micBtn.title=interimText?"Listening: "+interimText:"Stop voice input";
+  voiceLiveText.textContent=interimText.trim()||"سن رہا ہوں…";
  };
  recognition.onerror=e=>{
   if(e.error==="not-allowed"||e.error==="service-not-allowed"){
@@ -1188,7 +1213,19 @@ if(SpeechRecognition){
  };
  recognition.onend=()=>{
   if(!manuallyStopped&&chatWindow.classList.contains("open")&&!sendBtn.disabled){
-   restartTimer=setTimeout(()=>{try{recognition.start();}catch(e){listening=false;setMicState(false);}},350);
+   // Keep the LIVE indicator steady while the browser restarts its speech service.
+   restartTimer=setTimeout(()=>{
+    if(manuallyStopped||!chatWindow.classList.contains("open"))return;
+    try{recognition.start();}
+    catch(e){
+     // A brief browser "already started" state is recoverable; retry once.
+     restartTimer=setTimeout(()=>{
+      if(manuallyStopped)return;
+      try{recognition.start();}
+      catch(retryError){listening=false;setMicState(false);addMessage("Voice listening stopped in this browser. Tap the microphone to start again.","bot","error");}
+     },650);
+    }
+   },450);
   }else{listening=false;setMicState(false);}
  };
  function stopVoiceInput(){
