@@ -95,13 +95,10 @@
         const idMap = config.phoneme_id_map;
         return {
           sampleRate,
-          async speak(text) {
+          async speak(text, playPart) {
             const phonemizer = await getPhonemizer();
             const ids = phonemizer.phonemize(text);
-            if (!ids.length) throw new Error("Urdu voice produced no phonemes");
-
-            // Piper's phonemizer returns sentence-delimited IDs, including EOS.
-            // Infer each sentence separately for more reliable long replies.
+            if (!ids.length) throw new Error("Urdu phonemization failed");
             const eosId = idMap && idMap["$"] && idMap["$"][0];
             const sentences = [];
             let current = [];
@@ -114,8 +111,8 @@
             }
             if (current.length) sentences.push(current);
             if (!sentences.length) sentences.push(ids);
-
-            const audioParts = [];
+            // Play each sentence as soon as it is synthesized instead of
+            // waiting for the entire response on slower mobile processors.
             for (const sentence of sentences) {
               const inputIds = sentence.map(BigInt);
               const feeds = {
@@ -128,24 +125,8 @@
                 ]), [3])
               };
               const result = await session.run(feeds);
-              audioParts.push(result.output.data);
+              if (result.output?.data?.length) await playPart(result.output.data);
             }
-
-            if (audioParts.length === 1) return audioParts[0];
-            const silence = new Float32Array(Math.round(sampleRate * 0.2));
-            const totalLength = audioParts.reduce((sum, part) => sum + part.length, 0)
-              + silence.length * (audioParts.length - 1);
-            const combined = new Float32Array(totalLength);
-            let offset = 0;
-            audioParts.forEach((part, index) => {
-              combined.set(part, offset);
-              offset += part.length;
-              if (index < audioParts.length - 1) {
-                combined.set(silence, offset);
-                offset += silence.length;
-              }
-            });
-            return combined;
           }
         };
       })().catch(error => { enginePromise = null; throw error; });
@@ -185,21 +166,24 @@
       const engine = await getEngine(onStatus);
       if (cancelled) return;
       if (onStatus) onStatus("ایمی اردو میں جواب دے رہی ہے…");
-      const samples = await engine.speak(String(text || ""));
-      if (cancelled) return;
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) throw new Error("Web Audio is not supported");
       if (!audioContext) audioContext = new AudioContextClass();
       if (audioContext.state === "suspended") await audioContext.resume();
       if (cancelled) return;
-      const buffer = audioContext.createBuffer(1, samples.length, engine.sampleRate);
-      buffer.copyToChannel(samples, 0);
-      source = audioContext.createBufferSource();
-      source.buffer = buffer;
-      source.connect(audioContext.destination);
-      await new Promise(resolve => {
-        source.onended = resolve;
-        source.start(0);
+      await engine.speak(String(text || ""), async samples => {
+        if (cancelled) return;
+        const buffer = audioContext.createBuffer(1, samples.length, engine.sampleRate);
+        buffer.copyToChannel(samples, 0);
+        source = audioContext.createBufferSource();
+        source.buffer = buffer;
+        source.connect(audioContext.destination);
+        await new Promise(resolve => {
+          source.onended = resolve;
+          source.start(0);
+        });
+        source.disconnect();
+        source = null;
       });
     })().finally(() => {
       if (source) { try { source.disconnect(); } catch (ignore) {} }
