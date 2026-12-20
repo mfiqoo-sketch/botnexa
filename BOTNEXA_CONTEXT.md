@@ -90,8 +90,8 @@ No production account user has been seeded and no existing business owner has be
 
 ## Latest repository audit — 2026-12-20
 
-- Current main commit at audit: `9355c4b5b5b16eb98f3e5f1d7f8c9a821cd07d6e` (app-shell avatar asset cache URLs).
-- For that commit, GitHub Actions reported **Validate BotNexa: success**, **Publish BotNexa website: success**, and **Pages build and deployment: success**. This confirms the repository checks and Pages deployment workflow completed; it does not prove that the site was manually opened/tested on a device, and it says nothing about Cloudflare Worker deployment.
+- Current main commit at audit: `f37f974c007915c60cf8550295fc152b30991794` (simplifies Roman Urdu voice transliteration to plain ASCII characters).
+- For this commit, GitHub Actions reported **Validate BotNexa: success**, **Publish BotNexa website: success**, and **Pages build and deployment: success**. This confirms the repository checks and Pages deployment workflow completed; it does not prove that the site was manually opened/tested on a device, and it says nothing about Cloudflare Worker deployment.
 - Recent main-branch changes include a refreshed premium BotNexa monogram/app icon, unified app branding, and corrected asset cache URLs. Keep the floating launcher icon distinct from the Sophia portrait used inside the chat unless the owner requests otherwise.
 - Voice input currently offers a manual **English** or **Roman Urdu** choice. This is not automatic language detection; Roman Urdu conversion is a basic transliteration and still needs real Android testing. The separate Live Talk/call interface remains disabled on production as requested.
 - Open PR #168 proposes a redesigned Live Talk interface and in-call text composer. It is not merged; do not merge or reactivate Live Talk without explicit user approval and device testing.
