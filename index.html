@@ -1045,27 +1045,29 @@ let restartLiveListening=()=>{};
 function playReplyAudio(text,button,onDone){
  if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){
   if(button)button.textContent="🔊";
-  addMessage("اس براؤزر میں آواز چلانے کی سہولت دستیاب نہیں۔ Chrome میں دوبارہ کوشش کریں۔","bot","error");
+  addMessage("اس براؤزر میں آواز دستیاب نہیں۔ Chrome یا فون کی Text-to-Speech سہولت چیک کریں۔","bot","error");
   if(onDone)onDone();return;
  }
- const synth=window.speechSynthesis;let finished=false;
- const finish=(error)=>{if(finished)return;finished=true;if(button)button.textContent="🔊";if(error&&button)addMessage("آواز نہیں چل سکی۔ موبائل کی Text-to-Speech settings میں آواز/زبان چیک کریں۔","bot","error");if(onDone)onDone();};
+ const synth=window.speechSynthesis;let finished=false,watchdog=null;
+ const finish=(error)=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="🔊";if(error)addMessage("آواز نہیں چل سکی۔ فون کی Settings میں Text-to-Speech انجن اور زبان چیک کریں، پھر دوبارہ کوشش کریں۔","bot","error");if(onDone)onDone();};
  const start=()=>{
+  if(finished)return;
   const voices=synth.getVoices(),isUrdu=/[\u0600-\u06FF]/.test(text);
   const preferred=voices.find(v=>isUrdu?/^ur([_-]|$)/i.test(v.lang):/^en([_-]|$)/i.test(v.lang));
   const voice=preferred||voices.find(v=>v.default)||voices[0]||null;
   const utterance=new SpeechSynthesisUtterance(text);
   if(voice){utterance.voice=voice;utterance.lang=voice.lang||"en-US";}else utterance.lang=isUrdu?"ur-PK":"en-US";
-  utterance.rate=.9;utterance.pitch=1;utterance.volume=1;
+  utterance.rate=.92;utterance.pitch=1;utterance.volume=1;
   utterance.onstart=()=>{if(button)button.textContent="⏹";};
   utterance.onend=()=>finish(false);
-  utterance.onerror=e=>{if(e.error==="canceled"||e.error==="interrupted")finish(false);else finish(true);};
+  utterance.onerror=e=>finish(e.error!=="canceled"&&e.error!=="interrupted");
   if(button)button.textContent="…";
-  try{synth.resume();synth.speak(utterance);}catch(e){finish(true);}
+  try{synth.resume();synth.speak(utterance);watchdog=setTimeout(()=>{if(!synth.speaking&&!synth.pending)finish(true);},10000);}catch(e){finish(true);}
  };
- synth.cancel();
+ // Avoid cancel() when nothing is speaking; Android speech engines can stall after repeated cancels.
+ if(synth.speaking||synth.pending)synth.cancel();
  if(synth.getVoices().length)start();
- else{let ready=false;const onVoices=()=>{if(ready)return;ready=true;synth.removeEventListener?.("voiceschanged",onVoices);start();};synth.addEventListener?.("voiceschanged",onVoices);setTimeout(onVoices,1200);}
+ else{let ready=false;const onVoices=()=>{if(ready)return;ready=true;synth.removeEventListener?.("voiceschanged",onVoices);start();};synth.addEventListener?.("voiceschanged",onVoices);setTimeout(onVoices,900);}
 }
 function updateCharacterCount(){const remaining=4000-messageInput.value.length;charCount.textContent=remaining+" characters remaining";charCount.setAttribute("aria-label",remaining+" of 4000 characters remaining");}
 updateCharacterCount();
@@ -1204,7 +1206,7 @@ chatForm.addEventListener("submit",async e=>{
   if(data.conversationId)conversationId=data.conversationId;
   const answer=data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.";
   addMessage(answer,"bot");chatHistory.push({role:"assistant",content:answer});saveChat();
-  if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=false;document.getElementById("voiceLiveText").textContent="ایمی بول رہی ہے…";playReplyAudio(answer,null,()=>{if(liveTalkMode)restartLiveListening();});}
+  if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=false;document.getElementById("voiceLiveText").textContent="ایمی بول رہی ہے…";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="ایمی جواب دے رہی ہے…";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";restartLiveListening();}});}
  }catch(err){typing.remove();if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");addMessage(errorMessage,"bot","error");}
  finally{setBusy(false);messageInput.focus();}
 });
