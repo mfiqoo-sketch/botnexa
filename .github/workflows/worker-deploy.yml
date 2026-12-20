@@ -80,3 +80,21 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy --config wrangler.jsonc
+
+      - name: Smoke test live Worker and D1 database
+        if: steps.credentials.outputs.ready == 'true'
+        env:
+          WORKER_URL: https://botnexa-api.mfiqoo.workers.dev
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/" -o "$RUNNER_TEMP/worker-root.json"
+          jq -e '.name == "BotNexa" and .status == "online"' "$RUNNER_TEMP/worker-root.json" >/dev/null
+          echo "PASS: public Worker endpoint is online."
+
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/api/health" -o "$RUNNER_TEMP/worker-health.json"
+          jq -e '.status == "online" and .database == "connected"' "$RUNNER_TEMP/worker-health.json" >/dev/null
+          echo "PASS: live D1 database health check succeeded."
+
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 "$WORKER_URL/api/public-settings" -o "$RUNNER_TEMP/worker-settings.json"
+          jq -e 'type == "object"' "$RUNNER_TEMP/worker-settings.json" >/dev/null
+          echo "PASS: public settings endpoint returned valid JSON."
