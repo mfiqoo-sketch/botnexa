@@ -1,41 +1,29 @@
-# BotNexa Realtime Voice — Preview Deployment Notes
+# BotNexa Free Multilingual Voice — Preview Setup
 
-This branch adds a Realtime voice path without changing the production `main` branch.
+This branch replaces the paid OpenAI Realtime path with a low-usage, no-voice-provider-key design.
 
-## What is implemented in this branch
+## Voice architecture
 
-- `POST /api/voice/session`: creates a short-lived Realtime client secret on the Worker. The permanent API key stays server-side.
-- `POST /api/voice/transcribe`: accepts a short browser audio recording and returns original-language transcription plus detected language metadata.
-- The homepage uses `MediaRecorder` for dictation and WebRTC for Live Talk, replacing the browser's fixed `ur-PK` SpeechRecognition session.
-- Live Talk uses server-side turn detection and Realtime audio playback, avoiding repeated browser SpeechRecognition restarts and their associated system tones.
-- Live Talk transcripts are saved to the browser's existing local chat history. Existing typed chat remains on the current OpenRouter endpoint.
+- Speech recognition: Cloudflare Workers AI Whisper (\`@cf/openai/whisper\`) through the Worker-only \`AI\` binding.
+- Live Talk: browser microphone capture with silence detection; each spoken turn is transcribed and sent to BotNexa chat.
+- Voice replies: the device/browser's built-in Speech Synthesis engine. No paid TTS API is called.
+- Call duration: hard maximum of 2 minutes per call.
+- Sounds: one short tone when the call connects and one different tone when it ends. No turn-by-turn beeps.
+- Language: Whisper is multilingual; the chat assistant is asked to reply in the customer's language. TTS selects a matching installed device voice when available.
 
-## Required Cloudflare secret
+## Cloudflare setup
 
-The Worker already uses `OPENROUTER_API_KEY` for text chat. This voice integration additionally expects:
+The Worker configuration declares an \`AI\` binding for Workers AI. Cloudflare's Workers AI free allocation is 10,000 Neurons per day. On the Workers Free plan, requests stop when the daily allocation or rate limit is reached; they do not automatically switch to a paid voice provider.
 
-- `OPENAI_API_KEY` — a server-side Cloudflare Worker secret with access to the OpenAI Realtime and Audio APIs.
+**Important:** if the Cloudflare account is on a paid Workers plan, usage above the included free allocation may be billable. Confirm the account plan and AI usage before enabling. No \`OPENAI_API_KEY\` is required for voice.
 
-Set it only in Cloudflare Dashboard → Workers & Pages → `botnexa-api` → Settings → Variables and Secrets → Add → Secret. Do not put this key in GitHub, `index.html`, browser storage, or a chat message.
+## Device limits
 
-Do not deploy the branch to Production until the secret is configured and the Preview deployment has passed its tests. The repository's current production Worker remains unchanged until a reviewed merge to `main`.
+- The browser can only speak languages for which the phone/browser has a suitable installed speech voice.
+- If the phone has no Urdu voice, transcription can still work, but spoken Urdu replies may not be available until an Urdu voice is installed in Android Text-to-Speech settings.
+- Real-world Urdu, English, and mixed-language testing is required before production release.
 
-## Preview verification checklist
+## Release safety
 
-1. Confirm the branch Preview Worker has its own preview D1 database and rate-limit namespace.
-2. Add `OPENAI_API_KEY` to Preview secrets only for the preview environment first.
-3. Confirm `GET /api/health` reports the Preview database as connected.
-4. Confirm `POST /api/voice/session` returns a short-lived client secret; never log or persist its value.
-5. Test English and Pakistani Urdu dictation separately, then test switching languages in one Live Talk session.
-6. Verify Urdu is displayed in Urdu script and English remains in Latin script.
-7. Verify Emmy's Urdu and English speech, microphone echo cancellation, call end/reconnect, and absence of app-generated transition beeps.
-8. Check mobile Chrome and desktop browsers.
-9. Check rate limiting, request-size limits, and that audio bytes are not stored in D1 or logged.
-10. Verify existing typed chat, business profile context, admin and account flows still pass.
-
-## Important limits
-
-- A working Realtime voice session requires an active OpenAI API account/key and may incur usage charges. No key or paid service is created automatically by this code.
-- The current branch does not configure Cloudflare secrets and does not deploy to Production.
-- Live Talk transcripts are currently stored in the visitor's browser chat history, not yet written into the business conversation tables in D1.
-- Urdu pronunciation and recognition must be evaluated with real Pakistani Urdu and Urdu-English mixed speech before release. Do not mark Urdu voice as production-ready based only on a successful connection.
+- This is a preview branch. Production \`main\` is unchanged.
+- Do not merge or deploy until the preview is tested on Android Chrome.
