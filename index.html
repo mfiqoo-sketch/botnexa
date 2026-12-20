@@ -835,6 +835,9 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
 @keyframes callRing{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.28);opacity:0}}
 @keyframes callWave{to{height:28px;filter:brightness(1.4)}}
 
+
+/* Voice interface cleanup: keep only the essential call controls. */
+.message-speak,.call-status,.call-audio-test,.call-hint,.call-equalizer,.voice-live,.composer-note,.char-count,.typing{display:none!important}
 </style>
 </head>
 <body>
@@ -1084,7 +1087,7 @@ function primeSpeechOutput(){
 }
 function playReplyAudio(text,button,onDone){
  const isUrduText=/[\u0600-\u06FF]/.test(String(text||""));
- if(isUrduText&&window.BotNexaUrduVoice){
+ if(isUrduText&&window.BotNexaUrduVoice&&!liveTalkMode){
   let finished=false,playback=null;
   const run={
    cancel:()=>{
@@ -1106,7 +1109,7 @@ function playReplyAudio(text,button,onDone){
    if(error){
     const status=document.getElementById("liveCallStatus");
     if(liveTalkMode&&status)status.textContent="اردو آواز لوڈ نہیں ہو سکی؛ انٹرنیٹ چیک کریں";
-    addMessage("مفت اردو آواز پہلی بار لوڈ نہیں ہو سکی۔ انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔","bot","error");
+    if(!liveTalkMode)addMessage("مفت اردو آواز پہلی بار لوڈ نہیں ہو سکی۔ انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔","bot","error");
    }
    if(onDone)onDone();
   };
@@ -1150,7 +1153,7 @@ function playReplyAudio(text,button,onDone){
   if(error){
    const status=document.getElementById("liveCallStatus");
    if(liveTalkMode&&status)status.textContent="آواز دستیاب نہیں؛ فون کی TTS سیٹنگ چیک کریں";
-   addMessage("آواز شروع نہیں ہو سکی۔ Android Settings میں Text-to-Speech output کھول کر انجن منتخب کریں، زبان ڈاؤن لوڈ کریں اور میڈیا والیوم چیک کریں۔","bot","error");
+   if(!liveTalkMode)addMessage("آواز شروع نہیں ہو سکی۔ Android Settings میں Text-to-Speech output کھول کر انجن منتخب کریں، زبان ڈاؤن لوڈ کریں اور میڈیا والیوم چیک کریں۔","bot","error");
   }
   if(onDone)onDone();
  };
@@ -1169,8 +1172,14 @@ function playReplyAudio(text,button,onDone){
   utterance.lang=voice?.lang||(isUrdu?"ur-PK":"en-US");
   if(voice)utterance.voice=voice;
   utterance.rate=.9;utterance.pitch=1;utterance.volume=1;
-  utterance.onstart=()=>{started=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="⏹";};
-  utterance.onend=()=>{if(finished)return;speakNext();};
+  utterance.onstart=()=>{
+   started=true;
+   if(watchdog)clearTimeout(watchdog);
+   if(button)button.textContent="⏹";
+   // Never let a stalled Android TTS engine block the live microphone.
+   watchdog=setTimeout(()=>finish(true),Math.max(20000,piece.length*350));
+  };
+  utterance.onend=()=>{if(finished)return;if(watchdog)clearTimeout(watchdog);speakNext();};
   utterance.onerror=e=>{
    // Release interrupted Android TTS runs so the microphone can resume.
    if(e.error==="canceled"||e.error==="interrupted"){finish(false);return;}
@@ -1285,14 +1294,7 @@ newChatBtn.addEventListener("click",()=>{
 function addMessage(text,role,extra=""){
  const el=document.createElement("div");el.className=`message ${role} ${extra}`.trim();
  const body=document.createElement("span");body.className="message-text";body.textContent=text;el.appendChild(body);
- if(role==="bot"&&!extra.includes("typing")&&!extra.includes("error")){
-  const speak=document.createElement("button");speak.type="button";speak.className="message-speak";speak.title="Listen to Emmy's reply";speak.setAttribute("aria-label","Listen to this reply");speak.textContent="🔊";
-  speak.addEventListener("click",()=>{
-   if(window.speechSynthesis?.speaking||window.speechSynthesis?.pending){activeSpeechRun?.cancel();window.speechSynthesis.cancel();speak.textContent="🔊";return;}
-   document.querySelectorAll(".message-speak").forEach(b=>b.textContent="🔊");playReplyAudio(text,speak);
-  });
-  el.appendChild(speak);
- }
+
  chatBody.appendChild(el);chatBody.scrollTop=chatBody.scrollHeight;return el;
 }
 function setBusy(v){sendBtn.disabled=v;micBtn.disabled=v;messageInput.disabled=v;newChatBtn.disabled=v;chatForm.setAttribute("aria-busy",String(v));}
