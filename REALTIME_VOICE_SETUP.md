@@ -3,8 +3,8 @@
 This branch uses Cloudflare Workers AI for chat and speech recognition, plus the phone's built-in speech voice for audio replies.
 
 ## What changed
-- Chat model: \`@cf/zai-org/glm-4.7-flash\`, a multilingual dialogue model.
-- Speech recognition: \`@cf/openai/whisper\`, multilingual speech-to-text.
+- Chat model: `@cf/zai-org/glm-4.7-flash`, a multilingual dialogue model.
+- Speech recognition: `@cf/openai/whisper`, multilingual speech-to-text.
 - Spoken replies: browser/device Speech Synthesis; no paid TTS API.
 - Live Talk: continuous microphone capture with local silence detection and turn-by-turn transcription.
 - Call duration: maximum 2 minutes.
@@ -13,11 +13,11 @@ This branch uses Cloudflare Workers AI for chat and speech recognition, plus the
 - OpenRouter is no longer required by this branch.
 
 ## Cloudflare configuration
-The Worker configuration declares an \`AI\` binding:
+The Worker configuration declares an `AI` binding:
 
-\`\`\`json
+```json
 "ai": { "binding": "AI" }
-\`\`\`
+```
 
 Cloudflare currently includes 10,000 Workers AI Neurons per day at no charge. To keep this strictly free, the Cloudflare account must remain on the Workers Free plan. On the Free plan, requests stop when the daily allocation or rate limit is reached. Do not upgrade, add paid credits, or enable a paid plan for this project.
 
@@ -25,6 +25,12 @@ If the account is already on a paid Workers plan, usage beyond the included allo
 
 ## Device voice limitations
 The app selects a matching installed voice for the reply language. It cannot install missing voices. If Android has no Urdu voice installed, Urdu transcription and Urdu text replies can still work, but spoken Urdu may not be available until an Urdu TTS voice is installed.
+
+## Automated verification
+- GitHub Actions validation run #408 completed successfully for commit `c2e1c43adae556ff23821d4b5f8a5451ea25f260`.
+- All 12 primary validation steps passed.
+- Voice endpoint tests cover missing client IP, rate-limit denial, unsupported audio MIME type, cross-origin rejection before rate limiting/model use, missing Workers AI binding, non-multipart uploads, and successful forwarding of validated audio bytes to Whisper.
+- These automated checks do not replace real Android microphone, Urdu recognition, TTS, and sound testing.
 
 ## Preview checklist
 1. Confirm the Cloudflare account is on Workers Free.
@@ -36,8 +42,7 @@ The app selects a matching installed voice for the reply language. It cannot ins
 7. Confirm no turn-transition beeps and no microphone echo during Emmy's speech.
 8. Confirm daily quota exhaustion stops requests and never falls back to a paid provider.
 
-This remains a preview branch. Production \`main\` has not been changed or deployed.
-
+This remains a preview branch. Production `main` has not been changed or deployed.
 
 ## Android Chrome test procedure
 
