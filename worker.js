@@ -1111,6 +1111,17 @@ export default {
       }
     }
 
+    if (path === "/api/voice/session" && method === "POST") {
+      try { return await createRealtimeVoiceSession(request, env); }
+      catch (e) {
+        console.error("Voice session request failed:", e?.message || "VoiceSessionError");
+        return json({ error: "The live voice session could not be created. Please try again." }, 500);
+      }
+    }
+    if (path === "/api/voice/session" && method !== "POST") {
+      return json({ error: "Method not allowed." }, 405);
+    }
+
     if (path === "/admin/api/site-settings" && (method === "GET" || method === "PUT")) {
       if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
       try { return await adminSiteSettings(request, env); }
