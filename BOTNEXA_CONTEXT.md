@@ -179,3 +179,14 @@ No provider has been selected or configured. Do not select one without user appr
 - Extended `tests/validate_account_schema.py` to load the draft migration and test cross-business creator rejection, cross-business knowledge attachment rejection, invalid source types, blank clone names, and oversized knowledge content.
 - Latest code commit: `6c6960baaeec3869dec67e548cd20cab9fe18819`. At last check, Validate BotNexa, Publish BotNexa website, and Pages build/deployment were queued for this commit; no success claim until they finish.
 - This migration is not applied to production D1. No Worker endpoints or live cloud clone provisioning have been added. The current AI Studio remains browser-local draft mode.
+
+
+## Dashboard and workspace navigation refresh — 2026-12-21
+
+- Refreshed the homepage dashboard navigation: replaced non-functional Analytics/Business Tools/Support destinations with direct links to the existing workspace sections (Overview, AI Studio, Business Profile, Customers, Finance, Settings).
+- Replaced placeholder metric tiles and generic preview/early-access cards with a direct eight-module launcher and useful quick links. The module tiles link to the actual workspace sections; they do not imply that unfinished modules are cloud-backed.
+- Replaced the decorative Search anything label with a working workspace-module search. It filters the module launcher and supports Ctrl/Cmd+K plus Escape to clear.
+- Moved the app-install action next to search. It uses the native install prompt when available and otherwise displays browser-specific Add to Home Screen guidance; it is hidden when already installed.
+- Added a Help & Support panel in the workspace linking to the FAQ and authorized admin entry point. Corrected stale Sophia text and removed repeated early-access-preview filler from the workspace overview.
+- Commits: dashboard cleanup e2b0645899a291fe1c69e7227ecf5c362ebce5e7, dashboard controls styling 2d3165f7dd1a50896f43db83c5ae7c3649d98622, workspace overview/support 34ce3502885a7f66e0e268670dfed1839ed6047f.
+- Validation and Pages publish workflows for the latest workspace commit were queued at the last check. Do not claim publication or live device verification until they complete. The business modules (customers, orders, inventory, finance) remain informational/placeholder panels until secure account ownership and cloud-backed APIs are implemented.
