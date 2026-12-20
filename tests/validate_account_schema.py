@@ -10,6 +10,7 @@ for filename in (
     "tenant-integrity-migration.sql",
     "account-foundation-migration.sql",
     "ai-studio-migration.sql",
+    "business-operations-migration.sql",
 ):
     db.executescript(Path(filename).read_text(encoding="utf-8"))
 
@@ -230,3 +231,111 @@ must_reject(
     ),
 )
 print("AI Studio schema tenant-isolation constraints passed.")
+
+
+# Business operations records are isolated by business and creator membership.
+db.execute(
+    """INSERT INTO business_customers
+       (id, business_id, created_by_user_id, name)
+       VALUES (?, ?, ?, ?)""",
+    ("customer-a", "biz-a", "user-a", "Customer A"),
+)
+db.execute(
+    """INSERT INTO business_services
+       (id, business_id, created_by_user_id, name, price_minor)
+       VALUES (?, ?, ?, ?, ?)""",
+    ("service-a", "biz-a", "user-a", "Repair service", 250000),
+)
+db.execute(
+    """INSERT INTO business_inventory
+       (id, business_id, created_by_user_id, name, quantity)
+       VALUES (?, ?, ?, ?, ?)""",
+    ("stock-a", "biz-a", "user-a", "Inverter", 4),
+)
+db.execute(
+    """INSERT INTO business_inventory
+       (id, business_id, created_by_user_id, name, quantity)
+       VALUES (?, ?, ?, ?, ?)""",
+    ("stock-b", "biz-a", "user-a", "Battery", 2),
+)
+db.execute(
+    """INSERT INTO business_orders
+       (id, business_id, created_by_user_id, customer_id, order_number, total_minor)
+       VALUES (?, ?, ?, ?, ?, ?)""",
+    ("order-a", "biz-a", "user-a", "customer-a", "A-001", 250000),
+)
+db.execute(
+    """INSERT INTO business_order_items
+       (id, business_id, order_id, inventory_id, description, quantity, unit_price_minor, line_total_minor)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+    ("order-item-a", "biz-a", "order-a", "stock-a", "Inverter", 1, 250000, 250000),
+)
+db.execute(
+    """INSERT INTO business_finance_entries
+       (id, business_id, created_by_user_id, entry_type, category, amount_minor, occurred_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+    ("finance-a", "biz-a", "user-a", "income", "Sales", 250000, 1000),
+)
+
+must_reject(
+    "Customer cannot be created by a non-member",
+    lambda: db.execute(
+        "INSERT INTO business_customers (id, business_id, created_by_user_id, name) VALUES (?, ?, ?, ?)",
+        ("customer-cross", "biz-b", "user-a", "Cross tenant"),
+    ),
+)
+must_reject(
+    "Order cannot reference another business customer",
+    lambda: db.execute(
+        """INSERT INTO business_orders
+           (id, business_id, created_by_user_id, customer_id, order_number)
+           VALUES (?, ?, ?, ?, ?)""",
+        ("order-cross", "biz-b", "user-b", "customer-a", "B-001"),
+    ),
+)
+must_reject(
+    "Order item cannot reference another business inventory item",
+    lambda: db.execute(
+        """INSERT INTO business_order_items
+           (id, business_id, order_id, inventory_id, description, quantity, unit_price_minor, line_total_minor)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        ("item-cross", "biz-a", "order-a", "stock-other", "Invalid", 1, 100, 100),
+    ),
+)
+must_reject(
+    "Finance entry cannot be created by a non-member",
+    lambda: db.execute(
+        """INSERT INTO business_finance_entries
+           (id, business_id, created_by_user_id, entry_type, category, amount_minor, occurred_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        ("finance-cross", "biz-b", "user-a", "expense", "Supplies", 100, 1000),
+    ),
+)
+must_reject(
+    "Invalid order status",
+    lambda: db.execute(
+        """INSERT INTO business_orders
+           (id, business_id, created_by_user_id, order_number, status)
+           VALUES (?, ?, ?, ?, ?)""",
+        ("order-invalid", "biz-a", "user-a", "A-002", "shipped"),
+    ),
+)
+must_reject(
+    "Negative inventory quantity",
+    lambda: db.execute(
+        """INSERT INTO business_inventory
+           (id, business_id, created_by_user_id, name, quantity)
+           VALUES (?, ?, ?, ?, ?)""",
+        ("stock-invalid", "biz-a", "user-a", "Invalid stock", -1),
+    ),
+)
+must_reject(
+    "Negative finance amount",
+    lambda: db.execute(
+        """INSERT INTO business_finance_entries
+           (id, business_id, created_by_user_id, entry_type, category, amount_minor, occurred_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        ("finance-invalid", "biz-a", "user-a", "expense", "Supplies", -1, 1000),
+    ),
+)
+print("Business operations schema and tenant-isolation constraints passed.")
