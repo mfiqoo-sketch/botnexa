@@ -153,3 +153,28 @@ CREATE INDEX IF NOT EXISTS idx_business_finance_business_occurred
   ON business_finance_entries(business_id, occurred_at DESC);
 CREATE INDEX IF NOT EXISTS idx_business_finance_business_type
   ON business_finance_entries(business_id, entry_type, occurred_at DESC);
+
+-- Projects are tenant-scoped and created by an active business member.
+CREATE TABLE IF NOT EXISTS business_projects (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL,
+  created_by_user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'planned'
+    CHECK (status IN ('planned', 'in_progress', 'on_hold', 'completed')),
+  due_date TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+  updated_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+  CHECK (length(name) BETWEEN 1 AND 160),
+  CHECK (length(description) <= 4000),
+  CHECK (due_date = '' OR (length(due_date) = 10 AND due_date GLOB '????-??-??')),
+  UNIQUE (business_id, id),
+  FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+  FOREIGN KEY (created_by_user_id, business_id)
+    REFERENCES business_memberships(user_id, business_id) ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS idx_business_projects_business_updated
+  ON business_projects(business_id, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_business_projects_business_status
+  ON business_projects(business_id, status, due_date);
