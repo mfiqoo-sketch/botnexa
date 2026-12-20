@@ -1453,9 +1453,11 @@ async function startLiveTalk(){
  setOpen(true);setVoiceStatus(true,"مفت وائس کال شروع ہو رہی ہے…");setCallStatus("مائیک کی اجازت کا انتظار ہے…");
  primeSpeechOutput();
  try{
-  liveStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
-  liveAudioContext=new AudioCtx();liveAnalyser=liveAudioContext.createAnalyser();liveAnalyser.fftSize=1024;
+  liveAudioContext=new AudioCtx();
+  if(liveAudioContext.state==="suspended")await liveAudioContext.resume();
+  liveStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  liveAnalyser=liveAudioContext.createAnalyser();liveAnalyser.fftSize=1024;
   liveSource=liveAudioContext.createMediaStreamSource(liveStream);liveSource.connect(liveAnalyser);
   liveMeter=new Uint8Array(liveAnalyser.fftSize);
   if(liveAudioContext.state==="suspended")await liveAudioContext.resume();
