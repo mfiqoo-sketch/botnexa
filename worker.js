@@ -1,4 +1,5 @@
 import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness } from "./account-security.js";
+import { handleAiStudioRequest } from "./ai-studio-api.js";
 
 const MODEL = "openai/gpt-4o-mini";
 const COOKIE = "bn_admin";
@@ -297,8 +298,7 @@ function customizationPage() {
 
 function dashboard() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>BotNexa Business Admin</title>
-  <style>
+  <title>BotNexa Business Admin</title>  <style>
   *{box-sizing:border-box}
   :root{color-scheme:dark;--bg:#090f1b;--surface:#121d2c;--surface2:#172538;--line:#2a3b50;--muted:#9eafc2;--mint:#42dfb0;--mint-dark:#08251f}
   body{min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#17324a 0,transparent 42%),linear-gradient(145deg,#080e19,#0d1726 58%,#101c2b);color:#edf5fb;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;padding:28px 18px;margin:0}
@@ -597,8 +597,7 @@ function dashboard() {
     createButton.disabled=true;statusEl.textContent="Creating business…";
     try{
       const r=await fetch("/admin/api/businesses",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({name})});
-      const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not create business.");
-      newBusinessName.value="";createStatus.textContent="کاروبار بن گیا؛ فہرست اپ ڈیٹ ہو رہی ہے۔";await loadBusinesses(d.business?.id||"");if(d.business?.id&&businessSelect.value===d.business.id){createStatus.textContent="کاروبار بن گیا اور پروفائل کھل گیا۔";}else{createStatus.textContent="کاروبار بن گیا، لیکن فہرست لوڈ نہیں ہوئی؛ دوبارہ ریفریش کریں۔";}
+      const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not create business.");      newBusinessName.value="";createStatus.textContent="کاروبار بن گیا؛ فہرست اپ ڈیٹ ہو رہی ہے۔";await loadBusinesses(d.business?.id||"");if(d.business?.id&&businessSelect.value===d.business.id){createStatus.textContent="کاروبار بن گیا اور پروفائل کھل گیا۔";}else{createStatus.textContent="کاروبار بن گیا، لیکن فہرست لوڈ نہیں ہوئی؛ دوبارہ ریفریش کریں۔";}
     }catch(e){createStatus.textContent=e.message||"Could not create business.";statusEl.textContent=e.message||"Could not create business.";}
     finally{createButton.disabled=false;}
   });
@@ -897,8 +896,7 @@ async function chat(request, env) {
       ).bind(conversationId, body.businessId).first();
       if (!existingConversation) return json({ error: "Conversation not found." }, 404);
     } else {
-      // Create the conversation only after the AI reply succeeds.
-      conversationId = crypto.randomUUID();
+      // Create the conversation only after the AI reply succeeds.      conversationId = crypto.randomUUID();
     }
   }
 
@@ -1172,6 +1170,21 @@ export default {
 
 
 
+    const aiStudioMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones(?:\/([^/]+))?$/);
+    if (aiStudioMatch) {
+      if (!env.BOTNEXA_DB) return json({ error: "AI Studio cloud service is not available." }, 503);
+      let businessId;
+      let cloneId;
+      try {
+        businessId = decodeURIComponent(aiStudioMatch[1]);
+        cloneId = aiStudioMatch[2] ? decodeURIComponent(aiStudioMatch[2]) : null;
+      } catch {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      if (!businessId || (cloneId !== null && !cloneId)) return json({ error: "Invalid resource path." }, 400);
+      return handleAiStudioRequest(request, env.BOTNEXA_DB, businessId, cloneId);
+    }
+
     const accountProfileMatch = path.match(/^\/account\/businesses\/([^/]+)\/profile$/);
     if (accountProfileMatch && (method === "GET" || method === "PUT")) {
       if (!env.BOTNEXA_DB) {
@@ -1197,8 +1210,7 @@ export default {
         }
         if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
           return json({ error: "Request origin is not allowed." }, 403);
-        }
-        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        }        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
         if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
         const contentLength = Number(request.headers.get("Content-Length") || 0);
         if (contentLength > 20 * 1024) return json({ error: "Profile data is too large." }, 413);
