@@ -287,3 +287,5 @@ No provider has been selected or configured. Do not select one without user appr
 - emmy-avatar.svg replaced the previous embedded raster portrait with a lightweight original SVG illustration for Emmy, matching the silver/dark assistant UI. No external image service or third-party image dependency is required.
 - Current commits: workspace launcher 200cf524c9c7e95b5732e868cd13d6039a831376; home layout/theme 718f80033809ebbd1128ddd0205ac25a620a5599; assistant avatar 19103a5c18e5dd11610b297f54c923a7c43659a5.
 - Automated validation and website publishing workflows were triggered by these commits. Do not call the redesign deployed until the latest Pages build/publish workflow succeeds. Mobile/desktop visual QA on real devices is still required.
+
+- Follow-up UI polish: Emmy's floating launcher and chat header now use the same graphite/silver avatar treatment with restrained RGB edge accents; the hidden voice-input default remains Urdu (ur-PK). Latest index.html commit: c18328e06469149c9989d048e8c709988a02a61a.
