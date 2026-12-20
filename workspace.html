@@ -51,26 +51,89 @@ body{background:radial-gradient(ellipse at 12% 0%,#263d79aa,transparent 35%),rad
 }
 @media(max-width:480px){.top-actions{gap:6px}.top-actions .btn{font-size:11px;padding:8px 9px}.welcome h1{font-size:29px}.grid{gap:11px}.card{padding:16px}}
 
+ 
+/* Focused four-section workspace navigation */
+.app{grid-template-columns:224px minmax(0,1fr)}
+.side{padding:24px 14px;background:linear-gradient(180deg,#101a2c,#0b1322);border-right-color:#263b5e}
+.brand{padding-bottom:22px}.brand strong{font-size:17px;letter-spacing:.1px}.brand small{font-size:10px}
+.mark{width:40px;height:40px;border-radius:13px;background:#13243d;border-color:#46658a;box-shadow:0 8px 22px #0005}
+.nav-label{padding:10px 11px 8px;letter-spacing:1.2px}
+.nav-wrap{display:grid;gap:5px;overflow:visible}
+.nav{margin:0;padding:11px 12px;gap:11px;border-radius:12px;font-size:13px}
+.nav b{width:25px;height:25px;border-radius:8px;background:#1b2b45;color:#8de8df}
+.nav.active{background:linear-gradient(105deg,#1d3d5b,#24294c);border-color:#426a83}
+.more-menu{position:relative;margin-top:8px;border-top:1px solid #263b5e;padding-top:9px}
+.more-menu summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:11px;padding:10px 12px;color:#aebfda;border-radius:11px;font-size:13px}
+.more-menu summary::-webkit-details-marker{display:none}
+.more-menu summary b{width:25px;height:25px;display:grid;place-items:center;border-radius:8px;background:#1b2b45;color:#8de8df;font-size:16px}
+.more-menu[open] summary,.more-menu summary:hover{background:#1a2d4a;color:#fff}
+.more-links{display:grid;gap:3px;padding:7px 0 0 10px}
+.more-links .nav{font-size:12px;padding:8px 10px}
+.more-links .nav b{width:23px;height:23px}
+.side-bottom{font-size:10px;letter-spacing:.7px}
+.top{margin-bottom:26px}.top-actions .btn:first-child{display:none}
+#page-overview .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+#page-overview .stat{min-height:108px;padding:16px}
+#page-overview .stat:nth-child(n+5){display:none}
+#page-overview .card.wide{grid-column:span 3}
+#page-overview .quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+#page-overview .welcome{align-items:center;margin-bottom:20px}
+#page-overview .welcome h1{font-size:clamp(27px,3.5vw,36px)}
+#page-overview .welcome .eyebrow{letter-spacing:1.2px}
+#page-overview .quick a{min-height:74px}
+.more-menu .nav.active{background:#203a5a}
+@media(max-width:800px){
+ .app{display:block}
+ .side{position:sticky;top:0;z-index:40;height:auto;padding:9px 10px 8px;border-right:0;border-bottom:1px solid #263b5e;box-shadow:0 8px 22px #02061755}
+ .brand{padding:0 5px 8px}.mark{width:32px;height:32px;border-radius:10px}
+ .brand strong{font-size:15px}.brand small{font-size:9px}
+ .nav-label,.side-bottom{display:none}
+ .nav-wrap{display:flex;align-items:center;gap:5px;overflow:visible}
+ .nav-wrap>.nav{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;font-size:10px}
+ .nav-wrap>.nav b{width:25px;height:25px}
+ .more-menu{position:relative;flex:0 0 52px;margin:0;padding:0;border:0}
+ .more-menu summary{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 2px;font-size:10px}
+ .more-menu summary b{width:25px;height:25px}
+ .more-links{position:absolute;right:0;top:calc(100% + 9px);width:min(245px,calc(100vw - 20px));padding:9px;background:#101c31;border:1px solid #3a527a;border-radius:15px;box-shadow:0 16px 42px #000a;z-index:60}
+ .more-links .nav{display:flex;flex-direction:row;justify-content:flex-start;font-size:12px;padding:9px 10px}
+ .main{padding:16px 13px 32px}
+ #page-overview .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #page-overview .stat{min-height:100px}
+ #page-overview .card.wide{grid-column:span 2}
+ #page-overview .quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .top{margin-bottom:18px}
+}
+@media(max-width:480px){
+ #page-overview .welcome{display:block}
+ #page-overview .welcome .status{margin-top:10px}
+ #page-overview .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #page-overview .stat-value{font-size:20px}
+ #page-overview .card.wide{grid-column:span 2}
+ #page-overview .quick{grid-template-columns:1fr}
+}
+
 </style>
 </head>
 <body>
 <div class="app">
 <aside class="side">
  <div class="brand"><div class="mark"><img src="./icon.svg" alt="BotNexa"></div><div><strong>BotNexa</strong><small>Business workspace</small></div></div>
- <div class="nav-label">WORKSPACE</div>
+ <div class="nav-label">MAIN MENU</div>
  <nav class="nav-wrap" aria-label="Workspace sections">
-  <button class="nav active" data-page="overview"><b>⌂</b> Overview</button>
-  <button class="nav" data-page="ai-studio"><b>✦</b> AI Studio</button>
-  <button class="nav" data-page="profile"><b>▤</b> Business profile</button>
-  <button class="nav" data-page="services"><b>✧</b> Services & pricing</button>
-  <button class="nav" data-page="customers"><b>♙</b> Customers</button>
-  <button class="nav" data-page="orders"><b>▣</b> Orders</button>
-  <button class="nav" data-page="inventory"><b>▦</b> Inventory</button>
-  <button class="nav" data-page="finance"><b>◈</b> Finance</button>
-  <button class="nav" data-page="projects"><b>▣</b> Projects</button>
-  <button class="nav" data-page="file-analysis"><b>⌕</b> File Analysis</button>
-  <button class="nav" data-page="settings"><b>⚙</b> Settings</button>
-  <button class="nav" data-page="support"><b>?</b> Help &amp; Support</button>
+  <button class="nav active" data-page="overview"><b>⌂</b><span>Overview</span></button>
+  <button class="nav" data-page="ai-studio"><b>✧</b><span>AI Studio</span></button>
+  <button class="nav" data-page="profile"><b>▤</b><span>Business</span></button>
+  <button class="nav" data-page="orders"><b>▣</b><span>Operations</span></button>
+  <details class="more-menu"><summary><b>···</b><span>More</span></summary><div class="more-links">
+   <button class="nav" data-page="services"><b>◇</b><span>Services &amp; pricing</span></button>
+   <button class="nav" data-page="customers"><b>♙</b><span>Customers</span></button>
+   <button class="nav" data-page="inventory"><b>▦</b><span>Inventory</span></button>
+   <button class="nav" data-page="finance"><b>◈</b><span>Finance</span></button>
+   <button class="nav" data-page="projects"><b>▣</b><span>Projects</span></button>
+   <button class="nav" data-page="file-analysis"><b>⌕</b><span>File analysis</span></button>
+   <button class="nav" data-page="settings"><b>⚙</b><span>Settings</span></button>
+   <button class="nav" data-page="support"><b>?</b><span>Help &amp; support</span></button>
+  </div></details>
  </nav>
  <div class="side-bottom">BOTNEXA<br><span>Business workspace</span></div>
 </aside>
@@ -150,7 +213,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#263d79aa,transparent 35%),rad
 </div>
 <script>
 const labels={overview:"Overview","ai-studio":"AI Studio",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",projects:"Projects","file-analysis":"File Analysis",settings:"Settings",support:"Help & Support"};
-function openPage(name){if(!labels[name])return;document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("crumbName").textContent=labels[name];if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);}
+function openPage(name){if(!labels[name])return;document.querySelector(".more-menu")?.removeAttribute("open");document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("crumbName").textContent=labels[name];if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);}
 document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>openPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();openPage(a.dataset.go)}));
 const fields=["businessName","businessType","businessEmail","businessPhone","businessAbout"];let profile={};
