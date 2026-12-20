@@ -69,13 +69,14 @@ CREATE TABLE IF NOT EXISTS business_inventory (
   CHECK (unit_price_minor IS NULL OR unit_price_minor >= 0),
   CHECK (length(currency) = 3 AND currency = upper(currency)),
   UNIQUE (business_id, id),
-  UNIQUE (business_id, sku),
   FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
   FOREIGN KEY (created_by_user_id, business_id)
     REFERENCES business_memberships(user_id, business_id) ON DELETE RESTRICT
 );
 CREATE INDEX IF NOT EXISTS idx_business_inventory_business_name
   ON business_inventory(business_id, name COLLATE NOCASE);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_business_inventory_business_sku
+  ON business_inventory(business_id, sku) WHERE sku <> '';
 
 CREATE TABLE IF NOT EXISTS business_orders (
   id TEXT PRIMARY KEY,
