@@ -804,7 +804,13 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
 .window.live-call .composer{justify-content:center;background:transparent;border:0;box-shadow:none}
 .window.live-call #messageInput,.window.live-call #micBtn,.window.live-call #sendBtn,.window.live-call .composer-note,.window.live-call .char-count{display:none!important}
 .window.live-call #liveTalkBtn{height:48px;min-width:170px;border-radius:26px;background:linear-gradient(110deg,#ff405f,#a5163e);border:1px solid #ff9bab;color:#fff;font-size:12px;letter-spacing:1.4px;box-shadow:0 0 24px #ff315f55}
+.window.live-call .voice-live,.window.live-call .composer-note,.window.live-call .char-count{display:none!important}
 .window.live-call .voice-live{justify-content:center;padding-bottom:12px}
+.window.live-call .call-hint{display:none}
+.window.live-call #liveTalkBtn{font-size:0;position:relative;min-width:64px;width:64px;height:64px;padding:0;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#ff536d,#b91f43);border:2px solid #ffb0bd;color:#fff;box-shadow:0 0 0 7px #ff52651a,0 0 32px #ff315f66}
+.window.live-call #liveTalkBtn svg{width:25px;height:25px}
+.window.live-call #liveTalkBtn[aria-pressed=true]{background:linear-gradient(145deg,#ff536d,#b91f43)}
+.window.live-call .composer{min-height:78px}
 .call-orbit{width:146px;height:146px;display:grid;place-items:center;position:relative;margin-bottom:25px}
 .call-orbit-ring{position:absolute;inset:0;border:1px solid #66bfff88;border-radius:50%;box-shadow:0 0 28px #168bff44;animation:callRing 2.4s ease-out infinite}
 .call-orbit:before,.call-orbit:after{content:"";position:absolute;inset:12px;border:1px solid #ed4a7777;border-radius:50%;animation:callRing 2.4s ease-out infinite .8s}
@@ -1044,6 +1050,7 @@ const chatBody=document.getElementById("chatBody"),chatForm=document.getElementB
 const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn"),charCount=document.getElementById("charCount"),liveTalkBtn=document.getElementById("liveTalkBtn");
 let liveTalkMode=false;
 let restartLiveListening=()=>{};
+let liveCallTranscript=[];
 const LIVE_CALL_LIMIT_MS=3*60*1000;
 let liveCallDeadline=0,liveCallTimerInterval=null,finishLiveTalk=()=>{};
 function updateLiveCallTimer(){
@@ -1241,9 +1248,10 @@ function getRequestMessages(){
 messageInput.addEventListener("input",()=>{messageInput.style.height="auto";messageInput.style.height=Math.min(messageInput.scrollHeight,105)+"px";updateCharacterCount();});
 chatForm.addEventListener("submit",async e=>{
  e.preventDefault();const message=messageInput.value.trim();if(!message)return;
- addMessage(message,"user");chatHistory.push({role:"user",content:message});saveChat();
+ if(liveTalkMode)liveCallTranscript.push({role:"user",text:message});else addMessage(message,"user");
+ chatHistory.push({role:"user",content:message});saveChat();
  messageInput.value="";updateCharacterCount();messageInput.style.height="auto";setBusy(true);
- const typing=addMessage("Emmy AI is thinking…","bot","typing");
+ const typing=liveTalkMode?{remove:()=>{}}:addMessage("Emmy AI is thinking…","bot","typing");
  try{
   const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:getRequestMessages(),...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:AbortSignal.timeout(35000)});
   const responseText=await response.text();
@@ -1264,9 +1272,10 @@ chatForm.addEventListener("submit",async e=>{
   if(!responseText.trim()||!validJson||!data||typeof data!=="object")throw new Error("The assistant returned an unexpected response. Please try again.");
   if(data.conversationId)conversationId=data.conversationId;
   const answer=data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.";
-  addMessage(answer,"bot");chatHistory.push({role:"assistant",content:answer});saveChat();
-  if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=false;document.getElementById("voiceLiveText").textContent="ایمی بول رہی ہے…";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="ایمی جواب دے رہی ہے…";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";restartLiveListening();}});}
- }catch(err){typing.remove();if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");addMessage(errorMessage,"bot","error");}
+  if(liveTalkMode)liveCallTranscript.push({role:"bot",text:answer});else addMessage(answer,"bot");
+  chatHistory.push({role:"assistant",content:answer});saveChat();
+  if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=true;const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="ایمی جواب دے رہی ہے…";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";restartLiveListening();}});}
+ }catch(err){typing.remove();if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");if(liveTalkMode){liveCallTranscript.push({role:"bot",text:errorMessage});const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="کنکشن میں مسئلہ — دوبارہ بولیں";}else addMessage(errorMessage,"bot","error");}
  finally{setBusy(false);messageInput.focus();}
 });
 const dashSettings=document.getElementById("settingsToggleDashboard");if(dashSettings)dashSettings.addEventListener("click",()=>document.getElementById("settingsToggle")?.click());
@@ -1350,8 +1359,13 @@ if(SpeechRecognition){
   voiceLive.hidden=true;chatWindow.classList.remove("live-call");
   liveTalkBtn.setAttribute("aria-pressed","false");liveTalkBtn.textContent="LIVE TALK";
   const status=document.getElementById("liveCallStatus");
-  if(status)status.textContent=timeExpired?"مفت وقت ختم ہو گیا — دوبارہ کال شروع کریں":"کال ختم ہو گئی";
-  const timer=document.getElementById("liveCallTimer");if(timer)timer.textContent="00:00";
+  if(status)status.textContent=timeExpired?"مفت وقت ختم ہو گیا":"کال ختم ہو گئی";
+  const timer=document.getElementById("liveCallTimer");if(timer)timer.textContent="03:00";
+  if(liveCallTranscript.length){
+   addMessage("Live Talk transcript","bot","transcript-heading");
+   liveCallTranscript.forEach(item=>addMessage(item.text,item.role));
+   liveCallTranscript=[];chatBody.scrollTop=chatBody.scrollHeight;
+  }
  }
  finishLiveTalk=endLiveTalk;
  restartLiveListening=()=>{if(!liveTalkMode||!chatWindow.classList.contains("open"))return;manuallyStopped=false;try{recognition.start();}catch(e){setTimeout(()=>{if(liveTalkMode&&!listening){try{recognition.start();}catch(ignore){setMicState(false);}}},700);}};
