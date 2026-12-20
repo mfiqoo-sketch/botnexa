@@ -841,7 +841,7 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
 
 /* Sophie compact premium assistant modal */
 body.assistant-open{overflow:hidden!important;overscroll-behavior:none;touch-action:none}
-body.assistant-open .site{filter:blur(5px) brightness(.62);pointer-events:none;user-select:none}
+body.assistant-open .site{filter:blur(5px) brightness(.62);pointer-events:none;user-select:none}\nbody.assistant-open .chat-body{touch-action:pan-y;overscroll-behavior:contain}
 body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;background:#080b10a8;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);pointer-events:none}
 .window{z-index:29;width:min(360px,calc(100vw - 28px));height:min(500px,calc(100dvh - 104px));right:18px;bottom:88px;border:1px solid #aeb8c455;background:linear-gradient(155deg,#252a30,#121619 72%);box-shadow:0 28px 90px #000e,0 0 0 1px #ffffff08,inset 0 1px #ffffff20;border-radius:22px}
 .window-head{padding:11px 13px;background:linear-gradient(110deg,#3b4249,#22282e);border-bottom:1px solid #ffffff1d}
@@ -1375,7 +1375,7 @@ if(SpeechRecognition){
  restartLiveListening=()=>{if(!liveTalkMode||!chatWindow.classList.contains("open"))return;manuallyStopped=false;if(!startVoiceRecognition()){setTimeout(()=>{if(liveTalkMode&&!manuallyStopped&&!listening&&!startVoiceRecognition()){const status=document.getElementById("liveCallStatus");if(status)status.textContent="وائس دوبارہ شروع نہیں ہو سکی؛ مائیک چیک کریں۔";}},700);}};
  liveTalkBtn.addEventListener("click",()=>{if(liveTalkMode){endLiveTalk(false);return;}liveTalkMode=true;primeSpeechOutput();chatWindow.classList.add("live-call");liveTalkBtn.setAttribute("aria-pressed","true");liveTalkBtn.textContent="END TALK";liveTalkBtn.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M7 3 4 5c-.8.6-.9 1.7-.5 2.7 2.1 5.4 6.4 9.7 11.8 11.8 1 .4 2.1.3 2.7-.5l2-3-5-3-2 2c-2.2-1.1-3.9-2.8-5-5l2-2-3-5Z" fill="currentColor"/></svg>';setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="آپ کی بات سن رہی ہوں…";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";startLiveCallTimer();if(!listening){manuallyStopped=false;if(!startVoiceRecognition()){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");endLiveTalk(false);}}});
  closeBtn?.addEventListener("click",stopVoiceInput);
- launcher.addEventListener("click",()=>{if(!chatWindow.classList.contains("open"))stopVoiceInput();});
+ launcher.addEventListener("click",()=>{if(!chatWindow.classList.contains("open")){if(liveTalkMode)endLiveTalk(false);else stopVoiceInput();}});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&listening)stopVoiceInput();});
  chatForm.addEventListener("submit",stopVoiceInput);
 }else{
