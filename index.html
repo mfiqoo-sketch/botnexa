@@ -549,6 +549,64 @@ html[data-theme="light"] .top{background:#090e1de8}
 html[data-theme="light"] .brand-name,html[data-theme="light"] h1,html[data-theme="light"] .section-heading h2,html[data-theme="light"] .business-cta h2{color:#f4f7ff}
 html[data-theme="light"] .top-nav a,html[data-theme="light"] .hero p,html[data-theme="light"] .section-heading p,html[data-theme="light"] .feature-card p,html[data-theme="light"] .step-card p,html[data-theme="light"] .business-cta p{color:#aab9d4}
 
+
+/* Neo theme precision pass: match the live preview component names */
+.preview-shell{overflow:hidden;position:relative}
+.preview-topbar{padding:13px 18px;display:flex;align-items:center;justify-content:space-between}
+.preview-brand{display:flex;align-items:center;gap:10px;color:#e6f0ff;font-size:12px;font-weight:700}
+.preview-brand-mark{width:27px;height:27px;display:grid;place-items:center;border-radius:9px}
+.preview-chip{font-size:9px;letter-spacing:.7px;padding:5px 8px;border-radius:8px}
+.preview-dots{display:flex;gap:5px}.preview-dots i{width:5px;height:5px;border-radius:50%;background:#7790c7}
+.preview-layout{display:grid;grid-template-columns:190px 1fr;min-height:270px}
+.preview-sidebar{padding:18px 12px;border-right:1px solid #263958}
+.preview-side-label{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:#8198c2;margin:0 0 12px 8px}
+.preview-nav{display:flex;align-items:center;gap:9px;padding:10px;border:1px solid transparent;border-radius:10px;color:#aabbd8;font-size:11px;margin:5px 0}
+.preview-nav b{width:20px;height:20px;display:grid;place-items:center;border-radius:6px;background:#1b2b49;color:#a8e8f0}
+.preview-main{padding:20px}
+.preview-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#eff5ff;font-size:15px;margin-bottom:14px}
+.preview-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.preview-stat{padding:13px;border:1px solid #2c4267;border-radius:12px;background:linear-gradient(145deg,#172744,#101a2d);min-width:0}
+.preview-stat span{display:block;color:#8ea4ca;font-size:9px;margin-bottom:6px}
+.preview-stat strong{font-size:11px;color:#edf4ff}
+.preview-chat{padding:13px;border:1px solid #2c4267;border-radius:15px;background:#101b30}
+.preview-chat-head{display:flex;align-items:center;gap:8px;color:#e8f1ff;font-size:11px;font-weight:700;margin-bottom:12px}
+.preview-avatar{width:24px;height:24px;display:grid;place-items:center;border-radius:8px;background:linear-gradient(135deg,#6ce9e0,#a58bff);color:#071326}
+.preview-chat-row{display:flex;margin:8px 0}.preview-chat-row:has(.user){justify-content:flex-end}
+.preview-bubble{max-width:82%;padding:9px 11px;border:1px solid #304b78;border-radius:11px;background:#1a2c49;color:#dbeaff;font-size:10px;line-height:1.55}
+.preview-bubble.user{background:linear-gradient(120deg,#63e6df,#9b9aff);color:#081526;border:0}
+.preview-caption{color:#8296b8!important;font-size:10px;text-align:center;margin:12px auto 0}
+.theme-toggle{padding:9px 13px;cursor:pointer}
+.theme-toggle:hover{border-color:#8fa9e8;background:#1a2b4b}
+.appearance-panel[hidden]{display:none!important}
+.appearance-panel:not([hidden]){display:grid;gap:12px}
+.appearance-panel h2{font-size:16px;margin:0}
+.appearance-panel p{font-size:11px;line-height:1.6;margin:0}
+.appearance-field{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px}
+.appearance-field select{max-width:145px}
+.window{backdrop-filter:blur(24px)}
+.window-head{min-height:70px}
+.launcher{isolation:isolate}
+.launcher:before{content:"";position:absolute;inset:5px;border-radius:16px;border:1px solid #ffffff55;pointer-events:none}
+@media(max-width:760px){
+ .preview-layout{grid-template-columns:1fr}
+ .preview-sidebar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:10px;border-right:0;border-bottom:1px solid #263958}
+ .preview-side-label{grid-column:1/-1;margin:0 0 3px 5px}
+ .preview-nav{justify-content:center;flex-direction:column;gap:3px;padding:7px 3px;margin:0;font-size:9px}
+ .preview-main{padding:13px}
+ .preview-heading{font-size:13px}
+ .preview-stat{padding:10px}
+}
+@media(max-width:430px){
+ .preview-cards{grid-template-columns:1fr 1fr}
+ .preview-stat:last-child{grid-column:1/-1}
+ .preview-topbar{padding:11px 12px}
+ .preview-brand{font-size:10px}
+ .preview-chip{font-size:8px}
+ .window-head{padding:12px}
+ .head-actions{gap:5px}
+ .new-chat{font-size:10px;padding:7px}
+}
+
 </style>
 </head>
 <body>
