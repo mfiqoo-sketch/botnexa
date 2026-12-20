@@ -1093,7 +1093,17 @@ export default {
       if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD) {
         return page(loginPage("Admin login is not configured."));
       }
-      if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+      const originHeader = request.headers.get("Origin");
+      let sameOriginLogin = isSameOriginRequest(request.url, originHeader);
+      if (!originHeader) {
+        try {
+          const referer = new URL(request.headers.get("Referer") || "");
+          sameOriginLogin = referer.origin === new URL(request.url).origin;
+        } catch {
+          sameOriginLogin = false;
+        }
+      }
+      if (!sameOriginLogin) {
         return page(loginPage("Login request was not accepted."));
       }
       const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
