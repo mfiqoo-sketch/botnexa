@@ -1293,7 +1293,13 @@ restoreChat();
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SpeechRecognition){
  const recognition=new SpeechRecognition();
- let listening=false,manuallyStopped=true,restartTimer=null;
+ let listening=false,manuallyStopped=true,restartTimer=null,recognitionStarting=false;
+  function startVoiceRecognition(){
+   if(manuallyStopped||listening||recognitionStarting)return true;
+   recognitionStarting=true;
+   try{recognition.start();return true;}
+   catch(e){recognitionStarting=false;return false;}
+  }
  recognition.lang="ur-PK";
  recognition.continuous=true;
  recognition.interimResults=true;
@@ -1323,7 +1329,7 @@ if(SpeechRecognition){
    else addMessage(message,"bot","error");
   }
  });
- recognition.onstart=()=>{listening=true;setMicState(true);if(liveTalkMode){const s=document.getElementById("liveCallStatus");if(s)s.textContent="آپ کی بات سن رہی ہوں…";}};
+ recognition.onstart=()=>{recognitionStarting=false;if(manuallyStopped){try{recognition.stop();}catch(e){}listening=false;setMicState(false);return;}listening=true;setMicState(true);if(liveTalkMode){const s=document.getElementById("liveCallStatus");if(s)s.textContent="آپ کی بات سن رہی ہوں…";}};
  recognition.onresult=e=>{
   let finalText="",interimText="";
   for(let n=e.resultIndex;n<e.results.length;n++){
@@ -1361,6 +1367,7 @@ if(SpeechRecognition){
   }
  };
  recognition.onend=()=>{
+  recognitionStarting=false;listening=false;
   if(!manuallyStopped&&chatWindow.classList.contains("open")&&!sendBtn.disabled){
    // Keep the LIVE indicator steady while the browser restarts its speech service.
    restartTimer=setTimeout(()=>{
@@ -1377,7 +1384,7 @@ if(SpeechRecognition){
    },450);
   }else{listening=false;setMicState(false);}
  };
- function stopVoiceInput(){manuallyStopped=true;listening=false;if(restartTimer)clearTimeout(restartTimer);try{recognition.stop();}catch(e){}setMicState(false);}
+ function stopVoiceInput(){manuallyStopped=true;listening=false;recognitionStarting=false;if(restartTimer)clearTimeout(restartTimer);try{recognition.stop();}catch(e){}setMicState(false);}
  function endLiveTalk(timeExpired=false){
   liveTalkMode=false;clearInterval(liveCallTimerInterval);liveCallTimerInterval=null;
   stopVoiceInput();activeSpeechRun?.cancel();window.speechSynthesis?.cancel();
@@ -1395,8 +1402,8 @@ if(SpeechRecognition){
  finishLiveTalk=endLiveTalk;
  const callAudioTest=document.getElementById("callAudioTest");
  callAudioTest?.addEventListener("click",()=>{if(!liveTalkMode)return;stopVoiceInput();const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آواز کی جانچ ہو رہی ہے…";playReplyAudio("السلام علیکم، میں ایمی ہوں۔ اگر آپ کو میری آواز سنائی دے رہی ہے تو آڈیو درست کام کر رہی ہے۔",callAudioTest,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";restartLiveListening();}});});
- restartLiveListening=()=>{if(!liveTalkMode||!chatWindow.classList.contains("open"))return;manuallyStopped=false;try{recognition.start();}catch(e){setTimeout(()=>{if(liveTalkMode&&!listening){try{recognition.start();}catch(ignore){setMicState(false);}}},700);}};
- liveTalkBtn.addEventListener("click",()=>{if(liveTalkMode){endLiveTalk(false);return;}liveTalkMode=true;primeSpeechOutput();chatWindow.classList.add("live-call");liveTalkBtn.setAttribute("aria-pressed","true");liveTalkBtn.textContent="END TALK";liveTalkBtn.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M7 3 4 5c-.8.6-.9 1.7-.5 2.7 2.1 5.4 6.4 9.7 11.8 11.8 1 .4 2.1.3 2.7-.5l2-3-5-3-2 2c-2.2-1.1-3.9-2.8-5-5l2-2-3-5Z" fill="currentColor"/></svg>';setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="آپ کی بات سن رہی ہوں…";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";startLiveCallTimer();if(!listening){manuallyStopped=false;try{recognition.start();}catch(e){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");endLiveTalk(false);}}});
+ restartLiveListening=()=>{if(!liveTalkMode||!chatWindow.classList.contains("open"))return;manuallyStopped=false;if(!startVoiceRecognition()){setTimeout(()=>{if(liveTalkMode&&!manuallyStopped&&!listening&&!startVoiceRecognition()){const status=document.getElementById("liveCallStatus");if(status)status.textContent="وائس دوبارہ شروع نہیں ہو سکی؛ مائیک چیک کریں۔";}},700);}};
+ liveTalkBtn.addEventListener("click",()=>{if(liveTalkMode){endLiveTalk(false);return;}liveTalkMode=true;primeSpeechOutput();chatWindow.classList.add("live-call");liveTalkBtn.setAttribute("aria-pressed","true");liveTalkBtn.textContent="END TALK";liveTalkBtn.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M7 3 4 5c-.8.6-.9 1.7-.5 2.7 2.1 5.4 6.4 9.7 11.8 11.8 1 .4 2.1.3 2.7-.5l2-3-5-3-2 2c-2.2-1.1-3.9-2.8-5-5l2-2-3-5Z" fill="currentColor"/></svg>';setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="آپ کی بات سن رہی ہوں…";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";startLiveCallTimer();if(!listening){manuallyStopped=false;if(!startVoiceRecognition()){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");endLiveTalk(false);}}});
  closeBtn.addEventListener("click",stopVoiceInput);
  launcher.addEventListener("click",()=>{if(!chatWindow.classList.contains("open"))stopVoiceInput();});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&listening)stopVoiceInput();});
