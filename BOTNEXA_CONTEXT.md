@@ -90,7 +90,7 @@ No production account user has been seeded and no existing business owner has be
 
 ## Latest repository audit — 2026-12-20
 
-- Current main commit at audit: `f37f974c007915c60cf8550295fc152b30991794` (simplifies Roman Urdu voice transliteration to plain ASCII characters).
+- Current main commit at audit: `359d110f09ca1aca888a3521daba4a655f1a3e39` (documents that PR #100 is superseded by tests already present on main).
 - For this commit, GitHub Actions reported **Validate BotNexa: success**, **Publish BotNexa website: success**, and **Pages build and deployment: success**. This confirms the repository checks and Pages deployment workflow completed; it does not prove that the site was manually opened/tested on a device, and it says nothing about Cloudflare Worker deployment.
 - Recent main-branch changes include a refreshed premium BotNexa monogram/app icon, unified app branding, and corrected asset cache URLs. Keep the floating launcher icon distinct from the Sophia portrait used inside the chat unless the owner requests otherwise.
 - Voice input currently offers a manual **English** or **Roman Urdu** choice. This is not automatic language detection; Roman Urdu conversion is a basic transliteration and still needs real Android testing. The separate Live Talk/call interface remains disabled on production as requested.
@@ -98,6 +98,9 @@ No production account user has been seeded and no existing business owner has be
 - Open PR #167 proposes a Cloudflare Workers AI multilingual voice pipeline. It is not merged or deployed; do not enable it without user approval, cost/limit review, privacy review, and real Android testing.
 - Open PR #100 is test-only account-auth coverage. Its branch is 190 commits behind current main and GitHub reports it as not mergeable. All 13 test cases from that PR are already present in the current main version of `tests/account-routes.test.mjs` (main has two additional cases), so the PR is effectively superseded; do not force-merge or rebase it just to duplicate tests.
 - Direct live website and Worker endpoint verification was not completed during this audit. Do not claim the Cloudflare Worker or D1 state is current based only on GitHub Actions.
+- Follow-up check on 2026-12-20: the latest main commit `359d110f09ca1aca888a3521daba4a655f1a3e39` has all three GitHub Actions workflows completed successfully (Validate BotNexa, Publish BotNexa website, and Pages build and deployment). This confirms the GitHub checks and Pages workflow for that commit only; it does not verify the Cloudflare Worker or production D1.
+- PR state rechecked on 2026-12-20: #167 remains open and draft (GitHub reports not mergeable); #168 remains open and draft (GitHub reports mergeable). Neither is approved for merge or production activation. PR #100 remains open, stale, and not mergeable; its account-route tests are already present on main.
+- Account release review reconfirmed that public registration/login/verification/recovery routes must remain closed: no sending domain or email provider is activated, no account migration is approved/applied, no account rate-limit secret/binding is confirmed active, and no production owner mapping exists.
 
 ## Database and deployment safety
 
