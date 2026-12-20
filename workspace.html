@@ -302,8 +302,17 @@ body{background:radial-gradient(ellipse at 8% 0%,#64e7ff12,transparent 34%),radi
 <main class="main">
  <header class="top"><div class="crumb"><span class="crumb-mark" aria-hidden="true">BN</span> BotNexa <span aria-hidden="true">/</span> <strong id="crumbName">App launcher</strong></div><div class="top-actions"><span class="top-caption">BUSINESS OPERATING SPACE</span></div></header>
  <section class="panel active" id="page-overview">
-  <div class="launcher-head"><div><div class="eyebrow">BOTNEXA APPLICATIONS</div><h1>Workspace</h1><p>Everything you need, in one place.</p></div><span class="status"><i class="dot"></i> Ready on this device</span></div>
-  <div class="launcher-section"><div><h2>Launch an app</h2><p>Choose a tool to open its workspace.</p></div><span class="launcher-count">12 APPS</span></div>
+  <section class="bnx-hero" aria-label="BotNexa workspace welcome">
+   <div class="bnx-hero-copy">
+    <div class="bnx-kicker"><span class="bnx-live-dot"></span> BUSINESS OPERATING PLATFORM</div>
+    <h1>Everything. <em>Connected.</em></h1>
+    <p>Your business workspace — organized, intelligent and ready to move.</p>
+    <div class="bnx-motion-line"><span>PLAN</span><i>✦</i><span>MANAGE</span><i>✦</i><span>GROW</span><i>✦</i><span>WITH BOTNEXA</span></div>
+   </div>
+   <div class="bnx-hero-emblem" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M18 18h30c20 0 34 12 34 30S68 78 48 78H18V18Zm0 0v60m30-60L18 48m30 30L18 48m34-30 28 30-28 30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>BNX</span></div>
+   <div class="bnx-hero-index">01 / WORKSPACE</div>
+  </section>
+  <div class="bnx-app-heading"><div><span class="eyebrow">YOUR TOOLS</span><h2>Workspace apps</h2></div><span class="launcher-count">12 MODULES</span></div>
   <div class="app-launcher" aria-label="All workspace apps">
    <button class="app-tile" data-go="customers"><span class="app-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m2-9a3 3 0 1 0-1-5m2 8a5 5 0 0 1 3 5v1"/></svg></span><strong>Customers</strong><small>Contacts and customer records</small><i>Open app ↗</i></button>
    <button class="app-tile" data-go="orders"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v5h4M10 12h6m-6 4h6"/></svg></span><strong>Orders</strong><small>Requests and order progress</small><i>Open app ↗</i></button>
@@ -700,4 +709,39 @@ const initial=location.hash.slice(1);if(labels[initial])openPage(initial);
 @keyframes bnx-logo-breathe{0%,100%{filter:drop-shadow(0 0 3px #d9dce522);transform:rotate(0)}50%{filter:drop-shadow(0 0 9px #b69bd955);transform:rotate(4deg)}}
 @media(max-width:800px){.side-tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.side-tool{grid-template-columns:24px minmax(0,1fr);padding:7px 6px;gap:6px}.side-tool-icon{width:23px;height:23px;font-size:12px}.side-tool i{display:none}.side-tool b{font-size:9px}.side-tool small{font-size:8px}.side-bottom{display:none}.nav-label{display:block!important;padding:7px 3px 6px}.app-launcher{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.side-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.side-tool{grid-template-columns:1fr;justify-items:center;text-align:center}.side-tool span:nth-child(2){min-width:0}.side-tool small{display:none}.app-tile{min-height:126px}}
+</style>
+<style>
+
+/* BotNexa premium workspace refresh — default app grid, no launcher gate */
+#page-overview{overflow:auto!important;padding:0 2px 15px!important}
+#page-overview .bnx-hero{position:relative;isolation:isolate;min-height:164px;display:flex;align-items:center;justify-content:space-between;gap:24px;overflow:hidden;padding:24px 30px;margin:1px 0 16px;border:1px solid #59616d;border-radius:19px;background:radial-gradient(ellipse at 78% 45%,#aab4c51e,transparent 28%),radial-gradient(ellipse at 100% 0%,#9b83bb22,transparent 38%),linear-gradient(112deg,#20242b 0%,#12151a 55%,#211b27 100%);box-shadow:0 16px 38px #0006,inset 0 1px #ffffff12}
+#page-overview .bnx-hero:before{content:"";position:absolute;z-index:-1;width:390px;height:390px;right:7%;top:-245px;border:1px solid #d8dce51c;border-radius:50%;box-shadow:0 0 0 28px #d8dce508,0 0 0 58px #d8dce506,0 0 0 90px #d8dce504}
+#page-overview .bnx-hero:after{content:"";position:absolute;z-index:-1;inset:auto 0 0;height:2px;background:linear-gradient(90deg,transparent,#b8c0ce,#b49bc9,#77d9d0,transparent);opacity:.8}
+.bnx-hero-copy{min-width:0;position:relative;z-index:2}.bnx-kicker{display:flex;align-items:center;gap:8px;color:#aab4c2;font-size:9px;font-weight:800;letter-spacing:2px}.bnx-live-dot{width:6px;height:6px;border-radius:50%;background:#81dfce;box-shadow:0 0 10px #81dfce;animation:bnxPulse 2s infinite}
+#page-overview .bnx-hero h1{margin:10px 0 5px;font-size:clamp(29px,3.1vw,43px);line-height:1.04;letter-spacing:-1.7px;color:#f4f5f7}
+#page-overview .bnx-hero h1 em{font-style:normal;background:linear-gradient(100deg,#f2f3f5,#aeb5c1 48%,#c3a8d7);background-clip:text;-webkit-background-clip:text;color:transparent}
+#page-overview .bnx-hero p{margin:0;color:#a4aab4;font-size:12px;letter-spacing:.1px}
+.bnx-motion-line{display:flex;align-items:center;gap:10px;margin-top:17px;color:#d0d4da;font-size:8px;font-weight:800;letter-spacing:1.5px;white-space:nowrap}.bnx-motion-line i{font-style:normal;color:#b8a4d0;animation:bnxTwinkle 2.5s ease-in-out infinite}
+.bnx-hero-emblem{position:relative;z-index:1;flex:0 0 126px;width:126px;height:126px;display:grid;place-items:center;border:1px solid #aeb7c45c;border-radius:31px;background:linear-gradient(145deg,#ffffff1c,#4a505c22 48%,#080a0e88);box-shadow:0 0 34px #b5a3c51c,inset 0 1px #ffffff2b;transform:rotate(7deg);animation:bnxEmblemFloat 6s ease-in-out infinite}
+.bnx-hero-emblem svg{width:72px;height:72px;color:#e7eaf0;filter:drop-shadow(0 0 12px #b9a5d777)}.bnx-hero-emblem span{position:absolute;right:9px;bottom:7px;color:#c4c8d0;font-size:8px;font-weight:900;letter-spacing:2px}
+.bnx-hero-index{position:absolute;right:18px;top:14px;color:#7d8490;font-size:8px;letter-spacing:1.5px}
+.bnx-app-heading{display:flex;justify-content:space-between;align-items:end;margin:0 2px 10px}.bnx-app-heading h2{margin:3px 0 0;font-size:17px;letter-spacing:-.3px;color:#eff1f4}.bnx-app-heading .launcher-count{padding-bottom:3px}
+#page-overview .app-launcher{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#page-overview .app-tile{min-height:116px;padding:12px 13px;border-radius:13px;background:linear-gradient(145deg,#20242b,#13161b 76%);border-color:#353c46;box-shadow:0 7px 18px #0005,inset 0 1px #ffffff0b}
+#page-overview .app-tile:before{width:2px;opacity:.55}
+#page-overview .app-tile:hover{border-color:#929ba9;box-shadow:0 12px 25px #0008,0 0 16px #c1b0d31c}
+#page-overview .app-icon{width:34px;height:34px;margin-bottom:8px;border-radius:10px}
+#page-overview .app-icon svg{width:18px;height:18px}
+#page-overview .app-tile strong{font-size:11px;margin-bottom:2px}
+#page-overview .app-tile small{font-size:9px;min-height:22px}
+#page-overview .app-tile i{font-size:8px;padding-top:5px}
+#page-overview .launcher-foot{margin-top:10px;padding:8px 12px;border-color:#343a43;background:#111419}
+@keyframes bnxPulse{0%,100%{opacity:1;box-shadow:0 0 8px #81dfce}50%{opacity:.45;box-shadow:0 0 2px #81dfce}}
+@keyframes bnxTwinkle{0%,100%{opacity:.5}50%{opacity:1;text-shadow:0 0 8px #c5a9e8}}
+@keyframes bnxEmblemFloat{0%,100%{transform:translateY(0) rotate(7deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+@media(min-width:801px) and (max-height:760px){#page-overview .bnx-hero{min-height:137px;padding:17px 25px}#page-overview .bnx-hero-emblem{width:102px;height:102px;flex-basis:102px}.bnx-hero-emblem svg{width:60px;height:60px}#page-overview .app-tile{min-height:103px;padding:9px 11px}#page-overview .app-icon{width:29px;height:29px;margin-bottom:5px}}
+@media(max-width:800px){#page-overview{padding-bottom:20px!important}#page-overview .bnx-hero{min-height:145px;padding:18px 17px;margin-bottom:13px;border-radius:15px}#page-overview .bnx-hero h1{font-size:29px}#page-overview .bnx-hero p{max-width:260px;font-size:11px}.bnx-hero-emblem{width:82px;height:82px;flex-basis:82px;border-radius:22px}.bnx-hero-emblem svg{width:50px;height:50px}.bnx-hero-index{right:12px;top:10px}.bnx-motion-line{gap:7px;font-size:7px;margin-top:12px}#page-overview .app-launcher{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#page-overview .app-tile{min-height:112px;padding:10px}}
+@media(max-width:540px){#page-overview .bnx-hero{min-height:155px;padding:18px 15px}#page-overview .bnx-hero h1{font-size:27px}.bnx-hero-emblem{width:62px;height:62px;flex-basis:62px;border-radius:17px}.bnx-hero-emblem svg{width:39px;height:39px}.bnx-hero-emblem span{font-size:6px;right:5px;bottom:4px}.bnx-motion-line{flex-wrap:wrap;max-width:250px;white-space:normal}#page-overview .app-launcher{grid-template-columns:repeat(2,minmax(0,1fr))}#page-overview .app-tile{min-height:110px}}
+/* The workspace opens directly on its tools; no intermediate launcher prompt. */
+
 </style>
