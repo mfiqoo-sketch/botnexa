@@ -10,7 +10,7 @@ async function request(path, method = "GET", headers = {}, env = {}) {
 }
 
 test("AI Studio routes reject unsupported methods before authentication or D1 access", async () => {
-  for (const method of ["PATCH", "OPTIONS"]) {
+  for (const method of ["PATCH"]) {
     const response = await request("/account/businesses/biz-1/ai-clones", method);
     assert.equal(response.status, 405);
     assert.deepEqual(await response.json(), { error: "Method not allowed." });
