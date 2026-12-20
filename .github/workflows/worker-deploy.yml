@@ -35,23 +35,43 @@ jobs:
             echo "::warning::Worker source is saved, but deployment is waiting for CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets."
           fi
 
-      - name: Validate deployment credential encoding
+      - name: Validate deployment credential encoding and Account ID format
         if: steps.credentials.outputs.ready == 'true'
         env:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           python3 - <<'PY'
-          import os
+          import os, re
           for name in ("CF_API_TOKEN", "CF_ACCOUNT_ID"):
               value = os.environ.get(name, "")
               try:
                   value.encode("ascii")
               except UnicodeEncodeError as error:
-                  print(f"::error::{name} contains a non-ASCII character at position {error.start}; update that repository secret with the exact Cloudflare value.")
+                  print(f"::error::{name} contains a non-ASCII character at position {error.start}.")
                   raise SystemExit(1)
-              print(f"{name}: present; ASCII encoding valid")
+          account_id = os.environ.get("CF_ACCOUNT_ID", "").strip()
+          if not re.fullmatch(r"[0-9a-fA-F]{32}", account_id):
+              print("::error::CLOUDFLARE_ACCOUNT_ID must be the 32-character hexadecimal Account ID from Cloudflare, not an API token or URL.")
+              raise SystemExit(1)
+          print("Cloudflare credentials are present; Account ID format is valid.")
           PY
+
+      - name: Verify Cloudflare account access
+        if: steps.credentials.outputs.ready == 'true'
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          status=$(curl --silent --show-error --output "$RUNNER_TEMP/cf-account-check.json" --write-out "%{http_code}" \
+            --header "Authorization: Bearer $CF_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/workers/scripts")
+          if [ "$status" = "200" ] && jq -e '.success == true' "$RUNNER_TEMP/cf-account-check.json" >/dev/null; then
+            echo "Cloudflare API accepted the Account ID and token."
+          else
+            echo "::error::Cloudflare account verification failed (HTTP $status). Check the Account ID and ensure the token has Workers Scripts read/edit permission."
+            exit 1
+          fi
 
       - name: Deploy Worker with Wrangler
         if: steps.credentials.outputs.ready == 'true'
