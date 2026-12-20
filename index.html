@@ -841,7 +841,7 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
 
 /* Emmy compact premium assistant modal */
 body.assistant-open{overflow:hidden!important;overscroll-behavior:none;touch-action:none}
-body.assistant-open .site{filter:blur(5px) brightness(.62);pointer-events:none;user-select:none}\nbody.assistant-open .chat-body{touch-action:pan-y;overscroll-behavior:contain}
+body.assistant-open .site{filter:blur(2px) brightness(.98) saturate(.92);pointer-events:none;user-select:none}\nbody.assistant-open .chat-body{touch-action:pan-y;overscroll-behavior:contain}
 body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;background:#080b10a8;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);pointer-events:none}
 .window{z-index:29;width:min(360px,calc(100vw - 28px));height:min(500px,calc(100dvh - 104px));right:18px;bottom:88px;border:1px solid #aeb8c455;background:linear-gradient(155deg,#252a30,#121619 72%);box-shadow:0 28px 90px #000e,0 0 0 1px #ffffff08,inset 0 1px #ffffff20;border-radius:22px}
 .window-head{padding:11px 13px;background:linear-gradient(110deg,#3b4249,#22282e);border-bottom:1px solid #ffffff1d}
@@ -879,8 +879,11 @@ textarea{font-size:12px;padding:7px 2px}
 .launcher[aria-expanded="true"] .launcher-avatar{display:none}
 .launcher[aria-expanded="true"] #launcherIcon{display:block;width:17px;height:17px}
 @keyframes emmySilverPulse{0%,100%{box-shadow:0 8px 26px #000b,0 0 0 3px #c9d3df20,inset 0 1px 2px #fff}50%{box-shadow:0 8px 28px #000b,0 0 0 5px #dbe4ee30,0 0 18px #cbd5e155,inset 0 1px 2px #fff}}
-body.assistant-open .site{filter:blur(7px) brightness(.42);pointer-events:none;user-select:none}
-body.assistant-open::after{z-index:38;background:#05080dbd;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+body.assistant-open .site{filter:blur(2px) brightness(.98) saturate(.92);pointer-events:none;user-select:none}
+body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px)}
+.window{background:linear-gradient(145deg,#263746f2,#111e2bf2 72%)!important;border-color:#dce8f055!important;box-shadow:0 22px 65px #0008,0 0 0 1px #ffffff12,inset 0 1px #ffffff24!important}
+.window-head{background:linear-gradient(110deg,#344657,#1d2b38)!important}
+.chat-body{background:linear-gradient(180deg,#14233388,#0d182488)}
 @media(max-width:620px){.window{right:12px;bottom:calc(72px + env(safe-area-inset-bottom));width:calc(100vw - 24px);height:min(430px,calc(100dvh - 94px - env(safe-area-inset-bottom)));border-radius:19px}.launcher{width:44px;height:44px;right:14px;bottom:14px}.launcher[aria-expanded="true"]{width:36px;height:36px;right:18px;bottom:18px}}
 @media(prefers-reduced-motion:reduce){.launcher,.launcher-ring{animation:none!important}}
 
@@ -1009,6 +1012,7 @@ body.assistant-open::after{z-index:38;background:#05080dbd;backdrop-filter:blur(
   <div class="char-count" id="charCount" role="status" aria-live="polite">4000 characters remaining</div>
  </form>
 </section>
+<script src="./piper-urdu.js"></script>
 <script>
 
 const settingsToggle=document.getElementById("settingsToggle");
@@ -1131,16 +1135,29 @@ function primeSpeechOutput(){
  try{window.speechSynthesis.resume();}catch(e){}
 }
 function playReplyAudio(text,button,onDone){
+ const value=String(text||"").trim();if(!value){if(onDone)onDone();return;}
+ const isUrdu=/[\\u0600-\\u06FF]/.test(value);
+ if(isUrdu&&window.BotNexaUrduVoice){
+  if(activeSpeechRun)activeSpeechRun.cancel();
+  let finished=false,piperRun=null;
+  const finish=(error)=>{if(finished)return;finished=true;if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;if(error&&!liveTalkMode)addMessage("اردو آواز تیار نہیں ہو سکی۔ انٹرنیٹ کنکشن چیک کرکے دوبارہ کوشش کریں۔","bot","error");if(onDone)onDone();};
+  const run={cancel:()=>{if(finished)return;finished=true;try{piperRun?.cancel();}catch(e){}if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;}};
+  activeSpeechRun=run;
+  try{
+   piperRun=window.BotNexaUrduVoice.speak(value,status=>{if(liveTalkMode){const el=document.getElementById("liveCallStatus");if(el)el.textContent=status;}else if(button)button.textContent="…";});
+   piperRun.done.then(()=>finish(false)).catch(()=>finish(true));
+  }catch(e){finish(true);}
+  return;
+ }
  const synth=window.speechSynthesis;
  if(!synth||!window.SpeechSynthesisUtterance){if(button)button.textContent="🔊";addMessage("اس فون میں آواز کی سہولت دستیاب نہیں۔","bot","error");if(onDone)onDone();return;}
- const value=String(text||"").trim();if(!value){if(onDone)onDone();return;}
- const isUrdu=/[\u0600-\u06FF]/.test(value),voices=synth.getVoices()||[];
- const voice=isUrdu?voices.find(v=>/^ur([_-]|$)/i.test(v.lang)):voices.find(v=>/^en([_-]|$)/i.test(v.lang));
+ const voices=synth.getVoices()||[];
+ const voice=voices.find(v=>/^en([_-]|$)/i.test(v.lang));
  let finished=false,started=false,watchdog=null;
  const run={cancel:()=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);try{synth.cancel();}catch(e){}if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;}};
  if(activeSpeechRun)activeSpeechRun.cancel();activeSpeechRun=run;
- const finish=(error)=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;if(error&&!liveTalkMode)addMessage("آواز شروع نہیں ہو سکی۔ فون کی Text-to-Speech سیٹنگ میں اردو زبان چیک کریں۔","bot","error");if(onDone)onDone();};
- const utterance=new SpeechSynthesisUtterance(value);utterance.lang=voice?.lang||(isUrdu?"ur-PK":"en-US");if(voice)utterance.voice=voice;utterance.rate=isUrdu?0.92:1;utterance.pitch=1;utterance.volume=1;
+ const finish=(error)=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;if(error&&!liveTalkMode)addMessage("آواز شروع نہیں ہو سکی۔ فون کی Text-to-Speech سیٹنگ چیک کریں۔","bot","error");if(onDone)onDone();};
+ const utterance=new SpeechSynthesisUtterance(value);utterance.lang=voice?.lang||"en-US";if(voice)utterance.voice=voice;utterance.rate=1;utterance.pitch=1;utterance.volume=1;
  utterance.onstart=()=>{started=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="⏹";watchdog=setTimeout(()=>finish(true),Math.max(30000,value.length*450));};
  utterance.onend=()=>finish(false);utterance.onerror=e=>{if(e.error==="canceled"||e.error==="interrupted")finish(false);else finish(true);};
  try{if(synth.speaking||synth.pending)synth.cancel();synth.resume();synth.speak(utterance);watchdog=setTimeout(()=>{if(!started)finish(true);},15000);}catch(e){finish(true);}
