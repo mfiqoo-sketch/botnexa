@@ -16,6 +16,16 @@
         "binding": "BOTNEXA_DB",
         "database_id": "e8232342-51aa-44a6-917f-dcefecbca725"
       }
+    ],
+    "ratelimits": [
+      {
+        "name": "BOTNEXA_CHAT_LIMITER",
+        "namespace_id": "1002",
+        "simple": {
+          "limit": 20,
+          "period": 60
+        }
+      }
     ]
   },
   "ratelimits": [
