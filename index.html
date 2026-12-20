@@ -1084,6 +1084,7 @@ function playReplyAudio(text,button,onDone){
  const speakNext=()=>{
   if(finished)return;
   if(chunkIndex>=cleanChunks.length){finish(false);return;}
+  started=false;
   const piece=cleanChunks[chunkIndex++],voices=synth.getVoices(),isUrdu=/[\u0600-\u06FF]/.test(piece);
   const voice=(isUrdu?voices.find(v=>/^ur([_-]|$)/i.test(v.lang)):voices.find(v=>/^en([_-]|$)/i.test(v.lang)))||voices.find(v=>v.default)||voices[0]||null;
   const utterance=new SpeechSynthesisUtterance(piece);
