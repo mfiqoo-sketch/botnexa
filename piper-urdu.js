@@ -99,18 +99,53 @@
             const phonemizer = await getPhonemizer();
             const ids = phonemizer.phonemize(text);
             if (!ids.length) throw new Error("Urdu voice produced no phonemes");
-            const inputIds = ids.map(BigInt);
-            const feeds = {
-              input: new window.ort.Tensor("int64", BigInt64Array.from(inputIds), [1, inputIds.length]),
-              input_lengths: new window.ort.Tensor("int64", BigInt64Array.from([BigInt(inputIds.length)]), [1]),
-              scales: new window.ort.Tensor("float32", Float32Array.from([
-                inference.noise_scale ?? 0.667,
-                inference.length_scale ?? 1,
-                inference.noise_w ?? 0.8
-              ]), [3])
-            };
-            const result = await session.run(feeds);
-            return result.output.data;
+
+            // Piper's phonemizer returns sentence-delimited IDs, including EOS.
+            // Infer each sentence separately for more reliable long replies.
+            const eosId = idMap && idMap["$"] && idMap["$"][0];
+            const sentences = [];
+            let current = [];
+            for (const id of ids) {
+              current.push(id);
+              if (eosId !== undefined && id === eosId) {
+                sentences.push(current);
+                current = [];
+              }
+            }
+            if (current.length) sentences.push(current);
+            if (!sentences.length) sentences.push(ids);
+
+            const audioParts = [];
+            for (const sentence of sentences) {
+              const inputIds = sentence.map(BigInt);
+              const feeds = {
+                input: new window.ort.Tensor("int64", BigInt64Array.from(inputIds), [1, inputIds.length]),
+                input_lengths: new window.ort.Tensor("int64", BigInt64Array.from([BigInt(inputIds.length)]), [1]),
+                scales: new window.ort.Tensor("float32", Float32Array.from([
+                  inference.noise_scale ?? 0.667,
+                  inference.length_scale ?? 1,
+                  inference.noise_w ?? 0.8
+                ]), [3])
+              };
+              const result = await session.run(feeds);
+              audioParts.push(result.output.data);
+            }
+
+            if (audioParts.length === 1) return audioParts[0];
+            const silence = new Float32Array(Math.round(sampleRate * 0.2));
+            const totalLength = audioParts.reduce((sum, part) => sum + part.length, 0)
+              + silence.length * (audioParts.length - 1);
+            const combined = new Float32Array(totalLength);
+            let offset = 0;
+            audioParts.forEach((part, index) => {
+              combined.set(part, offset);
+              offset += part.length;
+              if (index < audioParts.length - 1) {
+                combined.set(silence, offset);
+                offset += silence.length;
+              }
+            });
+            return combined;
           }
         };
       })().catch(error => { enginePromise = null; throw error; });
