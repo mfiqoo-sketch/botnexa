@@ -9,7 +9,6 @@ on:
       - "worker.js"
       - "account-security.js"
       - "wrangler.jsonc"
-      - "business-profile-migration.sql"
       - ".github/workflows/worker-deploy.yml"
   workflow_dispatch:
 
@@ -73,15 +72,6 @@ jobs:
             echo "::error::Cloudflare account verification failed (HTTP $status). Check the Account ID and ensure the token has Workers Scripts read/edit permission."
             exit 1
           fi
-
-      - name: Apply business profile database migration
-        if: steps.credentials.outputs.ready == 'true'
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4.176.0"
-          command: d1 execute botnexa-db --remote --file=business-profile-migration.sql
 
       - name: Deploy Worker with Wrangler
         if: steps.credentials.outputs.ready == 'true'
