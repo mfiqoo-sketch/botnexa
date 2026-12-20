@@ -24,7 +24,10 @@ test("AI Studio routes fail closed when the database binding is unavailable", as
 });
 
 test("AI Studio list requires a verified account session and never queries D1 without one", async () => {
-  const db = { prepare() { throw new Error("Unauthenticated request queried D1."); } };
+  const db = {
+    prepare() { throw new Error("Unauthenticated request queried D1."); },
+    batch() { throw new Error("Unauthenticated request queried D1."); }
+  };
   const response = await request("/account/businesses/biz-1/ai-clones", "GET", {}, {
     BOTNEXA_DB: db
   });
@@ -33,7 +36,10 @@ test("AI Studio list requires a verified account session and never queries D1 wi
 });
 
 test("AI Studio create rejects cross-origin writes before reading the body", async () => {
-  const db = { prepare() { throw new Error("Missing session must be denied."); } };
+  const db = {
+    prepare() { throw new Error("Missing session must be denied."); },
+    batch() { throw new Error("Missing session must be denied."); }
+  };
   const response = await request("/account/businesses/biz-1/ai-clones", "POST", {
     Origin: "https://attacker.example",
     "Content-Type": "application/json"
