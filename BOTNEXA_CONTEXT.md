@@ -225,3 +225,11 @@ No provider has been selected or configured. Do not select one without user appr
 - Publish BotNexa website run `50677542386` completed successfully, including build and deploy.
 - GitHub Pages build/deployment run `50677541182` completed successfully, including build and deploy.
 - This confirms GitHub-hosted validation and Pages publication for the commit. It does not confirm Cloudflare Worker deployment, production D1 migrations, or manual Android/browser UX. The production CORS policy remains limited to the current GitHub Pages origin and does not enable credentialed cross-site account sessions.
+
+## No-purchase same-origin hosting path — 2026-12-21
+
+- Verified current Cloudflare documentation for Workers Static Assets: a Worker can serve a dedicated static asset directory through an `ASSETS` binding while continuing to handle API routes. This enables a no-domain-purchase staging option on the existing `https://botnexa-api.mfiqoo.workers.dev` hostname, with frontend and API sharing one origin and secure SameSite=Strict account cookies.
+- Documented the option in `AUTH_CLOUD_WORKSPACE_DEPLOYMENT_PLAN.md` (commit `e4a13883abd2a3334b96f51b47779283f01f917e`). It is a proposal only: no Worker config, static asset bundle, API routing, or public link was changed by this documentation update.
+- Keep GitHub Pages as fallback during any future staged migration. Before switching the primary website, implement a dedicated public asset directory, preserve API/admin route precedence, update Worker smoke tests to verify HTML/assets and D1 health, and verify deployment end-to-end.
+- Cloudflare recommends a custom domain or Worker route for business-critical production use; the existing workers.dev hostname is suitable only as a no-purchase staging/early-access path, not a final production hosting claim.
+- Account registration/login/recovery remain closed; no production account migration, email provider, domain purchase, or business-owner mapping is authorized by this architecture note.
