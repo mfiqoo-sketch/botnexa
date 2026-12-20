@@ -796,6 +796,29 @@ textarea::placeholder{color:#9eafc4}
 @keyframes micPulse{50%{box-shadow:0 0 0 1px #ff647055,0 0 22px #ff536555}}
 html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voice-live-text{color:#53647a}
 @media(prefers-reduced-motion:reduce){.voice-wave i,.voice-live-dot,.voice-mic[aria-pressed="true"]{animation:none}}
+/* Phone-style Live Talk screen */
+.live-call-screen{display:none;flex:1;min-height:260px;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 16px;background:radial-gradient(ellipse at 50% 42%,#1b477455,transparent 53%)}
+.window.live-call .chat-body .welcome,.window.live-call .chat-body .message,.window.live-call .chat-body .typing{display:none!important}
+.window.live-call .live-call-screen{display:flex}
+.window.live-call .composer-wrap{padding-top:13px}
+.window.live-call .composer{justify-content:center;background:transparent;border:0;box-shadow:none}
+.window.live-call #messageInput,.window.live-call #micBtn,.window.live-call #sendBtn,.window.live-call .composer-note,.window.live-call .char-count{display:none!important}
+.window.live-call #liveTalkBtn{height:48px;min-width:170px;border-radius:26px;background:linear-gradient(110deg,#ff405f,#a5163e);border:1px solid #ff9bab;color:#fff;font-size:12px;letter-spacing:1.4px;box-shadow:0 0 24px #ff315f55}
+.window.live-call .voice-live{justify-content:center;padding-bottom:12px}
+.call-orbit{width:146px;height:146px;display:grid;place-items:center;position:relative;margin-bottom:25px}
+.call-orbit-ring{position:absolute;inset:0;border:1px solid #66bfff88;border-radius:50%;box-shadow:0 0 28px #168bff44;animation:callRing 2.4s ease-out infinite}
+.call-orbit:before,.call-orbit:after{content:"";position:absolute;inset:12px;border:1px solid #ed4a7777;border-radius:50%;animation:callRing 2.4s ease-out infinite .8s}
+.call-orbit:after{inset:24px;border-color:#8cbcff88;animation-delay:1.5s}
+.call-avatar{width:92px;height:92px;display:grid;place-items:center;border-radius:50%;border:2px solid #f4f8ff;background:linear-gradient(145deg,#fff,#a8b8cc 48%,#284c78);color:#0b1a2c;font-size:48px;font-weight:900;box-shadow:0 0 30px #168bff99,0 0 35px #ef315944}
+.call-name{font-size:23px;font-weight:750;color:#f4f8ff;letter-spacing:.3px}
+.call-status{margin-top:9px;color:#a9c6e4;font-size:13px}
+.call-equalizer{height:32px;display:flex;align-items:center;gap:5px;margin:22px auto 14px}
+.call-equalizer i{width:4px;height:8px;border-radius:8px;background:linear-gradient(#fff,#5ebcff);animation:callWave .7s ease-in-out infinite alternate}
+.call-equalizer i:nth-child(2){animation-delay:.12s}.call-equalizer i:nth-child(3){animation-delay:.24s}.call-equalizer i:nth-child(4){animation-delay:.36s}.call-equalizer i:nth-child(5){animation-delay:.48s}.call-equalizer i:nth-child(6){animation-delay:.6s}.call-equalizer i:nth-child(7){animation-delay:.72s}
+.call-hint{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#7189a7}
+@keyframes callRing{0%{transform:scale(.85);opacity:.9}100%{transform:scale(1.28);opacity:0}}
+@keyframes callWave{to{height:28px;filter:brightness(1.4)}}
+
 </style>
 </head>
 <body>
@@ -891,6 +914,13 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
    <div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div>
    <p>I’m Emmy AI, your smart assistant. How can I help you today?</p>
   </div>
+ </div>
+ <div class="live-call-screen" id="liveCallScreen" aria-live="polite">
+  <div class="call-orbit"><div class="call-orbit-ring"></div><div class="call-avatar">E</div></div>
+  <div class="call-name">Emmy AI</div>
+  <div class="call-status" id="liveCallStatus">آپ کی بات سن رہی ہوں…</div>
+  <div class="call-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="call-hint">BotNexa Live Voice</div>
  </div>
  <form class="composer-wrap" id="chatForm">
   <div class="voice-live" id="voiceLive" role="status" aria-live="polite" hidden>
@@ -1013,10 +1043,29 @@ const messageInput=document.getElementById("messageInput"),sendBtn=document.getE
 let liveTalkMode=false;
 let restartLiveListening=()=>{};
 function playReplyAudio(text,button,onDone){
- if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){if(button)button.textContent="🔊";addMessage("Audio playback is not supported by this browser. Try Chrome or your device speech settings.","bot","error");if(onDone)onDone();return;}
- const synth=window.speechSynthesis;
- const start=()=>{const voices=synth.getVoices();const utterance=new SpeechSynthesisUtterance(text);const isUrdu=/[\u0600-\u06FF]/.test(text);utterance.lang=isUrdu?"ur-PK":"en-US";const preferred=voices.find(v=>isUrdu?/^ur(-|$)/i.test(v.lang):/^en(-|$)/i.test(v.lang));if(preferred)utterance.voice=preferred;utterance.rate=0.94;utterance.pitch=1;utterance.onend=()=>{if(button)button.textContent="🔊";if(onDone)onDone();};utterance.onerror=()=>{if(button)button.textContent="🔊";if(onDone)onDone();};if(button)button.textContent="⏹";synth.resume();synth.speak(utterance);};
- synth.cancel();if(synth.getVoices().length)start();else{let done=false;const ready=()=>{if(done)return;done=true;synth.removeEventListener?.("voiceschanged",ready);start();};synth.addEventListener?.("voiceschanged",ready);setTimeout(ready,900);}
+ if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){
+  if(button)button.textContent="🔊";
+  addMessage("اس براؤزر میں آواز چلانے کی سہولت دستیاب نہیں۔ Chrome میں دوبارہ کوشش کریں۔","bot","error");
+  if(onDone)onDone();return;
+ }
+ const synth=window.speechSynthesis;let finished=false;
+ const finish=(error)=>{if(finished)return;finished=true;if(button)button.textContent="🔊";if(error&&button)addMessage("آواز نہیں چل سکی۔ موبائل کی Text-to-Speech settings میں آواز/زبان چیک کریں۔","bot","error");if(onDone)onDone();};
+ const start=()=>{
+  const voices=synth.getVoices(),isUrdu=/[\u0600-\u06FF]/.test(text);
+  const preferred=voices.find(v=>isUrdu?/^ur([_-]|$)/i.test(v.lang):/^en([_-]|$)/i.test(v.lang));
+  const voice=preferred||voices.find(v=>v.default)||voices[0]||null;
+  const utterance=new SpeechSynthesisUtterance(text);
+  if(voice){utterance.voice=voice;utterance.lang=voice.lang||"en-US";}else utterance.lang=isUrdu?"ur-PK":"en-US";
+  utterance.rate=.9;utterance.pitch=1;utterance.volume=1;
+  utterance.onstart=()=>{if(button)button.textContent="⏹";};
+  utterance.onend=()=>finish(false);
+  utterance.onerror=e=>{if(e.error==="canceled"||e.error==="interrupted")finish(false);else finish(true);};
+  if(button)button.textContent="…";
+  try{synth.resume();synth.speak(utterance);}catch(e){finish(true);}
+ };
+ synth.cancel();
+ if(synth.getVoices().length)start();
+ else{let ready=false;const onVoices=()=>{if(ready)return;ready=true;synth.removeEventListener?.("voiceschanged",onVoices);start();};synth.addEventListener?.("voiceschanged",onVoices);setTimeout(onVoices,1200);}
 }
 function updateCharacterCount(){const remaining=4000-messageInput.value.length;charCount.textContent=remaining+" characters remaining";charCount.setAttribute("aria-label",remaining+" of 4000 characters remaining");}
 updateCharacterCount();
@@ -1200,8 +1249,8 @@ if(SpeechRecognition){
    else interimText+=part;
   }
   if(finalText.trim()){
-   const previous=messageInput.value.trim();messageInput.value=(previous?previous+" ":"")+finalText.trim();messageInput.dispatchEvent(new Event("input"));
-   if(liveTalkMode&&!sendBtn.disabled)setTimeout(()=>chatForm.requestSubmit(),120);
+   if(liveTalkMode){messageInput.value=finalText.trim();if(!sendBtn.disabled)setTimeout(()=>chatForm.requestSubmit(),120);}
+   else{const previous=messageInput.value.trim();messageInput.value=(previous?previous+" ":"")+finalText.trim();messageInput.dispatchEvent(new Event("input"));}
   }
   voiceLiveText.textContent=interimText.trim()||"سن رہا ہوں…";
  };
@@ -1235,7 +1284,7 @@ if(SpeechRecognition){
  };
  function stopVoiceInput(){manuallyStopped=true;listening=false;if(restartTimer)clearTimeout(restartTimer);try{recognition.stop();}catch(e){}setMicState(false);}
  restartLiveListening=()=>{if(!liveTalkMode||!chatWindow.classList.contains("open"))return;manuallyStopped=false;try{recognition.start();}catch(e){setTimeout(()=>{if(liveTalkMode&&!listening){try{recognition.start();}catch(ignore){setMicState(false);}}},700);}};
- liveTalkBtn.addEventListener("click",()=>{liveTalkMode=!liveTalkMode;liveTalkBtn.setAttribute("aria-pressed",String(liveTalkMode));liveTalkBtn.textContent=liveTalkMode?"END TALK":"LIVE TALK";if(liveTalkMode){setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="آپ کی بات سن رہا ہوں…";if(!listening){manuallyStopped=false;try{recognition.start();}catch(e){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");liveTalkMode=false;liveTalkBtn.setAttribute("aria-pressed","false");liveTalkBtn.textContent="LIVE TALK";}}}else{stopVoiceInput();window.speechSynthesis?.cancel();voiceLive.hidden=true;}});
+ liveTalkBtn.addEventListener("click",()=>{liveTalkMode=!liveTalkMode;chatWindow.classList.toggle("live-call",liveTalkMode);liveTalkBtn.setAttribute("aria-pressed",String(liveTalkMode));liveTalkBtn.textContent=liveTalkMode?"END TALK":"LIVE TALK";if(liveTalkMode){setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="آپ کی بات سن رہا ہوں…";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";if(!listening){manuallyStopped=false;try{recognition.start();}catch(e){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");liveTalkMode=false;liveTalkBtn.setAttribute("aria-pressed","false");liveTalkBtn.textContent="LIVE TALK";}}}else{stopVoiceInput();window.speechSynthesis?.cancel();voiceLive.hidden=true;chatWindow.classList.remove("live-call");}});
  closeBtn.addEventListener("click",stopVoiceInput);
  launcher.addEventListener("click",()=>{if(!chatWindow.classList.contains("open"))stopVoiceInput();});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&listening)stopVoiceInput();});
