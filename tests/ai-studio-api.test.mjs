@@ -49,7 +49,10 @@ test("AI Studio create rejects cross-origin writes before reading the body", asy
 });
 
 test("AI Studio item routes do not disclose whether a foreign clone exists", async () => {
-  const db = { prepare() { throw new Error("Missing session must be denied."); } };
+  const db = {
+    prepare() { throw new Error("Missing session must be denied."); },
+    batch() { throw new Error("Missing session must be denied."); }
+  };
   const response = await request("/account/businesses/biz-1/ai-clones/clone-secret", "GET", {}, {
     BOTNEXA_DB: db
   });
