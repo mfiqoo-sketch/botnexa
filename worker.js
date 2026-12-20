@@ -101,6 +101,119 @@ function loginPage(error = "") {
   <button type="submit">Login</button></form></main></body></html>`;
 }
 
+
+const DEFAULT_SITE_SETTINGS = {
+  theme: "dark",
+  accentColor: "#cbd2dc",
+  buttonStyle: "silver",
+  animations: true,
+  logoUrl: "",
+  popupStyle: "compact",
+  aiLanguage: "auto",
+  aiInstructions: ""
+};
+
+function validateSiteSettings(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const settings = { ...DEFAULT_SITE_SETTINGS };
+  if (["dark", "light", "system"].includes(value.theme)) settings.theme = value.theme;
+  else return null;
+  if (typeof value.accentColor !== "string" || !/^#[0-9a-fA-F]{6}$/.test(value.accentColor)) return null;
+  settings.accentColor = value.accentColor.toLowerCase();
+  if (!["silver", "solid", "outline"].includes(value.buttonStyle)) return null;
+  settings.buttonStyle = value.buttonStyle;
+  if (typeof value.animations !== "boolean") return null;
+  settings.animations = value.animations;
+  if (typeof value.logoUrl !== "string" || value.logoUrl.length > 500) return null;
+  if (value.logoUrl) {
+    try { if (new URL(value.logoUrl).protocol !== "https:") return null; }
+    catch { return null; }
+  }
+  settings.logoUrl = value.logoUrl;
+  if (!["compact", "wide"].includes(value.popupStyle)) return null;
+  settings.popupStyle = value.popupStyle;
+  if (!["auto", "ur", "en", "ur-en"].includes(value.aiLanguage)) return null;
+  settings.aiLanguage = value.aiLanguage;
+  if (typeof value.aiInstructions !== "string" || value.aiInstructions.length > 2000) return null;
+  settings.aiInstructions = value.aiInstructions.trim();
+  return settings;
+}
+
+async function adminSiteSettings(request, env) {
+  if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
+  if (request.method === "GET") {
+    const row = await env.BOTNEXA_DB.prepare(
+      "SELECT settings_json, updated_at FROM site_settings WHERE id = 1"
+    ).first();
+    if (!row) return json({ settings: DEFAULT_SITE_SETTINGS, updatedAt: null });
+    let stored;
+    try { stored = JSON.parse(row.settings_json); } catch { return json({ error: "Saved site settings are invalid." }, 503); }
+    const settings = validateSiteSettings(stored);
+    if (!settings) return json({ error: "Saved site settings need admin review." }, 503);
+    return json({ settings, updatedAt: row.updated_at || null });
+  }
+  if (request.method !== "PUT") return json({ error: "Method not allowed." }, 405);
+  if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+    return json({ error: "Request origin is not allowed." }, 403);
+  }
+  const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+  if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > 8192) return json({ error: "Settings are too large." }, 413);
+  const raw = await request.text();
+  if (new TextEncoder().encode(raw).byteLength > 8192) return json({ error: "Settings are too large." }, 413);
+  let body;
+  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+  const settings = validateSiteSettings(body?.settings);
+  if (!settings) return json({ error: "One or more settings are invalid." }, 400);
+  await env.BOTNEXA_DB.prepare(
+    "INSERT INTO site_settings (id, settings_json, updated_at) VALUES (1, ?, datetime('now')) " +
+    "ON CONFLICT(id) DO UPDATE SET settings_json = excluded.settings_json, updated_at = datetime('now')"
+  ).bind(JSON.stringify(settings)).run();
+  return json({ success: true, settings });
+}
+
+function customizationPage() {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BotNexa · Super Admin Customization</title><style>
+  *{box-sizing:border-box}body{margin:0;padding:22px;background:#0b0d10;color:#edf1f6;font:15px system-ui,Arial}
+  main{max-width:760px;margin:20px auto;padding:24px;background:#171c23;border:1px solid #ffffff20;border-radius:18px}
+  h1{font-size:25px;margin:0 0 6px}h2{font-size:17px;margin:24px 0 10px;color:#d9e0e8}
+  p,small{color:#aeb8c4;line-height:1.6}label{display:block;margin:12px 0 6px;color:#dce3eb;font-size:13px}
+  input,select,textarea,button{width:100%;padding:12px;border-radius:9px;border:1px solid #566170;background:#0d1218;color:#f4f6f9;font:inherit}
+  input[type=color],input[type=checkbox]{width:auto;vertical-align:middle}textarea{min-height:90px}
+  button{margin-top:18px;background:linear-gradient(135deg,#f0f2f5,#9ba7b5);color:#11161c;font-weight:750;border:0}
+  a{color:#d1bdf5}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.note{padding:12px;background:#101821;border:1px solid #354354;border-radius:10px}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}main{padding:17px}}
+  </style></head><body><main><h1>BotNexa · Super Admin</h1>
+  <p>Global website settings. Only the authenticated BotNexa administrator can open and save this panel.</p>
+  <p><a href="/admin">← Back to Business Admin</a></p>
+  <form id="settingsForm">
+   <h2>Appearance</h2><div class="grid">
+    <div><label for="theme">Website theme</label><select id="theme"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Use device setting</option></select></div>
+    <div><label for="accentColor">Accent colour</label><input id="accentColor" type="color" value="#cbd2dc"></div>
+    <div><label for="buttonStyle">Button design</label><select id="buttonStyle"><option value="silver">Silver</option><option value="solid">Solid</option><option value="outline">Outline</option></select></div>
+    <div><label for="popupStyle">Chat popup</label><select id="popupStyle"><option value="compact">Compact</option><option value="wide">Wide</option></select></div>
+   </div>
+   <label><input id="animations" type="checkbox"> Enable website animations</label>
+   <h2>Branding</h2><label for="logoUrl">Logo image URL (HTTPS)</label><input id="logoUrl" type="url" maxlength="500" placeholder="Add your BotNexa logo URL later">
+   <small>Logo upload and visual preview will be added in a later stage.</small>
+   <h2>Emmy AI defaults</h2><label for="aiLanguage">Default reply language</label><select id="aiLanguage"><option value="auto">Automatic</option><option value="ur">Urdu</option><option value="en">English</option><option value="ur-en">Urdu + English</option></select>
+   <label for="aiInstructions">Global instructions for Emmy</label><textarea id="aiInstructions" maxlength="2000" placeholder="Optional platform-wide guidance for Emmy"></textarea>
+   <div class="note"><small>These are platform-wide defaults. Individual businesses will not be able to edit this panel. Business-specific profile instructions remain separate.</small></div>
+   <button id="saveSettings" type="submit">Save Global Settings</button>
+   <p id="status" role="status" aria-live="polite">Loading settings…</p>
+  </form></main><script>
+  const form=document.getElementById("settingsForm"),status=document.getElementById("status"),save=document.getElementById("saveSettings");
+  const keys=["theme","accentColor","buttonStyle","popupStyle","logoUrl","aiLanguage","aiInstructions"];
+  async function read(response){const raw=await response.text();try{return raw?JSON.parse(raw):{};}catch{throw Error("Unexpected server response.");}}
+  function apply(s){for(const key of keys)document.getElementById(key).value=s[key]??"";document.getElementById("animations").checked=s.animations===true;}
+  async function load(){try{const r=await fetch("/admin/api/site-settings",{headers:{Accept:"application/json"}});const d=await read(r);if(!r.ok)throw Error(d.error||"Could not load settings.");apply(d.settings);status.textContent=d.updatedAt?"Saved settings loaded.":"Default settings loaded. Save to create your global settings record.";}catch(e){status.textContent=e.message||"Could not load settings.";}}
+  form.addEventListener("submit",async event=>{event.preventDefault();save.disabled=true;status.textContent="Saving…";const settings={};for(const key of keys)settings[key]=document.getElementById(key).value;settings.animations=document.getElementById("animations").checked;try{const r=await fetch("/admin/api/site-settings",{method:"PUT",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({settings})});const d=await read(r);if(!r.ok)throw Error(d.error||"Save failed.");apply(d.settings);status.textContent="Global settings saved securely.";}catch(e){status.textContent=e.message||"Save failed.";}finally{save.disabled=false;}});
+  load();
+  </script></body></html>`;
+}
+
 function dashboard() {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>BotNexa Business Admin</title>
@@ -147,7 +260,7 @@ function dashboard() {
   #status,#inboxStatus{color:#c0c8d2}
   @media(max-width:640px){body{background:linear-gradient(160deg,#0b0e12,#171c22)}}
   </style></head><body>
-  <main><h2>BotNexa · Business Admin</h2>
+  <main><h2>BotNexa · Business Admin</h2><p><a href="/admin/customization">⚙ Super Admin · Global Customization</a></p>
   <p class="muted">Create and manage separate business profiles. Emmy uses the selected profile when customers open its dedicated chat link.</p>
   <section class="panel" aria-labelledby="business-list-title">
    <h3 id="business-list-title">Your business profiles</h3>
@@ -812,6 +925,18 @@ export default {
       }
     }
 
+    if (path === "/admin/api/site-settings" && (method === "GET" || method === "PUT")) {
+      if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
+      try { return await adminSiteSettings(request, env); }
+      catch (error) {
+        console.error("Admin site settings failed:", error?.message || "DatabaseError");
+        return json({ error: "Global settings could not be processed." }, 503);
+      }
+    }
+    if (path === "/admin/api/site-settings" && method !== "GET" && method !== "PUT") {
+      return json({ error: "Method not allowed." }, 405);
+    }
+
     if (path === "/admin/api/conversations" && method === "GET") {
       if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
       return adminConversations(request, env);
@@ -1059,6 +1184,12 @@ export default {
 
     if (path === "/admin/logout" && method !== "POST") {
       return json({ error: "Method not allowed." }, 405);
+    }
+
+    if (path === "/admin/customization") {
+      if (method !== "GET") return json({ error: "Method not allowed." }, 405);
+      if (!await loggedIn(request, env)) return page(loginPage());
+      return page(customizationPage());
     }
 
     if (path === "/admin" || path === "/admin/") {

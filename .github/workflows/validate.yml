@@ -90,7 +90,7 @@ jobs:
 
           db = sqlite3.connect(":memory:")
           db.execute("PRAGMA foreign_keys = ON")
-          for filename in ("schema.sql", "business-profile-migration.sql", "tenant-integrity-migration.sql"):
+          for filename in ("schema.sql", "business-profile-migration.sql", "tenant-integrity-migration.sql", "site-settings-migration.sql"):
               db.executescript(Path(filename).read_text(encoding="utf-8"))
 
           db.executemany(
