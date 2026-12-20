@@ -1404,7 +1404,7 @@ chatForm.addEventListener("submit",async e=>{
  messageInput.value="";updateCharacterCount();messageInput.style.height="auto";setBusy(true);
  const typing={remove:()=>{}};
  try{
-  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:[...(voiceLanguage?.value==="ur-PK"?[{role:"system",content:"LANGUAGE MODE: Roman Urdu only. Reply in Pakistani Urdu written in Latin/English ABC letters, not Urdu/Arabic script and not Hindi/Devanagari. Use natural Pakistani Roman Urdu. Keep technical terms, model numbers and component names exactly as written. Continue this language for every reply unless the user explicitly asks to change language."}]:[]),...getRequestMessages()],...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:AbortSignal.timeout(35000)});
+  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:[...(voiceLanguage?.value==="ur-PK"?[{role:"system",message:"LANGUAGE MODE: Roman Urdu only. Reply in Pakistani Urdu written in Latin/English ABC letters, not Urdu/Arabic script and not Hindi/Devanagari. Use natural Pakistani Roman Urdu. Keep technical terms, model numbers and component names exactly as written. Continue this language for every reply unless the user explicitly asks to change language."}]:[]),...getRequestMessages().map(item=>({role:item.role,message:String(item.content||"").slice(0,4000)}))],...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:AbortSignal.timeout(35000)});
   const responseText=await response.text();
   if(requestSessionVersion!==chatSessionVersion)return;
   let data={},validJson=false;
