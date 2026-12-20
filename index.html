@@ -1045,13 +1045,13 @@ const messageInput=document.getElementById("messageInput"),sendBtn=document.getE
 let liveTalkMode=false;
 let restartLiveListening=()=>{};
 const LIVE_CALL_LIMIT_MS=3*60*1000;
-let liveCallDeadline=0,liveCallTimerInterval=null;
+let liveCallDeadline=0,liveCallTimerInterval=null,finishLiveTalk=()=>{};
 function updateLiveCallTimer(){
  const el=document.getElementById("liveCallTimer");if(!el)return;
  const left=Math.max(0,liveCallDeadline-Date.now()),seconds=Math.ceil(left/1000);
  el.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
  el.classList.toggle("warning",seconds<=30);
- if(left<=0&&liveTalkMode)endLiveTalk(true);
+ if(left<=0&&liveTalkMode)finishLiveTalk(true);
 }
 function startLiveCallTimer(){
  clearInterval(liveCallTimerInterval);liveCallDeadline=Date.now()+LIVE_CALL_LIMIT_MS;updateLiveCallTimer();
@@ -1353,6 +1353,7 @@ if(SpeechRecognition){
   if(status)status.textContent=timeExpired?"مفت وقت ختم ہو گیا — دوبارہ کال شروع کریں":"کال ختم ہو گئی";
   const timer=document.getElementById("liveCallTimer");if(timer)timer.textContent="00:00";
  }
+ finishLiveTalk=endLiveTalk;
  restartLiveListening=()=>{if(!liveTalkMode||!chatWindow.classList.contains("open"))return;manuallyStopped=false;try{recognition.start();}catch(e){setTimeout(()=>{if(liveTalkMode&&!listening){try{recognition.start();}catch(ignore){setMicState(false);}}},700);}};
  liveTalkBtn.addEventListener("click",()=>{if(liveTalkMode){endLiveTalk(false);return;}liveTalkMode=true;primeSpeechOutput();chatWindow.classList.add("live-call");liveTalkBtn.setAttribute("aria-pressed","true");liveTalkBtn.textContent="END TALK";setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="آپ کی بات سن رہی ہوں…";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";startLiveCallTimer();if(!listening){manuallyStopped=false;try{recognition.start();}catch(e){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");endLiveTalk(false);}}});
  closeBtn.addEventListener("click",stopVoiceInput);
