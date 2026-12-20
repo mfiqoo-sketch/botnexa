@@ -1,29 +1,39 @@
-# BotNexa Free Multilingual Voice — Preview Setup
+# BotNexa Free Multilingual AI and Voice — Preview Setup
 
-This branch replaces the paid OpenAI Realtime path with a low-usage, no-voice-provider-key design.
+This branch uses Cloudflare Workers AI for chat and speech recognition, plus the phone's built-in speech voice for audio replies.
 
-## Voice architecture
+## What changed
+- Chat model: \`@cf/zai-org/glm-4.7-flash\`, a multilingual dialogue model.
+- Speech recognition: \`@cf/openai/whisper\`, multilingual speech-to-text.
+- Spoken replies: browser/device Speech Synthesis; no paid TTS API.
+- Live Talk: continuous microphone capture with local silence detection and turn-by-turn transcription.
+- Call duration: maximum 2 minutes.
+- Sounds: one short connect tone and one different end tone; no tones between turns.
+- OpenAI Realtime and OpenAI transcription endpoints have been removed from this branch.
+- OpenRouter is no longer required by this branch.
 
-- Speech recognition: Cloudflare Workers AI Whisper (\`@cf/openai/whisper\`) through the Worker-only \`AI\` binding.
-- Live Talk: browser microphone capture with silence detection; each spoken turn is transcribed and sent to BotNexa chat.
-- Voice replies: the device/browser's built-in Speech Synthesis engine. No paid TTS API is called.
-- Call duration: hard maximum of 2 minutes per call.
-- Sounds: one short tone when the call connects and one different tone when it ends. No turn-by-turn beeps.
-- Language: Whisper is multilingual; the chat assistant is asked to reply in the customer's language. TTS selects a matching installed device voice when available.
+## Cloudflare configuration
+The Worker configuration declares an \`AI\` binding:
 
-## Cloudflare setup
+\`\`\`json
+"ai": { "binding": "AI" }
+\`\`\`
 
-The Worker configuration declares an \`AI\` binding for Workers AI. Cloudflare's Workers AI free allocation is 10,000 Neurons per day. On the Workers Free plan, requests stop when the daily allocation or rate limit is reached; they do not automatically switch to a paid voice provider.
+Cloudflare currently includes 10,000 Workers AI Neurons per day at no charge. To keep this strictly free, the Cloudflare account must remain on the Workers Free plan. On the Free plan, requests stop when the daily allocation or rate limit is reached. Do not upgrade, add paid credits, or enable a paid plan for this project.
 
-**Important:** if the Cloudflare account is on a paid Workers plan, usage above the included free allocation may be billable. Confirm the account plan and AI usage before enabling. No \`OPENAI_API_KEY\` is required for voice.
+If the account is already on a paid Workers plan, usage beyond the included allocation may be billed. Confirm the plan before deployment.
 
-## Device limits
+## Device voice limitations
+The app selects a matching installed voice for the reply language. It cannot install missing voices. If Android has no Urdu voice installed, Urdu transcription and Urdu text replies can still work, but spoken Urdu may not be available until an Urdu TTS voice is installed.
 
-- The browser can only speak languages for which the phone/browser has a suitable installed speech voice.
-- If the phone has no Urdu voice, transcription can still work, but spoken Urdu replies may not be available until an Urdu voice is installed in Android Text-to-Speech settings.
-- Real-world Urdu, English, and mixed-language testing is required before production release.
+## Preview checklist
+1. Confirm the Cloudflare account is on Workers Free.
+2. Confirm the AI binding is enabled in Preview.
+3. Test Urdu, English, and mixed speech.
+4. Check one other language if a matching device voice is installed.
+5. Confirm the call stops at 02:00.
+6. Confirm there is one tone on connection and one on hang-up only.
+7. Confirm no turn-transition beeps and no microphone echo during Emmy's speech.
+8. Confirm daily quota exhaustion stops requests and never falls back to a paid provider.
 
-## Release safety
-
-- This is a preview branch. Production \`main\` is unchanged.
-- Do not merge or deploy until the preview is tested on Android Chrome.
+This remains a preview branch. Production \`main\` has not been changed or deployed.
