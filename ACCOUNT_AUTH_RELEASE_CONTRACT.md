@@ -18,15 +18,26 @@ Implemented in source and covered by automated tests: password hashing, session 
 - Membership authorization must match the authenticated user ID, exact business ID, and server-selected allowed role.
 - Application rate-limit subjects are HMAC-SHA-256 pseudonymized with a dedicated `ACCOUNT_RATE_LIMIT_SECRET` (minimum 32 characters); never reuse `OPENROUTER_API_KEY`. Rotate this secret only with a planned rate-limit bucket reset.
 
-## Email delivery decision: still required
+## Email delivery decision: provider candidate identified; activation blocked
 
-Before self-service registration can be released, select and configure an email provider that supports both:
-1. Verification messages with a one-time link.
-2. Password-reset messages with a one-time link.
+**Brevo is the current no-cost candidate for a later adult-managed setup, not an activated integration or final provider selection.** Its published transactional-email free tier currently advertises up to 300 emails per day. Official documentation also says the sender address must be registered and verified, and domain authentication requires a domain the sender owns and controls. Free mailbox domains such as Gmail/Yahoo cannot be authenticated; unauthenticated senders may be filtered or rejected by major mailbox providers.
 
-Do not accept a provider choice based only on a free-tier claim. Confirm sender/domain verification, delivery limits, API authentication, privacy terms, and whether the account can be operated from the project owner's region. Store provider credentials only as Cloudflare Worker secrets. Never place tokens, API keys, or passwords in GitHub or browser code.
+Official references checked on 2026-12-20:
+- Transactional email and free-tier details: https://www.brevo.com/products/transactional-email/
+- Sender creation and verification: https://help.brevo.com/hc/en-us/articles/208836149-Create-a-new-sender-From-name-and-From-email
+- Domain authentication requirements: https://help.brevo.com/hc/en-us/articles/17286219877778-FAQs-About-domain-authentication-Brevo-code-DKIM-DMARC
+- Domain authentication steps: https://help.brevo.com/hc/en-us/articles/12163873383186-Authenticate-your-domain-with-Brevo-Brevo-code-DKIM-DMARC
 
-Until this decision and delivery integration exist, do not expose registration, verification, or password-reset endpoints.
+**Current blocker:** BotNexa currently uses GitHub Pages and a workers.dev hostname; it does not yet have a custom sending domain. Do not attempt production email delivery from a free mailbox or an unowned platform hostname. No provider account has been created, no API key has been requested, and no email has been sent.
+
+Before activation:
+1. Obtain explicit approval for any custom-domain purchase after showing first-year and renewal costs.
+2. Have the responsible adult/project account owner create and verify the provider account and sending domain.
+3. Confirm current plan limits, sender verification, privacy terms, and service availability for the account owner.
+4. Add the provider API key only as a Cloudflare Worker secret; never place it in GitHub or browser code.
+5. Implement and test verification and password-reset email delivery before exposing the related public endpoints.
+
+Until those steps and the remaining account-security release gates are complete, do not expose registration, verification, or password-reset endpoints.
 
 ## Endpoint status and remaining contract
 
