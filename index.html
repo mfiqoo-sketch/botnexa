@@ -1109,7 +1109,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
     <label for="voiceLanguage">Voice language</label>
     <select id="voiceLanguage" aria-label="Voice input language">
      <option value="en-US">English</option>
-     <option value="ur-PK">Roman Urdu</option>
+     <option value="ur-PK">Roman Urdu (ABC)</option>
     </select>
    </div>
    <div class="voice-live" id="voiceLive" role="status" aria-live="polite" hidden>
@@ -1404,7 +1404,7 @@ chatForm.addEventListener("submit",async e=>{
  messageInput.value="";updateCharacterCount();messageInput.style.height="auto";setBusy(true);
  const typing={remove:()=>{}};
  try{
-  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:getRequestMessages(),...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:AbortSignal.timeout(35000)});
+  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:[...(voiceLanguage?.value==="ur-PK"?[{role:"system",content:"LANGUAGE MODE: Roman Urdu only. Reply in Pakistani Urdu written in Latin/English ABC letters, not Urdu/Arabic script and not Hindi/Devanagari. Use natural Pakistani Roman Urdu. Keep technical terms, model numbers and component names exactly as written. Continue this language for every reply unless the user explicitly asks to change language."}]:[]),...getRequestMessages()],...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:AbortSignal.timeout(35000)});
   const responseText=await response.text();
   if(requestSessionVersion!==chatSessionVersion)return;
   let data={},validJson=false;
@@ -1489,8 +1489,9 @@ if(SpeechRecognition){
    else interimText+=part;
   }
   if(finalText.trim()){
-   if(liveTalkMode){messageInput.value=finalText.trim();stopVoiceInput();if(!sendBtn.disabled)setTimeout(()=>chatForm.requestSubmit(),180);}
-   else{const previous=messageInput.value.trim();messageInput.value=(previous?previous+" ":"")+finalText.trim();messageInput.dispatchEvent(new Event("input"));}
+   const recognizedText=voiceLanguage?.value==="ur-PK"?romanizeUrdu(finalText.trim()):finalText.trim();
+   if(liveTalkMode){messageInput.value=recognizedText;stopVoiceInput();if(!sendBtn.disabled)setTimeout(()=>chatForm.requestSubmit(),180);}
+   else{const previous=messageInput.value.trim();messageInput.value=(previous?previous+" ":"")+recognizedText;messageInput.dispatchEvent(new Event("input"));}
   }
   voiceLiveText.textContent=interimText.trim()||"سن رہا ہوں…";if(liveTalkMode){const s=document.getElementById("liveCallStatus");if(s)s.textContent=finalText.trim()?"آپ کی بات سمجھ رہی ہوں…":interimText.trim()?"آپ بول رہے ہیں…":"آپ کی بات سن رہی ہوں…";}
  };
