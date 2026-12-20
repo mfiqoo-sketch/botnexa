@@ -52,3 +52,34 @@ test("global customization page rejects non-GET methods", async () => {
   const response = await request("/admin/customization", "POST");
   assert.equal(response.status, 405);
 });
+
+
+test("public settings endpoint exposes appearance defaults but not private AI instructions", async () => {
+  const db = {
+    prepare(sql) {
+      assert.match(sql, /SELECT settings_json FROM site_settings/);
+      return { first: async () => ({ settings_json: JSON.stringify({
+        theme: "light", accentColor: "#123abc", buttonStyle: "outline",
+        animations: false, logoUrl: "https://example.com/logo.png",
+        popupStyle: "wide", aiLanguage: "ur", aiInstructions: "private admin guidance"
+      }) }) };
+    }
+  };
+  const response = await request("/api/public-settings", "GET", {}, undefined, { BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.deepEqual(data.settings, {
+    theme: "light", accentColor: "#123abc", buttonStyle: "outline",
+    animations: false, logoUrl: "https://example.com/logo.png", popupStyle: "wide"
+  });
+  assert.equal(JSON.stringify(data).includes("private admin guidance"), false);
+});
+
+test("public settings endpoint safely falls back to defaults when D1 is unavailable", async () => {
+  const response = await request("/api/public-settings");
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.settings.theme, "dark");
+  assert.equal(data.settings.buttonStyle, "silver");
+  assert.equal(data.settings.popupStyle, "compact");
+});
