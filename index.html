@@ -1180,7 +1180,7 @@ window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change",(
 // Load platform-wide defaults configured by the authenticated Super Admin.
 async function applyGlobalSiteSettings(){
  try{
-  const response=await fetch("https://botnexa-api.mfiqoo.workers.dev/api/public-settings",{headers:{Accept:"application/json"}});
+  const response=await fetch(`${API_BASE}/api/public-settings`,{headers:{Accept:"application/json"}});
   if(!response.ok)return;
   const data=await response.json(),settings=data.settings||{};
   if(["light","dark","system"].includes(settings.theme)){
@@ -1250,7 +1250,8 @@ document.addEventListener("keydown",event=>{
  if(event.key==="Escape"&&document.activeElement===dashboardSearch){dashboardSearch.value="";filterWorkspace("");dashboardSearch.blur();}
 });
 
-const API_URL="https://botnexa-api.mfiqoo.workers.dev/api/chat";
+const API_BASE=location.hostname==="mfiqoo-sketch.github.io"?"https://botnexa-api.mfiqoo.workers.dev":"";
+const API_URL=`${API_BASE}/api/chat`;
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
 const closeBtn=null,newChatBtn=document.getElementById("newChat"),downloadChatBtn=document.getElementById("downloadChat"),launcherIcon=document.getElementById("launcherIcon");
 const chatBody=document.getElementById("chatBody"),chatForm=document.getElementById("chatForm");
