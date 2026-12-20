@@ -1,8 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
 <title id="title">BotNexa</title>
-<defs><linearGradient id="bg" x1="40" y1="20" x2="470" y2="490" gradientUnits="userSpaceOnUse"><stop stop-color="#142b50"/><stop offset=".55" stop-color="#0b1428"/><stop offset="1" stop-color="#17102f"/></linearGradient><linearGradient id="metal" x1="115" y1="78" x2="405" y2="435" gradientUnits="userSpaceOnUse"><stop stop-color="#f4ffff"/><stop offset=".3" stop-color="#8de9f2"/><stop offset=".68" stop-color="#8ca8ff"/><stop offset="1" stop-color="#c6a0ff"/></linearGradient><filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="10" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<path d="M128 76H278C378 76 430 120 430 198C430 249 404 282 359 302C421 320 452 360 452 419C452 493 394 436 288 436H128Z M210 151V264H280C325 264 349 246 349 208C349 172 326 151 280 151Z M210 340V435H292C340 435 366 416 366 383C366 354 341 340 292 340Z" fill="url(#metal)" fill-rule="evenodd" filter="url(#glow)"/>
-<path d="M128 76V436" stroke="#e7ffff" stroke-opacity=".8" stroke-width="7" stroke-linecap="round"/>
-<circle cx="397" cy="92" r="9" fill="#8de9f2"/><circle cx="423" cy="118" r="5" fill="#c6a0ff"/>
+<defs>
+  <linearGradient id="bg" x1="42" y1="24" x2="470" y2="490" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#153b5b"/><stop offset=".56" stop-color="#0a1a30"/><stop offset="1" stop-color="#171a3d"/>
+  </linearGradient>
+  <linearGradient id="mark" x1="120" y1="104" x2="392" y2="410" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#baf8f1"/><stop offset=".48" stop-color="#63d7e7"/><stop offset="1" stop-color="#9b9cff"/>
+  </linearGradient>
+</defs>
+<rect x="12" y="12" width="488" height="488" rx="116" fill="url(#bg)"/>
+<rect x="13" y="13" width="486" height="486" rx="115" fill="none" stroke="#b9eaff" stroke-opacity=".22" stroke-width="2"/>
+<path d="M151 154c0-20 16-36 36-36h137c20 0 36 16 36 36v112c0 20-16 36-36 36h-74l-62 49v-49h-1c-20 0-36-16-36-36V154Z" fill="none" stroke="url(#mark)" stroke-width="22" stroke-linejoin="round"/>
+<path d="M202 219h108M202 269l108-1M202 319l108-1" stroke="url(#mark)" stroke-width="19" stroke-linecap="round"/>
+<circle cx="202" cy="219" r="11" fill="#d7fffb"/><circle cx="310" cy="269" r="11" fill="#c7c8ff"/><circle cx="202" cy="319" r="11" fill="#d7fffb"/>
+<path d="M350 110h34M367 93v34" stroke="#9da8ff" stroke-width="8" stroke-linecap="round" opacity=".9"/>
 </svg>
