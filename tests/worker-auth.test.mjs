@@ -743,3 +743,64 @@ test("chat endpoint fails closed when the rate limiter throws", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("voice transcription rejects cross-origin requests", async () => {
+  let modelCalls = 0;
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://attacker.example", "CF-Connecting-IP": "203.0.113.20" },
+    body: form
+  }), { ...env, AI: { run: async () => { modelCalls++; return { text: "hello" }; } } });
+  assert.equal(response.status, 403);
+  assert.equal(modelCalls, 0);
+});
+
+test("voice transcription rejects requests when the free AI binding is missing", async () => {
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test", "CF-Connecting-IP": "203.0.113.21" },
+    body: form
+  }), env);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "The free voice service is not connected yet. Please try again later."
+  });
+});
+
+test("voice transcription sends validated audio bytes to Cloudflare Whisper", async () => {
+  let limiterKey = "";
+  let modelName = "";
+  let audioBytes = [];
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([11, 22, 33, 44])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test", "CF-Connecting-IP": "203.0.113.22" },
+    body: form
+  }), {
+    ...env,
+    AI: {
+      run: async (model, input) => {
+        modelName = model;
+        audioBytes = input.audio;
+        return { text: "Hello from Whisper." };
+      }
+    },
+    BOTNEXA_CHAT_LIMITER: {
+      limit: async ({ key }) => {
+        limiterKey = key;
+        return { success: true };
+      }
+    }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { text: "Hello from Whisper." });
+  assert.equal(modelName, "@cf/openai/whisper");
+  assert.deepEqual(audioBytes, [11, 22, 33, 44]);
+  assert.equal(limiterKey, "public-voice-transcribe:203.0.113.22");
+});
