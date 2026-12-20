@@ -157,3 +157,43 @@ test("account business profile denies access without a session", async () => {
     error: "Business access denied."
   });
 });
+
+test("CORS preflight allows only the exact current website origin", async () => {
+  const allowed = await request("/api/health", "OPTIONS", {
+    Origin: siteOrigin,
+    "Access-Control-Request-Method": "POST",
+    "Access-Control-Request-Headers": "content-type"
+  });
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), siteOrigin);
+  assert.equal(allowed.headers.get("Access-Control-Allow-Methods"), "GET, POST, PUT, OPTIONS");
+  assert.equal(allowed.headers.get("Access-Control-Allow-Credentials"), null);
+
+  const hostile = await request("/api/health", "OPTIONS", {
+    Origin: "https://mfiqoo-sketch.github.io.attacker.example",
+    "Access-Control-Request-Method": "POST"
+  });
+  assert.equal(hostile.status, 403);
+  assert.equal(hostile.headers.get("Access-Control-Allow-Origin"), null);
+});
+
+test("CORS preflight rejects unsupported methods and request headers", async () => {
+  const method = await request("/api/health", "OPTIONS", {
+    Origin: siteOrigin,
+    "Access-Control-Request-Method": "DELETE"
+  });
+  assert.equal(method.status, 405);
+
+  const header = await request("/api/health", "OPTIONS", {
+    Origin: siteOrigin,
+    "Access-Control-Request-Method": "POST",
+    "Access-Control-Request-Headers": "authorization, content-type"
+  });
+  assert.equal(header.status, 400);
+});
+
+test("API responses do not enable credentialed cross-site requests", async () => {
+  const response = await request("/");
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), siteOrigin);
+  assert.equal(response.headers.get("Access-Control-Allow-Credentials"), null);
+});
