@@ -1,0 +1,24 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/config-schema.json",
+  "name": "botnexa-api",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-20",
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "BOTNEXA_DB",
+      "database_name": "botnexa-db",
+      "database_id": "e8232342-51aa-44a6-917f-dcefecbca725"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "BOTNEXA_CHAT_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 20,
+        "period": 60
+      }
+    }
+  ]
+}
