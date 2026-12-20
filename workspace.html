@@ -58,6 +58,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#263d79aa,transparent 35%),rad
  <div class="nav-label">WORKSPACE</div>
  <nav class="nav-wrap" aria-label="Workspace sections">
   <button class="nav active" data-page="overview"><b>⌂</b> Overview</button>
+  <button class="nav" data-page="ai-studio"><b>✦</b> AI Studio</button>
   <button class="nav" data-page="profile"><b>▤</b> Business profile</button>
   <button class="nav" data-page="services"><b>✧</b> Services & pricing</button>
   <button class="nav" data-page="customers"><b>♙</b> Customers</button>
@@ -80,6 +81,38 @@ body{background:radial-gradient(ellipse at 12% 0%,#263d79aa,transparent 35%),rad
    <article class="card"><h2 class="section-title">Build status</h2><p class="section-copy">The workspace navigation is interactive. Data-backed business modules are being developed separately.</p><span class="status">Early access · Preview</span></article>
   </div>
  </section>
+
+ <section class="panel" id="page-ai-studio">
+  <div class="welcome"><div><div class="eyebrow">AI CONFIGURATION</div><h1>AI Studio</h1><div class="muted">Create a separate assistant draft and organize the business knowledge it should use.</div></div><span class="status">Local draft mode</span></div>
+  <div class="notice" style="margin-bottom:16px">This first AI Studio version saves drafts only in this browser. Cloud sync, live AI clone provisioning and website embed activation are not enabled yet. Do not enter confidential customer data here.</div>
+  <div class="grid">
+   <article class="card">
+    <h2 class="section-title">Your AI assistants</h2><p class="section-copy">Create one assistant draft per business or website.</p>
+    <form id="cloneForm">
+     <div class="field"><label for="cloneName">Assistant name</label><input id="cloneName" maxlength="80" placeholder="e.g. Store Support AI" required></div>
+     <div class="field"><label for="cloneBusiness">Business / website name</label><input id="cloneBusiness" maxlength="120" placeholder="Business name" required></div>
+     <div class="field"><label for="cloneUrl">Website URL</label><input id="cloneUrl" type="url" maxlength="300" placeholder="https://example.com"></div>
+     <button class="btn primary" type="submit">＋ Create AI draft</button>
+    </form>
+    <div id="cloneList" style="display:grid;gap:9px;margin-top:17px" aria-live="polite"></div>
+   </article>
+   <article class="card">
+    <h2 class="section-title">Knowledge folder</h2><p class="section-copy">Choose an assistant, then add the facts it should know.</p>
+    <div class="field"><label for="knowledgeDescription">Business description</label><textarea id="knowledgeDescription" rows="2" maxlength="3000" placeholder="What does this business do?"></textarea></div>
+    <div class="field"><label for="knowledgeServices">Services / products</label><textarea id="knowledgeServices" rows="3" maxlength="5000" placeholder="List services or products, one per line."></textarea></div>
+    <div class="field"><label for="knowledgePricing">Prices</label><textarea id="knowledgePricing" rows="2" maxlength="3000" placeholder="Confirmed prices and conditions."></textarea></div>
+    <div class="field"><label for="knowledgeFaq">Frequently asked questions</label><textarea id="knowledgeFaq" rows="3" maxlength="5000" placeholder="Question: ...&#10;Answer: ..."></textarea></div>
+    <div class="field"><label for="knowledgeContact">Contact details / opening hours</label><textarea id="knowledgeContact" rows="2" maxlength="2000" placeholder="Phone, email, address, opening hours."></textarea></div>
+    <div class="field"><label for="knowledgeRules">AI instructions</label><textarea id="knowledgeRules" rows="2" maxlength="3000" placeholder="Tone, language, boundaries and special guidance."></textarea></div>
+    <div class="field"><label for="knowledgeFile">Add a text knowledge file (.txt or .md)</label><input id="knowledgeFile" type="file" accept=".txt,.md,text/plain,text/markdown"><span class="muted" id="knowledgeFileStatus">Files are read locally; max 30 KB per file.</span></div>
+    <div class="actions"><button class="btn primary" id="saveKnowledge" type="button">Save knowledge draft</button><span id="knowledgeSaved" class="muted" role="status"></span></div>
+   </article>
+  </div>
+  <article class="card" style="margin-top:15px">
+   <h2 class="section-title">Website connection</h2><p class="section-copy">The secure embed system is the next development phase.</p>
+   <div class="empty"><strong>Not connected yet</strong>Live website widget, approved-domain verification, cloud knowledge storage and per-assistant public embed codes are not active. This panel will only show a real connection code after those services are implemented and tested.</div>
+  </article>
+ </section>
  <section class="panel" id="page-profile">
   <div class="welcome"><div><div class="eyebrow">BUSINESS SETUP</div><h1>Business profile</h1><div class="muted">Add basic details for your workspace.</div></div></div>
   <div class="card" style="max-width:720px"><div class="notice">Private local draft only. This form does not create an online business account, sync across devices, or connect customer records yet.</div>
@@ -98,7 +131,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#263d79aa,transparent 35%),rad
 </main>
 </div>
 <script>
-const labels={overview:"Overview",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",settings:"Settings"};
+const labels={overview:"Overview","ai-studio":"AI Studio",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",settings:"Settings"};
 function openPage(name){if(!labels[name])return;document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("crumbName").textContent=labels[name];if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);}
 document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>openPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();openPage(a.dataset.go)}));
@@ -108,6 +141,51 @@ fields.forEach(id=>{document.getElementById(id).value=profile[id]||"";});
 function refreshProfile(){const ready=!!(document.getElementById("businessName").value.trim());document.getElementById("profileStatus").textContent=ready?"Draft saved":"Not set up";}
 refreshProfile();
 document.getElementById("profileForm").addEventListener("submit",e=>{e.preventDefault();const data={};fields.forEach(id=>data[id]=document.getElementById(id).value.trim());try{localStorage.setItem("botnexa-business-profile",JSON.stringify(data));document.getElementById("profileSaved").textContent="Saved on this device.";refreshProfile();}catch(err){document.getElementById("profileSaved").textContent="Could not save in this browser.";}}); 
+
+const cloneStoreKey="botnexa-ai-clones-v1";
+let clones=[];let activeCloneId="";
+try{const saved=JSON.parse(localStorage.getItem(cloneStoreKey)||"[]");if(Array.isArray(saved))clones=saved.slice(0,30);}catch(e){clones=[];}
+function persistClones(){try{localStorage.setItem(cloneStoreKey,JSON.stringify(clones));return true;}catch(e){return false;}}
+function renderClones(){
+ const list=document.getElementById("cloneList");list.replaceChildren();
+ if(!clones.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No AI drafts yet. Create your first assistant above.";list.append(empty);return;}
+ clones.forEach(clone=>{
+  const card=document.createElement("div");card.className="quick";
+  const button=document.createElement("button");button.type="button";button.className="btn";button.style.textAlign="left";button.style.width="100%";
+  button.style.borderColor=clone.id===activeCloneId?"#73e9e2":"#3b5684";
+  const strong=document.createElement("strong");strong.textContent=clone.name;
+  const small=document.createElement("span");small.textContent=clone.business+(clone.url?" · "+clone.url:"");
+  button.append(strong,small);button.addEventListener("click",()=>selectClone(clone.id));card.append(button);list.append(card);
+ });
+}
+const knowledgeFields={description:"knowledgeDescription",services:"knowledgeServices",pricing:"knowledgePricing",faq:"knowledgeFaq",contact:"knowledgeContact",instructions:"knowledgeRules"};
+function selectClone(id){
+ const clone=clones.find(item=>item.id===id);if(!clone)return;activeCloneId=id;
+ Object.entries(knowledgeFields).forEach(([key,fieldId])=>document.getElementById(fieldId).value=clone.knowledge?.[key]||"");
+ document.getElementById("knowledgeSaved").textContent="Editing draft: "+clone.name;
+ renderClones();
+}
+document.getElementById("cloneForm").addEventListener("submit",event=>{
+ event.preventDefault();
+ if(clones.length>=30){document.getElementById("knowledgeSaved").textContent="Maximum 30 local drafts reached.";return;}
+ const name=document.getElementById("cloneName").value.trim(),business=document.getElementById("cloneBusiness").value.trim(),url=document.getElementById("cloneUrl").value.trim();
+ if(!name||!business)return;
+ const clone={id:"draft-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7),name,business,url,knowledge:{},createdAt:new Date().toISOString()};
+ clones.unshift(clone);if(!persistClones()){clones.shift();document.getElementById("knowledgeSaved").textContent="Browser storage is unavailable.";return;}
+ document.getElementById("cloneForm").reset();selectClone(clone.id);document.getElementById("knowledgeSaved").textContent="AI draft created on this device.";
+});
+document.getElementById("saveKnowledge").addEventListener("click",()=>{
+ const clone=clones.find(item=>item.id===activeCloneId);if(!clone){document.getElementById("knowledgeSaved").textContent="Create or select an AI draft first.";return;}
+ const knowledge={};Object.entries(knowledgeFields).forEach(([key,fieldId])=>knowledge[key]=document.getElementById(fieldId).value.trim());
+ const file=document.getElementById("knowledgeFile").files[0];
+ const save=()=>{clone.knowledge=knowledge;if(!persistClones()){document.getElementById("knowledgeSaved").textContent="Could not save this draft in browser storage.";return;}document.getElementById("knowledgeSaved").textContent="Knowledge draft saved on this device.";};
+ if(file){
+  if(file.size>30*1024){document.getElementById("knowledgeFileStatus").textContent="File too large. Maximum 30 KB.";return;}
+  if(!/\.(txt|md)$/i.test(file.name)){document.getElementById("knowledgeFileStatus").textContent="Only .txt and .md files are supported in this version.";return;}
+  file.text().then(text=>{knowledge.fileName=file.name;knowledge.fileText=text.slice(0,30000);save();document.getElementById("knowledgeFileStatus").textContent="Added locally: "+file.name;}).catch(()=>{document.getElementById("knowledgeFileStatus").textContent="Could not read this file.";});
+ }else save();
+});
+renderClones();
 const initial=location.hash.slice(1);if(labels[initial])openPage(initial);
 </script>
 </body></html>
