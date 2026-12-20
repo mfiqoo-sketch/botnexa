@@ -752,6 +752,19 @@ async function adminBusinesses(request, env, method) {
   if (!name || name.length > 160) return json({ error: "Enter a valid business name (maximum 160 characters)." }, 400);
   const id = crypto.randomUUID();
   try {
+    await env.BOTNEXA_DB.prepare(`
+      CREATE TABLE IF NOT EXISTS business_profiles (
+        business_id TEXT PRIMARY KEY,
+        description TEXT NOT NULL DEFAULT '',
+        services TEXT NOT NULL DEFAULT '',
+        pricing TEXT NOT NULL DEFAULT '',
+        faq TEXT NOT NULL DEFAULT '',
+        contact TEXT NOT NULL DEFAULT '',
+        instructions TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+      )
+    `).run();
     await env.BOTNEXA_DB.batch([
       env.BOTNEXA_DB.prepare("INSERT INTO businesses (id,name,status) VALUES (?,?,'active')").bind(id,name),
       env.BOTNEXA_DB.prepare(
