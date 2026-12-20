@@ -41,10 +41,10 @@
     },
     {
       "@type": "Question",
-      "name": "How does Sophie answer questions about a business?",
+      "name": "How does Emmy answer questions about a business?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sophie can use the business information configured in that business profile, such as services, pricing and frequently asked questions. Businesses should keep this information accurate and up to date."
+        "text": "Emmy can use the business information configured in that business profile, such as services, pricing and frequently asked questions. Businesses should keep this information accurate and up to date."
       }
     },
     {
@@ -839,7 +839,7 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
 /* Voice interface cleanup: keep only the essential call controls. */
 .message-speak,.call-status,.call-audio-test,.call-hint,.call-equalizer,.voice-live,.composer-note,.char-count,.typing{display:none!important}
 
-/* Sophie compact premium assistant modal */
+/* Emmy compact premium assistant modal */
 body.assistant-open{overflow:hidden!important;overscroll-behavior:none;touch-action:none}
 body.assistant-open .site{filter:blur(5px) brightness(.62);pointer-events:none;user-select:none}\nbody.assistant-open .chat-body{touch-action:pan-y;overscroll-behavior:contain}
 body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;background:#080b10a8;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);pointer-events:none}
@@ -871,7 +871,7 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
   <p class="appearance-copy">Make BotNexa comfortable to use. These preferences are saved on this device.</p>
   <label class="appearance-field" for="themeSelect"><span>Color theme</span><select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Use device setting</option></select></label>
   <label class="appearance-field" for="motionToggle"><span>Interface animations</span><input id="motionToggle" type="checkbox" checked></label>
-  <p class="appearance-hint">Global branding and Sophie defaults are managed by the BotNexa Super Admin. Business-specific details are managed separately in Business Admin.</p>
+  <p class="appearance-hint">Global branding and Emmy defaults are managed by the BotNexa Super Admin. Business-specific details are managed separately in Business Admin.</p>
  </section>
 
  <main class="silver-dashboard" id="dashboard">
@@ -891,7 +891,7 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
   <div class="sd-topline"><div class="sd-search"><span>⌕</span><span>Search anything...</span><kbd>Ctrl K</kbd></div><button class="sd-top-icon" aria-label="Notifications">♧<i>3</i></button><button class="sd-top-icon" aria-label="Language">◎</button><button class="sd-user"><span>S</span>BotNexa <b>⌄</b></button><button class="sd-theme" id="settingsToggleDashboard" aria-label="Appearance settings">☼</button></div>
   <div class="sd-content-grid">
    <div class="sd-primary-col">
-    <section class="sd-hero"><div class="sd-hero-copy"><div class="sd-kicker">✦ &nbsp; YOUR AI BUSINESS PLATFORM</div><h1>Welcome Back,<br/><span>BotNexa!</span></h1><p>Smarter Tools. Greater Possibilities.</p><button class="sd-primary" id="heroChatBtn">Meet Sophie &nbsp; ↗</button></div><div class="sd-orbit"><div class="sd-ring"></div><div class="sd-ring second"></div><div class="sd-platform"></div><div class="sd-b">B</div></div></section>
+    <section class="sd-hero"><div class="sd-hero-copy"><div class="sd-kicker">✦ &nbsp; YOUR AI BUSINESS PLATFORM</div><h1>Welcome Back,<br/><span>BotNexa!</span></h1><p>Smarter Tools. Greater Possibilities.</p><button class="sd-primary" id="heroChatBtn">Meet Emmy &nbsp; ↗</button></div><div class="sd-orbit"><div class="sd-ring"></div><div class="sd-ring second"></div><div class="sd-platform"></div><div class="sd-b">B</div></div></section>
     <div class="sd-stats"><article><i>▣</i><small>Total Projects</small><b>—</b><em>Workspace overview</em></article><article><i class="violet">♙</i><small>Active Users</small><b>—</b><em>Live data not connected</em></article><article><i class="red">⌁</i><small>Revenue</small><b>—</b><em>Connect business data</em></article><article><i class="silver">▤</i><small>Storage</small><b>—</b><em>Usage details soon</em></article></div>
     <div class="sd-workspace-row" id="file-library">
      <section class="sd-files"><div class="sd-heading"><div><small>YOUR WORKSPACE</small><h2>All Files <span>⌄</span></h2></div><a href="#business">View All &nbsp; →</a></div><div class="sd-file-grid">
@@ -900,11 +900,11 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
       <a href="#business" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><rect x="7" y="9" width="50" height="46" rx="8" fill="#db315e" stroke="#ffe4ed" stroke-width="2"/><circle cx="22" cy="23" r="5" fill="white"/><path d="m11 49 15-15 9 9 8-8 11 14" fill="none" stroke="white" stroke-width="3"/></svg></span><b>Media</b><small>Images &amp; creative</small></a>
       <a href="#business" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><path d="M10 10h44v12H10z" fill="#dce8f6" stroke="white" stroke-width="2"/><path d="M16 22h32v34H16z" fill="#1a3d63" stroke="#9ddcff" stroke-width="2"/><path d="M25 33h14M25 42h14" stroke="#6bcaff" stroke-width="4" stroke-linecap="round"/></svg></span><b>Others</b><small>More resources</small></a>
      </div></section>
-     <section class="sd-quick"><div class="sd-heading"><div><small>QUICK ACTIONS</small><h2>Get Things Done</h2></div><span>ϟ</span></div><button id="quickChat">✧ &nbsp; Ask Sophie <b>↗</b></button><a href="#features">⌁ &nbsp; Explore Features <b>↗</b></a><a href="#business">▣ &nbsp; Business Tools <b>↗</b></a><a href="#faq">⚙ &nbsp; Help &amp; Settings <b>↗</b></a><div class="sd-mini-status"><i>✓</i><span><b>All Systems Online</b><small>BotNexa services are ready</small></span></div></section>
+     <section class="sd-quick"><div class="sd-heading"><div><small>QUICK ACTIONS</small><h2>Get Things Done</h2></div><span>ϟ</span></div><button id="quickChat">✧ &nbsp; Ask Emmy <b>↗</b></button><a href="#features">⌁ &nbsp; Explore Features <b>↗</b></a><a href="#business">▣ &nbsp; Business Tools <b>↗</b></a><a href="#faq">⚙ &nbsp; Help &amp; Settings <b>↗</b></a><div class="sd-mini-status"><i>✓</i><span><b>All Systems Online</b><small>BotNexa services are ready</small></span></div></section>
     </div>
    </div>
    <aside class="sd-right-col">
-    <section class="sd-emmy"><div class="sd-emmy-head"><span class="sd-emmy-icon">♙</span><div><b>Sophie</b><small><i></i> Online · Ready to help</small></div><button class="sd-close-chat" id="emmyPanelBtn" aria-label="Open Sophie">↗</button></div><div class="sd-robot"><div class="sd-robot-face"><i></i><i></i></div><span class="sd-robot-orbit"></span></div><div class="sd-chat-bubble">Hello! I’m Sophie, your BotNexa assistant.<br/>How can I help you today?</div><div class="sd-chat-shortcuts"><button id="showFilesBtn">Show my files</button><button id="analyticsBtn">Analytics overview</button><button id="setupBtn">Help me with setup</button><button id="updatesBtn">Latest updates</button></div><button class="sd-chat-input" id="emmyOpenInput">Type a message... <span>➤</span></button></section>
+    <section class="sd-emmy"><div class="sd-emmy-head"><span class="sd-emmy-icon">♙</span><div><b>Emmy</b><small><i></i> Online · Ready to help</small></div><button class="sd-close-chat" id="emmyPanelBtn" aria-label="Open Emmy">↗</button></div><div class="sd-robot"><div class="sd-robot-face"><i></i><i></i></div><span class="sd-robot-orbit"></span></div><div class="sd-chat-bubble">Hello! I’m Emmy, your BotNexa assistant.<br/>How can I help you today?</div><div class="sd-chat-shortcuts"><button id="showFilesBtn">Show my files</button><button id="analyticsBtn">Analytics overview</button><button id="setupBtn">Help me with setup</button><button id="updatesBtn">Latest updates</button></div><button class="sd-chat-input" id="emmyOpenInput">Type a message... <span>➤</span></button></section>
     <section class="sd-system-card"><div class="sd-heading"><h2>System Status</h2><span>→</span></div><div class="sd-pulse"><span>✓</span></div><b>All Systems Online</b><small>Platform interface is ready</small><a href="#faq">View Details &nbsp; →</a></section>
    </aside>
   </div>
@@ -912,31 +912,31 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
  </div>
 </main>
  <section class="content-section" id="features" aria-labelledby="features-title"><div class="section-heading"><div class="section-kicker">One platform · Many possibilities</div><h2 id="features-title">Everything in one smart workspace</h2><p>BotNexa is being developed as a practical AI platform for businesses, with a clear experience across desktop and mobile.</p></div><div class="feature-grid">
-  <article class="feature-card"><div class="feature-icon">✧</div><h3>Sophie Assistant</h3><p>A dedicated AI assistant experience for customer conversations and everyday guidance.</p></article>
+  <article class="feature-card"><div class="feature-icon">✧</div><h3>Emmy Assistant</h3><p>A dedicated AI assistant experience for customer conversations and everyday guidance.</p></article>
   <article class="feature-card"><div class="feature-icon">▤</div><h3>Business Workspace</h3><p>Bring business profiles, services, pricing, FAQs and customer conversations together.</p></article>
   <article class="feature-card"><div class="feature-icon">⌘</div><h3>Smart Tools</h3><p>A growing collection of useful tools designed to make common tasks easier.</p></article>
   </div></section>
  <section class="content-section" id="how-it-works" aria-labelledby="steps-title"><div class="section-heading"><div class="section-kicker">Built step by step</div><h2 id="steps-title">A clearer way to work with AI</h2><p>The platform will grow in stages, with core features tested before they are presented as ready.</p></div><div class="steps-grid">
   <article class="step-card"><div class="step-number">01 · CONNECT</div><h3>Set up your workspace</h3><p>Prepare the business information and settings needed for a useful assistant.</p></article>
-  <article class="step-card"><div class="step-number">02 · CONFIGURE</div><h3>Make Sophie yours</h3><p>Configure the assistant around your business services, common questions and support needs.</p></article>
+  <article class="step-card"><div class="step-number">02 · CONFIGURE</div><h3>Make Emmy yours</h3><p>Configure the assistant around your business services, common questions and support needs.</p></article>
   <article class="step-card"><div class="step-number">03 · GROW</div><h3>Support your customers</h3><p>Share your chat experience and manage conversations from your workspace.</p></article>
  </div></section>
  <section class="content-section" id="faq" aria-labelledby="faq-title"><div class="section-heading"><div class="section-kicker">Helpful answers</div><h2 id="faq-title">Frequently asked questions</h2><p>What to expect while BotNexa is being developed.</p></div><div class="faq-list">
   <details class="faq-item"><summary>Is the full dashboard ready?</summary><div class="faq-answer">Not yet. The dashboard shown here is a design preview. Features will be connected and tested in stages.</div></details>
-  <details class="faq-item"><summary>Who is Sophie?</summary><div class="faq-answer">Sophie is the AI assistant persona inside the BotNexa platform. BotNexa remains the platform name.</div></details>
+  <details class="faq-item"><summary>Who is Emmy?</summary><div class="faq-answer">Emmy is the AI assistant persona inside the BotNexa platform. BotNexa remains the platform name.</div></details>
   <details class="faq-item"><summary>Can businesses register themselves?</summary><div class="faq-answer">Public self-service registration is not open yet. Business profiles are currently managed through the admin area.</div></details>
  </div></section>
  <section class="business-cta" id="business" aria-labelledby="business-title"><div><h2 id="business-title">Build smarter with BotNexa</h2><p>The platform is being developed in stages. Existing administration remains available while the new workspace experience is prepared.</p></div><a class="hero-action primary" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Open Admin ↗</a></section>
  <footer class="footer">BotNexa · Dream · Build · Grow · <a href="./privacy.html">Privacy</a> · <a href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login</a></footer>
 </div>
 
-<button class="launcher" id="launcher" aria-label="Open Sophie" aria-expanded="false"><span class="launcher-ring"></span><img class="launcher-avatar" src="./sophie-avatar.svg" alt=""><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+<button class="launcher" id="launcher" aria-label="Open Emmy" aria-expanded="false"><span class="launcher-ring"></span><img class="launcher-avatar" src="./sophie-avatar.svg" alt=""><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 
-<section class="window" id="chatWindow" aria-label="Sophie chat" aria-hidden="true">
+<section class="window" id="chatWindow" aria-label="Emmy chat" aria-hidden="true">
  <div class="window-head">
   <div class="head-left">
    <div class="ai-mark"><img src="./sophie-avatar.svg" alt=""></div>
-   <div><div class="head-title">Sophie</div><div class="head-sub"><span class="live-dot"></span> Online</div></div>
+   <div><div class="head-title">Emmy</div><div class="head-sub"><span class="live-dot"></span> Online</div></div>
   </div>
   <div class="head-actions">
    <button class="new-chat" id="downloadChat" type="button" aria-label="Download this conversation" title="Download conversation" disabled>↓ Save chat</button>
@@ -946,12 +946,12 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
  <div class="chat-body" id="chatBody" aria-live="polite">
   <div class="welcome">
    <div class="welcome-top"><img class="mini-avatar" src="./sophie-avatar.svg" alt=""> Hello, welcome!</div>
-   <p>I’m Sophie. How can I help you today?</p>
+   <p>I’m Emmy. How can I help you today?</p>
   </div>
  </div>
  <div class="live-call-screen" id="liveCallScreen" aria-live="polite">
   <div class="call-orbit"><div class="call-orbit-ring"></div><img class="call-avatar-img" src="./sophie-avatar.svg" alt=""></div>
-  <div class="call-name">Sophie</div>
+  <div class="call-name">Emmy</div>
   <div class="call-status" id="liveCallStatus">آپ کی بات سن رہی ہوں…</div>
   <button class="call-audio-test" id="callAudioTest" type="button">🔊 آواز چیک کریں</button>
   <div class="call-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -965,7 +965,7 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
    <span class="voice-live-text" id="voiceLiveText">سن رہا ہوں…</span>
   </div>
   <div class="composer">
-   <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Message Sophie..." aria-label="Message Sophie (maximum 4000 characters)"></textarea>
+   <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Message Emmy..." aria-label="Message Emmy (maximum 4000 characters)"></textarea>
    <button class="tool voice-mic" id="micBtn" type="button" aria-label="Start voice input" title="Start voice input" aria-pressed="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
    </button>
@@ -1131,7 +1131,7 @@ function saveChat(){
 function downloadChat(){
  if(!chatHistory.length)return;
  const lines=["BotNexa conversation", "Exported: "+new Date().toLocaleString(),businessId?"Business ID: "+businessId:"General chat",""];
- for(const item of chatHistory)lines.push((item.role==="user"?"You":"Sophie")+":\n"+item.content+"\n");
+ for(const item of chatHistory)lines.push((item.role==="user"?"You":"Emmy")+":\n"+item.content+"\n");
  const blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});
  const objectUrl=URL.createObjectURL(blob),anchor=document.createElement("a");
  anchor.href=objectUrl;anchor.download="botnexa-chat-"+new Date().toISOString().slice(0,10)+".txt";
@@ -1139,7 +1139,7 @@ function downloadChat(){
 }
 downloadChatBtn.addEventListener("click",downloadChat);
 function showWelcome(){
- chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div><p>I’m Sophie. How can I help you today?</p></div>';
+ chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div><p>I’m Emmy. How can I help you today?</p></div>';
 }
 function restoreChat(){
  try{
@@ -1161,7 +1161,7 @@ function setOpen(open){
  chatWindow.setAttribute("aria-hidden",String(!open));
  chatWindow.inert=!open;
  launcher.setAttribute("aria-expanded",String(open));
- launcher.setAttribute("aria-label",open?"Close Sophie":"Open Sophie");
+ launcher.setAttribute("aria-label",open?"Close Emmy":"Open Emmy");
  launcherIcon.hidden=!open;document.querySelector(".launcher-avatar").hidden=open;
  launcherIcon.innerHTML=open?'<path d="m6 6 12 12M18 6 6 18"/>':'<path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>';
  document.body.classList.toggle("assistant-open",open);
@@ -1207,7 +1207,7 @@ function addMessage(text,role,extra=""){
  const el=document.createElement("div");el.className=`message ${role} ${extra}`.trim();
  const body=document.createElement("span");body.className="message-text";body.textContent=text;el.appendChild(body);
  if(role==="bot"&&!extra.includes("error")&&!extra.includes("typing")){
-  const speak=document.createElement("button");speak.type="button";speak.className="message-speak";speak.textContent="🔊";speak.title="Listen to Sophie";speak.setAttribute("aria-label","Listen to Sophie");
+  const speak=document.createElement("button");speak.type="button";speak.className="message-speak";speak.textContent="🔊";speak.title="Listen to Emmy";speak.setAttribute("aria-label","Listen to Emmy");
   speak.addEventListener("click",()=>{if(activeSpeechRun){activeSpeechRun.cancel();return;}playReplyAudio(text,speak);});
   el.appendChild(speak);
  }
