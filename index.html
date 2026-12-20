@@ -1411,7 +1411,11 @@ function startLiveUtterance(){
   const preferred="audio/webm;codecs=opus",options=MediaRecorder.isTypeSupported?.(preferred)?{mimeType:preferred}:{};
   liveChunks=[];liveRecorder=new MediaRecorder(liveStream,options);
   liveRecorder.ondataavailable=event=>{if(event.data?.size)liveChunks.push(event.data);};
-  liveRecorder.onerror=()=>{liveRecorder=null;liveSpeechActive=false;liveChunks=[];setCallStatus("آواز ریکارڈ نہیں ہو سکی؛ دوبارہ بولیں۔");};
+  liveRecorder.onerror=()=>{
+  liveRecorder=null;liveSpeechActive=false;liveChunks=[];liveTranscribing=false;liveAwaitingReply=false;
+  setCallStatus("آواز ریکارڈ نہیں ہو سکی؛ دوبارہ بولیں۔");
+  if(liveTalkMode)setTimeout(()=>restartLiveListening(),800);
+ };
   liveRecorder.onstop=async()=>{
    const recorder=liveRecorder;liveRecorder=null;liveSpeechActive=false;
    const blob=new Blob(liveChunks,{type:recorder?.mimeType||"audio/webm"});liveChunks=[];
@@ -1429,7 +1433,11 @@ function startLiveUtterance(){
   };
   liveRecorder.start();liveSpeechActive=true;liveSpeechStartedAt=performance.now();liveSilenceSince=0;
   setCallStatus("آپ بول رہے ہیں…");
- }catch(error){liveRecorder=null;liveSpeechActive=false;setCallStatus("مائیک ریکارڈنگ شروع نہیں ہو سکی۔");}
+ }catch(error){
+  liveRecorder=null;liveSpeechActive=false;liveTranscribing=false;liveAwaitingReply=false;
+  setCallStatus("مائیک ریکارڈنگ شروع نہیں ہو سکی۔");
+  if(liveTalkMode)setTimeout(()=>restartLiveListening(),800);
+ }
 }
 function monitorLiveVoice(){
  if(!liveTalkMode||!liveAnalyser||!liveMeter)return;
