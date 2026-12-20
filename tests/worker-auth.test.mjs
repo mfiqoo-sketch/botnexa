@@ -856,3 +856,59 @@ test("voice transcription rejects unsupported audio types before calling Whisper
   assert.equal(response.status, 415);
   assert.equal(modelCalls, 0);
 });
+
+
+test("voice transcription rejects cross-origin requests before rate limiting or Whisper", async () => {
+  let limiterCalls = 0;
+  let modelCalls = 0;
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://attacker.example", "CF-Connecting-IP": "203.0.113.25" },
+    body: form
+  }), {
+    ...env,
+    AI: { run: async () => { modelCalls++; return { text: "should not run" }; } },
+    BOTNEXA_CHAT_LIMITER: { limit: async () => { limiterCalls++; return { success: true }; } }
+  });
+  assert.equal(response.status, 403);
+  assert.equal(limiterCalls, 0);
+  assert.equal(modelCalls, 0);
+});
+
+test("voice transcription fails closed when the Workers AI binding is missing", async () => {
+  let limiterCalls = 0;
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test", "CF-Connecting-IP": "203.0.113.26" },
+    body: form
+  }), {
+    ...env,
+    AI: undefined,
+    BOTNEXA_CHAT_LIMITER: { limit: async () => { limiterCalls++; return { success: true }; } }
+  });
+  assert.equal(response.status, 503);
+  assert.equal(limiterCalls, 0);
+});
+
+test("voice transcription rejects non-multipart uploads before reading audio", async () => {
+  let modelCalls = 0;
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "CF-Connecting-IP": "203.0.113.27",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ file: "not-a-recording" })
+  }), {
+    ...env,
+    AI: { run: async () => { modelCalls++; return { text: "should not run" }; } },
+    BOTNEXA_CHAT_LIMITER: { limit: async () => ({ success: true }) }
+  });
+  assert.equal(response.status, 415);
+  assert.equal(modelCalls, 0);
+});
