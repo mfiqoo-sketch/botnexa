@@ -9,6 +9,7 @@ for filename in (
     "business-profile-migration.sql",
     "tenant-integrity-migration.sql",
     "account-foundation-migration.sql",
+    "ai-studio-migration.sql",
 ):
     db.executescript(Path(filename).read_text(encoding="utf-8"))
 
@@ -174,3 +175,58 @@ must_reject(
     ),
 )
 print("Account foundation schema and constraints passed.")
+
+# AI Studio clones and knowledge sources must remain business- and membership-scoped.
+db.execute(
+    "INSERT INTO ai_clones (id, business_id, created_by_user_id, name) VALUES (?, ?, ?, ?)",
+    ("clone-a", "biz-a", "user-a", "Assistant A"),
+)
+db.execute(
+    """INSERT INTO ai_knowledge_sources
+       (id, business_id, clone_id, source_type, title, content)
+       VALUES (?, ?, ?, ?, ?, ?)""",
+    ("knowledge-a", "biz-a", "clone-a", "manual", "Services", "Confirmed services"),
+)
+
+must_reject(
+    "Clone cannot be created by a user without membership in that business",
+    lambda: db.execute(
+        "INSERT INTO ai_clones (id, business_id, created_by_user_id, name) VALUES (?, ?, ?, ?)",
+        ("clone-cross", "biz-b", "user-a", "Cross-tenant clone"),
+    ),
+)
+must_reject(
+    "Knowledge source cannot be attached across businesses",
+    lambda: db.execute(
+        """INSERT INTO ai_knowledge_sources
+           (id, business_id, clone_id, source_type, title, content)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        ("knowledge-cross", "biz-b", "clone-a", "manual", "Leak", "Should fail"),
+    ),
+)
+must_reject(
+    "Unsupported knowledge source type",
+    lambda: db.execute(
+        """INSERT INTO ai_knowledge_sources
+           (id, business_id, clone_id, source_type, title, content)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        ("knowledge-invalid", "biz-a", "clone-a", "binary", "File", "No"),
+    ),
+)
+must_reject(
+    "Knowledge source exceeding 30 KB character limit",
+    lambda: db.execute(
+        """INSERT INTO ai_knowledge_sources
+           (id, business_id, clone_id, source_type, title, content)
+           VALUES (?, ?, ?, ?, ?, ?)""",
+        ("knowledge-large", "biz-a", "clone-a", "text", "Large", "x" * 30001),
+    ),
+)
+must_reject(
+    "Clone name cannot be blank",
+    lambda: db.execute(
+        "INSERT INTO ai_clones (id, business_id, created_by_user_id, name) VALUES (?, ?, ?, ?)",
+        ("clone-empty", "biz-a", "user-a", ""),
+    ),
+)
+print("AI Studio schema tenant-isolation constraints passed.")
