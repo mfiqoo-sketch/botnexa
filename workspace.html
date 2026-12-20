@@ -291,30 +291,32 @@ body{background:radial-gradient(ellipse at 8% 0%,#64e7ff12,transparent 34%),radi
 <div class="app">
 <aside class="side">
  <div class="brand"><div class="mark"><img src="./icon.svg" alt="BotNexa"></div><div><strong>BotNexa</strong><small>Business workspace</small></div></div>
- <div class="nav-label">APP SPACE</div>
- <nav class="nav-wrap" aria-label="Workspace navigation">
-  <button class="nav active" data-page="overview"><b>⌂</b><span>App launcher</span></button>
- </nav>
- <div class="side-hint"><span class="side-hint-orb">✦</span><strong>One workspace.</strong><small>All your tools, neatly arranged.</small></div>
- <div class="side-bottom">BOTNEXA<br><span>Business workspace</span></div>
+ <div class="nav-label">WORKSPACE SHORTCUTS</div>
+ <div class="side-tools" aria-label="Workspace shortcuts">
+  <a class="side-tool" href="./index.html"><span class="side-tool-icon">⌂</span><span><b>Website home</b><small>Public landing page</small></span><i>↗</i></a>
+  <a class="side-tool" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener"><span class="side-tool-icon">▣</span><span><b>Admin console</b><small>Platform administration</small></span><i>↗</i></a>
+  <a class="side-tool" href="./privacy.html"><span class="side-tool-icon">◇</span><span><b>Privacy &amp; security</b><small>Data and privacy details</small></span><i>↗</i></a>
+ </div>
+ <div class="side-bottom"><span class="side-brand-mini">BNX</span><span>BOTNEXA WORKSPACE</span><small>One platform · Clear workflow</small></div>
 </aside>
 <main class="main">
- <header class="top"><div class="crumb"><span class="crumb-mark">B</span> BotNexa <span aria-hidden="true">/</span> <strong id="crumbName">App launcher</strong></div><div class="top-actions"><button class="btn" type="button" data-page="overview">All apps</button><a class="btn" href="./index.html">Website</a><a class="btn primary" href="./index.html?openChat=1">✦ AI Assistant</a></div></header>
+ <header class="top"><div class="crumb"><span class="crumb-mark" aria-hidden="true">BN</span> BotNexa <span aria-hidden="true">/</span> <strong id="crumbName">App launcher</strong></div><div class="top-actions"><span class="top-caption">BUSINESS OPERATING SPACE</span></div></header>
  <section class="panel active" id="page-overview">
   <div class="launcher-head"><div><div class="eyebrow">BOTNEXA APPLICATIONS</div><h1>Workspace</h1><p>Everything you need, in one place.</p></div><span class="status"><i class="dot"></i> Ready on this device</span></div>
-  <div class="launcher-section"><div><h2>Launch an app</h2><p>Choose a tool to open its workspace.</p></div><span class="launcher-count">11 APPS</span></div>
+  <div class="launcher-section"><div><h2>Launch an app</h2><p>Choose a tool to open its workspace.</p></div><span class="launcher-count">12 APPS</span></div>
   <div class="app-launcher" aria-label="All workspace apps">
-   <button class="app-tile ai-tile" data-go="ai-studio"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></span><strong>AI Studio</strong><small>Create and manage AI assistants</small><i>Open app ↗</i></button>
-   <button class="app-tile" data-go="profile"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M4 20V8l8-5 8 5v12M8 20v-6h8v6M8 9h.01M16 9h.01"/></svg></span><strong>Business profile</strong><small>Business details and identity</small><i>Open app ↗</i></button>
-   <button class="app-tile" data-go="services"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3m-5 4v5m4-5v5"/></svg></span><strong>Services &amp; pricing</strong><small>Offerings, rates and catalogue</small><i>Open app ↗</i></button>
    <button class="app-tile" data-go="customers"><span class="app-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m2-9a3 3 0 1 0-1-5m2 8a5 5 0 0 1 3 5v1"/></svg></span><strong>Customers</strong><small>Contacts and customer records</small><i>Open app ↗</i></button>
    <button class="app-tile" data-go="orders"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v5h4M10 12h6m-6 4h6"/></svg></span><strong>Orders</strong><small>Requests and order progress</small><i>Open app ↗</i></button>
-   <button class="app-tile" data-go="inventory"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M3 7 12 3l9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg></span><strong>Inventory</strong><small>Stock and item tracking</small><i>Open app ↗</i></button>
    <button class="app-tile" data-go="finance"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M4 19V5m0 14h17M8 15v-4m5 4V7m5 8V9"/></svg></span><strong>Finance</strong><small>Income, expenses and balance</small><i>Open app ↗</i></button>
+   <button class="app-tile" data-go="inventory"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M3 7 12 3l9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg></span><strong>Inventory</strong><small>Stock and item tracking</small><i>Open app ↗</i></button>
+   <button class="app-tile" data-go="services"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3m-5 4v5m4-5v5"/></svg></span><strong>Services &amp; pricing</strong><small>Offerings, rates and catalogue</small><i>Open app ↗</i></button>
+   <button class="app-tile ai-tile" data-go="ai-studio"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></span><strong>AI Studio</strong><small>Create and manage AI assistants</small><i>Open app ↗</i></button>
+   <button class="app-tile" data-go="profile"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M4 20V8l8-5 8 5v12M8 20v-6h8v6M8 9h.01M16 9h.01"/></svg></span><strong>Business profile</strong><small>Business details and identity</small><i>Open app ↗</i></button>
    <button class="app-tile" data-go="projects"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M3 7h7l2 2h9v11H3zM3 7V4h7l2 3"/></svg></span><strong>Projects</strong><small>Plans and project progress</small><i>Open app ↗</i></button>
    <button class="app-tile" data-go="file-analysis"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 13h6m-6 4h6"/></svg></span><strong>File analysis</strong><small>Review text and documents</small><i>Open app ↗</i></button>
    <button class="app-tile" data-go="settings"><span class="app-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19 13 2 1-2 4-2-1-2 1v2H9v-2l-2-1-2 1-2-4 2-1v-2l-2-1 2-4 2 1 2-1V4h6v2l2 1 2-1 2 4-2 1z"/></svg></span><strong>Settings</strong><small>Workspace preferences</small><i>Open app ↗</i></button>
    <button class="app-tile" data-go="support"><span class="app-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.7 1.5c-1.3 1.1-2.2 1.5-2.2 3M12 17h.01"/></svg></span><strong>Help &amp; support</strong><small>Guides and assistance</small><i>Open app ↗</i></button>
+   <a class="app-tile admin-tile" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener"><span class="app-icon"><svg viewBox="0 0 24 24"><path d="M4 20V7l8-4 8 4v13M8 20v-6h8v6M9 9h.01M15 9h.01"/></svg></span><strong>Admin console</strong><small>Platform control and administration</small><i>Open console ↗</i></a>
   </div>
   <div class="launcher-foot"><span><b id="dashboardCustomerCount">0</b> Customers</span><span><b id="dashboardOrderCount">0</b> Open orders</span><span><b id="dashboardStockCount">0</b> Stock items</span><span><b id="dashboardNetFinance">PKR 0.00</b> Net finance</span></div>
  </section>
@@ -376,14 +378,14 @@ body{background:radial-gradient(ellipse at 8% 0%,#64e7ff12,transparent 34%),radi
  <section class="panel" id="page-settings"><div class="welcome"><div><div class="eyebrow">PREFERENCES</div><h1>Workspace settings</h1><div class="muted">Manage your workspace preferences and platform configuration.</div></div></div><div class="grid"><article class="card"><h2 class="section-title">Appearance</h2><p class="section-copy">Website theme and motion preferences.</p><a class="btn" href="./index.html">Open appearance settings</a></article><article class="card"><h2 class="section-title">Platform administration</h2><p class="section-copy">Global settings are restricted to authorized administrators.</p><a class="btn" href="https://botnexa-api.mfiqoo.workers.dev/admin/customization" target="_blank" rel="noopener">Open admin settings ↗</a></article></div></section>
  <section class="panel" id="page-support"><div class="welcome"><div><div class="eyebrow">HELP CENTRE</div><h1>Help &amp; Support</h1><div class="muted">Find guidance about BotNexa and the tools available in your workspace.</div></div></div><div class="grid"><article class="card"><h2 class="section-title">Frequently asked questions</h2><p class="section-copy">Read about the platform, AI assistant and current feature availability.</p><a class="btn primary" href="./index.html#faq">Open Help Centre ↗</a></article><article class="card"><h2 class="section-title">Admin assistance</h2><p class="section-copy">Authorized platform administrators can manage business profiles and global settings.</p><a class="btn" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Open Admin ↗</a></article></div></section>
  <footer class="app-statusbar" aria-label="Workspace status">
-  <span class="status-brand"><i></i> BOTNEXA WORKSPACE</span>
+  <span class="status-brand"><svg class="bnx-footer-mark" viewBox="0 0 36 36" aria-hidden="true"><defs><linearGradient id="bnxFoot" x1="3" y1="3" x2="33" y2="33"><stop stop-color="#f1f2f4"/><stop offset=".55" stop-color="#9298a2"/><stop offset="1" stop-color="#8f7fa9"/></linearGradient></defs><path d="M18 2 31 9.5v17L18 34 5 26.5v-17L18 2Z" fill="none" stroke="url(#bnxFoot)" stroke-width="1.5"/><path d="M12 11h7.5a4 4 0 0 1 2.1 7.4A4.4 4.4 0 0 1 19 27h-7V11Zm0 7h7m-7 0v9" fill="none" stroke="url(#bnxFoot)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="28" cy="8" r="2" fill="#b59bdc"/></svg> BOTNEXA WORKSPACE</span>
   <span class="status-current" id="statusCurrent">Overview</span>
   <span class="status-device">LOCAL WORKSPACE · DEVICE STORAGE</span>
  </footer>
 </main>
 </div>
 <script>
-const labels={overview:"App launcher","ai-studio":"AI Studio",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",projects:"Projects","file-analysis":"File Analysis",settings:"Settings",support:"Help & Support"};
+const labels={overview:"Workspace","ai-studio":"AI Studio",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",projects:"Projects","file-analysis":"File Analysis",settings:"Settings",support:"Help & Support"};
 function openPage(name){if(!labels[name])return;document.querySelector(".more-menu")?.removeAttribute("open");document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("crumbName").textContent=labels[name];const statusCurrent=document.getElementById("statusCurrent");if(statusCurrent)statusCurrent.textContent=labels[name];if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>openPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();openPage(a.dataset.go)}));
@@ -665,3 +667,37 @@ document.getElementById("analysisSearch").addEventListener("input",event=>render
 const initial=location.hash.slice(1);if(labels[initial])openPage(initial);
 </script>
 </body></html>
+<style>
+/* BotNexa premium identity and workspace hierarchy */
+.side{background:linear-gradient(165deg,#17191e 0%,#111317 58%,#0b0c10 100%);border-right-color:#4a4d55}
+.mark{background:linear-gradient(145deg,#f1f2f4,#8e939d 54%,#292c32);border-color:#dce0e866}
+.nav-wrap{display:none!important}
+.side-tools{display:grid;gap:8px;margin-top:6px}
+.side-tool{display:grid;grid-template-columns:31px minmax(0,1fr) 14px;align-items:center;gap:9px;padding:10px 9px;border:1px solid #353941;border-radius:12px;background:linear-gradient(140deg,#202329,#15171b);color:#e7e8eb;text-decoration:none;transition:border-color .2s,transform .2s,background .2s}
+.side-tool:hover{border-color:#999eaa;transform:translateX(2px);background:linear-gradient(140deg,#292c33,#191b20)}
+.side-tool-icon{width:29px;height:29px;display:grid;place-items:center;border:1px solid #555b65;border-radius:9px;background:linear-gradient(145deg,#343840,#1b1e24);color:#e8e9ec;font-size:15px}
+.side-tool b{display:block;font-size:11px;font-weight:750}.side-tool small{display:block;margin-top:2px;color:#999da6;font-size:9px}.side-tool i{font-style:normal;color:#aeb2ba;font-size:12px}
+.side-brand-mini{display:grid;place-items:center;width:30px;height:30px;border:1px solid #777d88;border-radius:10px;background:linear-gradient(145deg,#e5e7eb,#626873);color:#17191d;font-weight:950;letter-spacing:-1px}
+.side-bottom{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.side-bottom small{width:100%;font-size:9px;color:#858a93;margin-top:2px}
+.top-caption{font-size:9px;letter-spacing:1.5px;color:#858991}
+.app-launcher{grid-template-columns:repeat(4,minmax(0,1fr))}
+.app-tile{order:0}
+.app-tile.admin-tile{display:flex;text-decoration:none;order:12}
+.app-tile:not(.admin-tile):nth-child(1){order:1}
+.app-tile:not(.admin-tile):nth-child(2){order:2}
+.app-tile:not(.admin-tile):nth-child(3){order:3}
+.app-tile:not(.admin-tile):nth-child(4){order:4}
+.app-tile:not(.admin-tile):nth-child(5){order:5}
+.app-tile:not(.admin-tile):nth-child(6){order:6}
+.app-tile:not(.admin-tile):nth-child(7){order:7}
+.app-tile:not(.admin-tile):nth-child(8){order:8}
+.app-tile:not(.admin-tile):nth-child(9){order:9}
+.app-tile:not(.admin-tile):nth-child(10){order:10}
+.app-tile:not(.admin-tile):nth-child(11){order:11}
+.app-tile.admin-tile:hover{border-color:#aaaeb8;box-shadow:0 0 20px #b7a5d51c}
+.bnx-footer-mark{width:20px;height:20px;display:block;animation:bnx-logo-breathe 5s ease-in-out infinite}
+.status-brand{gap:8px}
+@keyframes bnx-logo-breathe{0%,100%{filter:drop-shadow(0 0 3px #d9dce522);transform:rotate(0)}50%{filter:drop-shadow(0 0 9px #b69bd955);transform:rotate(4deg)}}
+@media(max-width:800px){.side-tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.side-tool{grid-template-columns:24px minmax(0,1fr);padding:7px 6px;gap:6px}.side-tool-icon{width:23px;height:23px;font-size:12px}.side-tool i{display:none}.side-tool b{font-size:9px}.side-tool small{font-size:8px}.side-bottom{display:none}.nav-label{display:block!important;padding:7px 3px 6px}.app-launcher{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.side-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.side-tool{grid-template-columns:1fr;justify-items:center;text-align:center}.side-tool span:nth-child(2){min-width:0}.side-tool small{display:none}.app-tile{min-height:126px}}
+</style>
