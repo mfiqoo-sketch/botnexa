@@ -1125,7 +1125,7 @@ html,body{width:100%;height:100%;min-height:0;overflow:hidden}
  .sd-core-grid .sd-file small{font-size:8px}
  .sd-foot{height:19px;min-height:19px;flex-basis:19px;margin-top:4px;font-size:7px}
  #installStatus{bottom:28px;left:10px;font-size:8px}
- .window{right:8px;left:8px;bottom:calc(7px + env(safe-area-inset-bottom));width:auto;height:calc(100dvh - 62px - env(safe-area-inset-bottom));max-height:calc(100dvh - 62px - env(safe-area-inset-bottom));border-radius:17px}
+ .window{right:8px;left:8px;top:calc(var(--bn-visual-offset-top,0px) + 54px);bottom:auto;width:auto;height:calc(var(--bn-visual-height,100dvh) - 62px);max-height:calc(var(--bn-visual-height,100dvh) - 62px);border-radius:17px}
  .launcher{right:12px;bottom:12px;width:48px;height:48px}
 }
 @media(max-width:380px){
@@ -1361,6 +1361,19 @@ const launcher=document.getElementById("launcher"),chatWindow=document.getElemen
 const closeBtn=null,newChatBtn=document.getElementById("newChat"),downloadChatBtn=document.getElementById("downloadChat"),launcherIcon=document.getElementById("launcherIcon");
 const chatBody=document.getElementById("chatBody"),chatForm=document.getElementById("chatForm");
 const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn"),charCount=document.getElementById("charCount"),liveTalkBtn=document.getElementById("liveTalkBtn");
+// Keep the chat composer visible when Android's on-screen keyboard changes the visual viewport.
+(function syncChatVisualViewport(){
+ const viewport=window.visualViewport;
+ if(!viewport)return;
+ const update=()=>{
+  document.documentElement.style.setProperty("--bn-visual-height",Math.max(240,viewport.height)+"px");
+  document.documentElement.style.setProperty("--bn-visual-offset-top",Math.max(0,viewport.offsetTop)+"px");
+ };
+ update();
+ viewport.addEventListener("resize",update,{passive:true});
+ viewport.addEventListener("scroll",update,{passive:true});
+ window.addEventListener("orientationchange",()=>setTimeout(update,180),{passive:true});
+})();
 let liveTalkMode=false;
 let restartLiveListening=()=>{};
 let liveCallTranscript=[];
