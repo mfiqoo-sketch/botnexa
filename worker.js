@@ -917,6 +917,96 @@ async function chat(request, env) {
 }
 
 
+
+async function transcribeVoiceRecording(request, env) {
+  if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+    return json({ error: "Request origin is not allowed." }, 403);
+  }
+  if (!env.OPENAI_API_KEY) {
+    return json({ error: "Voice recording is not configured yet. The secure voice provider key must be added to the Worker." }, 503);
+  }
+  const clientIp = request.headers.get("CF-Connecting-IP");
+  const limiter = env.BOTNEXA_CHAT_LIMITER;
+  if (!limiter || typeof limiter.limit !== "function" ||
+      !clientIp || clientIp.length > 64 || clientIp.trim() !== clientIp) {
+    return json({ error: "The voice service is temporarily unavailable." }, 503);
+  }
+  try {
+    const decision = await limiter.limit({ key: "public-voice-transcribe:" + clientIp });
+    if (!decision || typeof decision.success !== "boolean") throw new Error("Invalid rate-limit response");
+    if (!decision.success) {
+      const limited = json({ error: "Too many voice recordings. Please wait and try again." }, 429);
+      const headers = new Headers(limited.headers);
+      headers.set("Retry-After", "60");
+      return new Response(limited.body, { status: 429, headers });
+    }
+  } catch (error) {
+    console.error("Voice transcription rate limiter unavailable:", error?.message || "RateLimitError");
+    return json({ error: "The voice service is temporarily unavailable." }, 503);
+  }
+
+  const contentType = (request.headers.get("Content-Type") || "").toLowerCase();
+  if (!contentType.startsWith("multipart/form-data;")) {
+    return json({ error: "Audio must be uploaded as multipart form data." }, 415);
+  }
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > 16 * 1024 * 1024) return json({ error: "Audio recording is too large." }, 413);
+  let form;
+  try { form = await request.formData(); }
+  catch { return json({ error: "The audio recording could not be read." }, 400); }
+  const files = form.getAll("file");
+  if (files.length !== 1 || typeof files[0] === "string") {
+    return json({ error: "Please provide exactly one audio recording." }, 400);
+  }
+  const file = files[0];
+  const allowedTypes = new Set([
+    "audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg",
+    "audio/mp3", "audio/wav", "audio/x-wav", "audio/flac"
+  ]);
+  const mime = (file.type || "").split(";")[0].trim().toLowerCase();
+  if (!allowedTypes.has(mime) || file.size < 1 || file.size > 15 * 1024 * 1024) {
+    return json({ error: "Unsupported or oversized audio recording." }, 415);
+  }
+
+  const upstreamForm = new FormData();
+  upstreamForm.append("file", file, mime === "audio/ogg" ? "voice.ogg" :
+    mime === "audio/mp4" ? "voice.m4a" :
+    mime === "audio/wav" || mime === "audio/x-wav" ? "voice.wav" :
+    mime === "audio/flac" ? "voice.flac" :
+    mime === "audio/mpeg" || mime === "audio/mp3" ? "voice.mp3" : "voice.webm");
+  upstreamForm.append("model", "gpt-transcribe");
+  upstreamForm.append("response_format", "json");
+  upstreamForm.append("languages[]", "ur");
+  upstreamForm.append("languages[]", "en");
+
+  let upstream;
+  try {
+    upstream = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+      method: "POST",
+      headers: { "Authorization": "Bearer " + env.OPENAI_API_KEY },
+      body: upstreamForm,
+      signal: AbortSignal.timeout(45000)
+    });
+  } catch (error) {
+    console.error("Voice transcription provider connection failed:", error?.name || "NetworkError");
+    return json({ error: "The voice transcription service could not be reached. Please try again." }, 502);
+  }
+  let result;
+  try { result = await upstream.json(); }
+  catch {
+    console.error("Voice transcription provider returned a non-JSON response:", upstream.status);
+    return json({ error: "The voice transcription service returned an unexpected response." }, 502);
+  }
+  if (!upstream.ok || typeof result?.text !== "string") {
+    console.error("Voice transcription provider rejected the recording:", upstream.status);
+    return json({ error: "The voice recording could not be transcribed. Please try again." }, upstream.status === 429 ? 429 : 502);
+  }
+  const languages = Array.isArray(result.languages)
+    ? result.languages.filter(item => item && typeof item.code === "string").map(item => item.code).slice(0, 4)
+    : [];
+  return json({ text: result.text, languages });
+}
+
 async function createRealtimeVoiceSession(request, env) {
   if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
     return json({ error: "Request origin is not allowed." }, 403);
