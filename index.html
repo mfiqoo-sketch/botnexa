@@ -1042,32 +1042,75 @@ const chatBody=document.getElementById("chatBody"),chatForm=document.getElementB
 const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn"),charCount=document.getElementById("charCount"),liveTalkBtn=document.getElementById("liveTalkBtn");
 let liveTalkMode=false;
 let restartLiveListening=()=>{};
+let activeSpeechRun=null;
+function primeSpeechOutput(){
+ if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window))return;
+ try{
+  const synth=window.speechSynthesis;
+  synth.resume();
+  const unlock=new SpeechSynthesisUtterance(" ");
+  unlock.volume=0;unlock.rate=1;
+  synth.speak(unlock);
+ }catch(e){}
+}
 function playReplyAudio(text,button,onDone){
  if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){
   if(button)button.textContent="🔊";
-  addMessage("اس براؤزر میں آواز دستیاب نہیں۔ Chrome یا فون کی Text-to-Speech سہولت چیک کریں۔","bot","error");
+  const status=document.getElementById("liveCallStatus");
+  if(liveTalkMode&&status)status.textContent="اس براؤزر میں آواز دستیاب نہیں";
+  addMessage("اس براؤزر میں آواز دستیاب نہیں۔ Chrome اور فون کا Text-to-Speech انجن چیک کریں۔","bot","error");
   if(onDone)onDone();return;
  }
- const synth=window.speechSynthesis;let finished=false,watchdog=null;
- const finish=(error)=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="🔊";if(error)addMessage("آواز نہیں چل سکی۔ فون کی Settings میں Text-to-Speech انجن اور زبان چیک کریں، پھر دوبارہ کوشش کریں۔","bot","error");if(onDone)onDone();};
- const start=()=>{
-  if(finished)return;
-  const voices=synth.getVoices(),isUrdu=/[\u0600-\u06FF]/.test(text);
-  const preferred=voices.find(v=>isUrdu?/^ur([_-]|$)/i.test(v.lang):/^en([_-]|$)/i.test(v.lang));
-  const voice=preferred||voices.find(v=>v.default)||voices[0]||null;
-  const utterance=new SpeechSynthesisUtterance(text);
-  if(voice){utterance.voice=voice;utterance.lang=voice.lang||"en-US";}else utterance.lang=isUrdu?"ur-PK":"en-US";
-  utterance.rate=.92;utterance.pitch=1;utterance.volume=1;
-  utterance.onstart=()=>{if(button)button.textContent="⏹";};
-  utterance.onend=()=>finish(false);
-  utterance.onerror=e=>finish(e.error!=="canceled"&&e.error!=="interrupted");
-  if(button)button.textContent="…";
-  try{synth.resume();synth.speak(utterance);watchdog=setTimeout(()=>{if(!synth.speaking&&!synth.pending)finish(true);},10000);}catch(e){finish(true);}
+ const synth=window.speechSynthesis;let finished=false,started=false,watchdog=null,chunkIndex=0;
+ const chunks=String(text||"").match(/[^.!?۔؟؛؛\n]+[.!?۔؟؛؛\n]*/g)||[String(text||"")];
+ const cleanChunks=[];let buffer="";
+ for(const part of chunks){buffer+=(buffer?" ":"")+part.trim();if(buffer.length>=150){cleanChunks.push(buffer);buffer="";}}
+ if(buffer)cleanChunks.push(buffer);
+ if(!cleanChunks.length)cleanChunks.push(String(text||""));
+ const run={cancel:()=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="🔊";}};
+ if(activeSpeechRun)activeSpeechRun.cancel();
+ activeSpeechRun=run;
+ const finish=(error)=>{
+  if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);
+  if(button)button.textContent="🔊";
+  if(activeSpeechRun===run)activeSpeechRun=null;
+  if(error){
+   const status=document.getElementById("liveCallStatus");
+   if(liveTalkMode&&status)status.textContent="آواز دستیاب نہیں؛ فون کی TTS سیٹنگ چیک کریں";
+   addMessage("آواز شروع نہیں ہو سکی۔ Android Settings میں Text-to-Speech output کھول کر انجن منتخب کریں، زبان ڈاؤن لوڈ کریں اور میڈیا والیوم چیک کریں۔","bot","error");
+  }
+  if(onDone)onDone();
  };
- // Avoid cancel() when nothing is speaking; Android speech engines can stall after repeated cancels.
+ const speakNext=()=>{
+  if(finished)return;
+  if(chunkIndex>=cleanChunks.length){finish(false);return;}
+  const piece=cleanChunks[chunkIndex++],voices=synth.getVoices(),isUrdu=/[\u0600-\u06FF]/.test(piece);
+  const voice=(isUrdu?voices.find(v=>/^ur([_-]|$)/i.test(v.lang)):voices.find(v=>/^en([_-]|$)/i.test(v.lang)))||voices.find(v=>v.default)||voices[0]||null;
+  const utterance=new SpeechSynthesisUtterance(piece);
+  utterance.lang=voice?.lang||(isUrdu?"ur-PK":"en-US");
+  if(voice)utterance.voice=voice;
+  utterance.rate=.9;utterance.pitch=1;utterance.volume=1;
+  utterance.onstart=()=>{started=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="⏹";};
+  utterance.onend=()=>{if(finished)return;speakNext();};
+  utterance.onerror=e=>{if(e.error==="canceled"||e.error==="interrupted")return;finish(true);};
+  if(button)button.textContent="…";
+  try{
+   synth.resume();
+   synth.speak(utterance);
+   if(watchdog)clearTimeout(watchdog);
+   watchdog=setTimeout(()=>{if(!started)finish(true);},12000);
+  }catch(e){finish(true);}
+ };
+ // Do not cancel an idle Android TTS engine; cancellation can leave some devices silent.
  if(synth.speaking||synth.pending)synth.cancel();
- if(synth.getVoices().length)start();
- else{let ready=false;const onVoices=()=>{if(ready)return;ready=true;synth.removeEventListener?.("voiceschanged",onVoices);start();};synth.addEventListener?.("voiceschanged",onVoices);setTimeout(onVoices,900);}
+ const voices=synth.getVoices();
+ if(voices.length)speakNext();
+ else{
+  let ready=false;
+  const onVoices=()=>{if(ready||finished)return;ready=true;synth.removeEventListener?.("voiceschanged",onVoices);speakNext();};
+  synth.addEventListener?.("voiceschanged",onVoices);
+  setTimeout(onVoices,1800);
+ }
 }
 function updateCharacterCount(){const remaining=4000-messageInput.value.length;charCount.textContent=remaining+" characters remaining";charCount.setAttribute("aria-label",remaining+" of 4000 characters remaining");}
 updateCharacterCount();
@@ -1162,7 +1205,7 @@ function addMessage(text,role,extra=""){
  if(role==="bot"&&!extra.includes("typing")&&!extra.includes("error")){
   const speak=document.createElement("button");speak.type="button";speak.className="message-speak";speak.title="Listen to Emmy's reply";speak.setAttribute("aria-label","Listen to this reply");speak.textContent="🔊";
   speak.addEventListener("click",()=>{
-   if(window.speechSynthesis?.speaking){window.speechSynthesis.cancel();speak.textContent="🔊";return;}
+   if(window.speechSynthesis?.speaking||window.speechSynthesis?.pending){activeSpeechRun?.cancel();window.speechSynthesis.cancel();speak.textContent="🔊";return;}
    document.querySelectorAll(".message-speak").forEach(b=>b.textContent="🔊");playReplyAudio(text,speak);
   });
   el.appendChild(speak);
@@ -1286,7 +1329,7 @@ if(SpeechRecognition){
  };
  function stopVoiceInput(){manuallyStopped=true;listening=false;if(restartTimer)clearTimeout(restartTimer);try{recognition.stop();}catch(e){}setMicState(false);}
  restartLiveListening=()=>{if(!liveTalkMode||!chatWindow.classList.contains("open"))return;manuallyStopped=false;try{recognition.start();}catch(e){setTimeout(()=>{if(liveTalkMode&&!listening){try{recognition.start();}catch(ignore){setMicState(false);}}},700);}};
- liveTalkBtn.addEventListener("click",()=>{liveTalkMode=!liveTalkMode;chatWindow.classList.toggle("live-call",liveTalkMode);liveTalkBtn.setAttribute("aria-pressed",String(liveTalkMode));liveTalkBtn.textContent=liveTalkMode?"END TALK":"LIVE TALK";if(liveTalkMode){setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="آپ کی بات سن رہا ہوں…";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";if(!listening){manuallyStopped=false;try{recognition.start();}catch(e){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");liveTalkMode=false;liveTalkBtn.setAttribute("aria-pressed","false");liveTalkBtn.textContent="LIVE TALK";}}}else{stopVoiceInput();window.speechSynthesis?.cancel();voiceLive.hidden=true;chatWindow.classList.remove("live-call");}});
+ liveTalkBtn.addEventListener("click",()=>{liveTalkMode=!liveTalkMode;if(liveTalkMode)primeSpeechOutput();chatWindow.classList.toggle("live-call",liveTalkMode);liveTalkBtn.setAttribute("aria-pressed",String(liveTalkMode));liveTalkBtn.textContent=liveTalkMode?"END TALK":"LIVE TALK";if(liveTalkMode){setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="آپ کی بات سن رہا ہوں…";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";if(!listening){manuallyStopped=false;try{recognition.start();}catch(e){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");liveTalkMode=false;liveTalkBtn.setAttribute("aria-pressed","false");liveTalkBtn.textContent="LIVE TALK";}}}else{stopVoiceInput();window.speechSynthesis?.cancel();voiceLive.hidden=true;chatWindow.classList.remove("live-call");}});
  closeBtn.addEventListener("click",stopVoiceInput);
  launcher.addEventListener("click",()=>{if(!chatWindow.classList.contains("open"))stopVoiceInput();});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&listening)stopVoiceInput();});
