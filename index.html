@@ -1028,45 +1028,47 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
  <aside class="sd-side">
   <a class="sd-side-brand" href="#dashboard"><span class="sd-side-logo"><img src="./icon.svg" alt=""></span><span><b>BotNexa</b><small>DREAM · BUILD · GROW</small></span></a>
   <div class="sd-label">WORKSPACE</div>
-  <a class="sd-link active" href="#dashboard"><span>⌂</span>Dashboard</a>
-
-  <a class="sd-link" href="#file-library"><span>▣</span>Files &amp; Projects</a>
-  <a class="sd-link" href="#features"><span>▥</span>Analytics</a>
-  <a class="sd-link" href="#business"><span>▤</span>Business Tools</a>
-  <a class="sd-link" href="#faq"><span>⚙</span>Settings</a>
-  <a class="sd-link" href="#faq"><span>◉</span>Support</a>
-  <div class="sd-plan"><div class="sd-crown">✦</div><b>Early Access</b><small>Core platform preview</small><a href="./workspace.html">Open Workspace →</a></div>
+  <a class="sd-link active" href="#dashboard"><span>⌂</span>Overview</a>
+  <a class="sd-link" href="./workspace.html#ai-studio"><span>✦</span>AI Studio</a>
+  <a class="sd-link" href="./workspace.html#profile"><span>▤</span>Business Profile</a>
+  <a class="sd-link" href="./workspace.html#customers"><span>♙</span>Customers</a>
+  <a class="sd-link" href="./workspace.html#finance"><span>◈</span>Finance</a>
+  <a class="sd-link" href="./workspace.html#settings"><span>⚙</span>Settings</a>
+  <div class="sd-plan"><b>BOTNEXA WORKSPACE</b><small>Manage your business tools in one place.</small><a href="./workspace.html#overview">Open Workspace →</a></div>
  </aside>
  <div class="sd-main">
-  <div class="sd-topline"><div class="sd-search"><span>⌕</span><span>Search anything...</span><kbd>Ctrl K</kbd></div><button class="sd-top-icon" aria-label="Notifications">♧<i>3</i></button><button class="sd-top-icon" aria-label="Language">◎</button><button class="sd-user"><span>S</span>BotNexa <b>⌄</b></button><button class="sd-theme" id="settingsToggleDashboard" aria-label="Appearance settings">☼</button></div>
+  <div class="sd-topline"><label class="sd-search" for="dashboardSearch"><span>⌕</span><input id="dashboardSearch" type="search" placeholder="Search workspace..." autocomplete="off"><kbd>Ctrl K</kbd></label><button class="sd-install" id="installAppBtn" type="button">＋ Install App</button><button class="sd-theme" id="settingsToggleDashboard" aria-label="Appearance settings">☼</button></div>
   <div class="sd-content-grid">
    <div class="sd-primary-col">
-    <section class="sd-hero"><div class="sd-hero-copy"><div class="sd-kicker">✦ &nbsp; YOUR AI BUSINESS PLATFORM</div><h1>Welcome Back,<br/><span>BotNexa!</span></h1><p>Smarter Tools. Greater Possibilities.</p></div><div class="sd-orbit"><div class="sd-ring"></div><div class="sd-ring second"></div><div class="sd-platform"></div><div class="sd-b">B</div></div></section>
-    <div class="sd-stats"><article><i>▣</i><small>Total Projects</small><b>—</b><em>Workspace overview</em></article><article><i class="violet">♙</i><small>Active Users</small><b>—</b><em>Live data not connected</em></article><article><i class="red">⌁</i><small>Revenue</small><b>—</b><em>Connect business data</em></article><article><i class="silver">▤</i><small>Storage</small><b>—</b><em>Usage details soon</em></article></div>
+    <section class="sd-hero"><div class="sd-hero-copy"><div class="sd-kicker">✦ &nbsp; YOUR BUSINESS WORKSPACE</div><h1>Everything<br/><span>in one place.</span></h1><p>Open your tools, manage business information and build your AI assistant.</p></div><div class="sd-orbit"><div class="sd-ring"></div><div class="sd-ring second"></div><div class="sd-platform"></div><div class="sd-b">B</div></div></section>
     <div class="sd-workspace-row" id="file-library">
      <section class="sd-files"><div class="sd-heading"><div><small>YOUR WORKSPACE</small><h2>Workspace modules</h2></div><a href="./workspace.html">Open Workspace →</a></div><div class="sd-file-grid">
-      <a href="./workspace.html#overview" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><path d="M8 13h48v38H8z" fill="#168bff" stroke="#dff5ff" stroke-width="2"/><path d="M8 24h48M18 18h2m7 0h2" stroke="#dff5ff" stroke-width="3" stroke-linecap="round"/></svg></span><b>Overview</b><small>Workspace home</small></a>
-      <a href="./workspace.html#profile" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><path d="M12 8h40v48H12z" fill="#dbe6f4" stroke="white" stroke-width="2"/><path d="M22 23h20M22 33h20M22 43h13" stroke="#31465f" stroke-width="3" stroke-linecap="round"/></svg></span><b>Business profile</b><small>Business details</small></a>
-      <a href="./workspace.html#customers" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><circle cx="24" cy="22" r="10" fill="#8c9cff" stroke="#e6edff" stroke-width="2"/><path d="M7 53c1-11 7-17 17-17s16 6 17 17" fill="#315a9a" stroke="#dff5ff" stroke-width="2"/><circle cx="46" cy="26" r="7" fill="#72e6dc"/><path d="M43 39c9-2 14 3 15 12" stroke="#72e6dc" stroke-width="4" stroke-linecap="round"/></svg></span><b>Customers</b><small>Customer records</small></a>
-      <a href="./workspace.html#finance" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><rect x="8" y="12" width="48" height="40" rx="7" fill="#163c58" stroke="#a6e9ff" stroke-width="2"/><path d="M8 24h48M19 40h10" stroke="#a6e9ff" stroke-width="3" stroke-linecap="round"/><circle cx="43" cy="40" r="6" fill="#76e7d8"/></svg></span><b>Finance</b><small>Records preview</small></a>
+      <a href="./workspace.html#overview" class="sd-file" data-search-item="overview dashboard"><span class="sd-file-icon">⌂</span><b>Overview</b><small>Workspace home</small></a>
+      <a href="./workspace.html#ai-studio" class="sd-file" data-search-item="ai studio assistant files"><span class="sd-file-icon">✦</span><b>AI Studio</b><small>Assistant &amp; knowledge</small></a>
+      <a href="./workspace.html#profile" class="sd-file" data-search-item="business profile"><span class="sd-file-icon">▤</span><b>Business Profile</b><small>Business details</small></a>
+      <a href="./workspace.html#services" class="sd-file" data-search-item="services pricing products"><span class="sd-file-icon">✧</span><b>Services</b><small>Services &amp; pricing</small></a>
+      <a href="./workspace.html#customers" class="sd-file" data-search-item="customers contacts"><span class="sd-file-icon">♙</span><b>Customers</b><small>Customer records</small></a>
+      <a href="./workspace.html#orders" class="sd-file" data-search-item="orders requests"><span class="sd-file-icon">▣</span><b>Orders</b><small>Order tracking</small></a>
+      <a href="./workspace.html#inventory" class="sd-file" data-search-item="inventory stock products"><span class="sd-file-icon">▦</span><b>Inventory</b><small>Stock control</small></a>
+      <a href="./workspace.html#finance" class="sd-file" data-search-item="finance income expenses"><span class="sd-file-icon">◈</span><b>Finance</b><small>Income &amp; expenses</small></a>
      </div></section>
-     <section class="sd-quick"><div class="sd-heading"><div><small>QUICK ACTIONS</small><h2>Get Things Done</h2></div><span>ϟ</span></div><a href="#features">⌁ &nbsp; Explore Features <b>↗</b></a><a href="#business">▣ &nbsp; Business Tools <b>↗</b></a><a href="#faq">⚙ &nbsp; Help &amp; Settings <b>↗</b></a><div class="sd-mini-status"><i>✓</i><span><b>Early-access preview</b><small>Some modules are not connected yet</small></span></div></section>
+     <section class="sd-quick"><div class="sd-heading"><div><small>QUICK ACCESS</small><h2>Useful links</h2></div><span>↗</span></div><a href="./workspace.html#ai-studio">✦ &nbsp; Build an AI assistant <b>↗</b></a><a href="./workspace.html#profile">▤ &nbsp; Edit business profile <b>↗</b></a><a href="./workspace.html#settings">⚙ &nbsp; Workspace settings <b>↗</b></a><a href="#faq">◉ &nbsp; Help &amp; answers <b>↗</b></a></section>
     </div>
    </div>
    <aside class="sd-right-col">
     
-    <section class="sd-system-card"><div class="sd-heading"><h2>System Status</h2><span>→</span></div><div class="sd-pulse"><span>✓</span></div><b>Platform preview</b><small>Core services and business modules are released in stages</small><a href="#faq">View Details &nbsp; →</a></section>
+    <section class="sd-system-card"><div class="sd-heading"><h2>Need help?</h2><span>?</span></div><div class="sd-pulse"><span>?</span></div><b>BotNexa Help</b><small>Find answers about the workspace and current features.</small><a href="#faq">Open Help Centre &nbsp; →</a></section>
    </aside>
   </div>
-  <button id="installAppBtn" type="button" hidden>Install BotNexa</button><p id="installStatus" hidden aria-live="polite"></p><div class="sd-foot"><span>BOTNEXA · EARLY ACCESS</span><span>SMARTER TOOLS. GREATER POSSIBILITIES.</span></div>
+  <p id="installStatus" class="install-status" aria-live="polite"></p><div class="sd-foot"><span>BOTNEXA</span><span>BUSINESS WORKSPACE</span></div>
  </div>
 </main>
- <section class="content-section" id="features" aria-labelledby="features-title"><div class="section-heading"><div class="section-kicker">One platform · Many possibilities</div><h2 id="features-title">Everything in one smart workspace</h2><p>BotNexa is being developed as a practical AI platform for businesses, with a clear experience across desktop and mobile.</p></div><div class="feature-grid">
+ <section class="content-section" id="features" aria-labelledby="features-title"><div class="section-heading"><div class="section-kicker">BUILT FOR BUSINESS</div><h2 id="features-title">The tools your business needs</h2><p>Manage your business information and prepare a dedicated AI assistant from one workspace.</p></div><div class="feature-grid">
   <article class="feature-card"><div class="feature-icon">✧</div><h3>Emmy Assistant</h3><p>A dedicated AI assistant experience for customer conversations and everyday guidance.</p></article>
   <article class="feature-card"><div class="feature-icon">▤</div><h3>Business Workspace</h3><p>Bring business profiles, services, pricing, FAQs and customer conversations together.</p></article>
   <article class="feature-card"><div class="feature-icon">⌘</div><h3>Smart Tools</h3><p>A growing collection of useful tools designed to make common tasks easier.</p></article>
   </div></section>
- <section class="content-section" id="how-it-works" aria-labelledby="steps-title"><div class="section-heading"><div class="section-kicker">Built step by step</div><h2 id="steps-title">A clearer way to work with AI</h2><p>The platform will grow in stages, with core features tested before they are presented as ready.</p></div><div class="steps-grid">
+ <section class="content-section" id="how-it-works" aria-labelledby="steps-title"><div class="section-heading"><div class="section-kicker">GETTING STARTED</div><h2 id="steps-title">Start with three simple steps</h2><p>Set up your business information, prepare your assistant and organize your customer experience.</p></div><div class="steps-grid">
   <article class="step-card"><div class="step-number">01 · CONNECT</div><h3>Set up your workspace</h3><p>Prepare the business information and settings needed for a useful assistant.</p></article>
   <article class="step-card"><div class="step-number">02 · CONFIGURE</div><h3>Make Emmy yours</h3><p>Configure the assistant around your business services, common questions and support needs.</p></article>
   <article class="step-card"><div class="step-number">03 · GROW</div><h3>Support your customers</h3><p>Share your chat experience and manage conversations from your workspace.</p></article>
@@ -1201,29 +1203,43 @@ const isAppleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(isStandalone){
  installAppBtn.hidden=true;
 }else{
+ installAppBtn.hidden=false;
  window.addEventListener("beforeinstallprompt",event=>{
   event.preventDefault();
   pendingInstallPrompt=event;
-  installAppBtn.hidden=false;
+  installAppBtn.textContent="＋ Install App";
  });
  window.addEventListener("appinstalled",()=>{
   pendingInstallPrompt=null;
   installAppBtn.hidden=true;
-  installStatus.textContent="BotNexa has been installed on your device.";
+  installStatus.textContent="BotNexa is installed on this device.";
  });
  installAppBtn.addEventListener("click",async()=>{
   if(pendingInstallPrompt){
    pendingInstallPrompt.prompt();
    const choice=await pendingInstallPrompt.userChoice;
-   installStatus.textContent=choice.outcome==="accepted"?"BotNexa installation started.":"Installation was cancelled.";
+   installStatus.textContent=choice.outcome==="accepted"?"Installation started.":"Installation cancelled.";
    pendingInstallPrompt=null;
    return;
   }
   installStatus.textContent=isAppleMobile
-   ?"To install: open the Share menu in Safari, then choose “Add to Home Screen”."
-   :"If your browser offers installation, open its menu and choose “Install app” or “Add to Home screen”.";
+   ?"Safari: tap Share, then choose Add to Home Screen."
+   :"Open your browser menu (⋮) and choose Install app or Add to Home screen.";
  });
 }
+const dashboardSearch=document.getElementById("dashboardSearch");
+const searchableModules=[...document.querySelectorAll("[data-search-item]")];
+function filterWorkspace(query){
+ const term=query.trim().toLowerCase();
+ searchableModules.forEach(item=>{item.hidden=!!term&&!item.dataset.searchItem.includes(term);});
+}
+dashboardSearch.addEventListener("input",()=>filterWorkspace(dashboardSearch.value));
+document.addEventListener("keydown",event=>{
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){
+  event.preventDefault();dashboardSearch.focus();dashboardSearch.select();
+ }
+ if(event.key==="Escape"&&document.activeElement===dashboardSearch){dashboardSearch.value="";filterWorkspace("");dashboardSearch.blur();}
+});
 
 const API_URL="https://botnexa-api.mfiqoo.workers.dev/api/chat";
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
