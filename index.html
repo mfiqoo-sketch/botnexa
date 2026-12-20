@@ -1462,6 +1462,7 @@ callAudioTest?.addEventListener("click",()=>{
 closeBtn.addEventListener("click",()=>{if(liveTalkMode)endLiveTalk(false);stopVoiceInput(true);});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"){if(liveTalkMode)endLiveTalk(false);stopVoiceInput(true);}});
 chatForm.addEventListener("submit",()=>stopVoiceInput(true));
+launcher.addEventListener("click",()=>{if(!chatWindow.classList.contains("open")){if(liveTalkMode)endLiveTalk(false);stopVoiceInput(true);}});
 
 // Register the installable app shell. The service worker never intercepts the AI API.
 if ("serviceWorker" in navigator) {
