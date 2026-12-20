@@ -1,55 +1,38 @@
-# BotNexa Multilingual Voice API — Integration Contract
+# BotNexa Free Multilingual AI and Voice — Integration Contract
 
-This document extends VOICE_CALL_UPGRADE.md for the current production architecture.
+## Free model architecture
+- Chat replies: Cloudflare Workers AI model \`@cf/zai-org/glm-4.7-flash\`, designed for multilingual dialogue across 100+ languages.
+- Speech recognition: Cloudflare Workers AI Whisper \`@cf/openai/whisper\`, with multilingual transcription and language identification.
+- Spoken replies: browser/device Speech Synthesis. No paid TTS provider is called.
+- Live Talk: microphone capture stays open; local silence detection segments each spoken turn. Each turn is transcribed, sent through the same BotNexa chat endpoint, spoken by the device, then listening resumes.
+- Call limit: 2 minutes maximum.
+- Sound policy: one short tone when a call connects and a different short tone when it ends; no send/receive or turn-transition beeps.
 
-## Existing application endpoint
-The website currently sends chat requests to:
-- POST https://botnexa-api.mfiqoo.workers.dev/api/chat
-The endpoint is a separate Cloudflare Worker service, not code hosted in this static GitHub Pages repository. Changes to index.html alone cannot add secure server-side speech recognition or TTS.
+## Endpoints
+- \`POST /api/chat\`: uses the Workers AI binding for multilingual text responses and retains existing business profile and conversation handling.
+- \`POST /api/voice/transcribe\`: accepts one short audio file using multipart/form-data and calls Cloudflare Whisper.
+- There is no paid Realtime session endpoint and no OpenAI voice API key requirement.
 
-## Recommended API boundary
-Add authenticated/rate-limited endpoints to the Worker (or a dedicated voice service behind it):
+## Limits and costs
+Cloudflare documents a free Workers AI allocation of 10,000 Neurons per day. On the Workers Free plan, requests stop when the free allocation is exhausted or a rate limit is reached. Do not upgrade or add a paid billing method for this feature. If the account is on a paid Workers plan, usage above the included allocation may be billed; confirm the account plan before deployment.
 
-### POST /api/voice/transcribe
-- Accept short audio chunks or a completed recording using multipart/form-data or a documented binary upload format.
-- Enforce strict file size, duration, content-type, and request-rate limits.
-- Use a multilingual speech recognition model with automatic language identification.
-- Return JSON: { "text": "...", "language": "ur|en|...", "locale": "ur-PK|en-US|...", "is_final": true }.
-- Preserve original language and script. No automatic translation or transliteration.
-- Do not log or retain raw audio by default.
+## Language and device requirements
+- Whisper handles multilingual speech recognition; the chat model supports 100+ languages.
+- Speech output depends on the voices installed on the user's device/browser. The website selects a matching installed voice where available.
+- The app cannot install missing voices. Urdu speech output requires an Urdu-capable Android/browser voice to be installed.
+- Do not claim every language's spoken output is available unless a matching device voice is detected.
 
-### POST /api/voice/speak
-- Accept JSON: { "text": "...", "language": "ur|en|...", "locale": "ur-PK|en-US|..." }.
-- Select a TTS voice explicitly capable of the requested language.
-- Return audio bytes with an accurate Content-Type and no unrelated fallback voice.
-- If Urdu TTS is not configured or unavailable, return a clear structured error (e.g. 503 with code VOICE_NOT_AVAILABLE); never return English audio as if it were Urdu.
+## Privacy and security
+- Audio is sent to Cloudflare Workers AI for transcription and is not written to BotNexa's D1 database by this feature.
+- Keep all model calls inside the Cloudflare Worker; never expose credentials in browser code.
+- Preserve request origin checks, file-size validation, and per-IP rate limiting.
 
-### Live conversation
-- Reuse the existing /api/chat conversation context and conversationId.
-- Keep the microphone capture stream open between assistant turns where supported; pause capture while playing assistant audio to avoid echo, then resume without repeated browser SpeechRecognition restarts.
-- Use Web Audio playback and avoid inserting synthetic notification sounds.
-- Handle permission denial, network loss, silence, and TTS failures without ending the session unexpectedly.
-- Provide a user-visible end-call control and clear microphone-active indicator.
-
-## Secrets and deployment
-- Provider API keys must remain Cloudflare Worker secrets. Never put keys in index.html, GitHub Pages assets, localStorage, or client-side JavaScript.
-- Confirm the current Worker source repository, deployment workflow, and configured speech provider before implementation.
-- Do not change the production Worker route or public API contract until regression tests pass.
-
-## Frontend migration plan
-1. Keep ordinary text chat unchanged.
-2. Add a single shared voice client used by both the recording button and Live Talk.
-3. For each captured chunk, call /api/voice/transcribe and use the returned language metadata.
-4. Submit the transcript to /api/chat with conversation context and language metadata where supported.
-5. Send Emmy's reply to /api/voice/speak using the reply's language; play returned audio.
-6. Resume capture after playback; ensure no app-generated beep between turns.
-7. Keep a clear fallback to text if microphone, network, or voice provider is unavailable.
-
-## Required release tests
-- English phrase is transcribed in Latin script and spoken in English.
-- Urdu sentence is transcribed in Urdu script and spoken in Urdu.
-- Switch between English and Urdu naturally during one call.
-- No extra turn-transition beep.
-- No microphone capture of Emmy's own playback (echo loop).
-- Chat and business conversation history still work.
-- API keys never appear in browser source or network responses.
+## Release checklist
+1. Confirm the Cloudflare account remains on Workers Free and does not have a paid upgrade enabled.
+2. Verify the AI binding is present in Preview and Production Worker configuration.
+3. Test Urdu, English, and mixed Urdu-English on Android Chrome.
+4. Test at least one additional language with an installed TTS voice.
+5. Verify the two-minute timer and only connect/end tones.
+6. Confirm speech playback is paused from microphone VAD to prevent echo.
+7. Confirm daily quota exhaustion fails closed without paid-provider fallback.
+8. Keep the production deployment unchanged until all tests pass.
