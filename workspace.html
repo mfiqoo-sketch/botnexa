@@ -10,6 +10,7 @@
 @media(max-width:480px){.welcome{display:block}.welcome .status{margin-top:12px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.quick{grid-template-columns:1fr}.top-actions .btn{padding:8px 10px;font-size:12px}}
 
 .local-data-note{margin-bottom:15px}.records-grid{grid-template-columns:minmax(260px,.85fr) minmax(0,1.4fr);align-items:start}.record-list{display:grid;gap:9px;min-width:0}.record-row{padding:12px;border:1px solid #344e78;border-radius:13px;background:#101b30;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.record-main{min-width:0;overflow-wrap:anywhere}.record-main strong{display:block;font-size:13px}.record-main small{display:block;color:#9eb0d0;font-size:11px;margin-top:3px;white-space:pre-wrap}.record-actions{display:flex;gap:5px;flex-shrink:0}.record-actions button{font-size:10px;padding:6px 8px}.record-empty{padding:20px;text-align:center;border:1px dashed #435d89;border-radius:13px;color:#9eb0d0;font-size:12px}.record-count{font-size:11px;color:#9eb0d0;margin-bottom:10px}.records-grid .field{margin:10px 0}.records-grid form .btn{margin-top:8px}.records-grid button[hidden]{display:none}@media(max-width:800px){.records-grid{grid-template-columns:1fr}}
+.local-data-note{margin-bottom:15px}.records-grid{grid-template-columns:minmax(260px,.85fr) minmax(0,1.4fr);align-items:start}.record-list{display:grid;gap:9px;min-width:0}.record-row{padding:12px;border:1px solid #344e78;border-radius:13px;background:#101b30;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.record-main{min-width:0;overflow-wrap:anywhere}.record-main strong{display:block;font-size:13px}.record-main small{display:block;color:#9eb0d0;font-size:11px;margin-top:3px;white-space:pre-wrap}.record-actions{display:flex;gap:5px;flex-shrink:0}.record-actions button{font-size:10px;padding:6px 8px}.record-empty{padding:20px;text-align:center;border:1px dashed #435d89;border-radius:13px;color:#9eb0d0;font-size:12px}.record-count{font-size:11px;color:#9eb0d0;margin-bottom:10px}.records-grid .field{margin:10px 0}.records-grid form .btn{margin-top:8px}.records-grid button[hidden]{display:none}@media(max-width:800px){.records-grid{grid-template-columns:1fr}}
 /* BotNexa Neo Android workspace skin */
 :root{color-scheme:dark;--bg:#080b16;--panel:#111b30;--panel2:#192847;--line:#30476f;--text:#f2f6ff;--muted:#9eb0d0;--mint:#73e9e2;--violet:#a994ff;--shadow:0 20px 55px #02061788}
 body{background:radial-gradient(ellipse at 12% 0%,#263d79aa,transparent 35%),radial-gradient(ellipse at 100% 10%,#542b7844,transparent 32%),linear-gradient(145deg,#070a14,#0d1528 58%,#080b16);color:var(--text)}
@@ -66,6 +67,8 @@ body{background:radial-gradient(ellipse at 12% 0%,#263d79aa,transparent 35%),rad
   <button class="nav" data-page="orders"><b>▣</b> Orders</button>
   <button class="nav" data-page="inventory"><b>▦</b> Inventory</button>
   <button class="nav" data-page="finance"><b>◈</b> Finance</button>
+  <button class="nav" data-page="projects"><b>▣</b> Projects</button>
+  <button class="nav" data-page="file-analysis"><b>⌕</b> File Analysis</button>
   <button class="nav" data-page="settings"><b>⚙</b> Settings</button>
   <button class="nav" data-page="support"><b>?</b> Help &amp; Support</button>
  </nav>
@@ -78,7 +81,7 @@ body{background:radial-gradient(ellipse at 12% 0%,#263d79aa,transparent 35%),rad
   <div class="grid">
    <article class="card stat"><div class="stat-label">AI assistant</div><div class="stat-value">Emmy</div><div class="stat-note">Open Emmy from the top bar</div></article>
    <article class="card stat"><div class="stat-label">Business profile</div><div class="stat-value" id="profileStatus">Not set up</div><div class="stat-note">Local draft only · cloud sync not enabled</div></article>
-   <article class="card stat"><div class="stat-label">Workspace sections</div><div class="stat-value">9</div><div class="stat-note">Your main business tools</div></article>
+   <article class="card stat"><div class="stat-label">Workspace sections</div><div class="stat-value">11</div><div class="stat-note">Your main business tools</div></article>
    <article class="card wide"><h2 class="section-title">Quick access</h2><p class="section-copy">Open a section from here or use the navigation.</p><div class="quick"><a href="#" data-go="profile"><strong>▤ Business profile</strong><span>Set your business name and contact details</span></a><a href="#" data-go="services"><strong>✧ Services & pricing</strong><span>Prepare your service list</span></a><a href="#" data-go="customers"><strong>♙ Customers</strong><span>Customer records module</span></a><a href="#" data-go="settings"><strong>⚙ Workspace settings</strong><span>Preferences and configuration</span></a></div></article>
    <article class="card"><h2 class="section-title">Getting started</h2><p class="section-copy">Add your business details, then prepare services and an AI assistant.</p><div class="actions"><button class="btn" type="button" data-go="profile">Set up profile</button><button class="btn" type="button" data-go="ai-studio">Open AI Studio</button></div></article>
   </div>
@@ -130,12 +133,14 @@ body{background:radial-gradient(ellipse at 12% 0%,#263d79aa,transparent 35%),rad
  <section class="panel" id="page-orders"><div class="welcome"><div><div class="eyebrow">WORK TRACKING</div><h1>Orders</h1><div class="muted">Record requests and follow their progress.</div></div><button class="btn" type="button" data-export-records>Export backup</button></div><div class="notice local-data-note">Local workspace data · Saved in this browser only.</div><div class="grid records-grid"><article class="card"><h2 class="section-title">Create order</h2><form id="orderForm" data-record-form="orders"><input type="hidden" name="editId"><div class="field"><label>Order number</label><input name="orderNo" maxlength="64" required placeholder="e.g. ORD-001"></div><div class="field"><label>Customer</label><input name="customer" maxlength="160" placeholder="Customer name"></div><div class="field"><label>Order details</label><textarea name="description" rows="2" maxlength="1000"></textarea></div><div class="field"><label>Amount (PKR)</label><input name="amount" type="number" min="0" step="0.01" required></div><div class="field"><label>Status</label><select name="status"><option value="new">New</option><option value="confirmed">Confirmed</option><option value="in_progress">In progress</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div><button class="btn primary" type="submit">Save order</button><button class="btn" type="button" data-cancel-edit="orders" hidden>Cancel edit</button></form></article><article class="card"><h2 class="section-title">Order register</h2><div id="ordersList" class="record-list"></div></article></div></section>
  <section class="panel" id="page-inventory"><div class="welcome"><div><div class="eyebrow">STOCK CONTROL</div><h1>Inventory</h1><div class="muted">Track products, stock quantities and unit prices.</div></div><button class="btn" type="button" data-export-records>Export backup</button></div><div class="notice local-data-note">Local workspace data · Saved in this browser only.</div><div class="grid records-grid"><article class="card"><h2 class="section-title">Add stock item</h2><form id="inventoryForm" data-record-form="inventory"><input type="hidden" name="editId"><div class="field"><label>Product name</label><input name="name" maxlength="160" required></div><div class="field"><label>SKU (optional)</label><input name="sku" maxlength="80"></div><div class="field"><label>Quantity</label><input name="quantity" type="number" min="0" step="0.01" required></div><div class="field"><label>Unit price (PKR)</label><input name="unitPrice" type="number" min="0" step="0.01" placeholder="Optional"></div><button class="btn primary" type="submit">Save stock item</button><button class="btn" type="button" data-cancel-edit="inventory" hidden>Cancel edit</button></form></article><article class="card"><h2 class="section-title">Stock register</h2><div id="inventoryList" class="record-list"></div></article></div></section>
  <section class="panel" id="page-finance"><div class="welcome"><div><div class="eyebrow">BUSINESS RECORDS</div><h1>Finance</h1><div class="muted">Record income and expenses for bookkeeping.</div></div><button class="btn" type="button" data-export-records>Export backup</button></div><div class="notice local-data-note">Local bookkeeping only · This does not move or hold money and is not connected to a bank or payment provider.</div><div class="grid"><article class="card stat"><div class="stat-label">Total income</div><div class="stat-value" id="financeIncome">PKR 0.00</div></article><article class="card stat"><div class="stat-label">Total expenses</div><div class="stat-value" id="financeExpenses">PKR 0.00</div></article><article class="card stat"><div class="stat-label">Net balance</div><div class="stat-value" id="financeBalance">PKR 0.00</div></article></div><div class="grid records-grid" style="margin-top:15px"><article class="card"><h2 class="section-title">Add finance entry</h2><form id="financeForm" data-record-form="finance"><input type="hidden" name="editId"><div class="field"><label>Entry type</label><select name="type"><option value="income">Income</option><option value="expense">Expense</option></select></div><div class="field"><label>Category</label><input name="category" maxlength="80" required placeholder="e.g. Sales, rent, supplies"></div><div class="field"><label>Description</label><input name="description" maxlength="1000"></div><div class="field"><label>Amount (PKR)</label><input name="amount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Date</label><input name="date" type="date" required></div><button class="btn primary" type="submit">Save entry</button><button class="btn" type="button" data-cancel-edit="finance" hidden>Cancel edit</button></form></article><article class="card"><h2 class="section-title">Transactions</h2><div id="financeList" class="record-list"></div></article></div></section>
+ <section class="panel" id="page-projects"><div class="welcome"><div><div class="eyebrow">WORK MANAGEMENT</div><h1>Projects</h1><div class="muted">Organize business projects, their status and target dates.</div></div><button class="btn" type="button" data-export-records>Export backup</button></div><div class="notice local-data-note">Local workspace data · Projects are saved in this browser only until secure cloud accounts are ready.</div><div class="grid records-grid"><article class="card"><h2 class="section-title">Create project</h2><form id="projectForm" data-record-form="projects"><input type="hidden" name="editId"><div class="field"><label>Project name</label><input name="name" maxlength="160" required></div><div class="field"><label>Description</label><textarea name="description" maxlength="4000" rows="3"></textarea></div><div class="field"><label>Status</label><select name="status"><option value="planned">Planned</option><option value="in_progress">In progress</option><option value="on_hold">On hold</option><option value="completed">Completed</option></select></div><div class="field"><label>Target date</label><input name="dueDate" type="date"></div><button class="btn primary" type="submit">Save project</button><button class="btn" type="button" data-cancel-edit="projects" hidden>Cancel edit</button></form></article><article class="card"><h2 class="section-title">Project list</h2><div id="projectsList" class="record-list"></div></article></div></section>
+ <section class="panel" id="page-file-analysis"><div class="welcome"><div><div class="eyebrow">DOCUMENT TOOLS</div><h1>File Analysis</h1><div class="muted">Inspect text and Markdown files, find key terms and review document structure.</div></div></div><div class="notice local-data-note">Files are read locally in your browser and are not uploaded. This version supports .txt and .md files; AI summaries and PDF analysis are not enabled yet.</div><div class="grid"><article class="card"><h2 class="section-title">Choose a file</h2><div class="field"><label for="analysisFile">Text or Markdown file</label><input id="analysisFile" type="file" accept=".txt,.md,text/plain,text/markdown"></div><div id="analysisStatus" class="muted" role="status">Choose a .txt or .md file to begin.</div></article><article class="card"><h2 class="section-title">Document overview</h2><div class="grid"><div><div class="stat-label">Words</div><div class="stat-value" id="analysisWords">—</div></div><div><div class="stat-label">Lines</div><div class="stat-value" id="analysisLines">—</div></div><div><div class="stat-label">Characters</div><div class="stat-value" id="analysisChars">—</div></div></div><div id="analysisHeadings" class="record-list"></div></article><article class="card wide"><h2 class="section-title">Search inside document</h2><div class="field"><label for="analysisSearch">Find text</label><input id="analysisSearch" type="search" placeholder="Enter a word or phrase" disabled></div><div id="analysisMatches" class="record-list"></div><details><summary>Document preview</summary><pre id="analysisPreview" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#c8d7f2;font:12px/1.6 ui-monospace,monospace"></pre></details></article></div></section>
  <section class="panel" id="page-settings"><div class="welcome"><div><div class="eyebrow">PREFERENCES</div><h1>Workspace settings</h1><div class="muted">Manage your workspace preferences and platform configuration.</div></div></div><div class="grid"><article class="card"><h2 class="section-title">Appearance</h2><p class="section-copy">Website theme and motion preferences.</p><a class="btn" href="./index.html">Open appearance settings</a></article><article class="card"><h2 class="section-title">Platform administration</h2><p class="section-copy">Global settings are restricted to authorized administrators.</p><a class="btn" href="https://botnexa-api.mfiqoo.workers.dev/admin/customization" target="_blank" rel="noopener">Open admin settings ↗</a></article></div></section>
  <section class="panel" id="page-support"><div class="welcome"><div><div class="eyebrow">HELP CENTRE</div><h1>Help &amp; Support</h1><div class="muted">Find guidance about BotNexa and the tools available in your workspace.</div></div></div><div class="grid"><article class="card"><h2 class="section-title">Frequently asked questions</h2><p class="section-copy">Read about the platform, AI assistant and current feature availability.</p><a class="btn primary" href="./index.html#faq">Open Help Centre ↗</a></article><article class="card"><h2 class="section-title">Admin assistance</h2><p class="section-copy">Authorized platform administrators can manage business profiles and global settings.</p><a class="btn" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Open Admin ↗</a></article></div></section>
 </main>
 </div>
 <script>
-const labels={overview:"Overview","ai-studio":"AI Studio",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",settings:"Settings",support:"Help & Support"};
+const labels={overview:"Overview","ai-studio":"AI Studio",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",projects:"Projects","file-analysis":"File Analysis",settings:"Settings",support:"Help & Support"};
 function openPage(name){if(!labels[name])return;document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("crumbName").textContent=labels[name];if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);}
 document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>openPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();openPage(a.dataset.go)}));
@@ -193,7 +198,7 @@ document.getElementById("saveKnowledge").addEventListener("click",()=>{
 // Local-first business records. This is device-only storage until secure account
 // sessions and tenant-scoped cloud APIs are deployed; never label it cloud sync.
 const recordsKey="botnexa-business-records-v1";
-const recordTypes=["services","customers","orders","inventory","finance"];
+const recordTypes=["services","customers","orders","inventory","finance","projects"];
 let businessRecords={services:[],customers:[],orders:[],inventory:[],finance:[]};
 try{
  const saved=JSON.parse(localStorage.getItem(recordsKey)||"{}");
@@ -216,7 +221,8 @@ function renderRecordList(type){
   customers:["name","phone","email","notes"],
   orders:["orderNo","customer","amount","status","description"],
   inventory:["name","sku","quantity","unitPrice"],
-  finance:["type","category","amount","date","description"]
+  finance:["type","category","amount","date","description"],
+  projects:["name","status","dueDate","description"]
  }[type];
  rows.slice().reverse().forEach(item=>{
   const row=document.createElement("div");row.className="record-row";
@@ -249,7 +255,7 @@ function formValues(form){
 function resetRecordForm(form){
  form.reset();form.elements.editId.value="";
  const cancel=form.querySelector("[data-cancel-edit]");if(cancel)cancel.hidden=true;
- const submit=form.querySelector('button[type="submit"]');if(submit)submit.textContent="Save "+form.dataset.recordForm.slice(0,-1).replace("ie","y");
+ const submit=form.querySelector('button[type="submit"]');if(submit)submit.textContent=({services:"Save service",customers:"Save customer",orders:"Save order",inventory:"Save stock item",finance:"Save entry",projects:"Save project"})[form.dataset.recordForm]||"Save record";
 }
 document.querySelectorAll("[data-record-form]").forEach(form=>form.addEventListener("submit",event=>{
  event.preventDefault();const type=form.dataset.recordForm;const data=formValues(form);const editId=form.elements.editId.value;
@@ -264,6 +270,7 @@ document.querySelectorAll("[data-record-form]").forEach(form=>form.addEventListe
  if(type==="orders"&&!data.orderNo)return;
  if(type==="finance"&&!data.category)return;
  if(type==="finance"&&!data.date)return;
+ if(type==="projects"&&!data.name)return;
  const existing=businessRecords[type].find(x=>x.id===editId);
  const record={...(existing||{}),...data,id:existing?.id||crypto.randomUUID(),updatedAt:new Date().toISOString()};
  if(existing)businessRecords[type]=businessRecords[type].map(x=>x.id===editId?record:x);
@@ -302,6 +309,39 @@ document.querySelectorAll("[data-export-records]").forEach(button=>button.addEve
 renderBusinessRecords();
 
 renderClones();
+
+// Local text-file inspection: no upload, network request or AI claim.
+let analyzedDocument="";
+const analysisFile=document.getElementById("analysisFile");
+analysisFile.addEventListener("change",async()=>{
+ const file=analysisFile.files?.[0];if(!file)return;
+ if(file.size>2*1024*1024){document.getElementById("analysisStatus").textContent="File is too large. Maximum 2 MB.";analysisFile.value="";return;}
+ if(![".txt",".md"].some(ext=>file.name.toLowerCase().endsWith(ext))){document.getElementById("analysisStatus").textContent="Only .txt and .md files are supported.";analysisFile.value="";return;}
+ try{
+  analyzedDocument=await file.text();
+  const words=analyzedDocument.trim()?analyzedDocument.trim().split(/\s+/).length:0;
+  const lines=analyzedDocument?analyzedDocument.split(/\r\n|\r|\n/).length:0;
+  document.getElementById("analysisWords").textContent=words.toLocaleString();
+  document.getElementById("analysisLines").textContent=lines.toLocaleString();
+  document.getElementById("analysisChars").textContent=analyzedDocument.length.toLocaleString();
+  document.getElementById("analysisPreview").textContent=analyzedDocument.slice(0,12000)+(analyzedDocument.length>12000?"\n\n[Preview limited to 12,000 characters.]":"");
+  document.getElementById("analysisStatus").textContent=file.name+" · "+(file.size/1024).toFixed(1)+" KB · Read locally";
+  const headings=analyzedDocument.split(/\r?\n/).filter(line=>/^#{1,6}\s+/.test(line)).slice(0,30);
+  const host=document.getElementById("analysisHeadings");host.replaceChildren();
+  if(headings.length){headings.forEach(line=>{const item=document.createElement("div");item.className="record-row";item.textContent=line.replace(/^#{1,6}\s+/,"");host.append(item);});}
+  else{const item=document.createElement("div");item.className="record-empty";item.textContent="No Markdown headings found.";host.append(item);}
+  document.getElementById("analysisSearch").disabled=false;renderAnalysisMatches("");
+ }catch(error){document.getElementById("analysisStatus").textContent="Could not read this file.";}
+});
+function renderAnalysisMatches(query){
+ const host=document.getElementById("analysisMatches");host.replaceChildren();if(!analyzedDocument)return;
+ const term=query.trim().toLowerCase();if(!term){const hint=document.createElement("div");hint.className="record-empty";hint.textContent="Enter a search term to find matching lines.";host.append(hint);return;}
+ const matches=analyzedDocument.split(/\r?\n/).map((line,index)=>({line,index})).filter(x=>x.line.toLowerCase().includes(term)).slice(0,100);
+ if(!matches.length){const empty=document.createElement("div");empty.className="record-empty";empty.textContent="No matching lines found.";host.append(empty);return;}
+ matches.forEach(match=>{const row=document.createElement("div");row.className="record-row";const text=document.createElement("div");text.className="record-main";text.textContent="Line "+(match.index+1)+": "+match.line;row.append(text);host.append(row);});
+}
+document.getElementById("analysisSearch").addEventListener("input",event=>renderAnalysisMatches(event.target.value));
+
 const initial=location.hash.slice(1);if(labels[initial])openPage(initial);
 </script>
 </body></html>
