@@ -96,7 +96,7 @@ No production account user has been seeded and no existing business owner has be
 - Voice input currently offers a manual **English** or **Roman Urdu** choice. This is not automatic language detection; Roman Urdu conversion is a basic transliteration and still needs real Android testing. The separate Live Talk/call interface remains disabled on production as requested.
 - Open PR #168 proposes a redesigned Live Talk interface and in-call text composer. It is not merged; do not merge or reactivate Live Talk without explicit user approval and device testing.
 - Open PR #167 proposes a Cloudflare Workers AI multilingual voice pipeline. It is not merged or deployed; do not enable it without user approval, cost/limit review, privacy review, and real Android testing.
-- Open PR #100 is test-only account-auth coverage, but its base is behind current main and GitHub currently reports it as not mergeable. Do not force-merge; refresh/rebase and rerun CI before considering it.
+- Open PR #100 is test-only account-auth coverage. Its branch is 190 commits behind current main and GitHub reports it as not mergeable. All 13 test cases from that PR are already present in the current main version of `tests/account-routes.test.mjs` (main has two additional cases), so the PR is effectively superseded; do not force-merge or rebase it just to duplicate tests.
 - Direct live website and Worker endpoint verification was not completed during this audit. Do not claim the Cloudflare Worker or D1 state is current based only on GitHub Actions.
 
 ## Database and deployment safety
