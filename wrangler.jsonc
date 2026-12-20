@@ -2,6 +2,7 @@
   "name": "botnexa-api",
   "main": "worker.js",
   "compatibility_date": "2026-12-20",
+  "ai": { "binding": "AI" },
   "keep_vars": true,
   "observability": {
     "logs": {

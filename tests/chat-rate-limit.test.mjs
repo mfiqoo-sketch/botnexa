@@ -15,7 +15,7 @@ function request(body = validBody, ip = "203.0.113.10") {
 
 function baseEnv(limiter) {
   return {
-    OPENROUTER_API_KEY: "test-key-not-used",
+    AI: { run: async () => ({ response: "test" }) },
     BOTNEXA_CHAT_LIMITER: limiter
   };
 }

@@ -1,6 +1,6 @@
 import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness } from "./account-security.js";
 
-const MODEL = "openai/gpt-4o-mini";
+const MODEL = "@cf/zai-org/glm-4.7-flash";
 const COOKIE = "bn_admin";
 const HOURS = 8;
 
@@ -717,8 +717,6 @@ async function adminBusinesses(request, env, method) {
 }
 
 async function chat(request, env) {
-  if (!env.OPENROUTER_API_KEY) return json({ error: "AI key is not configured." }, 500);
-
   // Bound request size before parsing untrusted JSON.
   const contentLength = Number(request.headers.get("Content-Length") || 0);
   if (contentLength > 96 * 1024) {
@@ -772,7 +770,7 @@ async function chat(request, env) {
     return json({ error: "Conversation is too long. Please start a new chat or shorten the conversation." }, 413);
   }
 
-  // Require the Worker-native limiter before any paid provider request.
+  // Require the Worker-native limiter before any AI model request.
   // Cloudflare supplies CF-Connecting-IP; never trust browser forwarding headers.
   const clientIp = request.headers.get("CF-Connecting-IP");
   const chatLimiter = env.BOTNEXA_CHAT_LIMITER;
@@ -795,6 +793,8 @@ async function chat(request, env) {
     console.error("Chat rate limiter unavailable:", error?.message || "RateLimitError");
     return json({ error: "The chat service is temporarily unavailable." }, 503);
   }
+
+  if (!env.AI || typeof env.AI.run !== "function") return json({ error: "The chat service is temporarily unavailable." }, 503);
 
   const globalSettings = await readGlobalSiteSettings(env);
   let conversationId = body.conversationId || null;
@@ -836,54 +836,36 @@ async function chat(request, env) {
     }
   }
 
-  let response;
-  try {
-    response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://mfiqoo-sketch.github.io/botnexa/",
-        "X-Title": "BotNexa"
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 700,
-        messages: [{ role: "system", content: SYSTEM +
-          (globalSettings.aiLanguage === "ur" ? "\n\nReply in Pakistani Urdu using Urdu script." :
-           globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
-           globalSettings.aiLanguage === "ur-en" ? "\n\nReply in a natural mix of Pakistani Urdu (Urdu script) and English." :
-           "\n\nRespond in the language used by the customer; prefer Pakistani Urdu when the customer writes in Urdu.") +
-          (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
-          (businessContext ? "\n\n" + businessContext : "") }, ...messages]
-      }),
-      signal: AbortSignal.timeout(30000)
-    });
-  } catch (error) {
-    console.error("OpenRouter connection failed:", error?.name || "NetworkError");
-    const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
-    return json({
-      error: timedOut
-        ? "The AI service took too long to respond. Please try again."
-        : "The AI service could not be reached. Please try again."
-    }, timedOut ? 504 : 502);
-  }
-
   let result;
   try {
-    result = await response.json();
+    result = await env.AI.run(MODEL, {
+      messages: [{ role: "system", content: SYSTEM +
+        (globalSettings.aiLanguage === "ur" ? "\n\nReply in Pakistani Urdu using Urdu script." :
+         globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
+         globalSettings.aiLanguage === "ur-en" ? "\n\nReply in a natural mix of Pakistani Urdu (Urdu script) and English." :
+         "\n\nAutomatically detect the language used by the customer and reply in that same language. Preserve Urdu in Urdu script and English in Latin script. Support language switching naturally.") +
+        (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
+        (businessContext ? "\n\n" + businessContext : "") }, ...messages],
+      max_completion_tokens: 700,
+      stream: false
+    });
   } catch (error) {
-    console.error("OpenRouter returned an invalid response:", response.status);
-    return json({ error: "The AI service returned an unexpected response. Please try again." }, 502);
-  }
-  if (!response.ok) {
-    console.error("OpenRouter request failed:", response.status, result.error?.message || "Unknown upstream error");
-    return json({ error: "The AI service is temporarily unavailable. Please try again." }, 502);
+    console.error("Workers AI chat failed:", error?.message || "AIError");
+    const detail = String(error?.message || "");
+    const quota = /limit|quota|neuron|capacity|rate/i.test(detail);
+    return json({
+      error: quota
+        ? "BotNexa's free AI daily limit is busy or has been reached. Please try again after the daily reset."
+        : "The free AI service is temporarily unavailable. Please try again shortly."
+    }, quota ? 429 : 503);
   }
 
-  const reply = result.choices?.[0]?.message?.content;
+  const reply = result?.response ||
+    result?.choices?.[0]?.message?.content ||
+    result?.output_text ||
+    result?.text;
   if (typeof reply !== "string" || !reply.trim()) {
-    console.error("OpenRouter response did not contain an assistant reply.");
+    console.error("Workers AI response did not contain an assistant reply.");
     return json({ error: "The AI service did not return a reply. Please try again." }, 502);
   }
 
@@ -916,6 +898,56 @@ async function chat(request, env) {
   return json({ reply, conversationId });
 }
 
+
+
+async function transcribeVoiceRecording(request, env) {
+  if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+    return json({ error: "Request origin is not allowed." }, 403);
+  }
+  if (!env.AI || typeof env.AI.run !== "function") {
+    return json({ error: "The free voice service is not connected yet. Please try again later." }, 503);
+  }
+  const clientIp = request.headers.get("CF-Connecting-IP");
+  const limiter = env.BOTNEXA_CHAT_LIMITER;
+  if (!limiter || typeof limiter.limit !== "function" || !clientIp || clientIp.length > 64 || clientIp.trim() !== clientIp) {
+    return json({ error: "The voice service is temporarily unavailable." }, 503);
+  }
+  try {
+    const decision = await limiter.limit({ key: "public-voice-transcribe:" + clientIp });
+    if (!decision || typeof decision.success !== "boolean") throw new Error("Invalid rate-limit response");
+    if (!decision.success) {
+      const limited = json({ error: "Too many voice recordings. Please wait and try again." }, 429);
+      const headers = new Headers(limited.headers);
+      headers.set("Retry-After", "60");
+      return new Response(limited.body, { status: 429, headers });
+    }
+  } catch (error) {
+    console.error("Voice transcription rate limiter unavailable:", error?.message || "RateLimitError");
+    return json({ error: "The voice service is temporarily unavailable." }, 503);
+  }
+  const contentType = (request.headers.get("Content-Type") || "").toLowerCase();
+  if (!contentType.startsWith("multipart/form-data;")) return json({ error: "Audio must be uploaded as multipart form data." }, 415);
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > 8 * 1024 * 1024) return json({ error: "Audio recording is too large." }, 413);
+  let form;
+  try { form = await request.formData(); } catch { return json({ error: "The audio recording could not be read." }, 400); }
+  const files = form.getAll("file");
+  if (files.length !== 1 || typeof files[0] === "string") return json({ error: "Please provide exactly one audio recording." }, 400);
+  const file = files[0];
+  const allowedTypes = new Set(["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/flac"]);
+  const mime = (file.type || "").split(";")[0].trim().toLowerCase();
+  if (!allowedTypes.has(mime) || file.size < 1 || file.size > 8 * 1024 * 1024) return json({ error: "Unsupported or oversized audio recording." }, 415);
+  try {
+    const audio = [...new Uint8Array(await file.arrayBuffer())];
+    const result = await env.AI.run("@cf/openai/whisper", { audio });
+    if (typeof result?.text !== "string" || !result.text.trim()) return json({ error: "آواز واضح نہیں تھی۔ دوبارہ بولیں۔" }, 422);
+    return json({ text: result.text.trim() });
+  } catch (error) {
+    console.error("Workers AI transcription failed:", error?.message || "TranscriptionError");
+    return json({ error: "مفت وائس سروس اس وقت مصروف ہے یا روزانہ کی حد مکمل ہو گئی ہے۔ کچھ دیر بعد دوبارہ کوشش کریں۔" }, 503);
+  }
+}
+
 export default {
   async fetch(request, env) {
     // Support the existing Cloudflare D1 binding name as well as the canonical name.
@@ -945,7 +977,7 @@ export default {
     }
 
     if (path === "/" && method === "GET") {
-      return json({ name: "BotNexa", status: "online", ai: "OpenRouter" });
+      return json({ name: "BotNexa", status: "online", ai: "Cloudflare Workers AI" });
     }
 
     if (path === "/api/health" && method === "GET") {
@@ -979,6 +1011,17 @@ export default {
       }
     }
 
+
+    if (path === "/api/voice/transcribe" && method === "POST") {
+      try { return await transcribeVoiceRecording(request, env); }
+      catch (e) {
+        console.error("Voice transcription request failed:", e?.message || "TranscriptionError");
+        return json({ error: "The voice recording could not be transcribed. Please try again." }, 500);
+      }
+    }
+    if (path === "/api/voice/transcribe" && method !== "POST") {
+      return json({ error: "Method not allowed." }, 405);
+    }
     if (path === "/admin/api/site-settings" && (method === "GET" || method === "PUT")) {
       if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
       try { return await adminSiteSettings(request, env); }

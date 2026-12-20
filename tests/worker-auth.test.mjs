@@ -694,38 +694,33 @@ test("chat endpoint returns 429 and skips the AI provider when rate limited", as
 
 test("chat endpoint permits an allowed request through the configured limiter", async () => {
   let limiterCalls = 0;
-  let providerCalls = 0;
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    providerCalls++;
-    assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
-    return new Response(JSON.stringify({
-      choices: [{ message: { content: "Hello from Emmy." } }]
-    }), { status: 200, headers: { "Content-Type": "application/json" } });
-  };
-  try {
-    const response = await worker.fetch(new Request("https://botnexa.test/api/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.12" },
-      body: JSON.stringify({ message: "Hello" })
-    }), {
-      ...env,
-      OPENROUTER_API_KEY: "test-key",
-      BOTNEXA_CHAT_LIMITER: {
-        limit: async ({ key }) => {
-          limiterCalls++;
-          assert.equal(key, "public-chat:203.0.113.12");
-          return { success: true };
-        }
+  let modelCalls = 0;
+  const response = await worker.fetch(new Request("https://botnexa.test/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.12" },
+    body: JSON.stringify({ message: "Hello" })
+  }), {
+    ...env,
+    AI: {
+      run: async (model, input) => {
+        modelCalls++;
+        assert.equal(model, "@cf/zai-org/glm-4.7-flash");
+        assert.ok(Array.isArray(input.messages));
+        return { response: "Hello from Emmy." };
       }
-    });
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { reply: "Hello from Emmy.", conversationId: null });
-    assert.equal(limiterCalls, 1);
-    assert.equal(providerCalls, 1);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+    },
+    BOTNEXA_CHAT_LIMITER: {
+      limit: async ({ key }) => {
+        limiterCalls++;
+        assert.equal(key, "public-chat:203.0.113.12");
+        return { success: true };
+      }
+    }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { reply: "Hello from Emmy.", conversationId: null });
+  assert.equal(limiterCalls, 1);
+  assert.equal(modelCalls, 1);
 });
 
 test("chat endpoint fails closed when the rate limiter throws", async () => {
@@ -747,4 +742,173 @@ test("chat endpoint fails closed when the rate limiter throws", async () => {
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("voice transcription rejects cross-origin requests", async () => {
+  let modelCalls = 0;
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://attacker.example", "CF-Connecting-IP": "203.0.113.20" },
+    body: form
+  }), { ...env, AI: { run: async () => { modelCalls++; return { text: "hello" }; } } });
+  assert.equal(response.status, 403);
+  assert.equal(modelCalls, 0);
+});
+
+test("voice transcription rejects requests when the free AI binding is missing", async () => {
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test", "CF-Connecting-IP": "203.0.113.21" },
+    body: form
+  }), env);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "The free voice service is not connected yet. Please try again later."
+  });
+});
+
+test("voice transcription sends validated audio bytes to Cloudflare Whisper", async () => {
+  let limiterKey = "";
+  let modelName = "";
+  let audioBytes = [];
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([11, 22, 33, 44])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test", "CF-Connecting-IP": "203.0.113.22" },
+    body: form
+  }), {
+    ...env,
+    AI: {
+      run: async (model, input) => {
+        modelName = model;
+        audioBytes = input.audio;
+        return { text: "Hello from Whisper." };
+      }
+    },
+    BOTNEXA_CHAT_LIMITER: {
+      limit: async ({ key }) => {
+        limiterKey = key;
+        return { success: true };
+      }
+    }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { text: "Hello from Whisper." });
+  assert.equal(modelName, "@cf/openai/whisper");
+  assert.deepEqual(audioBytes, [11, 22, 33, 44]);
+  assert.equal(limiterKey, "public-voice-transcribe:203.0.113.22");
+});
+
+test("voice transcription fails closed when the client IP is missing", async () => {
+  let limiterCalls = 0;
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test" },
+    body: form
+  }), {
+    ...env,
+    AI: { run: async () => ({ text: "should not run" }) },
+    BOTNEXA_CHAT_LIMITER: { limit: async () => { limiterCalls++; return { success: true }; } }
+  });
+  assert.equal(response.status, 503);
+  assert.equal(limiterCalls, 0);
+});
+
+test("voice transcription returns 429 when the rate limiter denies a recording", async () => {
+  let modelCalls = 0;
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test", "CF-Connecting-IP": "203.0.113.23" },
+    body: form
+  }), {
+    ...env,
+    AI: { run: async () => { modelCalls++; return { text: "should not run" }; } },
+    BOTNEXA_CHAT_LIMITER: { limit: async () => ({ success: false }) }
+  });
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("Retry-After"), "60");
+  assert.equal(modelCalls, 0);
+});
+
+test("voice transcription rejects unsupported audio types before calling Whisper", async () => {
+  let modelCalls = 0;
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "text/plain" }), "voice.txt");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test", "CF-Connecting-IP": "203.0.113.24" },
+    body: form
+  }), {
+    ...env,
+    AI: { run: async () => { modelCalls++; return { text: "should not run" }; } },
+    BOTNEXA_CHAT_LIMITER: { limit: async () => ({ success: true }) }
+  });
+  assert.equal(response.status, 415);
+  assert.equal(modelCalls, 0);
+});
+
+
+test("voice transcription rejects cross-origin requests before rate limiting or Whisper", async () => {
+  let limiterCalls = 0;
+  let modelCalls = 0;
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://attacker.example", "CF-Connecting-IP": "203.0.113.25" },
+    body: form
+  }), {
+    ...env,
+    AI: { run: async () => { modelCalls++; return { text: "should not run" }; } },
+    BOTNEXA_CHAT_LIMITER: { limit: async () => { limiterCalls++; return { success: true }; } }
+  });
+  assert.equal(response.status, 403);
+  assert.equal(limiterCalls, 0);
+  assert.equal(modelCalls, 0);
+});
+
+test("voice transcription fails closed when the Workers AI binding is missing", async () => {
+  let limiterCalls = 0;
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test", "CF-Connecting-IP": "203.0.113.26" },
+    body: form
+  }), {
+    ...env,
+    AI: undefined,
+    BOTNEXA_CHAT_LIMITER: { limit: async () => { limiterCalls++; return { success: true }; } }
+  });
+  assert.equal(response.status, 503);
+  assert.equal(limiterCalls, 0);
+});
+
+test("voice transcription rejects non-multipart uploads before reading audio", async () => {
+  let modelCalls = 0;
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "CF-Connecting-IP": "203.0.113.27",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ file: "not-a-recording" })
+  }), {
+    ...env,
+    AI: { run: async () => { modelCalls++; return { text: "should not run" }; } },
+    BOTNEXA_CHAT_LIMITER: { limit: async () => ({ success: true }) }
+  });
+  assert.equal(response.status, 415);
+  assert.equal(modelCalls, 0);
 });
