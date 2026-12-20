@@ -14,6 +14,7 @@
   let runtimePromise = null;
   let phonemizerPromise = null;
   let enginePromise = null;
+  let audioContext = null;
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -135,38 +136,47 @@
     return new Blob([buffer], { type: "audio/wav" });
   }
 
+  function prime() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!audioContext) audioContext = new AudioContextClass();
+    if (audioContext.state === "suspended") audioContext.resume().catch(() => {});
+  }
+
   function speak(text, onStatus) {
     let cancelled = false;
-    let audio = null;
-    let objectUrl = null;
+    let source = null;
     const done = (async () => {
       const engine = await getEngine(onStatus);
       if (cancelled) return;
       if (onStatus) onStatus("ایمی اردو میں جواب دے رہی ہے…");
       const samples = await engine.speak(String(text || ""));
       if (cancelled) return;
-      const blob = toWav(samples, engine.sampleRate);
-      objectUrl = URL.createObjectURL(blob);
-      audio = new Audio(objectUrl);
-      audio.preload = "auto";
-      await new Promise((resolve, reject) => {
-        audio.onended = resolve;
-        audio.onerror = () => reject(new Error("Urdu audio playback failed"));
-        const started = audio.play();
-        if (started && typeof started.catch === "function") started.catch(reject);
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error("Web Audio is not supported");
+      if (!audioContext) audioContext = new AudioContextClass();
+      if (audioContext.state === "suspended") await audioContext.resume();
+      if (cancelled) return;
+      const buffer = audioContext.createBuffer(1, samples.length, engine.sampleRate);
+      buffer.copyToChannel(samples, 0);
+      source = audioContext.createBufferSource();
+      source.buffer = buffer;
+      source.connect(audioContext.destination);
+      await new Promise(resolve => {
+        source.onended = resolve;
+        source.start(0);
       });
     })().finally(() => {
-      if (audio) { audio.pause(); audio.src = ""; }
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      if (source) { try { source.disconnect(); } catch (ignore) {} }
     });
     return {
       done,
       cancel() {
         cancelled = true;
-        if (audio) { audio.pause(); audio.currentTime = 0; }
+        if (source) { try { source.stop(); } catch (ignore) {} }
       }
     };
   }
 
-  window.BotNexaUrduVoice = { speak };
+  window.BotNexaUrduVoice = { prime, speak };
 })();
