@@ -429,22 +429,25 @@ html,body{min-height:100%;height:100%;overflow:hidden}
 <main class="main">
  
  <section class="panel active" id="page-overview">
-  <section class="bnx-hero" aria-label="BotNexa workspace welcome">
+  <section class="bnx-hero bnx-hero-centered" aria-label="BotNexa brand and workspace">
+   <div class="bnx-brand-lockup" aria-label="BotNexa brand">
+    <div class="bnx-brand-orbit" aria-hidden="true">
+     <svg viewBox="0 0 100 100"><path d="M17 19h29c23 0 38 12 38 31S69 81 46 81H17V19Zm0 0v62m29-62L17 50m29 31L17 50m35-31 31 31-31 31" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="bnx-brand-word"><strong>BOT<span>NEXA</span></strong><small>BUSINESS OPERATING SYSTEM</small></div>
+   </div>
    <div class="bnx-hero-copy">
-    <div class="bnx-kicker"><span class="bnx-live-dot"></span> BUSINESS OPERATING PLATFORM</div>
+    <div class="bnx-kicker"><span class="bnx-live-dot"></span> YOUR BUSINESS · ONE WORKSPACE</div>
     <h1>Everything. <em>Connected.</em></h1>
     <p>Your business workspace — organized, intelligent and ready to move.</p>
-    <div class="bnx-motion-line"><span>PLAN</span><i>✦</i><span>MANAGE</span><i>✦</i><span>GROW</span><i>✦</i><span>WITH BOTNEXA</span></div>
+    <div class="bnx-motion-line"><span>PLAN</span><i>✦</i><span>MANAGE</span><i>✦</i><span>GROW</span></div>
    </div>
-   <section class="bnx-smart-clock" aria-label="Karachi date and live clock">
-    <div class="bnx-clock-top"><span class="bnx-clock-live"></span><span>LIVE LOCAL TIME</span></div>
-    <div class="bnx-clock-time" id="bnx-smart-clock">--:--:--</div>
-    <div class="bnx-clock-date" id="bnx-smart-date">Loading date…</div>
-    <div class="bnx-clock-zone">PAKISTAN STANDARD TIME · PKT</div>
-   </section>
-   <div class="bnx-brand-lockup" aria-label="BotNexa premium brand"><div class="bnx-brand-orbit"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M18 18h30c20 0 34 12 34 30S68 78 48 78H18V18Zm0 0v60m30-60L18 48m30 30L18 48m34-30 28 30-28 30" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="bnx-brand-word"><strong>BOT<span>NEXA</span></strong><small>BUSINESS INTELLIGENCE PLATFORM</small></div></div>
-   <div class="bnx-hero-index">01 / WORKSPACE</div>
   </section>
+  <div class="bnx-clock-dock" aria-label="Karachi live date and time">
+   <span class="bnx-clock-live"></span><span class="bnx-clock-label">KARACHI · PKT</span>
+   <strong class="bnx-clock-time" id="bnx-smart-clock">--:--:--</strong>
+   <span class="bnx-clock-date" id="bnx-smart-date">Loading date…</span>
+  </div>
   <div class="bnx-app-heading"><div><span class="eyebrow">YOUR TOOLS</span><h2>Workspace apps</h2></div></div>
   <div class="app-launcher" aria-label="All workspace apps">
    <button class="app-tile" data-go="customers"><span class="app-icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m2-9a3 3 0 1 0-1-5m2 8a5 5 0 0 1 3 5v1"/></svg></span><strong>Customers</strong><small>Contacts and customer records</small><i>Open app ↗</i></button>
@@ -825,6 +828,68 @@ const initial=location.hash.slice(1);if(labels[initial])openPage(initial);
  update();setInterval(update,1000);
 })();
 </script>
+
+<style id="bnx-layout-repair">
+/* Centered brand identity: clock is separate from the hero */
+#page-overview .bnx-hero.bnx-hero-centered{
+ min-height:0!important;display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;gap:15px!important;
+ padding:20px 24px 18px!important;text-align:center!important;
+}
+#page-overview .bnx-hero.bnx-hero-centered:before{right:50%!important;transform:translateX(50%);top:-275px!important}
+#page-overview .bnx-hero.bnx-hero-centered .bnx-brand-lockup{
+ order:0;min-width:0!important;width:min(100%,390px);justify-content:center;
+ gap:16px;padding:12px 20px!important;margin:0!important;transform:none!important;
+ animation:none!important;border-radius:19px!important;
+ background:linear-gradient(145deg,#ffffff12,#b8c0ce08 60%,#a78bfa0d)!important;
+ border-color:#aeb8c655!important;box-shadow:0 10px 28px #0005,inset 0 1px #ffffff20!important;
+}
+#page-overview .bnx-brand-orbit{
+ width:76px!important;height:76px!important;flex-basis:76px!important;border-radius:22px!important;
+ background:conic-gradient(from 25deg,#dce4ec,#a78bfa,#72ded5,#dce4ec)!important;
+ padding:2px!important;box-shadow:0 0 26px #a78bfa2a,0 0 28px #72ded51a!important;
+}
+#page-overview .bnx-brand-orbit:before{width:72px!important;height:72px!important;border-radius:20px!important;background:#15191f!important}
+#page-overview .bnx-brand-orbit svg{width:49px!important;height:49px!important;color:#f0f3f7!important;filter:drop-shadow(0 0 8px #b7a6df66)!important}
+#page-overview .bnx-brand-word{gap:5px!important;text-align:left!important}
+#page-overview .bnx-brand-word strong{font-size:clamp(25px,3vw,34px)!important;letter-spacing:2.4px!important}
+#page-overview .bnx-brand-word small{font-size:8px!important;letter-spacing:1.25px!important}
+#page-overview .bnx-hero-copy{order:1;text-align:center!important;width:100%}
+#page-overview .bnx-kicker{justify-content:center}
+#page-overview .bnx-hero-copy h1{margin:3px 0 5px!important;font-size:clamp(23px,2.5vw,32px)!important;letter-spacing:-.8px!important}
+#page-overview .bnx-hero-copy p{font-size:11px!important}
+#page-overview .bnx-motion-line{justify-content:center;margin-top:9px!important}
+#page-overview .bnx-clock-dock{
+ display:flex;align-items:center;justify-content:flex-end;gap:9px;min-height:34px;
+ margin:-5px 2px 13px;padding:5px 11px;border:1px solid #444b55;border-radius:10px;
+ background:linear-gradient(110deg,#171b20,#111419);color:#aeb7c2;font-size:9px;
+}
+#page-overview .bnx-clock-dock .bnx-clock-live{flex:0 0 6px}
+#page-overview .bnx-clock-label{font-size:8px;letter-spacing:1.2px;color:#aab4c0;font-weight:800}
+#page-overview .bnx-clock-dock .bnx-clock-time{margin:0!important;font-size:14px!important;line-height:1.2!important;letter-spacing:1px}
+#page-overview .bnx-clock-dock .bnx-clock-date{font-size:9px!important;color:#9ba6b3!important;font-weight:500}
+@media(max-width:540px){
+ #page-overview .bnx-hero.bnx-hero-centered{gap:11px!important;padding:15px 10px 13px!important}
+ #page-overview .bnx-brand-lockup{width:min(100%,310px)!important;gap:11px!important;padding:9px 13px!important}
+ #page-overview .bnx-brand-orbit{width:59px!important;height:59px!important;flex-basis:59px!important;border-radius:17px!important}
+ #page-overview .bnx-brand-orbit:before{width:55px!important;height:55px!important;border-radius:15px!important}
+ #page-overview .bnx-brand-orbit svg{width:38px!important;height:38px!important}
+ #page-overview .bnx-brand-word strong{font-size:24px!important}
+ #page-overview .bnx-brand-word small{font-size:7px!important;letter-spacing:.8px!important}
+ #page-overview .bnx-clock-dock{justify-content:center;flex-wrap:wrap;gap:6px 8px;margin-top:-3px}
+ #page-overview .bnx-clock-dock .bnx-clock-date{width:100%;text-align:center}
+}
+/* Restore real page scrolling on phones and touch devices */
+@media(max-width:800px){
+ html,body{height:auto!important;min-height:100%!important;overflow-x:hidden!important;overflow-y:auto!important}
+ .app{height:auto!important;min-height:100dvh!important;overflow:visible!important;display:block!important}
+ .main{height:auto!important;min-height:0!important;overflow:visible!important;display:block!important;padding-bottom:28px!important}
+ .panel.active{display:block!important;flex:none!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;overscroll-behavior:auto!important;padding-bottom:28px!important}
+ #page-overview{height:auto!important;max-height:none!important;overflow:visible!important}
+}
+.app-tile{touch-action:manipulation;pointer-events:auto!important}
+.app-tile>*{pointer-events:none}
+</style>
 </body></html>
 <style>
 /* Correct layout: welcome hero first, app folders beneath; no top/side module menu */
