@@ -917,30 +917,53 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 .launcher:before,.launcher:after{pointer-events:none!important}
 .launcher-avatar{display:none!important}
 .launcher-ring{display:none!important}
-.launcher-ai-mark{
- display:grid!important;position:relative!important;place-items:center!important;width:100%!important;height:100%!important;
- overflow:hidden!important;border-radius:50%!important;
- background:radial-gradient(circle at 38% 25%,#355b98 0%,#172d54 52%,#091326 100%)!important;
- box-shadow:inset 0 1px 5px #e1f3ff55,0 0 18px #438dff77!important;
+.launcher{
+ width:54px!important;height:54px!important;right:20px!important;bottom:20px!important;
+ border:1px solid #83dfff99!important;border-radius:18px!important;
+ color:#eafaff!important;
+ background:radial-gradient(circle at 28% 18%,#274f80 0%,#102744 54%,#071322 100%)!important;
+ box-shadow:0 8px 25px #000b,0 0 0 1px #6bdcff22,0 0 19px #26bfff55,inset 0 1px 3px #fff5!important;
+ overflow:visible!important;animation:bnxSoftPulse 3.4s ease-in-out infinite!important;
+ -webkit-tap-highlight-color:transparent!important;outline:none!important;touch-action:manipulation;
 }
-.launcher-ai-mark:after{content:"";position:absolute;inset:3px;border:1px solid #b7d9ff99;border-radius:50%;box-shadow:0 0 12px #66baff66;pointer-events:none}
-.launcher-ai-mark svg{width:48px!important;height:48px!important;overflow:visible!important;filter:drop-shadow(0 2px 4px #020817aa)}
-.launcher-ai-mark .ai-orbit{stroke:#65d8ff;stroke-width:1.35;opacity:.95;transform-origin:24px 24px;animation:botnexaOrbit 10s linear infinite}
-.launcher-ai-mark .ai-orbit-two{stroke:#c6a6ff;stroke-width:1.15;stroke-dasharray:2.5 3;animation-direction:reverse;animation-duration:15s}
-.launcher-ai-mark .ai-core{fill:#f3fbff;stroke:#7ad8ff;stroke-width:1.2;stroke-linejoin:round}
-.launcher-ai-mark .ai-node{fill:#8df0ff;stroke:#fff;stroke-width:1.4}
+.launcher:hover{transform:translateY(-2px) scale(1.025)!important}
+.launcher:focus,.launcher:focus-visible{outline:none!important}
+.launcher-avatar,.launcher-ring{display:none!important}
+.launcher-ai-mark{
+ display:grid!important;position:relative!important;place-items:center!important;
+ width:100%!important;height:100%!important;border-radius:inherit!important;overflow:hidden!important;
+ background:radial-gradient(circle at 50% 35%,#1d4971 0%,#102642 58%,#091526 100%)!important;
+}
+.launcher-ai-mark:before{
+ content:"";position:absolute;inset:5px;border:1.3px solid transparent;border-top-color:#8df4ff;border-right-color:#a8a0ff;
+ border-bottom-color:#5ccaff88;border-radius:13px;animation:bnxIconSpin 7s linear infinite;
+}
+.launcher-ai-mark:after{
+ content:"";position:absolute;inset:9px;border:1px solid #91dfff55;border-radius:10px;
+ box-shadow:0 0 10px #39caff35;pointer-events:none;
+}
+.launcher-ai-mark svg{position:relative;z-index:1;width:31px!important;height:31px!important;overflow:visible!important;filter:drop-shadow(0 1px 5px #39caff88)}
+.launcher-ai-mark .ai-orbit{stroke:#8beaff;stroke-width:1.25;stroke-linecap:round;stroke-dasharray:3 4;transform-origin:24px 24px;animation:bnxIconSpin 9s linear infinite}
+.launcher-ai-mark .ai-orbit-two{stroke:#b5a4ff;stroke-width:1.1;stroke-dasharray:2 5;animation-direction:reverse;animation-duration:13s}
+.launcher-ai-mark .ai-core{fill:url(#bnxCoreGradient);stroke:#d9fbff;stroke-width:1.2;stroke-linejoin:round;animation:bnxCoreGlow 2.8s ease-in-out infinite}
+.launcher-ai-mark .ai-node{fill:#a8f5ff;stroke:#fff;stroke-width:1}
 #launcherIcon[hidden]{display:none!important}
 .launcher[aria-expanded="true"]{
- width:44px!important;height:44px!important;right:27px!important;bottom:27px!important;
- background:linear-gradient(145deg,#e7f0ff,#8ea6c5)!important;animation:none!important;
- box-shadow:0 7px 22px #000b,0 0 0 2px #b9d6ff33!important;
+ width:42px!important;height:42px!important;right:26px!important;bottom:26px!important;
+ border-radius:15px!important;background:linear-gradient(145deg,#e5f2ff,#91aaca)!important;
+ animation:none!important;box-shadow:0 7px 20px #000b,0 0 0 1px #b9d6ff33!important;
 }
 .launcher[aria-expanded="true"] .launcher-ai-mark{display:none!important}
-.launcher[aria-expanded="true"] #launcherIcon{display:block!important;width:19px!important;height:19px!important}
-@keyframes bnxPulse{0%,100%{box-shadow:0 9px 28px #000c,0 0 0 2px #8baeff20,0 0 18px #438cff66,inset 0 1px 3px #fff8}50%{box-shadow:0 9px 30px #000c,0 0 0 5px #9b8cff25,0 0 28px #438cffaa,inset 0 1px 3px #fff9}}
-@media(max-width:620px){.launcher{width:60px!important;height:60px!important;right:15px!important;bottom:15px!important}.launcher[aria-expanded="true"]{width:43px!important;height:43px!important;right:23px!important;bottom:23px!important}}
-@media(prefers-reduced-motion:reduce){.launcher,.launcher-ai-mark *{animation:none!important}}
-
+.launcher[aria-expanded="true"] #launcherIcon{display:block!important;width:18px!important;height:18px!important}
+@keyframes bnxIconSpin{to{transform:rotate(360deg)}}
+@keyframes bnxCoreGlow{0%,100%{opacity:.88;transform:scale(.96)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes bnxSoftPulse{0%,100%{box-shadow:0 8px 25px #000b,0 0 0 1px #6bdcff22,0 0 15px #26bfff44,inset 0 1px 3px #fff5}50%{box-shadow:0 8px 25px #000b,0 0 0 3px #a58cff20,0 0 23px #26bfff77,inset 0 1px 3px #fff7}}
+@media(max-width:620px){
+ .launcher{width:50px!important;height:50px!important;right:14px!important;bottom:14px!important;border-radius:16px!important}
+ .launcher-ai-mark svg{width:29px!important;height:29px!important}
+ .launcher[aria-expanded="true"]{width:40px!important;height:40px!important;right:19px!important;bottom:19px!important}
+}
+@media(prefers-reduced-motion:reduce){.launcher,.launcher-ai-mark:before,.launcher-ai-mark .ai-orbit,.launcher-ai-mark .ai-core{animation:none!important}}
 .voice-language-row{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:0 2px 7px;color:#9fb0c3;font-size:10px}
 .voice-language-row select{min-width:112px;padding:5px 9px;border:1px solid #9aabba66;border-radius:9px;background:#202c39;color:#eef5fc;font:600 11px inherit;outline:none}
 .voice-language-row select:focus{border-color:#9ec8ef;box-shadow:0 0 0 2px #8ab9e522}
@@ -1022,7 +1045,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
  <footer class="footer">BotNexa · Dream · Build · Grow · <a href="./privacy.html">Privacy</a> · <a href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login</a></footer>
 </div>
 
-<button class="launcher" id="launcher" aria-label="Open Sophia AI assistant" aria-expanded="false"><span class="launcher-ring"></span><span class="launcher-ai-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path class="ai-orbit" d="M24 4.5a19.5 19.5 0 1 0 0 39 19.5 19.5 0 0 0 0-39Z"/><path class="ai-orbit ai-orbit-two" d="M9.5 10.5c8-7.8 21-7.8 29 0s8 19 0 27-21 7.8-29 0-8-19 0-27Z"/><path class="ai-core" d="M24 9.5 28.2 19l9.8 5-9.8 4.1L24 38l-4.1-9.9L10 24l9.9-5L24 9.5Z"/><circle class="ai-node" cx="24" cy="24" r="3.3"/><circle cx="24" cy="5.5" r="1.4" fill="#fff"/><circle cx="42.5" cy="24" r="1.4" fill="#fff"/></svg></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+<button class="launcher" id="launcher" aria-label="Open Sophia AI assistant" aria-expanded="false"><span class="launcher-ai-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="bnxCoreGradient" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#F4FFFF"/><stop offset="1" stop-color="#67DFFF"/></linearGradient></defs><path class="ai-orbit" d="M24 5.5a18.5 18.5 0 1 0 0 37 18.5 18.5 0 0 0 0-37Z"/><path class="ai-orbit ai-orbit-two" d="M10 13.5 24 5l14 8.5v21L24 43 10 34.5v-21Z"/><path class="ai-core" d="m24 11 4.3 8.7L37 24l-8.7 4.3L24 37l-4.3-8.7L11 24l8.7-4.3L24 11Z"/><circle class="ai-node" cx="24" cy="24" r="3.1"/><circle class="ai-node" cx="24" cy="5.5" r="1.5"/><circle class="ai-node" cx="40.5" cy="24" r="1.5"/></svg></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 
 <section class="window" id="chatWindow" aria-label="Sophia chat" aria-hidden="true">
  <div class="window-head">
