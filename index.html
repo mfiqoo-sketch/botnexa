@@ -1338,7 +1338,7 @@ const VOICE_API_BASE=API_URL.replace(/\/api\/chat$/,"/api/voice");
 let dictationRecorder=null,dictationStream=null,dictationChunks=[],discardDictation=false;
 let liveStream=null,liveAudioContext=null,liveAnalyser=null,liveSource=null,liveVadFrame=0,liveMeter=null;
 let liveRecorder=null,liveChunks=[],liveSpeechActive=false,liveSpeechStartedAt=0,liveSilenceSince=0;
-let liveTranscribing=false,liveTtsActive=false,liveAwaitingReply=false,callToneContext=null;
+let liveTranscribing=false,liveTtsActive=false,liveAwaitingReply=false;
 micBtn.setAttribute("aria-pressed","false");
 function setVoiceStatus(active,message){
  const live=document.getElementById("voiceLive"),label=document.getElementById("voiceLiveText");
@@ -1348,18 +1348,7 @@ function setVoiceStatus(active,message){
  micBtn.setAttribute("aria-label",active?"Stop voice recording":"Start voice recording");
  micBtn.title=active?"Stop voice recording":"Start voice recording";
 }
-function playCallTone(kind){
- try{
-  const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
-  if(!callToneContext)callToneContext=new AudioCtx();
-  if(callToneContext.state==="suspended")callToneContext.resume();
-  const now=callToneContext.currentTime,osc=callToneContext.createOscillator(),gain=callToneContext.createGain();
-  osc.type="sine";osc.frequency.setValueAtTime(kind==="connect"?880:520,now);
-  gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime(0.035,now+0.025);
-  gain.gain.exponentialRampToValueAtTime(0.0001,now+0.19);
-  osc.connect(gain);gain.connect(callToneContext.destination);osc.start(now);osc.stop(now+0.2);
- }catch(error){}
-}
+
 function releaseDictationStream(){
  if(dictationStream){dictationStream.getTracks().forEach(track=>track.stop());dictationStream=null;}
 }
@@ -1415,6 +1404,7 @@ function setCallStatus(message){
  const state=/جواب دے رہی|بول رہی|بول رہے|speaking|responding/i.test(message)?"speaking":/سمجھ رہی|سوچ رہی|connecting|کنکشن/i.test(message)?"thinking":"listening";
  chatWindow.classList.remove("is-listening","is-thinking","is-speaking");
  if(liveTalkMode)chatWindow.classList.add("is-"+state);
+ if(state!=="listening"){const orb=document.querySelector(".call-orbit");if(orb)orb.style.transform="";}
 }
 restartLiveListening=function(){
  liveTranscribing=false;liveAwaitingReply=false;liveSpeechActive=false;liveSilenceSince=0;
