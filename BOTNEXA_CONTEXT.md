@@ -201,3 +201,13 @@ No provider has been selected or configured. Do not select one without user appr
 - This migration has NOT been applied to production D1. No customer or financial data is being stored, and no live CRUD APIs are enabled. Secure account authentication, business ownership, API authorization and rollback review remain prerequisites.
 
 - Follow-up homepage copy cleanup: replaced the generic staged-development CTA with a direct Open Workspace action, and revised feature cards to describe the actual AI assistant, business workspace and customer chat experience rather than vague Smart Tools. Commit: e8fbf4df9ed8d5b53374adef146c8f0a8c1f3973. Latest CI and Pages workflows were queued at documentation time.
+
+
+## Workspace business tools first functional release — 2026-12-21
+
+- Replaced empty Services, Customers, Orders, Inventory and Finance panels with working local-first forms and registers. Records can be created, edited, deleted, viewed and exported together as a JSON backup. Finance totals calculate income, expenses and net balance in PKR; order status and inventory quantities are tracked.
+- Added Projects with create/edit/delete, status and target-date tracking.
+- Added File Analysis for local `.txt` and `.md` files (max 2 MB): word/line/character counts, Markdown headings, in-document line search and bounded preview. Files are read in-browser and are not uploaded; PDF parsing and AI summaries are not implemented.
+- Connected Overview dashboard counts to local customer, open-order, stock and net-finance records.
+- All these records are saved only in the current browser's localStorage. They do not sync across devices and are not protected by account-level access control. Do not use this local mode for confidential customer or financial records. The tenant-scoped SQL schema is prepared and tested but has not been applied to production; authenticated cloud CRUD remains a separate release phase.
+- Latest workspace commits: `5951cd77484ed6de7a9fdfc8686b3177545f12e3` (local business record modules), `e92235d296d4a8332a2b85246e184d807ce703b0` (Projects/File Analysis), `e5effd415c9bf292505ec53cd189563f4ebb9bd0` (project storage defaults), `36935892bec09d62abaf3a0c01f7358ed49cf553` (dashboard metrics). CI validation for `e92235d...` passed; validation and Pages publication for `36935892...` were queued at the last check.
