@@ -110,3 +110,36 @@ The additive draft migration `ai-studio-migration.sql` defines:
 - `tests/validate_account_schema.py` loads the migration after the account foundation and tests the tenant-boundary constraints and input limits.
 
 This is preparation only. Do not apply it to production D1 until account authentication and verified ownership are released, migration backup/rollback is reviewed, and tenant-isolation tests pass. No cloud AI Studio endpoints are active; the current UI still saves drafts only in browser storage.
+
+
+## AI Studio cloud API contract — implementation target
+
+The AI Studio API must be implemented only after account sessions, verified business ownership, the account/AI migrations, and same-origin deployment are released. These routes are a design contract, not currently active endpoints.
+
+### Route shape
+
+- `GET /account/businesses/:businessId/ai-clones` — list up to 30 assistants for the authorized business, ordered by most recently updated.
+- `POST /account/businesses/:businessId/ai-clones` — create one draft assistant and its optional initial knowledge sources in a single D1 batch.
+- `GET /account/businesses/:businessId/ai-clones/:cloneId` — read one assistant and its knowledge sources.
+- `PUT /account/businesses/:businessId/ai-clones/:cloneId` — update assistant metadata and explicitly supplied knowledge records. Omitted knowledge must remain unchanged; an explicit empty array may clear sources.
+- `DELETE /account/businesses/:businessId/ai-clones/:cloneId` — delete the assistant; database cascade removes its knowledge sources.
+
+### Security and tenant rules
+
+- Require a valid, active, email-verified account session for every route.
+- Resolve access using the authenticated session plus `business_memberships`; never accept a creator/user ID from request JSON.
+- Derive `created_by_user_id` from the authenticated user on creation. Scope every clone and knowledge query by both `business_id` and `clone_id`.
+- Use exact same-origin checks for every write; reject cross-origin requests and unsupported methods.
+- Return a generic access-denied response for absent membership or cross-business IDs so the endpoint does not disclose another tenant's records.
+- Enforce a maximum of 30 assistants per business, assistant name 1–80 characters, website name up to 120, URL up to 300, and each knowledge source up to 30,000 characters. Limit source types to `manual`, `text`, and `markdown`; cap source count and total request bytes at the API layer.
+- Validate all fields server-side, reject duplicate/unknown JSON keys where practical, and use parameterized D1 statements. Create/update metadata and knowledge sources atomically.
+- Responses must be `Cache-Control: no-store`. Do not expose internal SQL errors or session tokens.
+
+### Data and rollout rules
+
+- Keep the existing local AI Studio and JSON backup/import available until authenticated cloud sync is proven. Cloud import must be an explicit user action; never silently overwrite local drafts.
+- When cloud sync is released, provide a visible sync status and conflict handling. Do not label a local draft as cloud-saved.
+- Apply the account, AI Studio and business-operations migrations only after a D1 backup, schema inspection, rollback rehearsal and explicit release approval. Verify the migration separately from Worker deployment.
+- Add route tests for unauthenticated access, missing membership, cross-business clone/source IDs, invalid fields, request-size limits, per-business assistant caps, atomic writes, cache headers and delete cascade. Add two-user integration tests proving neither user can enumerate or mutate the other's assistants.
+- No public widget or live assistant provisioning is implied by these private dashboard routes. Widget IDs, domain allowlists, public chat endpoints and abuse limits remain a separate release phase.
+
