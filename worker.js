@@ -129,6 +129,23 @@ function dashboard() {
   #conversationList button{background:#0d1a29;border:1px solid #2b4057;color:#e8f2fa;box-shadow:none}
   #conversationList button:hover{border-color:#42dfb0}
   @media(max-width:640px){body{padding:12px 10px}main{margin:4px auto;padding:17px;border-radius:16px}.row{grid-template-columns:1fr;gap:0}main>p.muted{font-size:13px}}
+  /* BotNexa graphite + silver admin theme */
+  :root{color-scheme:dark;--bg:#0b0d10;--surface:#171b20;--surface2:#222830;--line:#424a55;--muted:#a4adb8;--mint:#cbd2dc;--mint-dark:#11161c}
+  body{background:radial-gradient(ellipse at 14% 0%,#8793a51b 0,transparent 42%),radial-gradient(ellipse at 92% 12%,#8b72b51a 0,transparent 34%),linear-gradient(145deg,#090b0e,#151a20 58%,#0b0e12);color:#f0f2f5}
+  main{background:rgba(19,23,28,.96);border-color:#d2dae31c;box-shadow:0 24px 80px #000b}
+  .panel,#profile{background:linear-gradient(145deg,#20262e,#151a20);border-color:#8995a326;box-shadow:0 10px 28px #0004}
+  input,textarea,select,pre{background:#0e1217;border-color:#626d7a66;color:#f3f5f7}
+  input:focus,textarea:focus,select:focus{outline:2px solid #aeb9c955;border-color:#cbd2dc}
+  button{background:linear-gradient(145deg,#f0f2f5,#aeb8c5 58%,#7c8795);color:#11161c;border:1px solid #f4f6f8;box-shadow:0 5px 18px #0006,inset 0 1px #fff}
+  button:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}
+  label{color:#cbd2dc}
+  a{color:#c5b3ef}
+  .secondary,#conversationList button{background:linear-gradient(145deg,#303740,#20262e);color:#e5e9ee;border:1px solid #68748266;box-shadow:none}
+  .secondary:hover:not(:disabled),#conversationList button:hover{border-color:#b8c3d1;color:#fff}
+  #profileReadiness{background:#11161c;border-color:#65717e66}
+  #conversationList button:hover{border-color:#b8c3d1}
+  #status,#inboxStatus{color:#c0c8d2}
+  @media(max-width:640px){body{background:linear-gradient(160deg,#0b0e12,#171c22)}}
   </style></head><body>
   <main><h2>BotNexa · Business Admin</h2>
   <p class="muted">Create and manage separate business profiles. Emmy uses the selected profile when customers open its dedicated chat link.</p>
