@@ -99,3 +99,14 @@ The migration creates no users, assigns no existing business owner, and does not
 ## Current status
 
 Architecture and an additive account-schema draft are prepared. No account tables have been applied to production D1, no registration endpoints or user credentials exist, and no Cloudflare deployment has been performed.
+
+## AI Studio persistence schema — prepared, not deployed
+
+The additive draft migration `ai-studio-migration.sql` defines:
+
+- `ai_clones`: assistant identity, business association, creator membership, website label/URL, draft/active/archived state, and timestamps.
+- `ai_knowledge_sources`: bounded manual/text/Markdown knowledge content linked to one clone and business.
+- Composite foreign keys ensure the creator is a member of the same business and every knowledge record belongs to the same business/clone pair. Clone deletion cascades to its knowledge records.
+- `tests/validate_account_schema.py` loads the migration after the account foundation and tests the tenant-boundary constraints and input limits.
+
+This is preparation only. Do not apply it to production D1 until account authentication and verified ownership are released, migration backup/rollback is reviewed, and tenant-isolation tests pass. No cloud AI Studio endpoints are active; the current UI still saves drafts only in browser storage.
