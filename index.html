@@ -1281,8 +1281,8 @@ body{background:radial-gradient(ellipse at 12% 8%,#64e7ff12,transparent 32%),rad
 </div>
  <div class="chat-body" id="chatBody" aria-live="polite">
   <div class="welcome">
-   <div class="welcome-top"><img class="mini-avatar" src="./emmy-avatar.svg" alt=""> Hello, welcome!</div>
-   <p>I’m Emmy. How can I help you today?</p>
+   <div class="welcome-top"><img class="mini-avatar" src="./emmy-avatar.svg" alt=""> السلام علیکم!</div>
+   <p>میں ایمی ہوں۔ آپ کی کیا مدد کر سکتی ہوں؟</p>
   </div>
  </div>
  <div class="live-call-screen" id="liveCallScreen" aria-live="polite">
@@ -1733,7 +1733,7 @@ if(SpeechRecognition){
     // Let the current recognition session finish; onend will restart with "ur".
     recognition.lang="ur";manuallyStopped=false;return;
    }
-   fail("This browser does not support the selected voice language. Please choose English or type your message.");
+   fail("یہ براؤزر منتخب زبان کی وائس سپورٹ نہیں کرتا۔ براہِ کرم اپنا پیغام لکھ کر بھیجیں۔");
   }else if(e.error!=="no-speech"&&e.error!=="aborted"){
    fail("وائس ریکارڈنگ ایرر: "+String(e.error||"unknown")+"۔ دوبارہ کوشش کریں۔");
   }
