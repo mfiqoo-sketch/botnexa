@@ -1332,7 +1332,7 @@ if(SpeechRecognition){
    else interimText+=part;
   }
   if(finalText.trim()){
-   if(liveTalkMode){messageInput.value=finalText.trim();if(!sendBtn.disabled)setTimeout(()=>chatForm.requestSubmit(),120);}
+   if(liveTalkMode){messageInput.value=finalText.trim();stopVoiceInput();if(!sendBtn.disabled)setTimeout(()=>chatForm.requestSubmit(),180);}
    else{const previous=messageInput.value.trim();messageInput.value=(previous?previous+" ":"")+finalText.trim();messageInput.dispatchEvent(new Event("input"));}
   }
   voiceLiveText.textContent=interimText.trim()||"سن رہا ہوں…";if(liveTalkMode){const s=document.getElementById("liveCallStatus");if(s)s.textContent=finalText.trim()?"آپ کی بات سمجھ رہی ہوں…":interimText.trim()?"آپ بول رہے ہیں…":"آپ کی بات سن رہی ہوں…";}
