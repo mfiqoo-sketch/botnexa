@@ -41,10 +41,10 @@
     },
     {
       "@type": "Question",
-      "name": "How does Emmy answer questions about a business?",
+      "name": "How does Sophie answer questions about a business?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Emmy can use the business information configured in that business profile, such as services, pricing and frequently asked questions. Businesses should keep this information accurate and up to date."
+        "text": "Sophie can use the business information configured in that business profile, such as services, pricing and frequently asked questions. Businesses should keep this information accurate and up to date."
       }
     },
     {
@@ -838,6 +838,25 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
 
 /* Voice interface cleanup: keep only the essential call controls. */
 .message-speak,.call-status,.call-audio-test,.call-hint,.call-equalizer,.voice-live,.composer-note,.char-count,.typing{display:none!important}
+
+/* Sophie compact premium assistant modal */
+body.assistant-open{overflow:hidden!important;overscroll-behavior:none;touch-action:none}
+body.assistant-open .site{filter:blur(5px) brightness(.62);pointer-events:none;user-select:none}
+body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;background:#080b10a8;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);pointer-events:none}
+.window{z-index:29;width:min(360px,calc(100vw - 28px));height:min(500px,calc(100dvh - 104px));right:18px;bottom:88px;border:1px solid #aeb8c455;background:linear-gradient(155deg,#252a30,#121619 72%);box-shadow:0 28px 90px #000e,0 0 0 1px #ffffff08,inset 0 1px #ffffff20;border-radius:22px}
+.window-head{padding:11px 13px;background:linear-gradient(110deg,#3b4249,#22282e);border-bottom:1px solid #ffffff1d}
+.ai-mark{width:34px;height:34px;overflow:hidden;border-radius:50%;background:#aeb7c0;padding:2px}
+.ai-mark img,.mini-avatar,.call-avatar-img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.head-title{font-size:14px;letter-spacing:.2px}.head-sub{font-size:10px;color:#b9c1c9}
+.new-chat{padding:7px 9px;font-size:10px;border-radius:9px}
+.chat-body{padding:12px 11px;overscroll-behavior:contain}.welcome{padding:11px;border-radius:14px}.message{font-size:12px;padding:9px 11px}
+.message-speak{margin-left:7px;width:27px;height:27px;border:1px solid #aeb8c433;border-radius:50%;background:linear-gradient(145deg,#cbd2d9,#858f99);color:#161b20;vertical-align:middle;cursor:pointer;font-size:13px}
+.composer-wrap{padding:9px 10px calc(9px + env(safe-area-inset-bottom))}.composer{padding:5px 7px;border-color:#aeb8c444;background:#262c31}.tool{width:32px;height:32px;flex-basis:32px}
+.launcher{z-index:30;width:52px;height:52px;right:17px;bottom:17px;border-radius:50%;padding:3px;border:1px solid #e0e5ea;background:linear-gradient(145deg,#e6eaee,#88939d);box-shadow:0 10px 30px #000b,0 0 0 3px #bfc8d022}
+.launcher-avatar{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}.launcher svg{width:20px;height:20px}
+.launcher[aria-expanded="true"]{width:42px;height:42px;right:22px;bottom:22px;background:linear-gradient(145deg,#e7ebef,#9aa4ad);color:#20262c}
+.launcher-ring{display:none}.call-avatar-img{width:88px;height:88px;border:3px solid #c8d0d8;box-shadow:0 0 25px #aeb9c044}.call-name{font-size:18px;letter-spacing:.2px}
+@media(max-width:620px){.window{right:14px;bottom:calc(78px + env(safe-area-inset-bottom));width:calc(100vw - 28px);height:min(490px,calc(100dvh - 96px - env(safe-area-inset-bottom)));border-radius:20px}.window-head{padding:10px 11px}.launcher{width:49px;height:49px;right:15px;bottom:15px}.launcher[aria-expanded="true"]{width:40px;height:40px;right:19px;bottom:19px}}
 </style>
 </head>
 <body>
@@ -852,7 +871,7 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
   <p class="appearance-copy">Make BotNexa comfortable to use. These preferences are saved on this device.</p>
   <label class="appearance-field" for="themeSelect"><span>Color theme</span><select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Use device setting</option></select></label>
   <label class="appearance-field" for="motionToggle"><span>Interface animations</span><input id="motionToggle" type="checkbox" checked></label>
-  <p class="appearance-hint">Global branding and Emmy defaults are managed by the BotNexa Super Admin. Business-specific details are managed separately in Business Admin.</p>
+  <p class="appearance-hint">Global branding and Sophie defaults are managed by the BotNexa Super Admin. Business-specific details are managed separately in Business Admin.</p>
  </section>
 
  <main class="silver-dashboard" id="dashboard">
@@ -872,7 +891,7 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
   <div class="sd-topline"><div class="sd-search"><span>⌕</span><span>Search anything...</span><kbd>Ctrl K</kbd></div><button class="sd-top-icon" aria-label="Notifications">♧<i>3</i></button><button class="sd-top-icon" aria-label="Language">◎</button><button class="sd-user"><span>S</span>BotNexa <b>⌄</b></button><button class="sd-theme" id="settingsToggleDashboard" aria-label="Appearance settings">☼</button></div>
   <div class="sd-content-grid">
    <div class="sd-primary-col">
-    <section class="sd-hero"><div class="sd-hero-copy"><div class="sd-kicker">✦ &nbsp; YOUR AI BUSINESS PLATFORM</div><h1>Welcome Back,<br/><span>BotNexa!</span></h1><p>Smarter Tools. Greater Possibilities.</p><button class="sd-primary" id="heroChatBtn">Meet Emmy AI &nbsp; ↗</button></div><div class="sd-orbit"><div class="sd-ring"></div><div class="sd-ring second"></div><div class="sd-platform"></div><div class="sd-b">B</div></div></section>
+    <section class="sd-hero"><div class="sd-hero-copy"><div class="sd-kicker">✦ &nbsp; YOUR AI BUSINESS PLATFORM</div><h1>Welcome Back,<br/><span>BotNexa!</span></h1><p>Smarter Tools. Greater Possibilities.</p><button class="sd-primary" id="heroChatBtn">Meet Sophie AI &nbsp; ↗</button></div><div class="sd-orbit"><div class="sd-ring"></div><div class="sd-ring second"></div><div class="sd-platform"></div><div class="sd-b">B</div></div></section>
     <div class="sd-stats"><article><i>▣</i><small>Total Projects</small><b>—</b><em>Workspace overview</em></article><article><i class="violet">♙</i><small>Active Users</small><b>—</b><em>Live data not connected</em></article><article><i class="red">⌁</i><small>Revenue</small><b>—</b><em>Connect business data</em></article><article><i class="silver">▤</i><small>Storage</small><b>—</b><em>Usage details soon</em></article></div>
     <div class="sd-workspace-row" id="file-library">
      <section class="sd-files"><div class="sd-heading"><div><small>YOUR WORKSPACE</small><h2>All Files <span>⌄</span></h2></div><a href="#business">View All &nbsp; →</a></div><div class="sd-file-grid">
@@ -881,11 +900,11 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
       <a href="#business" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><rect x="7" y="9" width="50" height="46" rx="8" fill="#db315e" stroke="#ffe4ed" stroke-width="2"/><circle cx="22" cy="23" r="5" fill="white"/><path d="m11 49 15-15 9 9 8-8 11 14" fill="none" stroke="white" stroke-width="3"/></svg></span><b>Media</b><small>Images &amp; creative</small></a>
       <a href="#business" class="sd-file"><span class="sd-file-icon"><svg viewBox="0 0 64 64"><path d="M10 10h44v12H10z" fill="#dce8f6" stroke="white" stroke-width="2"/><path d="M16 22h32v34H16z" fill="#1a3d63" stroke="#9ddcff" stroke-width="2"/><path d="M25 33h14M25 42h14" stroke="#6bcaff" stroke-width="4" stroke-linecap="round"/></svg></span><b>Others</b><small>More resources</small></a>
      </div></section>
-     <section class="sd-quick"><div class="sd-heading"><div><small>QUICK ACTIONS</small><h2>Get Things Done</h2></div><span>ϟ</span></div><button id="quickChat">✧ &nbsp; Ask Emmy AI <b>↗</b></button><a href="#features">⌁ &nbsp; Explore Features <b>↗</b></a><a href="#business">▣ &nbsp; Business Tools <b>↗</b></a><a href="#faq">⚙ &nbsp; Help &amp; Settings <b>↗</b></a><div class="sd-mini-status"><i>✓</i><span><b>All Systems Online</b><small>BotNexa services are ready</small></span></div></section>
+     <section class="sd-quick"><div class="sd-heading"><div><small>QUICK ACTIONS</small><h2>Get Things Done</h2></div><span>ϟ</span></div><button id="quickChat">✧ &nbsp; Ask Sophie AI <b>↗</b></button><a href="#features">⌁ &nbsp; Explore Features <b>↗</b></a><a href="#business">▣ &nbsp; Business Tools <b>↗</b></a><a href="#faq">⚙ &nbsp; Help &amp; Settings <b>↗</b></a><div class="sd-mini-status"><i>✓</i><span><b>All Systems Online</b><small>BotNexa services are ready</small></span></div></section>
     </div>
    </div>
    <aside class="sd-right-col">
-    <section class="sd-emmy"><div class="sd-emmy-head"><span class="sd-emmy-icon">♙</span><div><b>Emmy AI</b><small><i></i> Online · Ready to help</small></div><button class="sd-close-chat" id="emmyPanelBtn" aria-label="Open Emmy AI">↗</button></div><div class="sd-robot"><div class="sd-robot-face"><i></i><i></i></div><span class="sd-robot-orbit"></span></div><div class="sd-chat-bubble">Hello! I’m Emmy, your BotNexa assistant.<br/>How can I help you today?</div><div class="sd-chat-shortcuts"><button id="showFilesBtn">Show my files</button><button id="analyticsBtn">Analytics overview</button><button id="setupBtn">Help me with setup</button><button id="updatesBtn">Latest updates</button></div><button class="sd-chat-input" id="emmyOpenInput">Type a message... <span>➤</span></button></section>
+    <section class="sd-emmy"><div class="sd-emmy-head"><span class="sd-emmy-icon">♙</span><div><b>Sophie AI</b><small><i></i> Online · Ready to help</small></div><button class="sd-close-chat" id="emmyPanelBtn" aria-label="Open Sophie AI">↗</button></div><div class="sd-robot"><div class="sd-robot-face"><i></i><i></i></div><span class="sd-robot-orbit"></span></div><div class="sd-chat-bubble">Hello! I’m Sophie, your BotNexa assistant.<br/>How can I help you today?</div><div class="sd-chat-shortcuts"><button id="showFilesBtn">Show my files</button><button id="analyticsBtn">Analytics overview</button><button id="setupBtn">Help me with setup</button><button id="updatesBtn">Latest updates</button></div><button class="sd-chat-input" id="emmyOpenInput">Type a message... <span>➤</span></button></section>
     <section class="sd-system-card"><div class="sd-heading"><h2>System Status</h2><span>→</span></div><div class="sd-pulse"><span>✓</span></div><b>All Systems Online</b><small>Platform interface is ready</small><a href="#faq">View Details &nbsp; →</a></section>
    </aside>
   </div>
@@ -893,50 +912,46 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
  </div>
 </main>
  <section class="content-section" id="features" aria-labelledby="features-title"><div class="section-heading"><div class="section-kicker">One platform · Many possibilities</div><h2 id="features-title">Everything in one smart workspace</h2><p>BotNexa is being developed as a practical AI platform for businesses, with a clear experience across desktop and mobile.</p></div><div class="feature-grid">
-  <article class="feature-card"><div class="feature-icon">✧</div><h3>Emmy AI Assistant</h3><p>A dedicated AI assistant experience for customer conversations and everyday guidance.</p></article>
+  <article class="feature-card"><div class="feature-icon">✧</div><h3>Sophie AI Assistant</h3><p>A dedicated AI assistant experience for customer conversations and everyday guidance.</p></article>
   <article class="feature-card"><div class="feature-icon">▤</div><h3>Business Workspace</h3><p>Bring business profiles, services, pricing, FAQs and customer conversations together.</p></article>
   <article class="feature-card"><div class="feature-icon">⌘</div><h3>Smart Tools</h3><p>A growing collection of useful tools designed to make common tasks easier.</p></article>
   </div></section>
  <section class="content-section" id="how-it-works" aria-labelledby="steps-title"><div class="section-heading"><div class="section-kicker">Built step by step</div><h2 id="steps-title">A clearer way to work with AI</h2><p>The platform will grow in stages, with core features tested before they are presented as ready.</p></div><div class="steps-grid">
   <article class="step-card"><div class="step-number">01 · CONNECT</div><h3>Set up your workspace</h3><p>Prepare the business information and settings needed for a useful assistant.</p></article>
-  <article class="step-card"><div class="step-number">02 · CONFIGURE</div><h3>Make Emmy yours</h3><p>Configure the assistant around your business services, common questions and support needs.</p></article>
+  <article class="step-card"><div class="step-number">02 · CONFIGURE</div><h3>Make Sophie yours</h3><p>Configure the assistant around your business services, common questions and support needs.</p></article>
   <article class="step-card"><div class="step-number">03 · GROW</div><h3>Support your customers</h3><p>Share your chat experience and manage conversations from your workspace.</p></article>
  </div></section>
  <section class="content-section" id="faq" aria-labelledby="faq-title"><div class="section-heading"><div class="section-kicker">Helpful answers</div><h2 id="faq-title">Frequently asked questions</h2><p>What to expect while BotNexa is being developed.</p></div><div class="faq-list">
   <details class="faq-item"><summary>Is the full dashboard ready?</summary><div class="faq-answer">Not yet. The dashboard shown here is a design preview. Features will be connected and tested in stages.</div></details>
-  <details class="faq-item"><summary>Who is Emmy?</summary><div class="faq-answer">Emmy is the AI assistant persona inside the BotNexa platform. BotNexa remains the platform name.</div></details>
+  <details class="faq-item"><summary>Who is Sophie?</summary><div class="faq-answer">Sophie is the AI assistant persona inside the BotNexa platform. BotNexa remains the platform name.</div></details>
   <details class="faq-item"><summary>Can businesses register themselves?</summary><div class="faq-answer">Public self-service registration is not open yet. Business profiles are currently managed through the admin area.</div></details>
  </div></section>
  <section class="business-cta" id="business" aria-labelledby="business-title"><div><h2 id="business-title">Build smarter with BotNexa</h2><p>The platform is being developed in stages. Existing administration remains available while the new workspace experience is prepared.</p></div><a class="hero-action primary" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Open Admin ↗</a></section>
  <footer class="footer">BotNexa · Dream · Build · Grow · <a href="./privacy.html">Privacy</a> · <a href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login</a></footer>
 </div>
 
-<button class="launcher" id="launcher" aria-label="Open Emmy AI Assistant" aria-expanded="false">
- <span class="launcher-ring"></span>
- <svg id="launcherIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg>
-</button>
+<button class="launcher" id="launcher" aria-label="Open Sophie" aria-expanded="false"><span class="launcher-ring"></span><img class="launcher-avatar" src="./sophie-avatar.svg" alt=""><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 
-<section class="window" id="chatWindow" aria-label="Emmy AI Assistant chat" aria-hidden="true">
+<section class="window" id="chatWindow" aria-label="Sophie chat" aria-hidden="true">
  <div class="window-head">
   <div class="head-left">
-   <div class="ai-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/></svg></div>
-   <div><div class="head-title">Emmy</div><div class="head-sub"><span class="live-dot"></span> Online · BotNexa AI Assistant</div></div>
+   <div class="ai-mark"><img src="./sophie-avatar.svg" alt=""></div>
+   <div><div class="head-title">Sophie</div><div class="head-sub"><span class="live-dot"></span> Online</div></div>
   </div>
   <div class="head-actions">
    <button class="new-chat" id="downloadChat" type="button" aria-label="Download this conversation" title="Download conversation" disabled>↓ Save chat</button>
    <button class="new-chat" id="newChat" type="button" aria-label="Start a new chat">+ New chat</button>
-   <button class="close" id="close" aria-label="Close chat">×</button>
   </div>
  </div>
  <div class="chat-body" id="chatBody" aria-live="polite">
   <div class="welcome">
-   <div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div>
-   <p>I’m Emmy AI, your smart assistant. How can I help you today?</p>
+   <div class="welcome-top"><img class="mini-avatar" src="./sophie-avatar.svg" alt=""> Hello, welcome!</div>
+   <p>I’m Sophie. How can I help you today?</p>
   </div>
  </div>
  <div class="live-call-screen" id="liveCallScreen" aria-live="polite">
-  <div class="call-orbit"><div class="call-orbit-ring"></div><div class="call-avatar">E</div></div>
-  <div class="call-name">Emmy AI</div>
+  <div class="call-orbit"><div class="call-orbit-ring"></div><img class="call-avatar-img" src="./sophie-avatar.svg" alt=""></div>
+  <div class="call-name">Sophie</div>
   <div class="call-status" id="liveCallStatus">آپ کی بات سن رہی ہوں…</div>
   <button class="call-audio-test" id="callAudioTest" type="button">🔊 آواز چیک کریں</button>
   <div class="call-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -950,7 +965,7 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
    <span class="voice-live-text" id="voiceLiveText">سن رہا ہوں…</span>
   </div>
   <div class="composer">
-   <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Message Emmy..." aria-label="Message Emmy (maximum 4000 characters)"></textarea>
+   <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Message Sophie..." aria-label="Message Sophie (maximum 4000 characters)"></textarea>
    <button class="tool voice-mic" id="micBtn" type="button" aria-label="Start voice input" title="Start voice input" aria-pressed="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
    </button>
@@ -1058,7 +1073,7 @@ if(isStandalone){
 
 const API_URL="https://botnexa-api.mfiqoo.workers.dev/api/chat";
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
-const closeBtn=document.getElementById("close"),newChatBtn=document.getElementById("newChat"),downloadChatBtn=document.getElementById("downloadChat"),launcherIcon=document.getElementById("launcherIcon");
+const closeBtn=null,newChatBtn=document.getElementById("newChat"),downloadChatBtn=document.getElementById("downloadChat"),launcherIcon=document.getElementById("launcherIcon");
 const chatBody=document.getElementById("chatBody"),chatForm=document.getElementById("chatForm");
 const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn"),charCount=document.getElementById("charCount"),liveTalkBtn=document.getElementById("liveTalkBtn");
 let liveTalkMode=false;
@@ -1085,127 +1100,19 @@ function primeSpeechOutput(){
  try{window.speechSynthesis.resume();}catch(e){}
 }
 function playReplyAudio(text,button,onDone){
- const isUrduText=/[\u0600-\u06FF]/.test(String(text||""));
- if(isUrduText&&window.BotNexaUrduVoice&&!liveTalkMode){
-  let finished=false,playback=null;
-  const run={
-   cancel:()=>{
-    if(finished)return;
-    finished=true;
-    playback?.cancel();
-    if(button)button.textContent="🔊";
-    if(activeSpeechRun===run)activeSpeechRun=null;
-   }
-  };
-  if(activeSpeechRun)activeSpeechRun.cancel();
-  activeSpeechRun=run;
-  if(button)button.textContent="…";
-  const finish=(error)=>{
-   if(finished)return;
-   finished=true;
-   if(button)button.textContent="🔊";
-   if(activeSpeechRun===run)activeSpeechRun=null;
-   if(error){
-    const status=document.getElementById("liveCallStatus");
-    if(liveTalkMode&&status)status.textContent="اردو آواز لوڈ نہیں ہو سکی؛ انٹرنیٹ چیک کریں";
-    if(!liveTalkMode)addMessage("مفت اردو آواز پہلی بار لوڈ نہیں ہو سکی۔ انٹرنیٹ چیک کرکے دوبارہ کوشش کریں۔","bot","error");
-   }
-   if(onDone)onDone();
-  };
-  try{
-   window.BotNexaUrduVoice.prime();
-   playback=window.BotNexaUrduVoice.speak(text,statusText=>{
-    const status=document.getElementById("liveCallStatus");
-    if(liveTalkMode&&status&&!finished)status.textContent=statusText;
-   });
-   playback.done.then(()=>finish(false)).catch(error=>{
-    console.warn("BotNexa Urdu speech failed:",error);
-    finish(true);
-   });
-  }catch(error){
-   console.warn("BotNexa Urdu speech could not start:",error);
-   finish(true);
-  }
-  return;
- }
-
- if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){
-  if(button)button.textContent="🔊";
-  const status=document.getElementById("liveCallStatus");
-  if(liveTalkMode&&status)status.textContent="اس براؤزر میں آواز دستیاب نہیں";
-  addMessage("اس براؤزر میں آواز دستیاب نہیں۔ Chrome اور فون کا Text-to-Speech انجن چیک کریں۔","bot","error");
-  if(onDone)onDone();return;
- }
- const synth=window.speechSynthesis;let finished=false,started=false,watchdog=null,chunkIndex=0;
- const chunks=String(text||"").match(/[^.!?۔؟؛؛\n]+[.!?۔؟؛؛\n]*/g)||[String(text||"")];
- const cleanChunks=[];let buffer="";
- for(const part of chunks){buffer+=(buffer?" ":"")+part.trim();if(buffer.length>=150){cleanChunks.push(buffer);buffer="";}}
- if(buffer)cleanChunks.push(buffer);
- if(!cleanChunks.length)cleanChunks.push(String(text||""));
- const run={cancel:()=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="🔊";}};
- if(activeSpeechRun)activeSpeechRun.cancel();
- activeSpeechRun=run;
- const finish=(error)=>{
-  if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);
-  if(button)button.textContent="🔊";
-  if(activeSpeechRun===run)activeSpeechRun=null;
-  if(error){
-   const status=document.getElementById("liveCallStatus");
-   if(liveTalkMode){
-    if(status)status.textContent="";
-    try{synth.cancel();}catch(ignore){}
-   }else{
-    addMessage("آواز شروع نہیں ہو سکی۔ Android Settings میں Text-to-Speech output کھول کر انجن منتخب کریں، زبان ڈاؤن لوڈ کریں اور میڈیا والیوم چیک کریں۔","bot","error");
-   }
-  }
-  if(onDone)onDone();
- };
- const speakNext=()=>{
-  if(finished)return;
-  if(chunkIndex>=cleanChunks.length){finish(false);return;}
-  started=false;
-  const piece=cleanChunks[chunkIndex++],voices=synth.getVoices(),isUrdu=/[\u0600-\u06FF]/.test(piece);
-  // Do not route Urdu text through an unrelated English/default voice.
-  const voice=isUrdu
-   ?(voices.find(v=>/^ur([_-]|$)/i.test(v.lang))||voices.find(v=>v.default)||voices[0]||null)
-   :(voices.find(v=>/^en([_-]|$)/i.test(v.lang))||voices.find(v=>v.default)||voices[0]||null);
-  const utterance=new SpeechSynthesisUtterance(piece);
-  // Prefer a real Urdu voice, but do not leave speech silent when this phone
-  // has no Urdu voice installed. In that case use its available default voice.
-  utterance.lang=voice?.lang||(isUrdu?"ur-PK":"en-US");
-  if(voice)utterance.voice=voice;
-  utterance.rate=.9;utterance.pitch=1;utterance.volume=1;
-  utterance.onstart=()=>{
-   started=true;
-   if(watchdog)clearTimeout(watchdog);
-   if(button)button.textContent="⏹";
-   // Never let a stalled Android TTS engine block the live microphone.
-   watchdog=setTimeout(()=>finish(true),Math.max(20000,piece.length*350));
-  };
-  utterance.onend=()=>{if(finished)return;if(watchdog)clearTimeout(watchdog);speakNext();};
-  utterance.onerror=e=>{
-   // Release interrupted Android TTS runs so the microphone can resume.
-   if(e.error==="canceled"||e.error==="interrupted"){finish(false);return;}
-   finish(true);
-  };
-  if(button)button.textContent="…";
-  try{
-   synth.resume();
-   synth.speak(utterance);
-   if(watchdog)clearTimeout(watchdog);
-   watchdog=setTimeout(()=>{if(!started)finish(true);},12000);
-  }catch(e){finish(true);}
- };
- // Do not cancel an idle Android TTS engine; cancellation can leave some devices silent.
- if(synth.speaking||synth.pending)synth.cancel();
- const voices=synth.getVoices();
- if(voices.length)speakNext();
- else{
-  let ready=false;
-  const onVoices=()=>{if(ready||finished)return;ready=true;synth.removeEventListener?.("voiceschanged",onVoices);speakNext();};
-  synth.addEventListener?.("voiceschanged",onVoices);
-  setTimeout(onVoices,1800);
- }
+ const synth=window.speechSynthesis;
+ if(!synth||!window.SpeechSynthesisUtterance){if(button)button.textContent="🔊";addMessage("اس فون میں آواز کی سہولت دستیاب نہیں۔","bot","error");if(onDone)onDone();return;}
+ const value=String(text||"").trim();if(!value){if(onDone)onDone();return;}
+ const isUrdu=/[\u0600-\u06FF]/.test(value),voices=synth.getVoices()||[];
+ const voice=isUrdu?voices.find(v=>/^ur([_-]|$)/i.test(v.lang)):voices.find(v=>/^en([_-]|$)/i.test(v.lang));
+ let finished=false,started=false,watchdog=null;
+ const run={cancel:()=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);try{synth.cancel();}catch(e){}if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;}};
+ if(activeSpeechRun)activeSpeechRun.cancel();activeSpeechRun=run;
+ const finish=(error)=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;if(error&&!liveTalkMode)addMessage("آواز شروع نہیں ہو سکی۔ فون کی Text-to-Speech سیٹنگ میں اردو زبان چیک کریں۔","bot","error");if(onDone)onDone();};
+ const utterance=new SpeechSynthesisUtterance(value);utterance.lang=voice?.lang||(isUrdu?"ur-PK":"en-US");if(voice)utterance.voice=voice;utterance.rate=isUrdu?0.92:1;utterance.pitch=1;utterance.volume=1;
+ utterance.onstart=()=>{started=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="⏹";watchdog=setTimeout(()=>finish(true),Math.max(30000,value.length*450));};
+ utterance.onend=()=>finish(false);utterance.onerror=e=>{if(e.error==="canceled"||e.error==="interrupted")finish(false);else finish(true);};
+ try{if(synth.speaking||synth.pending)synth.cancel();synth.resume();synth.speak(utterance);watchdog=setTimeout(()=>{if(!started)finish(true);},15000);}catch(e){finish(true);}
 }
 function updateCharacterCount(){const remaining=4000-messageInput.value.length;charCount.textContent=remaining+" characters remaining";charCount.setAttribute("aria-label",remaining+" of 4000 characters remaining");}
 updateCharacterCount();
@@ -1224,7 +1131,7 @@ function saveChat(){
 function downloadChat(){
  if(!chatHistory.length)return;
  const lines=["BotNexa conversation", "Exported: "+new Date().toLocaleString(),businessId?"Business ID: "+businessId:"General chat",""];
- for(const item of chatHistory)lines.push((item.role==="user"?"You":"Emmy")+":\n"+item.content+"\n");
+ for(const item of chatHistory)lines.push((item.role==="user"?"You":"Sophie")+":\n"+item.content+"\n");
  const blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});
  const objectUrl=URL.createObjectURL(blob),anchor=document.createElement("a");
  anchor.href=objectUrl;anchor.download="botnexa-chat-"+new Date().toISOString().slice(0,10)+".txt";
@@ -1232,7 +1139,7 @@ function downloadChat(){
 }
 downloadChatBtn.addEventListener("click",downloadChat);
 function showWelcome(){
- chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div><p>I’m Emmy AI, your smart assistant. How can I help you today?</p></div>';
+ chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div><p>I’m Sophie AI, your smart assistant. How can I help you today?</p></div>';
 }
 function restoreChat(){
  try{
@@ -1254,8 +1161,10 @@ function setOpen(open){
  chatWindow.setAttribute("aria-hidden",String(!open));
  chatWindow.inert=!open;
  launcher.setAttribute("aria-expanded",String(open));
- launcher.setAttribute("aria-label",open?"Close Emmy AI":"Open Emmy AI");
+ launcher.setAttribute("aria-label",open?"Close Sophie AI":"Open Sophie AI");
+ launcherIcon.hidden=!open;document.querySelector(".launcher-avatar").hidden=open;
  launcherIcon.innerHTML=open?'<path d="m6 6 12 12M18 6 6 18"/>':'<path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>';
+ document.body.classList.toggle("assistant-open",open);
  if(open&&!liveTalkMode)setTimeout(()=>messageInput.focus(),160);
  else launcher.focus();
 }
@@ -1284,7 +1193,7 @@ for(const id of ["emmyOpenInput","showFilesBtn","analyticsBtn","setupBtn","updat
 }
 
 
-closeBtn.addEventListener("click",()=>{if(liveTalkMode)endLiveTalk(false);setOpen(false);});
+closeBtn?.addEventListener("click",()=>{if(liveTalkMode)endLiveTalk(false);setOpen(false);});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&chatWindow.classList.contains("open")){if(liveTalkMode)endLiveTalk(false);setOpen(false);}});
 newChatBtn.addEventListener("click",()=>{
  if(sendBtn.disabled)return;
@@ -1297,7 +1206,11 @@ newChatBtn.addEventListener("click",()=>{
 function addMessage(text,role,extra=""){
  const el=document.createElement("div");el.className=`message ${role} ${extra}`.trim();
  const body=document.createElement("span");body.className="message-text";body.textContent=text;el.appendChild(body);
-
+ if(role==="bot"&&!extra.includes("error")&&!extra.includes("typing")){
+  const speak=document.createElement("button");speak.type="button";speak.className="message-speak";speak.textContent="🔊";speak.title="Listen to Sophie";speak.setAttribute("aria-label","Listen to Sophie");
+  speak.addEventListener("click",()=>{if(activeSpeechRun){activeSpeechRun.cancel();return;}playReplyAudio(text,speak);});
+  el.appendChild(speak);
+ }
  chatBody.appendChild(el);chatBody.scrollTop=chatBody.scrollHeight;return el;
 }
 function setBusy(v){sendBtn.disabled=v;micBtn.disabled=v;messageInput.disabled=v;newChatBtn.disabled=v;chatForm.setAttribute("aria-busy",String(v));}
@@ -1461,7 +1374,7 @@ if(SpeechRecognition){
  callAudioTest?.addEventListener("click",()=>{if(!liveTalkMode)return;stopVoiceInput();const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آواز کی جانچ ہو رہی ہے…";playReplyAudio("السلام علیکم، میں ایمی ہوں۔ اگر آپ کو میری آواز سنائی دے رہی ہے تو آڈیو درست کام کر رہی ہے۔",callAudioTest,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";restartLiveListening();}});});
  restartLiveListening=()=>{if(!liveTalkMode||!chatWindow.classList.contains("open"))return;manuallyStopped=false;if(!startVoiceRecognition()){setTimeout(()=>{if(liveTalkMode&&!manuallyStopped&&!listening&&!startVoiceRecognition()){const status=document.getElementById("liveCallStatus");if(status)status.textContent="وائس دوبارہ شروع نہیں ہو سکی؛ مائیک چیک کریں۔";}},700);}};
  liveTalkBtn.addEventListener("click",()=>{if(liveTalkMode){endLiveTalk(false);return;}liveTalkMode=true;primeSpeechOutput();chatWindow.classList.add("live-call");liveTalkBtn.setAttribute("aria-pressed","true");liveTalkBtn.textContent="END TALK";liveTalkBtn.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M7 3 4 5c-.8.6-.9 1.7-.5 2.7 2.1 5.4 6.4 9.7 11.8 11.8 1 .4 2.1.3 2.7-.5l2-3-5-3-2 2c-2.2-1.1-3.9-2.8-5-5l2-2-3-5Z" fill="currentColor"/></svg>';setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="آپ کی بات سن رہی ہوں…";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";startLiveCallTimer();if(!listening){manuallyStopped=false;if(!startVoiceRecognition()){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");endLiveTalk(false);}}});
- closeBtn.addEventListener("click",stopVoiceInput);
+ closeBtn?.addEventListener("click",stopVoiceInput);
  launcher.addEventListener("click",()=>{if(!chatWindow.classList.contains("open"))stopVoiceInput();});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&listening)stopVoiceInput();});
  chatForm.addEventListener("submit",stopVoiceInput);
