@@ -94,7 +94,20 @@ function loginPage(error = "") {
   main{background:#202635;padding:25px;border-radius:14px;width:85%;max-width:360px}
   input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border:0;border-radius:8px}
   button{background:#20c997;font-weight:bold}p{color:#ff8888}
-  </style></head><body>
+  </style><style>
+  :root{color-scheme:dark;--bnx-bg:#0b0d10;--bnx-panel:#171c22;--bnx-line:#aeb9c526;--bnx-text:#edf1f5;--bnx-muted:#9ba6b2;--bnx-accent:#c4b18b}
+  body{background:radial-gradient(ellipse at 50% -20%,#c4b18b14,transparent 45%),linear-gradient(145deg,#090b0e,#151a20 58%,#0a0c0f);color:var(--bnx-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial}
+  main{border:1px solid var(--bnx-line);border-radius:20px;background:linear-gradient(145deg,#1b2128,#11151a);box-shadow:0 24px 70px #0009,inset 0 1px #ffffff0b}
+  h1,h2{color:#f1f3f6;letter-spacing:-.025em}
+  label{color:#cbd3dc}
+  input,select,textarea{background:#0d1116;border:1px solid #aeb9c533;color:#edf1f5}
+  input:focus,select:focus,textarea:focus{border-color:var(--bnx-accent);box-shadow:0 0 0 3px #c4b18b22}
+  button{background:linear-gradient(145deg,#e3e7ec,#aeb8c4);color:#15191e;border:1px solid #f4f6f8;box-shadow:0 9px 24px #0006,inset 0 1px #fff}
+  button:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px)}
+  a{color:#d5c5a2}
+  .grid>div,.note,#status{background:#141a20;border:1px solid var(--bnx-line);border-radius:13px}
+  @media(max-width:560px){body{padding:12px 10px}main{border-radius:16px}}
+  </style><body>
   <main><h2>BotNexa Admin</h2><p role="alert">${error}</p>
   <form method="POST" action="/admin/login">
   <label for="admin-username">Username</label><input id="admin-username" name="username" autocomplete="username" placeholder="Username" required>
@@ -267,7 +280,21 @@ function customizationPage() {
   .note{padding:14px;background:#0b1730;border:1px solid #395783;border-radius:14px}
   #status{padding:11px 13px;border-radius:12px;background:#0b1730;border:1px solid #30466f;font-size:12px}
   @media(max-width:560px){body{padding:12px 10px}main{margin:8px auto;padding:20px 16px;border-radius:21px}.grid{grid-template-columns:1fr}h2{margin-top:23px}}
-  </style></head><body><main><h1>BotNexa · Super Admin</h1>
+  </style></style><style>
+  :root{color-scheme:dark;--bnx-line:#aeb9c526;--bnx-text:#edf1f5;--bnx-muted:#9ba6b2;--bnx-accent:#c4b18b}
+  body{background:radial-gradient(ellipse at 50% -20%,#c4b18b14,transparent 45%),linear-gradient(145deg,#090b0e,#151a20 58%,#0a0c0f);color:var(--bnx-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial}
+  main{border:1px solid var(--bnx-line);border-radius:22px;background:linear-gradient(145deg,#1b2128,#11151a);box-shadow:0 24px 70px #0009,inset 0 1px #ffffff0b}
+  h1{color:#f1f3f6;background:none;-webkit-text-fill-color:#f1f3f6;letter-spacing:-.035em}
+  h2,h3{color:#e2e7ed;letter-spacing:-.02em}
+  p,small{color:var(--bnx-muted)}label{color:#cbd3dc}
+  input,select,textarea{background:#0d1116;border:1px solid #aeb9c533;color:#edf1f5}
+  input:focus,select:focus,textarea:focus{border-color:var(--bnx-accent);box-shadow:0 0 0 3px #c4b18b22}
+  button{background:linear-gradient(145deg,#e3e7ec,#aeb8c4);color:#15191e;border:1px solid #f4f6f8;box-shadow:0 9px 24px #0006,inset 0 1px #fff}
+  button:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px)}
+  a{color:#d5c5a2}
+  .grid>div,.note,#status{background:#141a20;border:1px solid var(--bnx-line);border-radius:13px}
+  @media(max-width:640px){body{padding:12px 10px}main{border-radius:16px}.grid{grid-template-columns:1fr}}
+  </style><body><main><h1>BotNexa · Super Admin</h1>
   <p>Global website settings. Only the authenticated BotNexa administrator can open and save this panel.</p>
   <p><a href="/admin">← Back to Business Admin</a></p>
   <form id="settingsForm">
@@ -340,7 +367,23 @@ function dashboard() {
   #conversationList button:hover{border-color:#b8c3d1}
   #status,#inboxStatus{color:#c0c8d2}
   @media(max-width:640px){body{background:linear-gradient(160deg,#0b0e12,#171c22)}}
-  </style></head><body>
+  <style>
+  :root{color-scheme:dark;--bnx-line:#aeb9c526;--bnx-text:#edf1f5;--bnx-muted:#9ba6b2;--bnx-accent:#c4b18b}
+  body{background:radial-gradient(ellipse at 50% -20%,#c4b18b12,transparent 45%),linear-gradient(145deg,#090b0e,#151a20 58%,#0a0c0f);color:var(--bnx-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial}
+  main{border:1px solid var(--bnx-line);border-radius:20px;background:linear-gradient(145deg,#1b2128,#11151a);box-shadow:0 24px 70px #0009}
+  h2,h3,h4{color:#e8edf2;letter-spacing:-.02em}
+  .panel{background:linear-gradient(145deg,#1b2128,#14191e);border:1px solid var(--bnx-line);border-radius:15px;box-shadow:0 12px 28px #0004}
+  .muted{color:var(--bnx-muted)}
+  label{color:#cbd3dc}
+  input,select,textarea{background:#0d1116;color:#edf1f5;border:1px solid #aeb9c533;border-radius:10px}
+  input:focus,select:focus,textarea:focus{border-color:var(--bnx-accent);box-shadow:0 0 0 3px #c4b18b22}
+  button{border-radius:10px}
+  .secondary,#conversationList button{background:linear-gradient(145deg,#303740,#20262e);color:#e5e9ee;border:1px solid #68748266}
+  button:hover:not(:disabled){filter:brightness(1.07)}
+  #profileReadiness,#status,#inboxStatus{background:#11161c;border-color:var(--bnx-line);border-radius:10px}
+  a{color:#d5c5a2}
+  @media(max-width:640px){body{padding:12px 10px}main{border-radius:16px}.row{grid-template-columns:1fr}}
+  </style><body>
   <main><h2>BotNexa · Business Admin</h2><p><a href="/admin/customization">⚙ Super Admin · Global Customization</a></p>
   <p class="muted">Create and manage separate business profiles. Emmy uses the selected profile when customers open its dedicated chat link.</p>
   <section class="panel" aria-labelledby="business-list-title">
