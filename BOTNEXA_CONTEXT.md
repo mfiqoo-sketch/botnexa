@@ -88,6 +88,17 @@ No production account user has been seeded and no existing business owner has be
 - PR #90 adds bounded expired-rate-limit cleanup helper; not scheduled or invoked.
 - PR #91 adds trusted Cloudflare client IP helper; not wired to public routes.
 
+## Latest repository audit — 2026-12-20
+
+- Current main commit at audit: `9355c4b5b5b16eb98f3e5f1d7f8c9a821cd07d6e` (app-shell avatar asset cache URLs).
+- For that commit, GitHub Actions reported **Validate BotNexa: success**, **Publish BotNexa website: success**, and **Pages build and deployment: success**. This confirms the repository checks and Pages deployment workflow completed; it does not prove that the site was manually opened/tested on a device, and it says nothing about Cloudflare Worker deployment.
+- Recent main-branch changes include a refreshed premium BotNexa monogram/app icon, unified app branding, and corrected asset cache URLs. Keep the floating launcher icon distinct from the Sophia portrait used inside the chat unless the owner requests otherwise.
+- Voice input currently offers a manual **English** or **Roman Urdu** choice. This is not automatic language detection; Roman Urdu conversion is a basic transliteration and still needs real Android testing. The separate Live Talk/call interface remains disabled on production as requested.
+- Open PR #168 proposes a redesigned Live Talk interface and in-call text composer. It is not merged; do not merge or reactivate Live Talk without explicit user approval and device testing.
+- Open PR #167 proposes a Cloudflare Workers AI multilingual voice pipeline. It is not merged or deployed; do not enable it without user approval, cost/limit review, privacy review, and real Android testing.
+- Open PR #100 is test-only account-auth coverage, but its base is behind current main and GitHub currently reports it as not mergeable. Do not force-merge; refresh/rebase and rerun CI before considering it.
+- Direct live website and Worker endpoint verification was not completed during this audit. Do not claim the Cloudflare Worker or D1 state is current based only on GitHub Actions.
+
 ## Database and deployment safety
 
 Cloudflare configuration previously observed:
