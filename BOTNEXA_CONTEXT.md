@@ -150,3 +150,14 @@ No provider has been selected or configured. Do not select one without user appr
 6. Keep the user informed in concise Pakistani Urdu; report concrete changes rather than generic progress.
 7. Keep this file updated when important durable project state changes.
 8. This file is a project handoff, not a substitute for the complete Git history or source code. The repository remains the source of truth for code.
+
+
+## UI, identity, and performance polish — 2026-12-21
+
+- Refreshed `icon.svg` with a clean neural-chat mark; the homepage and workspace already reference this shared asset, so both inherit the updated brand icon.
+- Unified the customer-facing assistant name to **Emmy** in the homepage FAQ, chat labels, accessibility labels, export transcript labels, voice prompts, and avatar asset references. The Worker system prompt now identifies Emmy and adds clearer guidance for natural, direct, non-repetitive answers.
+- Reduced default visual load on mobile: interface motion is off by default (users can turn it on in Appearance settings), and backdrop blur/background blur compositing is disabled on screens up to 760px.
+- Fixed the admin-businesses test database mock to support the runtime `CREATE TABLE IF NOT EXISTS business_profiles` statement and assert that initialization is performed. This addresses a validation failure caused by the mock not implementing D1 `.run()`; production business creation behavior is unchanged.
+- Latest code commit at this update: `6e5e4103c07a1a0273fa813e1ae5eb0664f76b12`. Validate BotNexa and Publish BotNexa website workflows succeeded for this commit. GitHub Pages build/deployment was still queued at the last check.
+- Worker deployment for commit `e2e7a416562722624aa14c412731052797efb686` completed successfully; it includes the Emmy prompt update. The later `6e5e...` commit changes only the static homepage.
+- Audit finding for the next implementation phase: `workspace.html` is still a preview shell. Its business profile is saved only to browser localStorage; services/pricing, customers, orders, inventory, and finance are placeholders, not cloud-backed modules. The next priority is a real AI Studio/clone builder and business knowledge folder, followed by a secure third-party embed widget. Do not present placeholder workspace modules as completed features.
