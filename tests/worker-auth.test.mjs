@@ -804,3 +804,55 @@ test("voice transcription sends validated audio bytes to Cloudflare Whisper", as
   assert.deepEqual(audioBytes, [11, 22, 33, 44]);
   assert.equal(limiterKey, "public-voice-transcribe:203.0.113.22");
 });
+
+test("voice transcription fails closed when the client IP is missing", async () => {
+  let limiterCalls = 0;
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test" },
+    body: form
+  }), {
+    ...env,
+    AI: { run: async () => ({ text: "should not run" }) },
+    BOTNEXA_CHAT_LIMITER: { limit: async () => { limiterCalls++; return { success: true }; } }
+  });
+  assert.equal(response.status, 503);
+  assert.equal(limiterCalls, 0);
+});
+
+test("voice transcription returns 429 when the rate limiter denies a recording", async () => {
+  let modelCalls = 0;
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "audio/webm" }), "voice.webm");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test", "CF-Connecting-IP": "203.0.113.23" },
+    body: form
+  }), {
+    ...env,
+    AI: { run: async () => { modelCalls++; return { text: "should not run" }; } },
+    BOTNEXA_CHAT_LIMITER: { limit: async () => ({ success: false }) }
+  });
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("Retry-After"), "60");
+  assert.equal(modelCalls, 0);
+});
+
+test("voice transcription rejects unsupported audio types before calling Whisper", async () => {
+  let modelCalls = 0;
+  const form = new FormData();
+  form.append("file", new Blob([new Uint8Array([1, 2, 3])], { type: "text/plain" }), "voice.txt");
+  const response = await worker.fetch(new Request("https://botnexa.test/api/voice/transcribe", {
+    method: "POST",
+    headers: { Origin: "https://botnexa.test", "CF-Connecting-IP": "203.0.113.24" },
+    body: form
+  }), {
+    ...env,
+    AI: { run: async () => { modelCalls++; return { text: "should not run" }; } },
+    BOTNEXA_CHAT_LIMITER: { limit: async () => ({ success: true }) }
+  });
+  assert.equal(response.status, 415);
+  assert.equal(modelCalls, 0);
+});
