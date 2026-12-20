@@ -347,6 +347,7 @@ function dashboard() {
    <h3 id="business-list-title">Your business profiles</h3>
    <label for="businessSelect">Select a business</label><select id="businessSelect"><option value="">Loading businesses…</option></select>
    <div class="row"><div><label for="newBusinessName">New business name</label><input id="newBusinessName" maxlength="160" placeholder="Enter a business name"></div><div style="display:flex;align-items:end"><button type="button" id="createBusiness">+ Create Business</button></div></div>
+   <p id="createStatus" role="status" aria-live="polite" style="min-height:20px;margin:0 0 10px;color:#cbd2dc;font-size:13px"></p>
    <button type="button" id="exportAllProfiles" class="secondary" disabled>Download All Profile Backups</button>
    <p class="muted">Each business gets its own services, pricing, FAQs, contact details and customer chat link.</p>
   </section>
@@ -390,6 +391,7 @@ function dashboard() {
   const copyButton=document.getElementById("copy"),previewLink=document.getElementById("preview"),exportProfileButton=document.getElementById("exportProfile"),importProfileButton=document.getElementById("importProfile"),profileBackupFile=document.getElementById("profileBackupFile");
   const businessSelect=document.getElementById("businessSelect"),newBusinessName=document.getElementById("newBusinessName");
   const createButton=document.getElementById("createBusiness"),exportAllProfilesButton=document.getElementById("exportAllProfiles");
+  const createStatus=document.getElementById("createStatus");
   let businessId="",profileReady=false,savedSnapshot="",businessItems=[];
   const inboxStatus=document.getElementById("inboxStatus"),conversationList=document.getElementById("conversationList");
   const inboxSearch=document.getElementById("inboxSearch"),exportInboxButton=document.getElementById("exportInbox");
@@ -589,14 +591,15 @@ function dashboard() {
     await loadConversations();
   });
   createButton.addEventListener("click",async()=>{
-    const name=newBusinessName.value.trim();if(!name){statusEl.textContent="Enter a business name first.";newBusinessName.focus();return;}
+    const name=newBusinessName.value.trim();if(!name){createStatus.textContent="پہلے کاروبار کا نام لکھیں۔";newBusinessName.focus();return;}
+    createStatus.textContent="کاروبار بنایا جا رہا ہے…";
     if(hasUnsavedChanges()&&!window.confirm("Create a new business and discard unsaved changes to the current profile?"))return;
     createButton.disabled=true;statusEl.textContent="Creating business…";
     try{
       const r=await fetch("/admin/api/businesses",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({name})});
       const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not create business.");
-      newBusinessName.value="";await loadBusinesses(d.business?.id||"");
-    }catch(e){statusEl.textContent=e.message||"Could not create business.";}
+      newBusinessName.value="";createStatus.textContent="کاروبار بن گیا؛ فہرست اپ ڈیٹ ہو رہی ہے۔";await loadBusinesses(d.business?.id||"");
+    }catch(e){createStatus.textContent=e.message||"Could not create business.";statusEl.textContent=e.message||"Could not create business.";}
     finally{createButton.disabled=false;}
   });
   profileForm.addEventListener("submit",async e=>{
