@@ -1074,8 +1074,8 @@ function startLiveCallTimer(){
 }
 let activeSpeechRun=null;
 function primeSpeechOutput(){
- // Resume the browser speech engine from the user's tap without queuing
- // a silent utterance, which can produce a short beep on some Android devices.
+ // Unlock both local neural audio and browser speech from the user's tap.
+ try{window.BotNexaUrduVoice?.prime();}catch(e){}
  if(!("speechSynthesis" in window))return;
  try{window.speechSynthesis.resume();}catch(e){}
 }
@@ -1108,6 +1108,7 @@ function playReplyAudio(text,button,onDone){
    if(onDone)onDone();
   };
   try{
+   window.BotNexaUrduVoice.prime();
    playback=window.BotNexaUrduVoice.speak(text,statusText=>{
     const status=document.getElementById("liveCallStatus");
     if(liveTalkMode&&status&&!finished)status.textContent=statusText;
