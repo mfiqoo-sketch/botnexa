@@ -1099,6 +1099,10 @@ export default {
       // Origin on a normal form POST. Accept a same-origin Referer as a
       // fallback, but never accept a cross-origin Referer.
       if (!sameOriginLogin) {
+        const fetchSite = (request.headers.get("Sec-Fetch-Site") || "").toLowerCase();
+        sameOriginLogin = fetchSite === "same-origin";
+      }
+      if (!sameOriginLogin) {
         try {
           const refererHeader = request.headers.get("Referer") || "";
           const referer = new URL(refererHeader);
