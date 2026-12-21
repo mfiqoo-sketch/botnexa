@@ -1473,13 +1473,18 @@ function filterWorkspace(query){
  const term=query.trim().toLowerCase();
  searchableModules.forEach(item=>{item.hidden=!!term&&!item.dataset.searchItem.includes(term);});
 }
-dashboardSearch.addEventListener("input",()=>filterWorkspace(dashboardSearch.value));
-document.addEventListener("keydown",event=>{
- if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){
-  event.preventDefault();dashboardSearch.focus();dashboardSearch.select();
- }
- if(event.key==="Escape"&&document.activeElement===dashboardSearch){dashboardSearch.value="";filterWorkspace("");dashboardSearch.blur();}
-});
+// The landing page may not include the workspace search field (for example,
+// the standalone Emmy assistant route). Never let an optional workspace control
+// abort this shared script before the chat handlers are registered.
+if(dashboardSearch){
+ dashboardSearch.addEventListener("input",()=>filterWorkspace(dashboardSearch.value));
+ document.addEventListener("keydown",event=>{
+  if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){
+   event.preventDefault();dashboardSearch.focus();dashboardSearch.select();
+  }
+  if(event.key==="Escape"&&document.activeElement===dashboardSearch){dashboardSearch.value="";filterWorkspace("");dashboardSearch.blur();}
+ });
+}
 
 const API_URL=`${API_BASE}/api/chat`;
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
