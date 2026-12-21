@@ -1229,3 +1229,17 @@ test("verification and password-reset token issuance fail closed on D1 errors", 
     }
   }
 });
+
+
+test("email verification and password reset fail closed when transactional D1 batches fail", async () => {
+  const { verifyAccountEmail, resetAccountPassword } = await import("../account-security.js");
+  const failingDb = {
+    prepare() { return { bind() { return {}; } }; },
+    async batch() { throw new Error("D1 transaction unavailable"); }
+  };
+  const now = 1_800_000_000_000;
+  assert.equal(await verifyAccountEmail("verification-token-example", failingDb, now), null);
+  assert.equal(await resetAccountPassword(
+    "password-reset-token-example", "A-valid-long-password-123!", failingDb, now
+  ), null);
+});
