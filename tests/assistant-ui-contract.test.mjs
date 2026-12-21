@@ -76,7 +76,7 @@ test("starting a new chat stops active voice input and speech playback", () => {
 });
 
 test("message audio can switch between replies and toggle the current reply off", () => {
-  assert.match(html, /const sameButton=activeSpeechRun\.button===speak;activeSpeechRun\.cancel\(\);if\\(sameButton\\)return;\\}playReplyAudio\(text,speak\)/);
+  assert.match(html, /const sameButton=activeSpeechRun\.button===speak;activeSpeechRun\.cancel\(\);if\(sameButton\)return;\}playReplyAudio\(text,speak\)/);
   assert.match(html, /const run=\{button,cancel:/);
 });
 
