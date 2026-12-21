@@ -1244,7 +1244,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
   <div class="call-hint">BotNexa Live Voice</div>
   <div class="call-timer" id="liveCallTimer" aria-live="polite">03:00</div>
  </div>
- <form class="composer-wrap" id="chatForm">
+ <form class="composer-wrap" id="chatForm" onsubmit="return false">
   <div class="voice-language-row">
     <label for="voiceLanguage">Voice language</label>
     <select id="voiceLanguage" aria-label="Voice input language">
@@ -1571,7 +1571,7 @@ chatForm.addEventListener("submit",async e=>{
  activeChatController=requestController;
  const requestTimeout=setTimeout(()=>requestController.abort(),35000);
  try{
-  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:getRequestMessages(),languageMode:voiceLanguage?.value==="ur-PK"?"roman-ur":"auto",...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:requestController.signal});
+  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:getRequestMessages(),languageMode:document.getElementById("voiceLanguage")?.value==="ur-PK"?"roman-ur":"auto",...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:requestController.signal});
   const responseText=await response.text();
   if(requestSessionVersion!==chatSessionVersion)return;
   let data={},validJson=false;
