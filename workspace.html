@@ -2035,5 +2035,41 @@ body{
  .workspace-topbar .theme-toggle{width:36px!important;height:36px!important;min-width:36px!important}
 }
 </style>
+
+<style id="botnexa-topbar-button-fit-fix">
+/* Keep Install App and Emmy AI labels fully inside their red buttons. */
+.workspace-topbar .install-app-action,
+.workspace-topbar .emmy-ai-shortcut{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ gap:7px!important;width:auto!important;min-width:104px!important;height:40px!important;
+ min-height:40px!important;padding:0 12px!important;flex:0 0 auto!important;
+ box-sizing:border-box!important;white-space:nowrap!important;overflow:visible!important;
+}
+.workspace-topbar .install-app-action span,
+.workspace-topbar .emmy-ai-shortcut span{
+ display:inline-block!important;visibility:visible!important;opacity:1!important;
+ width:auto!important;max-width:none!important;white-space:nowrap!important;
+ font-size:12px!important;line-height:1.15!important;font-weight:650!important;
+ letter-spacing:0!important;margin:0!important;padding:0!important;
+}
+.workspace-topbar .install-app-action svg,
+.workspace-topbar .emmy-ai-shortcut>svg{
+ display:block!important;flex:0 0 17px!important;width:17px!important;height:17px!important;
+ min-width:17px!important;max-width:17px!important;
+}
+.workspace-topbar .emmy-ai-shortcut{min-width:100px!important}
+@media(max-width:680px){
+ .workspace-topbar .install-app-action{min-width:98px!important;width:98px!important;height:38px!important;min-height:38px!important;padding:0 8px!important;gap:6px!important}
+ .workspace-topbar .emmy-ai-shortcut{min-width:91px!important;width:91px!important;height:38px!important;min-height:38px!important;padding:0 7px!important;gap:5px!important}
+ .workspace-topbar .install-app-action span,.workspace-topbar .emmy-ai-shortcut span{display:inline-block!important;font-size:11px!important;line-height:1.1!important}
+ .workspace-topbar .install-app-action svg,.workspace-topbar .emmy-ai-shortcut>svg{width:15px!important;height:15px!important;min-width:15px!important;flex-basis:15px!important}
+}
+@media(max-width:380px){
+ .workspace-topbar .install-app-action{min-width:91px!important;width:91px!important;padding:0 6px!important}
+ .workspace-topbar .emmy-ai-shortcut{min-width:85px!important;width:85px!important;padding:0 5px!important}
+ .workspace-topbar .install-app-action span,.workspace-topbar .emmy-ai-shortcut span{font-size:10px!important}
+ .workspace-topbar .install-app-action svg,.workspace-topbar .emmy-ai-shortcut>svg{width:14px!important;height:14px!important;min-width:14px!important;flex-basis:14px!important}
+}
+</style>
 </body>
 </html>
