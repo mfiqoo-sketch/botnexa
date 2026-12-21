@@ -66,6 +66,11 @@ test("changing voice language stops before restarting recognition", () => {
   assert.doesNotMatch(html, /manuallyStopped=false;setTimeout\(startVoiceRecognition,250\)/);
 });
 
+test("typed chat language is auto-detected independently of the voice input selector", () => {
+  assert.doesNotMatch(html, /languageMode:voiceLanguage\?\.value/);
+  assert.match(worker, /Detect the language of the latest user message/);
+});
+
 test("starting a new chat stops active voice input and speech playback", () => {
   assert.match(html, /if\(liveTalkMode\)finishLiveTalk\(false\);\s*stopVoiceInputGlobal\(\);\s*if\(activeSpeechRun\)\{activeSpeechRun\.cancel\(\);activeSpeechRun=null;\}/);
 });
