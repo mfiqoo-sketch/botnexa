@@ -1224,10 +1224,10 @@ body.assistant-direct{min-height:100dvh;height:100dvh;overflow:hidden!important;
 body.assistant-direct .site,body.assistant-direct .launcher{display:none!important}
 body.assistant-direct::after{display:none!important}
 body.assistant-direct .window,body.assistant-direct .window.open{
- position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
- width:min(410px,calc(100vw - 22px))!important;height:min(610px,calc(100dvh - 22px))!important;
- max-width:none!important;max-height:none!important;border:0!important;border-radius:20px!important;
- opacity:1!important;visibility:visible!important;transform:translate(-50%,-50%)!important;pointer-events:auto!important;
+ position:fixed!important;left:50%!important;top:calc(var(--bn-visual-offset-top,0px) + 11px)!important;right:auto!important;bottom:auto!important;
+ width:min(410px,calc(100vw - 22px))!important;height:calc(var(--bn-visual-height,100dvh) - 22px)!important;
+ max-width:none!important;max-height:calc(var(--bn-visual-height,100dvh) - 22px)!important;border:0!important;border-radius:20px!important;
+ opacity:1!important;visibility:visible!important;transform:translateX(-50%)!important;pointer-events:auto!important;
  display:flex!important;flex-direction:column!important;z-index:100!important;box-shadow:0 24px 80px #000b!important;
 }
 .window-head #directAssistantClose{display:none}
@@ -1242,7 +1242,11 @@ body.assistant-direct #messageInput{font-size:14px;min-height:36px}
 body.assistant-direct .send{width:40px;height:40px;flex:0 0 40px}
 body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:center;border:0!important;background:linear-gradient(135deg,#63e7ff22,#a78bfa22)!important;color:#c6eaff!important;font-size:21px}
 @media(max-width:480px){
- body.assistant-direct .window,body.assistant-direct .window.open{width:calc(100vw - 18px)!important;height:min(590px,calc(100dvh - 18px))!important;border-radius:17px!important}
+ body.assistant-direct .window,body.assistant-direct .window.open{
+  top:calc(var(--bn-visual-offset-top,0px) + 9px)!important;
+  width:calc(100vw - 18px)!important;height:calc(var(--bn-visual-height,100dvh) - 18px)!important;
+  max-height:calc(var(--bn-visual-height,100dvh) - 18px)!important;border-radius:17px!important
+ }
 }
 </style>\n<link rel="stylesheet" href="./premium-ui.css?v=2">
 </head>
