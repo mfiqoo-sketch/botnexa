@@ -801,7 +801,8 @@ export async function checkAccountRateLimitSubjects(
 ) {
   if (!Array.isArray(subjects) || subjects.length < 2 || subjects.length > 4 ||
       subjects.some(subject => typeof subject !== "string" ||
-        !subject.trim() || subject.length > 512)) {
+        !subject.trim() || subject.length > 512) ||
+      new Set(subjects.map(subject => subject.trim().toLowerCase())).size !== subjects.length) {
     return { allowed: false, remaining: 0, resetAt: null };
   }
 
