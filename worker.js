@@ -1279,6 +1279,116 @@ export default {
       return handleAiStudioRequest(request, env.BOTNEXA_DB, businessId, cloneId);
     }
 
+    const accountServicesMatch = path.match(/^\/account\/businesses\/([^/]+)\/services(?:\/([^/]+))?$/);
+    if (accountServicesMatch) {
+      if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
+        return json({ error: "Method not allowed." }, 405);
+      }
+      if (!env.BOTNEXA_DB) {
+        return json({ error: "Services cloud service is not available." }, 503);
+      }
+      let businessId;
+      let serviceId;
+      try {
+        businessId = decodeURIComponent(accountServicesMatch[1]);
+        serviceId = accountServicesMatch[2] ? decodeURIComponent(accountServicesMatch[2]) : null;
+      } catch {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      if (!businessId || (serviceId !== null && !serviceId)) {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      if ((method === "GET" && serviceId !== null) ||
+          (method !== "GET" && serviceId === null && method !== "POST") ||
+          (method === "POST" && serviceId !== null)) {
+        return json({ error: "Invalid resource path." }, 404);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+
+        if (method === "GET") {
+          const business = await env.BOTNEXA_DB.prepare(
+            "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+          ).bind(businessId).first();
+          if (!business) return json({ error: "Business not found." }, 404);
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT id, name, description, price_minor AS priceMinor, currency, active, created_at AS createdAt, updated_at AS updatedAt " +
+            "FROM business_services WHERE business_id = ? AND active = 1 ORDER BY name COLLATE NOCASE LIMIT 500"
+          ).bind(businessId).all();
+          return json({ services: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const contentLength = Number(request.headers.get("Content-Length") || 0);
+        if (contentLength > 12 * 1024) return json({ error: "Service data is too large." }, 413);
+        const raw = await request.text();
+        if (new TextEncoder().encode(raw).byteLength > 12 * 1024) {
+          return json({ error: "Service data is too large." }, 413);
+        }
+        let body;
+        try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return json({ error: "Invalid service format." }, 400);
+        }
+
+        if (method === "DELETE") {
+          const result = await env.BOTNEXA_DB.prepare(
+            "UPDATE business_services SET active = 0, updated_at = ? WHERE id = ? AND business_id = ? AND active = 1"
+          ).bind(Date.now(), serviceId, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Service not found." }, 404);
+          return json({ success: true, serviceId });
+        }
+
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        const description = typeof body.description === "string" ? body.description.trim() : "";
+        if (!name || name.length > 160 || description.length > 4000) {
+          return json({ error: "Invalid service name or description." }, 400);
+        }
+        let priceMinor = null;
+        if (body.price !== null && body.price !== undefined && body.price !== "") {
+          const price = typeof body.price === "number" ? body.price :
+            (typeof body.price === "string" && body.price.trim() ? Number(body.price) : NaN);
+          if (!Number.isFinite(price) || price < 0 || price > Number.MAX_SAFE_INTEGER / 100) {
+            return json({ error: "Invalid service price." }, 400);
+          }
+          priceMinor = Math.round(price * 100);
+          if (!Number.isSafeInteger(priceMinor)) return json({ error: "Invalid service price." }, 400);
+        }
+
+        if (method === "POST") {
+          const id = crypto.randomUUID();
+          const result = await env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_services (id, business_id, created_by_user_id, name, description, price_minor, currency) " +
+            "SELECT ?, ?, ?, ?, ?, ?, 'PKR' WHERE EXISTS (" +
+            "SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+          ).bind(id, businessId, membership.userId, name, description, priceMinor, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Business not found or inactive." }, 404);
+          return json({ success: true, serviceId: id }, 201);
+        }
+
+        const result = await env.BOTNEXA_DB.prepare(
+          "UPDATE business_services SET name = ?, description = ?, price_minor = ?, updated_at = ? " +
+          "WHERE id = ? AND business_id = ? AND active = 1"
+        ).bind(name, description, priceMinor, Date.now(), serviceId, businessId).run();
+        const changes = result?.meta?.changes ?? result?.changes ?? 0;
+        if (changes !== 1) return json({ error: "Service not found." }, 404);
+        return json({ success: true, serviceId });
+      } catch (error) {
+        console.error("Account business services request failed:", error?.message || "DatabaseError");
+        return json({ error: "Services cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountProfileMatch = path.match(/^\/account\/businesses\/([^/]+)\/profile$/);
     if (accountProfileMatch && (method === "GET" || method === "PUT")) {
       if (!env.BOTNEXA_DB) {
