@@ -841,7 +841,8 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
 
 /* Emmy compact premium assistant modal */
 body.assistant-open{overflow:hidden!important;overscroll-behavior:none;touch-action:none}
-body.assistant-open .site{filter:blur(2px) brightness(.98) saturate(.92);pointer-events:none;user-select:none}\nbody.assistant-open .chat-body{touch-action:pan-y;overscroll-behavior:contain}
+body.assistant-open .site{filter:blur(2px) brightness(.98) saturate(.92);pointer-events:none;user-select:none}
+body.assistant-open .chat-body{touch-action:pan-y;overscroll-behavior:contain}
 body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;background:#080b10a8;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);pointer-events:none}
 .window{z-index:29;width:min(360px,calc(100vw - 28px));height:min(500px,calc(100dvh - 104px));right:18px;bottom:88px;border:1px solid #aeb8c455;background:linear-gradient(155deg,#252a30,#121619 72%);box-shadow:0 28px 90px #000e,0 0 0 1px #ffffff08,inset 0 1px #ffffff20;border-radius:22px}
 .window-head{padding:11px 13px;background:linear-gradient(110deg,#3b4249,#22282e);border-bottom:1px solid #ffffff1d}
@@ -1007,7 +1008,8 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 }
 @media(prefers-reduced-motion:reduce){.launcher-ai-mark .ai-orbit-two,.launcher-ai-mark .ai-core{animation:none!important}}
 
-\n.sd-search input{width:calc(100% - 54px);border:0;outline:0;background:transparent;color:#f4f7fb;font:inherit;font-size:12px;padding:0 7px}.sd-search input::placeholder{color:#aabbd0}.sd-search:focus-within{border-color:#75caff;box-shadow:0 0 0 3px #168bff22}.sd-install{border:1px solid #6e9ac7;border-radius:11px;padding:9px 13px;background:linear-gradient(110deg,#dceeff,#80a8d3);color:#0b1726;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}.sd-install:hover{filter:brightness(1.08)}.sd-install[hidden]{display:none}.sd-file-icon{font-size:27px;color:#bcecff}.sd-file[hidden]{display:none!important}.install-status{min-height:18px;margin:7px 0 0!important;text-align:right;font-size:10px;color:#a9bdd3}.sd-file-grid{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){.sd-topline{gap:7px}.sd-search{width:auto;flex:1;min-width:0;padding:9px 8px}.sd-search kbd{display:none}.sd-install{padding:9px 10px;font-size:10px}.sd-file-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.sd-search input{width:calc(100% - 54px);border:0;outline:0;background:transparent;color:#f4f7fb;font:inherit;font-size:12px;padding:0 7px}.sd-search input::placeholder{color:#aabbd0}.sd-search:focus-within{border-color:#75caff;box-shadow:0 0 0 3px #168bff22}.sd-install{border:1px solid #6e9ac7;border-radius:11px;padding:9px 13px;background:linear-gradient(110deg,#dceeff,#80a8d3);color:#0b1726;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}.sd-install:hover{filter:brightness(1.08)}.sd-install[hidden]{display:none}.sd-file-icon{font-size:27px;color:#bcecff}.sd-file[hidden]{display:none!important}.install-status{min-height:18px;margin:7px 0 0!important;text-align:right;font-size:10px;color:#a9bdd3}.sd-file-grid{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){.sd-topline{gap:7px}.sd-search{width:auto;flex:1;min-width:0;padding:9px 8px}.sd-search kbd{display:none}.sd-install{padding:9px 10px;font-size:10px}.sd-file-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Lightweight mobile mode: avoid costly blur/compositing on mid-range phones. */\n@media(max-width:760px){.top,.window,.appearance-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body.assistant-open .site{filter:none!important}body.assistant-open::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}\n
 /* Emmy chat: final mobile containment and premium red/black skin */
 #chatWindow{
@@ -1167,8 +1169,8 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 </div>
  <div class="chat-body" id="chatBody" aria-live="polite">
   <div class="welcome">
-   <div class="welcome-top"><img class="mini-avatar" src="./emmy-avatar.svg" alt=""> Hello, welcome!</div>
-   <p>I’m Emmy. How can I help you today?</p>
+   <div class="welcome-top"><img class="mini-avatar" src="./emmy-avatar.svg" alt=""> Assalam-o-alaikum!</div>
+   <p>Main Emmy hoon. Aaj main aapki kya madad kar sakti hoon?</p>
   </div>
  </div>
  <div class="live-call-screen" id="liveCallScreen" aria-live="polite">
@@ -1400,7 +1402,7 @@ function downloadChat(){
 }
 downloadChatBtn?.addEventListener("click",downloadChat);
 function showWelcome(){
- chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div><p>I’m Emmy. How can I help you today?</p></div>';
+ chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Assalam-o-alaikum!</div><p>Main Emmy hoon. Aaj main aapki kya madad kar sakti hoon?</p></div>';
 }
 function restoreChat(){
  // Clear any older persisted conversation from previous versions.
