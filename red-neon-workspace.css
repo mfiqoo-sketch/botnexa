@@ -325,3 +325,57 @@ body:has(.app){
 :root[data-bnx-theme="light"] #page-overview .status-brand,
 :root[data-bnx-theme="light"] #page-overview .status-current{color:#625c63!important}
 :root[data-bnx-theme="light"] .nav b{background:#e5dadd!important;color:#bd2635!important;border-color:#d1a1a7!important}
+
+
+/* BOTNEXA MODULE RED/BLACK OVERRIDE v2 — scoped only to opened modules.
+   High-specificity selectors intentionally override the legacy slate/blue module skin. */
+html[data-bnx-theme="dark"] body .main .panel.active,
+body[data-bnx-theme="dark"] .main .panel.active {
+  background:#050405!important;
+  background-color:#050405!important;
+  color:#f7edef!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(.welcome,.card,.stat,.notice,.empty,.record-row,.quick a,article,[class*="card"],[class*="widget"],[class*="section-box"],.local-data-note,.status),
+body[data-bnx-theme="dark"] .main .panel.active :is(.welcome,.card,.stat,.notice,.empty,.record-row,.quick a,article,[class*="card"],[class*="widget"],[class*="section-box"],.local-data-note,.status) {
+  background:linear-gradient(145deg,#19090d 0%,#090607 100%)!important;
+  background-color:#090607!important;
+  color:#f7edef!important;
+  border-color:rgba(255,55,70,.62)!important;
+  box-shadow:0 0 0 1px rgba(255,40,56,.07) inset,0 7px 20px rgba(0,0,0,.34),0 0 13px rgba(255,25,45,.09)!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(h1,h2,h3,h4,strong,legend),
+body[data-bnx-theme="dark"] .main .panel.active :is(h1,h2,h3,h4,strong,legend) {
+  color:#fff0f1!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(p,small,label,.muted,.section-copy,.stat-label,.stat-note),
+body[data-bnx-theme="dark"] .main .panel.active :is(p,small,label,.muted,.section-copy,.stat-label,.stat-note) {
+  color:#c9b5b8!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(button,.btn,[role="button"],input[type="button"],input[type="submit"]),
+body[data-bnx-theme="dark"] .main .panel.active :is(button,.btn,[role="button"],input[type="button"],input[type="submit"]) {
+  background:linear-gradient(145deg,#290b12,#100608)!important;
+  background-color:#17080c!important;
+  color:#ffecef!important;
+  border:1px solid #d12c3b!important;
+  box-shadow:0 0 12px rgba(255,35,55,.14)!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea),
+body[data-bnx-theme="dark"] .main .panel.active :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  background:#080607!important;
+  background-color:#080607!important;
+  color:#fff0f1!important;
+  border:1px solid #a52d3a!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(a,.accent,[class*="accent"]),
+body[data-bnx-theme="dark"] .main .panel.active :is(a,.accent,[class*="accent"]) {
+  color:#ff6875!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(hr,table,th,td,tr),
+body[data-bnx-theme="dark"] .main .panel.active :is(hr,table,th,td,tr) {
+  border-color:rgba(255,65,78,.42)!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(svg,path,circle,rect,line),
+body[data-bnx-theme="dark"] .main .panel.active :is(svg,path,circle,rect,line) {
+  stroke:#ff5965!important;
+}
+/* Keep the approved silver Day Mode untouched. */
