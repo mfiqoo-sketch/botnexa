@@ -68,8 +68,9 @@ The Worker source was reviewed before enabling the account migration:
 
 - Implemented account-facing routes currently include session inspection (/account/me), listing memberships (/account/businesses), logout (/account/logout), and membership-protected business profile/services routes.
 - Public account registration, login, email-verification, and password-reset HTTP routes are not present in worker.js. The account-security.js file contains reusable password/session/one-time-token helpers, but helpers alone do not provide a working registration or recovery flow.
-- The account route section does not currently call a dedicated account rate limiter. The chat rate limiter is separate and does not protect account login/registration endpoints.
-- ACCOUNT_RATE_LIMIT_SECRET is not referenced in the current Worker source. Its production configuration therefore cannot be treated as complete.
+- `account-security.js` now contains a dedicated HMAC-pseudonymized, atomic D1 account rate-limit helper, a fail-closed wrapper, trusted Cloudflare client-IP parsing, and bounded cleanup. Its unit tests cover capped attempts, invalid inputs, D1 failures, malformed rows, IP parsing, and secret-specific pseudonyms. The matching `account_rate_limits` table is present in `account-foundation-migration.sql`.
+- The Worker account route section does not yet call that helper, and the public registration/login/verification/recovery routes do not exist. The chat rate limiter is separate and does not protect account lifecycle endpoints.
+- `ACCOUNT_RATE_LIMIT_SECRET` is not referenced by the current Worker route code and has not been verified in production. The primitive is implemented, but it is not yet wired into live account endpoints or production-ready.
 - The existing membership/session routes depend on the account foundation tables. They must remain unavailable to ordinary users until the migration, account lifecycle endpoints, rate limits, and verified ownership onboarding are complete.
 
 These are release blockers, not merely configuration tasks. Do not represent account registration/login, email verification, password recovery, or cloud Services as operational until the missing HTTP flows and controls are implemented, tested, deployed, and verified end-to-end.
