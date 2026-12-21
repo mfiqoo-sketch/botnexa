@@ -72,6 +72,11 @@ test("changing voice language stops before restarting recognition", () => {
   assert.doesNotMatch(html, /manuallyStopped=false;setTimeout\(startVoiceRecognition,250\)/);
 });
 
+test("manual microphone stop cancels a pending language-switch restart", () => {
+  assert.match(html, /if\(listening\|\|recognitionStarting\)\{\s*manuallyStopped=true;languageRestartPending=false/);
+  assert.match(html, /function stopVoiceInput\(\)\{manuallyStopped=true;languageRestartPending=false/);
+});
+
 test("typed chat language is auto-detected independently of the voice input selector", () => {
   assert.doesNotMatch(html, /languageMode:voiceLanguage\?\.value/);
   assert.match(worker, /Detect the language of the latest user message/);
