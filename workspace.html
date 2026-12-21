@@ -869,8 +869,6 @@ body{background-color:var(--bnx-black)!important}
   <button class="topbar-action install-app-action" id="installAppBtn" type="button" aria-label="Install BotNexa app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg><span>Install App</span></button><span id="installStatus" class="install-status" role="status" aria-live="polite"></span>
   <a class="topbar-action emmy-ai-shortcut" href="./welcome.html?assistant=open&standalone=1" aria-label="Open Emmy AI assistant"><svg class="emmy-ai-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="emmyAiGradient" x1="3" y1="29" x2="29" y2="3" gradientUnits="userSpaceOnUse"><stop stop-color="#38d9ff"/><stop offset=".52" stop-color="#9b7bff"/><stop offset="1" stop-color="#ff62cf"/></linearGradient></defs><path d="M16 2.8 19.1 11l8.1 3.2-8.1 3.1-3.1 8.2-3.2-8.2-8.1-3.1 8.1-3.2L16 2.8Z" fill="none" stroke="url(#emmyAiGradient)" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="14.2" r="2.1" fill="url(#emmyAiGradient)"/><path d="m25.3 21.2 1.2 3.1 3.1 1.2-3.1 1.2-1.2 3.1-1.2-3.1-3.1-1.2 3.1-1.2 1.2-3.1Z" fill="#ff62cf"/></svg><span>Emmy AI</span></a>
   <button class="topbar-icon theme-toggle" id="themeModeToggle" type="button" aria-label="Switch to light mode" title="Switch to light mode" aria-pressed="false"><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></button>
-  <button class="topbar-action" id="businessProfileShortcut" type="button" data-page="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Business profile</span></button>
-  <button class="topbar-icon" type="button" data-page="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 1 0-14 0 7 7 0 0 0 14 0M12 2v3m0 14v3m10-10h-3M5 12H2"/></svg></button>
  </div>
 </header>
  
@@ -1037,9 +1035,9 @@ let pendingInstallPrompt=null;
 const standaloneMode=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 const appleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(installButton){
- if(standaloneMode){installButton.disabled=true;installButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Installed</span>';if(installStatus)installStatus.textContent="BotNexa is installed on this device.";}
+ if(standaloneMode){installButton.hidden=true;if(installStatus)installStatus.textContent="BotNexa is installed on this device."; }
  window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();pendingInstallPrompt=event;installButton.hidden=false;});
- window.addEventListener("appinstalled",()=>{pendingInstallPrompt=null;installButton.disabled=true;installButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Installed</span>';if(installStatus)installStatus.textContent="BotNexa installed.";});
+ window.addEventListener("appinstalled",()=>{pendingInstallPrompt=null;installButton.hidden=true;if(installStatus)installStatus.textContent="BotNexa installed.";});
  installButton.addEventListener("click",async()=>{
   if(pendingInstallPrompt){const promptEvent=pendingInstallPrompt;pendingInstallPrompt=null;await promptEvent.prompt();const choice=await promptEvent.userChoice;if(installStatus)installStatus.textContent=choice.outcome==="accepted"?"Installation started.":"Installation cancelled.";return;}
   if(installStatus)installStatus.textContent=appleMobile?"Safari: tap Share, then choose Add to Home Screen.":"Installation is not available in this browser yet. Open the browser menu (⋮) and choose Install app or Add to Home screen.";
@@ -1401,9 +1399,12 @@ const initial=location.hash.slice(1);renderWorkspacePage(labels[initial]?initial
  const apply=mode=>{
   const light=mode==='light';
   root.dataset.bnxTheme=light?'light':'dark';
+  document.body&&document.body.setAttribute('data-bnx-theme',light?'light':'dark');
   button.setAttribute('aria-pressed',String(light));
   button.setAttribute('aria-label',light?'Switch to dark mode':'Switch to light mode');
   button.title=light?'Switch to dark mode':'Switch to light mode';
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute('content',light?'#dedee2':'#080506');
  };
  apply(read()==='light'?'light':'dark');
  button.addEventListener('click',()=>{
@@ -1983,6 +1984,56 @@ body{
 :root[data-bnx-theme="light"] .panel .field textarea{background:#e1e1e4!important;color:#302d32!important;border-color:#c8b7bb!important}
 :root[data-bnx-theme="light"] .panel .field label{color:#625b62!important}
 :root[data-bnx-theme="light"] .nav.active{background:#e9dfe1!important;border-color:#cdaeb3!important}
+
+/* User-requested final header arrangement and reliable theme styling */
+.workspace-topbar-right{margin-left:auto!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:9px!important;padding-right:5px!important}
+.workspace-topbar .topbar-icon,.workspace-topbar .topbar-action{
+ border:1px solid #e12b3b!important;color:#ffe9eb!important;
+ background:linear-gradient(145deg,#1b080c,#080506)!important;
+ box-shadow:0 0 0 1px #ff29351c inset,0 0 12px #ff17282b!important
+}
+.workspace-topbar .topbar-icon svg,.workspace-topbar .topbar-action svg,
+.workspace-topbar .topbar-icon svg path,.workspace-topbar .topbar-action svg path,
+.workspace-topbar .topbar-icon svg circle{stroke:#ff4b59!important;color:#ff4b59!important}
+.workspace-topbar .emmy-ai-mark circle{fill:#ff4b59!important}
+.workspace-topbar .emmy-ai-mark path{stroke:#ff4b59!important}
+.workspace-topbar .theme-toggle{order:99!important;width:40px!important;height:40px!important;min-width:40px!important}
+.workspace-topbar .install-app-action[hidden]{display:none!important}
+#page-overview .app-icon,.app-icon,.nav b,.module-icon,.topbar-icon,.topbar-action{
+ border-color:#e12b3b!important
+}
+#page-overview .app-icon svg *, .app-icon svg *, .nav-icon *,.module-icon svg *{
+ stroke:#ff4b59!important
+}
+:root[data-bnx-theme="light"] body,
+:root[data-bnx-theme="light"] .app,
+:root[data-bnx-theme="light"] .main,
+:root[data-bnx-theme="light"] #page-overview{
+ background:#dedee2!important;color:#343138!important
+}
+:root[data-bnx-theme="light"] #page-overview .app-tile,
+:root[data-bnx-theme="light"] #page-overview .bnx-hero,
+:root[data-bnx-theme="light"] .overview-metric,
+:root[data-bnx-theme="light"] .panel .card,
+:root[data-bnx-theme="light"] .panel .stat,
+:root[data-bnx-theme="light"] .panel .record-row,
+:root[data-bnx-theme="light"] .panel .quick a{
+ background:linear-gradient(145deg,#e9e9ec,#d4d4d9)!important;
+ color:#343138!important;border:1px solid #c6a6ab!important;
+ box-shadow:0 5px 16px #29232a17,inset 0 1px #ffffffaa!important
+}
+:root[data-bnx-theme="light"] #page-overview .app-tile strong,
+:root[data-bnx-theme="light"] #page-overview .bnx-hero-copy h1,
+:root[data-bnx-theme="light"] .panel .section-title{color:#343138!important}
+:root[data-bnx-theme="light"] .workspace-topbar .topbar-icon,
+:root[data-bnx-theme="light"] .workspace-topbar .topbar-action{
+ background:linear-gradient(145deg,#e9e9ec,#d4d4d9)!important;
+ color:#39343a!important;border:1px solid #d12c3b!important
+}
+@media(max-width:680px){
+ .workspace-topbar-right{gap:5px!important;padding-right:2px!important}
+ .workspace-topbar .theme-toggle{width:36px!important;height:36px!important;min-width:36px!important}
+}
 </style>
 </body>
 </html>
