@@ -94,3 +94,23 @@ test("registration reports an incomplete transactional batch as failure", async 
   );
   assert.equal(result, null);
 });
+
+
+test("registration fails closed when the atomic D1 batch throws", async () => {
+  const db = {
+    prepare(sql) {
+      return { bind() { return { sql }; } };
+    },
+    async batch() {
+      throw new Error("D1 unavailable");
+    }
+  };
+  const result = await registerAccount(
+    "owner@example.com",
+    "A-long-registration-password-2026!",
+    "Example Business",
+    db,
+    1_800_000_000_000
+  );
+  assert.equal(result, null);
+});
