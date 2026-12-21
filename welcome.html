@@ -1352,6 +1352,30 @@ const directAssistantMode=new URLSearchParams(location.search).get("standalone")
 if(directAssistantMode)document.body.classList.add("assistant-direct");
 const API_BASE=location.hostname==="mfiqoo-sketch.github.io"?"https://botnexa-api.mfiqoo.workers.dev":"";
 
+/* Early Android touch fallback: delegate the Send hit area at document capture,
+   then submit through the form's native submit pipeline. This is registered
+   before the rest of the page's optional UI initialization. */
+(function installEmmySendFallback(){
+ let lastSubmitAt=0;
+ function submitIfSendHit(event){
+  const button=document.getElementById("sendBtn");
+  const form=document.getElementById("chatForm");
+  if(!button||!form||button.disabled||typeof form.requestSubmit!=="function")return;
+  const rect=button.getBoundingClientRect();
+  const x=event.clientX,y=event.clientY;
+  if(!Number.isFinite(x)||!Number.isFinite(y))return;
+  if(x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)return;
+  const now=Date.now();
+  if(now-lastSubmitAt<450)return;
+  lastSubmitAt=now;
+  event.preventDefault();
+  form.requestSubmit();
+ }
+ document.addEventListener("pointerup",submitIfSendHit,{capture:true,passive:false});
+ document.addEventListener("click",submitIfSendHit,{capture:true,passive:false});
+})();
+
+
 const settingsToggle=document.getElementById("settingsToggle");
 const appearancePanel=document.getElementById("appearancePanel");
 const themeSelect=document.getElementById("themeSelect");
