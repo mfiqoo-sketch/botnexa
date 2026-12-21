@@ -197,3 +197,37 @@ test("API responses do not enable credentialed cross-site requests", async () =>
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), siteOrigin);
   assert.equal(response.headers.get("Access-Control-Allow-Credentials"), null);
 });
+
+
+const failingAccountDb = {
+  prepare() {
+    return {
+      bind() { return this; },
+      async first() { throw new Error("D1 read failure"); },
+      async run() { throw new Error("D1 write failure"); }
+    };
+  }
+};
+
+test("account identity route returns a generic unavailable response on session lookup errors", async () => {
+  const response = await request("/account/me", "GET", {
+    Cookie: "bn_account=" + "b".repeat(43)
+  }, { BOTNEXA_DB: failingAccountDb });
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await response.json(), {
+    error: "Account service is temporarily unavailable."
+  });
+});
+
+test("account logout does not clear the session cookie when D1 revocation fails", async () => {
+  const response = await request("/account/logout", "POST", {
+    Origin: base,
+    Cookie: "bn_account=" + "c".repeat(43)
+  }, { BOTNEXA_DB: failingAccountDb });
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+  assert.deepEqual(await response.json(), {
+    error: "Account service is temporarily unavailable."
+  });
+});
