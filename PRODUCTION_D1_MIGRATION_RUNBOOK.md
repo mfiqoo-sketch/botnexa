@@ -62,6 +62,18 @@ The three count queries are valid only after their corresponding tables have bee
 - Because these migrations are additive and may later contain real user data, dropping tables is not a safe general rollback. Restore from the verified backup only under an explicit recovery decision after assessing writes made since the backup.
 - Re-run schema inspection and foreign-key checks before reopening affected routes.
 
+## Source audit findings (2026-12-21)
+
+The Worker source was reviewed before enabling the account migration:
+
+- Implemented account-facing routes currently include session inspection (/account/me), listing memberships (/account/businesses), logout (/account/logout), and membership-protected business profile/services routes.
+- Public account registration, login, email-verification, and password-reset HTTP routes are not present in worker.js. The account-security.js file contains reusable password/session/one-time-token helpers, but helpers alone do not provide a working registration or recovery flow.
+- The account route section does not currently call a dedicated account rate limiter. The chat rate limiter is separate and does not protect account login/registration endpoints.
+- ACCOUNT_RATE_LIMIT_SECRET is not referenced in the current Worker source. Its production configuration therefore cannot be treated as complete.
+- The existing membership/session routes depend on the account foundation tables. They must remain unavailable to ordinary users until the migration, account lifecycle endpoints, rate limits, and verified ownership onboarding are complete.
+
+These are release blockers, not merely configuration tasks. Do not represent account registration/login, email verification, password recovery, or cloud Services as operational until the missing HTTP flows and controls are implemented, tested, deployed, and verified end-to-end.
+
 ## Current blockers
 
 - No custom sending domain or verified email sender is configured.
