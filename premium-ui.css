@@ -809,3 +809,5 @@ body:has(.app){background:
 /* Emmy AI direct access shortcut */
 .emmy-ai-shortcut{text-decoration:none!important;color:#bcefff!important;border-color:rgba(108,236,255,.3)!important;background:linear-gradient(100deg,rgba(72,207,255,.12),rgba(156,112,255,.12))!important}.emmy-ai-shortcut:hover{border-color:rgba(108,236,255,.65)!important;box-shadow:0 0 18px rgba(108,236,255,.12)!important}
 @media(max-width:480px){.emmy-ai-shortcut{display:inline-flex!important;padding:0 9px!important}.emmy-ai-shortcut span:last-child{display:inline!important}}
+
+.emmy-ai-shortcut .emmy-ai-mark{display:block!important;width:21px!important;height:21px!important;flex:0 0 21px!important;overflow:visible!important;filter:drop-shadow(0 0 5px rgba(92,220,255,.22))}
