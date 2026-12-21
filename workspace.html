@@ -2071,5 +2071,54 @@ body{
  .workspace-topbar .install-app-action svg,.workspace-topbar .emmy-ai-shortcut>svg{width:14px!important;height:14px!important;min-width:14px!important;flex-basis:14px!important}
 }
 </style>
+
+<style id="botnexa-light-silver-tone-lock">
+/* User-approved light mode: muted silver and light grey, never bright white.
+   Keep the approved top-bar button sizing and dark red/black theme unchanged. */
+:root[data-bnx-theme="light"]{
+ color-scheme:light!important;
+ --bg:#d9dade!important;--panel:#d2d4d9!important;--panel2:#c9cbd1!important;
+ --line:#b9bdc4!important;--text:#34363b!important;--muted:#696d75!important
+}
+:root[data-bnx-theme="light"] body:has(.app){
+ background:linear-gradient(140deg,#d5d7dc,#dfe1e5 54%,#d0d2d7)!important;
+ color:#34363b!important
+}
+:root[data-bnx-theme="light"] .side{
+ background:linear-gradient(180deg,#d3d5da,#c9cbd1)!important;
+ border-color:#b9bdc4!important
+}
+:root[data-bnx-theme="light"] .workspace-topbar{
+ background:linear-gradient(110deg,#d4d6db,#dfe1e5)!important;
+ border-color:#c5aeb2!important;
+ box-shadow:0 5px 15px #4a4c5218,inset 0 1px #ffffff55!important
+}
+:root[data-bnx-theme="light"] .workspace-topbar .topbar-icon,
+:root[data-bnx-theme="light"] .workspace-topbar .topbar-action{
+ background:linear-gradient(145deg,#dfe1e5,#caced4)!important;
+ color:#39363b!important;border-color:#d12c3b!important;
+ box-shadow:0 3px 9px #45474d18,inset 0 1px #ffffff55!important
+}
+:root[data-bnx-theme="light"] #page-overview .bnx-hero,
+:root[data-bnx-theme="light"] #page-overview .app-tile,
+:root[data-bnx-theme="light"] #page-overview .overview-metric,
+:root[data-bnx-theme="light"] .panel .card,
+:root[data-bnx-theme="light"] .panel .stat,
+:root[data-bnx-theme="light"] .panel .notice,
+:root[data-bnx-theme="light"] .panel .empty,
+:root[data-bnx-theme="light"] .panel .record-row,
+:root[data-bnx-theme="light"] .panel .quick a{
+ background:linear-gradient(145deg,#dfe1e5,#cdd0d6)!important;
+ color:#34363b!important;border-color:#c1a9ae!important;
+ box-shadow:0 5px 16px #292b3017,inset 0 1px #ffffff66!important
+}
+:root[data-bnx-theme="light"] .panel .field input,
+:root[data-bnx-theme="light"] .panel .field textarea{
+ background:#d0d2d7!important;color:#34363b!important;border-color:#bcbfc6!important
+}
+:root[data-bnx-theme="light"] .nav.active{
+ background:#d4cdd0!important;border-color:#c3aeb2!important
+}
+</style>
 </body>
 </html>
