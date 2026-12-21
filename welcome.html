@@ -129,6 +129,8 @@ h1 span{background:linear-gradient(100deg,#fff 5%,#b9c2ce 65%,#7e8b9a);backgroun
 .typing{font-size:11px;color:#aab4c0;padding:5px}
 .composer-wrap{padding:11px 12px calc(12px + env(safe-area-inset-bottom));background:#11161c;border-top:1px solid var(--line)}
 .composer{display:flex;align-items:flex-end;gap:7px;padding:7px 8px;border:1px solid #ffffff1b;border-radius:19px;background:#20262e}
+.voice-language{flex:0 0 92px;width:92px;min-width:0;height:34px;padding:0 5px;border:1px solid #ffffff20;border-radius:10px;background:#151b22;color:#cbd4df;font:inherit;font-size:10px;cursor:pointer;outline:none}
+.voice-language:focus-visible{outline:2px solid #dce7f3;outline-offset:2px}
 textarea{flex:1;min-width:0;max-height:105px;resize:none;outline:0;border:0;background:transparent;color:#f4f6f8;font:inherit;font-size:13px;line-height:1.45;padding:8px 3px}
 textarea::placeholder{color:#8994a1}
 .tool{width:35px;height:35px;flex:0 0 35px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:#c0c9d4;cursor:pointer}
@@ -242,6 +244,7 @@ html[data-theme="light"] .composer{background:#fff;border-color:#cbd5e1}
 html[data-theme="light"] textarea{color:#1d2939}
 html[data-theme="light"] textarea::placeholder,html[data-theme="light"] .composer-note{color:#718096}
 html[data-theme="light"] .tool{color:#526176}
+html[data-theme="light"] .voice-language{background:#fff;color:#334155;border-color:#cbd5e1}
 html[data-theme="light"] .tool.send{background:linear-gradient(145deg,#263b55,#526b89);color:#fff}
 html[data-theme="light"] .char-count{color:#718096}
 @media(max-width:700px){.top-nav{flex-wrap:wrap}.theme-toggle{min-height:34px;padding:0 9px}}
@@ -1326,7 +1329,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
   <div class="call-timer" id="liveCallTimer" aria-live="polite">03:00</div>
  </div>
  <form class="composer-wrap" id="chatForm" onsubmit="return false">
-  <select id="voiceLanguage" aria-label="Voice input language" hidden><option value="ur-PK" selected>Urdu</option></select>
+
    <div class="voice-live" id="voiceLive" role="status" aria-live="polite" hidden>
     <span class="voice-live-dot"></span><span class="voice-live-label">LIVE</span>
     <span class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
@@ -1334,6 +1337,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
    </div>
    <div class="composer">
    <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Message Rimsey..." aria-label="Message Rimsey (maximum 4000 characters)"></textarea>
+   <select id="voiceLanguage" class="voice-language" aria-label="Voice input language" title="Choose voice input language"><option value="en-US">English</option><option value="ur-PK" selected>Roman Urdu</option></select>
    <button class="tool voice-mic" id="micBtn" type="button" aria-label="Start voice input" title="Start voice input" aria-pressed="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
    </button>
