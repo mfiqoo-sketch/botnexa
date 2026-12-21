@@ -1685,6 +1685,7 @@ chatForm.addEventListener("submit",async e=>{
 const dashSettings=document.getElementById("settingsToggleDashboard");if(dashSettings)dashSettings.addEventListener("click",()=>document.getElementById("settingsToggle")?.click());
 restoreChat();
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+const voiceLanguage=document.getElementById("voiceLanguage");
 if(SpeechRecognition){
  const recognition=new SpeechRecognition();
  let listening=false,manuallyStopped=true,restartTimer=null,recognitionStarting=false,usedUrduFallback=false;
@@ -1694,8 +1695,7 @@ if(SpeechRecognition){
    try{recognition.start();return true;}
    catch(e){recognitionStarting=false;return false;}
   }
- const voiceLanguage=document.getElementById("voiceLanguage");
- const romanizeUrdu=(value)=>{
+  const romanizeUrdu=(value)=>{
   const digraphs={"بھ":"bh","پھ":"ph","تھ":"th","ٹھ":"th","جھ":"jh","چھ":"chh","دھ":"dh","ڈھ":"dh","ڑھ":"rh","کھ":"kh","گھ":"gh"};
   const letters={"ا":"a","آ":"aa","ب":"b","پ":"p","ت":"t","ٹ":"t","ث":"s","ج":"j","چ":"ch","ح":"h","خ":"kh","د":"d","ڈ":"d","ذ":"z","ر":"r","ڑ":"r","ز":"z","ژ":"zh","س":"s","ش":"sh","ص":"s","ض":"z","ط":"t","ظ":"z","ع":"a","غ":"gh","ف":"f","ق":"q","ک":"k","گ":"g","ل":"l","م":"m","ن":"n","ں":"n","و":"o","ہ":"h","ھ":"h","ء":"","ی":"i","ے":"ay","ئ":"i","ؤ":"o","ۃ":"h","،":",","۔":".","؟":"?"};
   let source=String(value||"");
