@@ -1658,7 +1658,16 @@ for(const id of ["emmyOpenInput","showFilesBtn","analyticsBtn","setupBtn","updat
 
 
 closeBtn?.addEventListener("click",()=>{if(liveTalkMode)endLiveTalk(false);setOpen(false);});
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&chatWindow.classList.contains("open")){if(liveTalkMode)endLiveTalk(false);setOpen(false);}});
+document.addEventListener("keydown",e=>{
+ if(!chatWindow.classList.contains("open"))return;
+ if(e.key==="Escape"){if(liveTalkMode)endLiveTalk(false);setOpen(false);return;}
+ if(e.key!=="Tab")return;
+ const focusable=[...chatWindow.querySelectorAll('button:not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')].filter(el=>el.getClientRects().length>0);
+ if(!focusable.length){e.preventDefault();return;}
+ const first=focusable[0],last=focusable[focusable.length-1];
+ if(e.shiftKey&&(document.activeElement===first||!chatWindow.contains(document.activeElement))){e.preventDefault();last.focus();}
+ else if(!e.shiftKey&&(document.activeElement===last||!chatWindow.contains(document.activeElement))){e.preventDefault();first.focus();}
+});
 newChatBtn?.addEventListener("click",()=>{
  if(sendBtn.disabled)return;
  if(!chatHistory.length&&!conversationId)return;
