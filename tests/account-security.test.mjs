@@ -1139,3 +1139,24 @@ test("combined account rate limit rejects incomplete or duplicate subjects befor
   );
   assert.equal(calls, 0);
 });
+
+test("account rate-limit subject builder requires normalized email and trusted Cloudflare IP", async () => {
+  const { buildAccountRateLimitSubjects } = await import("../account-security.js");
+  const request = headers => ({ headers: { get: name => headers[name] ?? null } });
+  assert.deepEqual(
+    buildAccountRateLimitSubjects(request({ "CF-Connecting-IP": " 198.51.100.8 " }), " Owner@Example.com "),
+    ["owner@example.com", "198.51.100.8"]
+  );
+  assert.equal(
+    buildAccountRateLimitSubjects(request({ "X-Forwarded-For": "198.51.100.8" }), "owner@example.com"),
+    null
+  );
+  assert.equal(
+    buildAccountRateLimitSubjects(request({ "CF-Connecting-IP": "198.51.100.8" }), "invalid-email"),
+    null
+  );
+  assert.equal(
+    buildAccountRateLimitSubjects(request({ "CF-Connecting-IP": "not-an-ip" }), "owner@example.com"),
+    null
+  );
+});
