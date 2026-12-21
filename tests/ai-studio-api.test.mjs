@@ -6,7 +6,7 @@ const base = "https://botnexa-api.mfiqoo.workers.dev";
 const origin = base;
 
 async function request(path, method = "GET", headers = {}, env = {}) {
-  return worker.fetch(new Request(base + path, { method, headers }), env);
+  return worker.fetch(new Request(base + path, { method, headers }), { ACCOUNT_AUTH_ENABLED: "true", ...env });
 }
 
 test("AI Studio routes reject unsupported methods before authentication or D1 access", async () => {
