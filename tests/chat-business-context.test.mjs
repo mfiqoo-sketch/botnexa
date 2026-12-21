@@ -42,7 +42,7 @@ const profiles = {
   }
 };
 
-function makeDatabase(history = []) {
+function makeDatabase(history = [], servicesByBusiness = {}) {
   const writes = [];
   return {
     writes,
@@ -67,6 +67,9 @@ function makeDatabase(history = []) {
           if (query.includes("SELECT role, content FROM messages")) {
             return { results: history.filter(item => item.businessId === this.args[1]).reverse() };
           }
+          if (query.includes("FROM business_services")) {
+            return { results: servicesByBusiness[this.args[0]] || [] };
+          }
           return { results: [] };
         }
       };
@@ -87,8 +90,8 @@ function makeEnv(db) {
   };
 }
 
-async function sendBusinessMessage(businessId, providerBodies) {
-  const db = makeDatabase();
+async function sendBusinessMessage(businessId, providerBodies, servicesByBusiness = {}) {
+  const db = makeDatabase([], servicesByBusiness);
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, options) => {
     assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
@@ -230,4 +233,55 @@ test("business chat keeps missing service and price details explicitly blank", a
   assert.match(system, /"pricing":""/);
   assert.match(system, /If a service or price field is blank or missing, clearly say the business has not provided that information/);
   assert.doesNotMatch(system, /Haircut PKR 800|Inspection PKR 1,000/);
+});
+
+
+test("Emmy receives exact active structured service prices from the selected business only", async () => {
+  const providerBodies = [];
+  const { response } = await sendBusinessMessage("business-a", providerBodies, {
+    "business-a": [
+      { name: "Inverter repair", description: "External inspection and repair", price_minor: 125050, currency: "PKR" },
+      { name: "Battery check", description: "Visual battery condition check", price_minor: null, currency: "PKR" }
+    ],
+    "business-b": [
+      { name: "Haircut", description: "Salon service", price_minor: 80000, currency: "PKR" }
+    ]
+  });
+  assert.equal(response.status, 200);
+  const system = providerBodies[0].messages[0].content;
+  assert.match(system, /"structuredServices"/);
+  assert.match(system, /"price":"1250\.50"/);
+  assert.match(system, /"price":null/);
+  assert.match(system, /Inverter repair/);
+  assert.doesNotMatch(system, /Haircut|800\.00/);
+});
+
+test("missing structured services table does not interrupt existing business chat", async () => {
+  const db = makeDatabase();
+  const originalPrepare = db.prepare.bind(db);
+  db.prepare = query => {
+    if (query.includes("FROM business_services")) {
+      return { bind() { return this; }, async all() { throw new Error("no such table: business_services"); } };
+    }
+    return originalPrepare(query);
+  };
+  const providerBodies = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    providerBodies.push(JSON.parse(options.body));
+    return new Response(JSON.stringify({ choices: [{ message: { content: "Existing chat works." } }] }), {
+      status: 200, headers: { "Content-Type": "application/json" }
+    });
+  };
+  try {
+    const response = await worker.fetch(new Request(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.10" },
+      body: JSON.stringify({ businessId: "business-a", messages: [{ role: "user", content: "What do you offer?" }] })
+    }), makeEnv(db));
+    assert.equal(response.status, 200);
+    assert.match(providerBodies[0].messages[0].content, /"structuredServices":\[\]/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
