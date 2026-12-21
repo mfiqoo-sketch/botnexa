@@ -804,6 +804,26 @@ body{background-color:var(--bnx-black)!important}
 }
 </style>
 
+
+<style id="botnexa-topbar-rgb-fix">
+/* Consistent RGB treatment for every top-panel control and a guaranteed Home/Back swap. */
+.workspace-home-back #workspaceHomeIcon,.workspace-home-back #workspaceBackIcon{display:none!important}
+.workspace-home-back:not(.is-back) #workspaceHomeIcon{display:block!important}
+.workspace-home-back.is-back #workspaceBackIcon{display:block!important}
+.workspace-topbar .topbar-icon,.workspace-topbar .topbar-action{
+ border:1px solid rgba(126,190,255,.34)!important;
+ background:linear-gradient(120deg,rgba(65,215,255,.13),rgba(139,116,255,.15) 55%,rgba(238,105,218,.12))!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.08),0 0 13px rgba(108,190,255,.08)!important;
+}
+.workspace-topbar .topbar-icon svg,.workspace-topbar .topbar-action svg{
+ stroke:#a7eaff!important;filter:drop-shadow(0 0 4px rgba(111,210,255,.38));
+}
+.workspace-topbar .topbar-icon:hover,.workspace-topbar .topbar-action:hover{
+ border-color:rgba(160,140,255,.72)!important;
+ box-shadow:0 0 17px rgba(115,190,255,.18),0 0 20px rgba(195,105,255,.10)!important;
+}
+.workspace-topbar .emmy-ai-shortcut .emmy-ai-mark{filter:drop-shadow(0 0 6px rgba(125,190,255,.35))}
+</style>
 </head>
 <body>
 <div class="app">
@@ -968,7 +988,7 @@ function syncWorkspaceNav(){
  const navButton=document.getElementById("workspaceHomeBack");
  if(homeIcon){homeIcon.hidden=!home;homeIcon.style.display=home?"block":"none";}
  if(backIcon){backIcon.hidden=home;backIcon.style.display=home?"none":"block";}
- if(navButton){navButton.setAttribute("aria-label",home?"Home":"Back");navButton.title=home?"Home":"Back";navButton.dataset.currentPage=currentWorkspacePage;}
+ if(navButton){navButton.classList.toggle("is-back",!home);navButton.setAttribute("aria-label",home?"Home":"Back");navButton.title=home?"Home":"Back";navButton.dataset.currentPage=currentWorkspacePage;}
 }
 function renderWorkspacePage(name){
  if(!labels[name])name="overview";
@@ -994,9 +1014,8 @@ function openPage(name){
 window.openPage=openPage;
 document.getElementById("workspaceHomeBack")?.addEventListener("click",()=>{
  if(currentWorkspacePage==="overview")return;
- if(workspaceHistoryIndex>0&&history.length>1){history.back();return;}
- history.replaceState({workspacePage:"overview",workspaceHistoryIndex:0},"","#overview");
  workspaceHistoryIndex=0;
+ history.replaceState({workspacePage:"overview",workspaceHistoryIndex:0},"","#overview");
  renderWorkspacePage("overview");
 });
 function syncFromBrowserHistory(event){
