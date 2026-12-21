@@ -1160,3 +1160,40 @@ test("account rate-limit subject builder requires normalized email and trusted C
     null
   );
 });
+
+test("route-ready account limiter requires secret, normalized email and trusted IP", async () => {
+  const { checkAccountRequestRateLimit } = await import("../account-security.js");
+  const secret = "test-rate-limit-secret-0123456789abcdef";
+  const now = 1_800_000_000_000;
+  const request = headers => ({ headers: { get: name => headers[name] ?? null } });
+  let calls = 0;
+  const db = { prepare() {
+    calls++;
+    return { bind() { return { first: async () => ({
+      attempt_count: 1, window_end: now + 60_000
+    }) }; } };
+  }};
+  const allowed = await checkAccountRequestRateLimit(
+    request({ "CF-Connecting-IP": "198.51.100.8" }),
+    "Owner@Example.com", db, "login", secret, now, 60_000, 5
+  );
+  assert.deepEqual(allowed, {
+    allowed: true, remaining: 4, resetAt: now + 60_000
+  });
+  assert.equal(calls, 2);
+  assert.deepEqual(
+    await checkAccountRequestRateLimit(
+      request({ "CF-Connecting-IP": "198.51.100.8" }),
+      "owner@example.com", db, "login", "", now
+    ),
+    { allowed: false, remaining: 0, resetAt: null }
+  );
+  assert.deepEqual(
+    await checkAccountRequestRateLimit(
+      request({ "X-Forwarded-For": "198.51.100.8" }),
+      "owner@example.com", db, "login", secret, now
+    ),
+    { allowed: false, remaining: 0, resetAt: null }
+  );
+  assert.equal(calls, 2);
+});
