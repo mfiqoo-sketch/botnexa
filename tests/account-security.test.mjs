@@ -1133,5 +1133,9 @@ test("combined account rate limit rejects incomplete or duplicate subjects befor
     await checkAccountRateLimitSubjects(db, "login", ["owner@example.com", ""], secret),
     { allowed: false, remaining: 0, resetAt: null }
   );
+  assert.deepEqual(
+    await checkAccountRateLimitSubjects(db, "login", ["Owner@example.com", " owner@EXAMPLE.com "], secret),
+    { allowed: false, remaining: 0, resetAt: null }
+  );
   assert.equal(calls, 0);
 });
