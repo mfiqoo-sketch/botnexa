@@ -791,6 +791,37 @@ export async function checkAccountRateLimit(
 
 
 /**
+ * Enforce the same account-auth action against multiple independent subjects,
+ * such as both normalized email and trusted client IP. Every subject is
+ * pseudonymized by checkAccountRateLimit before storage. Invalid input or any
+ * storage/crypto failure denies the complete action.
+ */
+export async function checkAccountRateLimitSubjects(
+  db, scope, subjects, secret, now = Date.now(), windowMs = 60_000, maxAttempts = 5
+) {
+  if (!Array.isArray(subjects) || subjects.length < 2 || subjects.length > 4 ||
+      subjects.some(subject => typeof subject !== "string" ||
+        !subject.trim() || subject.length > 512)) {
+    return { allowed: false, remaining: 0, resetAt: null };
+  }
+
+  let remaining = maxAttempts;
+  let resetAt = null;
+  for (const subject of subjects) {
+    const result = await checkAccountRateLimit(
+      db, scope, subject, secret, now, windowMs, maxAttempts
+    );
+    if (!result.allowed) {
+      return { allowed: false, remaining: 0, resetAt: result.resetAt };
+    }
+    remaining = Math.min(remaining, result.remaining);
+    resetAt = resetAt === null ? result.resetAt : Math.min(resetAt, result.resetAt);
+  }
+  return { allowed: true, remaining, resetAt };
+}
+
+
+/**
  * Remove a bounded batch of expired account rate-limit buckets.
  * Intended for a future scheduled maintenance task; never called per request.
  */
