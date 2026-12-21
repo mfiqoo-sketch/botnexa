@@ -613,9 +613,14 @@ export async function issuePasswordResetToken(emailValue, db, now = Date.now()) 
     return null;
   }
 
-  const user = await db.prepare(
-    "SELECT id, status, email_verified_at FROM users WHERE email_normalized = ? LIMIT 1"
-  ).bind(email).first();
+  let user;
+  try {
+    user = await db.prepare(
+      "SELECT id, status, email_verified_at FROM users WHERE email_normalized = ? LIMIT 1"
+    ).bind(email).first();
+  } catch {
+    return null;
+  }
   if (!user || user.status !== "active" ||
       !Number.isSafeInteger(user.email_verified_at) ||
       user.email_verified_at > now) return null;
@@ -632,18 +637,23 @@ export async function issuePasswordResetToken(emailValue, db, now = Date.now()) 
   const expiresAt = now + PASSWORD_RESET_TOKEN_MAX_AGE_MS;
   if (!Number.isSafeInteger(expiresAt)) return null;
 
-  const results = await db.batch([
-    db.prepare(
-      "UPDATE account_tokens SET consumed_at = ? WHERE user_id = ? " +
-      "AND purpose = 'password_reset' AND consumed_at IS NULL"
-    ).bind(now, user.id),
-    db.prepare(
-      "INSERT INTO account_tokens (token_hash, user_id, purpose, created_at, expires_at) " +
-      "SELECT ?, id, 'password_reset', ?, ? FROM users " +
-      "WHERE id = ? AND status = 'active' AND email_verified_at IS NOT NULL " +
-      "AND email_verified_at <= ?"
-    ).bind(tokenHash, now, expiresAt, user.id, now)
-  ]);
+  let results;
+  try {
+    results = await db.batch([
+      db.prepare(
+        "UPDATE account_tokens SET consumed_at = ? WHERE user_id = ? " +
+        "AND purpose = 'password_reset' AND consumed_at IS NULL"
+      ).bind(now, user.id),
+      db.prepare(
+        "INSERT INTO account_tokens (token_hash, user_id, purpose, created_at, expires_at) " +
+        "SELECT ?, id, 'password_reset', ?, ? FROM users " +
+        "WHERE id = ? AND status = 'active' AND email_verified_at IS NOT NULL " +
+        "AND email_verified_at <= ?"
+      ).bind(tokenHash, now, expiresAt, user.id, now)
+    ]);
+  } catch {
+    return null;
+  }
   const inserted = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
   if (inserted !== 1) return null;
 
@@ -663,9 +673,14 @@ export async function issueEmailVerificationToken(emailValue, db, now = Date.now
     return null;
   }
 
-  const user = await db.prepare(
-    "SELECT id, status, email_verified_at FROM users WHERE email_normalized = ? LIMIT 1"
-  ).bind(email).first();
+  let user;
+  try {
+    user = await db.prepare(
+      "SELECT id, status, email_verified_at FROM users WHERE email_normalized = ? LIMIT 1"
+    ).bind(email).first();
+  } catch {
+    return null;
+  }
   if (!user || user.status !== "pending" || user.email_verified_at != null) return null;
 
   let token;
@@ -680,17 +695,22 @@ export async function issueEmailVerificationToken(emailValue, db, now = Date.now
   const expiresAt = now + EMAIL_VERIFICATION_TOKEN_MAX_AGE_MS;
   if (!Number.isSafeInteger(expiresAt)) return null;
 
-  const results = await db.batch([
-    db.prepare(
-      "UPDATE account_tokens SET consumed_at = ? WHERE user_id = ? " +
-      "AND purpose = 'verify_email' AND consumed_at IS NULL"
-    ).bind(now, user.id),
-    db.prepare(
-      "INSERT INTO account_tokens (token_hash, user_id, purpose, created_at, expires_at) " +
-      "SELECT ?, id, 'verify_email', ?, ? FROM users " +
-      "WHERE id = ? AND status = 'pending' AND email_verified_at IS NULL"
-    ).bind(tokenHash, now, expiresAt, user.id)
-  ]);
+  let results;
+  try {
+    results = await db.batch([
+      db.prepare(
+        "UPDATE account_tokens SET consumed_at = ? WHERE user_id = ? " +
+        "AND purpose = 'verify_email' AND consumed_at IS NULL"
+      ).bind(now, user.id),
+      db.prepare(
+        "INSERT INTO account_tokens (token_hash, user_id, purpose, created_at, expires_at) " +
+        "SELECT ?, id, 'verify_email', ?, ? FROM users " +
+        "WHERE id = ? AND status = 'pending' AND email_verified_at IS NULL"
+      ).bind(tokenHash, now, expiresAt, user.id)
+    ]);
+  } catch {
+    return null;
+  }
   const inserted = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
   if (inserted !== 1) return null;
 
