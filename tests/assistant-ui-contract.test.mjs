@@ -5,6 +5,7 @@ import fs from "node:fs";
 const html = fs.readFileSync("welcome.html", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const voice = fs.readFileSync("piper-urdu.js", "utf8");
+const avatar = fs.readFileSync("rimsey-avatar.svg", "utf8");
 
 test("Rimsey identity is consistent in the assistant UI and model prompt", () => {
   assert.match(html, /Rimsey AI/);
@@ -16,6 +17,16 @@ test("Rimsey identity is consistent in the assistant UI and model prompt", () =>
   assert.doesNotMatch(worker, /You are Emmy/);
   assert.match(voice, /Rimsey Urdu mein jawab de rahi hai/);
   assert.doesNotMatch(voice, /رمسی اردو میں جواب دے رہی ہے/);
+});
+
+test("Rimsey has a dedicated animated silver wordmark and headset avatar", () => {
+  assert.match(html, /rimsey-wordmark/);
+  assert.match(html, /Modern AI Personality/);
+  assert.match(html, /rimsey-avatar\.svg/);
+  assert.match(html, /rimsey-silver-sweep/);
+  assert.doesNotMatch(html, /emmy-avatar\.svg/);
+  assert.match(avatar, /aria-label="Rimsey/);
+  assert.match(avatar, /stroke-width="5\.2"/);
 });
 
 test("closing or resetting the assistant aborts an in-flight chat request", () => {
