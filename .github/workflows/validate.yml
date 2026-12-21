@@ -53,6 +53,34 @@ jobs:
           console.log("Website JavaScript syntax is valid.");
           NODE
 
+      - name: Check Emmy standalone assistant JavaScript syntax
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import { spawnSync } from "node:child_process";
+          const html = fs.readFileSync("welcome.html", "utf8");
+          const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          if (!scripts.length) throw new Error("No inline Emmy assistant script was found.");
+          let checked = 0;
+          for (const [index, match] of scripts.entries()) {
+            if (/application\\/ld\\+json/i.test(match[1])) continue;
+            const result = spawnSync(process.execPath, ["--input-type=module", "--check"], {
+              input: match[2], encoding: "utf8"
+            });
+            if (result.status !== 0) {
+              console.error("Emmy assistant script " + (index + 1) + " has a syntax error:");
+              process.stderr.write(result.stderr || "");
+              process.exit(result.status ?? 1);
+            }
+            checked++;
+          }
+          if (!checked) throw new Error("No executable Emmy assistant script was checked.");
+          if (!html.includes('onsubmit="return false"')) {
+            throw new Error("Emmy form must block native navigation if its JavaScript handler fails.");
+          }
+          console.log("Emmy standalone assistant JavaScript and submit-navigation guard passed.");
+          NODE
+
       - name: Check workspace JavaScript and navigation integrity
         run: |
           node --input-type=module <<'NODE'
