@@ -1243,3 +1243,24 @@ test("email verification and password reset fail closed when transactional D1 ba
     "password-reset-token-example", "A-valid-long-password-123!", failingDb, now
   ), null);
 });
+
+
+test("one-time token consume and issue fail closed on D1 errors", async () => {
+  const { consumeOneTimeToken, issueOneTimeToken } = await import("../account-security.js");
+  const now = 1_800_000_000_000;
+  const readFailureDb = {
+    prepare() {
+      return {
+        bind() { return this; },
+        async first() { throw new Error("D1 read failed"); },
+        async run() { throw new Error("D1 write failed"); }
+      };
+    }
+  };
+  assert.equal(await consumeOneTimeToken(
+    "one-time-token-example", "verify_email", readFailureDb, now
+  ), null);
+  assert.equal(await issueOneTimeToken(
+    "user-1", "verify_email", readFailureDb, now
+  ), null);
+});
