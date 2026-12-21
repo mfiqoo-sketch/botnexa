@@ -1787,8 +1787,8 @@ if(SpeechRecognition){
   if(!active)voiceLiveText.textContent="Sun rahi hoon...";
  }
  micBtn.addEventListener("click",()=>{
-  if(listening){
-   manuallyStopped=true;listening=false;recognitionStarting=false;
+  if(listening||recognitionStarting){
+   manuallyStopped=true;languageRestartPending=false;listening=false;recognitionStarting=false;
    if(restartTimer)clearTimeout(restartTimer);
    try{recognition.stop();}catch(e){}
    setMicState(false);return;
@@ -1878,7 +1878,7 @@ if(SpeechRecognition){
    },450);
   }else{listening=false;setMicState(false);}
  };
- function stopVoiceInput(){manuallyStopped=true;listening=false;recognitionStarting=false;if(restartTimer)clearTimeout(restartTimer);try{recognition.stop();}catch(e){}setMicState(false);}
+ function stopVoiceInput(){manuallyStopped=true;languageRestartPending=false;listening=false;recognitionStarting=false;if(restartTimer)clearTimeout(restartTimer);try{recognition.stop();}catch(e){}setMicState(false);}
  stopVoiceInputGlobal=stopVoiceInput;
  function endLiveTalk(timeExpired=false){
   liveTalkMode=false;clearInterval(liveCallTimerInterval);liveCallTimerInterval=null;
