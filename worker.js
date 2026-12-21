@@ -939,11 +939,35 @@ async function chat(request, env) {
     const profile = await env.BOTNEXA_DB.prepare(
       "SELECT description, services, pricing, faq, contact, instructions FROM business_profiles WHERE business_id = ?"
     ).bind(body.businessId).first();
+    // Structured service records are optional until the reviewed D1 migration
+    // is applied. If the table is not present yet, retain the existing profile
+    // context without interrupting customer chat.
+    let structuredServices = [];
+    try {
+      const serviceResult = await env.BOTNEXA_DB.prepare(
+        "SELECT name, description, price_minor, currency FROM business_services " +
+        "WHERE business_id = ? AND active = 1 ORDER BY name COLLATE NOCASE LIMIT 100"
+      ).bind(body.businessId).all();
+      structuredServices = Array.isArray(serviceResult?.results)
+        ? serviceResult.results.map(item => ({
+            name: typeof item.name === "string" ? item.name : "",
+            description: typeof item.description === "string" ? item.description : "",
+            price: Number.isSafeInteger(item.price_minor) && item.price_minor >= 0
+              ? (item.price_minor / 100).toFixed(2)
+              : null,
+            currency: typeof item.currency === "string" ? item.currency : "PKR"
+          })).filter(item => item.name)
+        : [];
+    } catch {
+      // A not-yet-applied optional migration must not break existing chat.
+      structuredServices = [];
+    }
     const businessData = {
       name: business.name,
       description: profile?.description || "",
       services: profile?.services || "",
       pricing: profile?.pricing || "",
+      structuredServices,
       faq: profile?.faq || "",
       contact: profile?.contact || "",
       instructions: profile?.instructions || ""
