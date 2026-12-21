@@ -65,12 +65,12 @@ test("registration creates pending user, business, owner membership and hashed v
   assert.equal(membership.values[3], now);
 
   assert.match(token.sql, /INSERT INTO account_tokens/);
-  assert.equal(token.values[2], "verify_email");
+  assert.match(token.sql, /\x27verify_email\x27/);
   assert.match(token.values[0], /^[a-f0-9]{64}$/);
   assert.notEqual(token.values[0], result.verificationToken);
   assert.equal(token.values[1], result.userId);
-  assert.equal(token.values[3], now);
-  assert.equal(token.values[4], now + 86_400_000);
+  assert.equal(token.values[2], now);
+  assert.equal(token.values[3], now + 86_400_000);
   assert.equal(await hashOneTimeToken(result.verificationToken), token.values[0]);
 });
 
