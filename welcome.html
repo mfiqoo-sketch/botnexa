@@ -1752,7 +1752,15 @@ if(SpeechRecognition){
   return source.split("").map(ch=>letters[ch]??ch).join("").replace(/\s+/g," ").trim();
  };
  recognition.lang=voiceLanguage?.value||"en-US";
- voiceLanguage?.addEventListener("change",()=>{recognition.lang=voiceLanguage.value;usedUrduFallback=false;if(listening){manuallyStopped=true;try{recognition.stop();}catch(e){}manuallyStopped=false;setTimeout(startVoiceRecognition,250);}});
+ let languageRestartPending=false;
+ voiceLanguage?.addEventListener("change",()=>{
+  recognition.lang=voiceLanguage.value;usedUrduFallback=false;
+  if(listening||recognitionStarting){
+   languageRestartPending=true;manuallyStopped=true;
+   if(restartTimer)clearTimeout(restartTimer);
+   try{recognition.stop();}catch(e){}
+  }
+ });
  recognition.continuous=true;
  recognition.interimResults=true;
  recognition.maxAlternatives=1;
@@ -1829,6 +1837,17 @@ if(SpeechRecognition){
  };
  recognition.onend=()=>{
   recognitionStarting=false;listening=false;
+  if(languageRestartPending){
+   languageRestartPending=false;
+   if(chatWindow.classList.contains("open")&&!sendBtn.disabled){
+    manuallyStopped=false;
+    restartTimer=setTimeout(()=>{
+     if(manuallyStopped||!chatWindow.classList.contains("open"))return;
+     if(!startVoiceRecognition()){listening=false;setMicState(false);addMessage("Voice language change could not restart the microphone. Tap the microphone to try again.","bot","error");}
+    },350);
+   }else{manuallyStopped=true;setMicState(false);}
+   return;
+  }
   if(!manuallyStopped&&chatWindow.classList.contains("open")&&!sendBtn.disabled){
    // Keep the LIVE indicator steady while the browser restarts its speech service.
    restartTimer=setTimeout(()=>{
