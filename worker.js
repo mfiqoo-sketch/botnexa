@@ -1009,9 +1009,10 @@ async function chat(request, env) {
       }
       modelMessages = [...boundedHistory, latestUserMessage];
     } else {
-      // Create the conversation only after the AI reply succeeds.
-      conversationId = crypto.randomUUID();
-      modelMessages = [messages[messages.length - 1]];
+      // General chat has no D1 business record; the browser sends its bounded
+      // session history, so preserve that context for the model.
+      conversationId = conversationId || crypto.randomUUID();
+      modelMessages = messages;
     }
   }
 
