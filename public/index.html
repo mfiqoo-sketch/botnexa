@@ -1149,6 +1149,26 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 #chatWindow:not(.live-call) #liveCallScreen{display:none!important}
 #chatWindow.live-call #liveCallScreen{display:flex!important}
 @media(prefers-reduced-motion:reduce){#chatWindow{transition:none!important}}
+
+/* Mobile performance: avoid expensive backdrop compositing and decorative motion */
+@media(max-width:700px){
+ .top,.appearance-panel,.window,.sd-side,.sd-panel,.sd-card,.sd-modal,
+ .workspace-panel,.module-card,.launcher,.hero-card{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+ }
+ .launcher-ring,.sdCore,.sdLogoFloat,.sd-emmy,.hero-orbit,
+ .hero-glow,.ambient-glow{animation:none!important}
+ .window,.appearance-panel,.sd-panel,.sd-card,.module-card{
+  box-shadow:0 8px 22px #0006!important;
+ }
+ #chatWindow{contain:layout paint!important;will-change:auto!important}
+ #chatWindow .chat-body{overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important}
+ #chatWindow .composer-wrap{padding-bottom:max(10px,env(safe-area-inset-bottom))!important}
+}
+@media(max-width:700px) and (prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
 </style>
 </head>
 <body>
