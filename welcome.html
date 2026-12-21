@@ -1325,7 +1325,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
   <div class="call-hint">BotNexa Live Voice</div>
   <div class="call-timer" id="liveCallTimer" aria-live="polite">03:00</div>
  </div>
- <form class="composer-wrap" id="chatForm">
+ <form class="composer-wrap" id="chatForm" onsubmit="return false">
   <select id="voiceLanguage" aria-label="Voice input language" hidden><option value="ur-PK" selected>Urdu</option></select>
    <div class="voice-live" id="voiceLive" role="status" aria-live="polite" hidden>
     <span class="voice-live-dot"></span><span class="voice-live-label">LIVE</span>
@@ -1461,6 +1461,8 @@ const API_URL=`${API_BASE}/api/chat`;
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
 const closeBtn=null,newChatBtn=document.getElementById("newChat"),downloadChatBtn=document.getElementById("downloadChat"),launcherIcon=document.getElementById("launcherIcon");
 const chatBody=document.getElementById("chatBody"),chatForm=document.getElementById("chatForm");
+// Prevent browser navigation even if a later assistant script handler fails.
+chatForm?.addEventListener("submit",event=>event.preventDefault(),{capture:true});
 const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn"),charCount=document.getElementById("charCount"),liveTalkBtn=document.getElementById("liveTalkBtn");
 // Keep the chat composer visible when Android's on-screen keyboard changes the visual viewport.
 (function syncChatVisualViewport(){
@@ -1654,7 +1656,7 @@ chatForm.addEventListener("submit",async e=>{
  messageInput.value="";updateCharacterCount();messageInput.style.height="auto";setBusy(true);
  const typing={remove:()=>{}};
  try{
-  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:getRequestMessages(),languageMode:voiceLanguage?.value==="ur-PK"?"roman-ur":"auto",...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:AbortSignal.timeout(35000)});
+  const response=await fetch(API_URL,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({messages:getRequestMessages(),languageMode:voiceLanguage?.value==="ur-PK"?"roman-ur":"auto",...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:AbortSignal.timeout(35000)});
   const responseText=await response.text();
   if(requestSessionVersion!==chatSessionVersion)return;
   let data={},validJson=false;
@@ -1668,7 +1670,7 @@ chatForm.addEventListener("submit",async e=>{
      ? "BotNexa is receiving many messages right now. Please wait "+waitSeconds+" seconds, then try again."
      : "BotNexa is receiving many messages right now. Please wait a moment, then try again.");
    }
-   if(response.status===503)throw new Error("AI chat is temporarily unavailable. Please try again shortly.");
+   if(response.status===503)throw new Error(data.error||"AI chat is temporarily unavailable. Please try again shortly.");
    throw new Error(data.error||data.message||"The service could not complete your request. Please try again.");
   }
   if(!responseText.trim()||!validJson||!data||typeof data!=="object")throw new Error("The assistant returned an unexpected response. Please try again.");
