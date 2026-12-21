@@ -1849,7 +1849,7 @@ if(SpeechRecognition){
   liveTalkMode=false;clearInterval(liveCallTimerInterval);liveCallTimerInterval=null;
   stopVoiceInput();activeSpeechRun?.cancel();window.speechSynthesis?.cancel();
   voiceLive.hidden=true;chatWindow.classList.remove("live-call");
-  liveTalkBtn.setAttribute("aria-pressed","false");liveTalkBtn.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path d="M7.2 3.8 4.8 5.5c-.8.6-1.1 1.7-.7 2.7 2 5.1 6.1 9.2 11.2 11.2 1 .4 2.1.1 2.7-.7l1.7-2.4-4.2-3-2 2a12.8 12.8 0 0 1-4.8-4.8l2-2-3-4.7Z" fill="#c5163c" stroke="#c5163c" stroke-linejoin="round"/></svg>';
+  liveTalkBtn.setAttribute("aria-pressed","false");liveTalkBtn.setAttribute("aria-label","Start voice conversation");liveTalkBtn.title="Start voice conversation";liveTalkBtn.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path d="M7.2 3.8 4.8 5.5c-.8.6-1.1 1.7-.7 2.7 2 5.1 6.1 9.2 11.2 11.2 1 .4 2.1.1 2.7-.7l1.7-2.4-4.2-3-2 2a12.8 12.8 0 0 1-4.8-4.8l2-2-3-4.7Z" fill="#c5163c" stroke="#c5163c" stroke-linejoin="round"/></svg>';
   const status=document.getElementById("liveCallStatus");
   if(status)status.textContent=timeExpired?"Free time khatam ho gaya.":"Call khatam ho gayi.";
   const timer=document.getElementById("liveCallTimer");if(timer)timer.textContent="03:00";
@@ -1863,7 +1863,7 @@ if(SpeechRecognition){
  const callAudioTest=document.getElementById("callAudioTest");
  callAudioTest?.addEventListener("click",()=>{if(!liveTalkMode)return;stopVoiceInput();const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Audio test ho raha hai...";playReplyAudio("Assalam-o-alaikum, main Rimsey hoon. Agar aap ko meri awaaz sunai de rahi hai to audio theek kaam kar raha hai.",callAudioTest,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="Aap ki baat sun rahi hoon...";restartLiveListening();}});});
  restartLiveListening=()=>{if(!liveTalkMode||!chatWindow.classList.contains("open"))return;manuallyStopped=false;if(!startVoiceRecognition()){setTimeout(()=>{if(liveTalkMode&&!manuallyStopped&&!listening&&!startVoiceRecognition()){const status=document.getElementById("liveCallStatus");if(status)status.textContent="Voice dobara shuru nahi ho saki; microphone check karein.";}},700);}};
- liveTalkBtn.addEventListener("click",()=>{if(liveTalkMode){endLiveTalk(false);return;}liveTalkMode=true;primeSpeechOutput();chatWindow.classList.add("live-call");liveTalkBtn.setAttribute("aria-pressed","true");liveTalkBtn.textContent="END TALK";liveTalkBtn.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M7 3 4 5c-.8.6-.9 1.7-.5 2.7 2.1 5.4 6.4 9.7 11.8 11.8 1 .4 2.1.3 2.7-.5l2-3-5-3-2 2c-2.2-1.1-3.9-2.8-5-5l2-2-3-5Z" fill="currentColor"/></svg>';setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="Aap ki baat sun rahi hoon...";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Aap ki baat sun rahi hoon...";startLiveCallTimer();if(!listening){manuallyStopped=false;if(!startVoiceRecognition()){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");endLiveTalk(false);}}});
+ liveTalkBtn.addEventListener("click",()=>{if(liveTalkMode){endLiveTalk(false);return;}liveTalkMode=true;primeSpeechOutput();chatWindow.classList.add("live-call");liveTalkBtn.setAttribute("aria-pressed","true");liveTalkBtn.setAttribute("aria-label","End voice conversation");liveTalkBtn.title="End voice conversation";liveTalkBtn.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M7 3 4 5c-.8.6-.9 1.7-.5 2.7 2.1 5.4 6.4 9.7 11.8 11.8 1 .4 2.1.3 2.7-.5l2-3-5-3-2 2c-2.2-1.1-3.9-2.8-5-5l2-2-3-5Z" fill="currentColor"/></svg>';setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="Aap ki baat sun rahi hoon...";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Aap ki baat sun rahi hoon...";startLiveCallTimer();if(!listening){manuallyStopped=false;if(!startVoiceRecognition()){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");endLiveTalk(false);}}});
  closeBtn?.addEventListener("click",stopVoiceInput);
  launcher.addEventListener("click",()=>{if(!chatWindow.classList.contains("open")){if(liveTalkMode)endLiveTalk(false);else stopVoiceInput();}});
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&listening)stopVoiceInput();});
@@ -1936,4 +1936,9 @@ body.assistant-direct .window.open #sendBtn:disabled{pointer-events:none!importa
 }
 html[data-motion="off"] .rimsey-wordmark{animation:none;background-position:50% 50%}
 @media(prefers-reduced-motion:reduce){.rimsey-wordmark{animation:none;background-position:50% 50%}}
+</style>
+
+<style id="rimsey-no-live-call">
+/* Keep Rimsey focused on chat and optional microphone input, not phone-call mode. */
+#liveTalkBtn,.live-call-screen{display:none!important}
 </style>
