@@ -1169,6 +1169,22 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 @media(max-width:700px) and (prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
+
+/* Final Emmy-only visual override: compact red/black AI symbol, never a face photo. */
+#chatWindow .ai-mark{width:38px!important;height:38px!important;border-radius:12px!important;background:linear-gradient(145deg,#2a0d15,#09090c)!important;border:1px solid #ef334f!important;color:#ff5368!important;box-shadow:0 0 18px #ef334f2e,inset 0 0 12px #ef334f18!important;overflow:hidden!important}
+#chatWindow .ai-mark svg{display:block!important;width:23px!important;height:23px!important;color:#ff5368!important}
+#chatWindow .ai-mark img,#chatWindow .ai-mark .sophia-face,#chatWindow .call-avatar-img{display:none!important}
+#chatWindow .window-head{background:linear-gradient(110deg,#210b11,#100b0e)!important;border-bottom:1px solid #ef334f44!important}
+#chatWindow .message.user{background:linear-gradient(135deg,#e52b49,#98172f)!important;color:#fff!important}
+#chatWindow .message.bot{background:#171216!important;border:1px solid #ef334f2b!important;color:#f4e9ec!important}
+#chatWindow .composer{border-color:#ef334f55!important;background:#120d10!important}
+#chatWindow .send{background:linear-gradient(145deg,#ff5368,#a91632)!important;color:#fff!important}
+#chatWindow .close{border-color:#ef334f55!important;color:#ffd9df!important}
+#launcher{background:linear-gradient(145deg,#260b12,#09090c)!important;border:1px solid #ff5368!important;color:#ff5368!important;box-shadow:0 8px 24px #000b,0 0 18px #ef334f38!important}
+#launcher .launcher-ai-mark svg{width:28px!important;height:28px!important}
+#launcher .ai-core{fill:#ff5368!important;stroke:#ff5368!important}
+#launcher .ai-orbit{stroke:#ff9aa8!important}
+#launcher .ai-node{fill:#fff!important}
 </style>
 </head>
 <body>
@@ -1306,7 +1322,8 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 </section>
 <script src="./piper-urdu.js"></script>
 <script>
-const API_BASE=location.hostname==="mfiqoo-sketch.github.io"?"https://botnexa-api.mfiqoo.workers.dev":"";
+const WORKER_ORIGIN="https://botnexa-api.mfiqoo.workers.dev";
+const API_BASE=location.hostname==="botnexa-api.mfiqoo.workers.dev"?"":WORKER_ORIGIN;
 document.querySelectorAll('a[data-admin-link="true"]').forEach(link=>link.href=`${API_BASE}/admin`);
 
 const settingsToggle=document.getElementById("settingsToggle");
@@ -1418,6 +1435,8 @@ const API_URL=`${API_BASE}/api/chat`;
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
 const closeBtn=document.getElementById("closeChat"),newChatBtn=document.getElementById("newChat"),downloadChatBtn=document.getElementById("downloadChat"),launcherIcon=document.getElementById("launcherIcon");
 const chatBody=document.getElementById("chatBody"),chatForm=document.getElementById("chatForm");
+// Safety guard: a script error must never turn Send into a homepage/form navigation.
+chatForm?.addEventListener("submit",event=>event.preventDefault(),{capture:true});
 const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn"),charCount=document.getElementById("charCount"),liveTalkBtn=document.getElementById("liveTalkBtn");
 let liveTalkMode=false;
 let restartLiveListening=()=>{};
@@ -1532,7 +1551,8 @@ function setOpen(open,fromPopState=false){
  }
  if(!open&&!fromPopState&&emmyHistoryEntry){
   emmyHistoryEntry=false;
-  history.back();
+  // Replace the assistant-only history entry instead of navigating away from the page.
+  history.replaceState({...history.state,botnexaEmmyOpen:false},"",location.href);
  }
  if(!open)resetChatSession();
  chatWindow.classList.toggle("open",open);
@@ -1615,7 +1635,7 @@ chatForm.addEventListener("submit",async e=>{
  activeChatController=requestController;
  const requestTimeout=setTimeout(()=>requestController.abort(),35000);
  try{
-  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:getRequestMessages(),languageMode:document.getElementById("voiceLanguage")?.value==="ur-PK"?"roman-ur":"auto",...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:requestController.signal});
+  const response=await fetch(API_URL,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({messages:getRequestMessages(),languageMode:document.getElementById("voiceLanguage")?.value==="ur-PK"?"roman-ur":"auto",...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:requestController.signal});
   const responseText=await response.text();
   if(requestSessionVersion!==chatSessionVersion)return;
   let data={},validJson=false;
@@ -1629,7 +1649,7 @@ chatForm.addEventListener("submit",async e=>{
      ? "BotNexa is receiving many messages right now. Please wait "+waitSeconds+" seconds, then try again."
      : "BotNexa is receiving many messages right now. Please wait a moment, then try again.");
    }
-   if(response.status===503)throw new Error("AI chat is temporarily unavailable. Please try again shortly.");
+   if(response.status===503)throw new Error(data.error||"AI chat is temporarily unavailable. Please try again shortly.");
    throw new Error(data.error||data.message||"The service could not complete your request. Please try again.");
   }
   if(!responseText.trim()||!validJson||!data||typeof data!=="object")throw new Error("The assistant returned an unexpected response. Please try again.");
