@@ -166,7 +166,7 @@ test("CORS preflight allows only the exact current website origin", async () => 
   });
   assert.equal(allowed.status, 200);
   assert.equal(allowed.headers.get("Access-Control-Allow-Origin"), siteOrigin);
-  assert.equal(allowed.headers.get("Access-Control-Allow-Methods"), "GET, POST, PUT, OPTIONS");
+  assert.equal(allowed.headers.get("Access-Control-Allow-Methods"), "GET, POST, PUT, DELETE, OPTIONS");
   assert.equal(allowed.headers.get("Access-Control-Allow-Credentials"), null);
 
   const hostile = await request("/api/health", "OPTIONS", {
@@ -180,7 +180,7 @@ test("CORS preflight allows only the exact current website origin", async () => 
 test("CORS preflight rejects unsupported methods and request headers", async () => {
   const method = await request("/api/health", "OPTIONS", {
     Origin: siteOrigin,
-    "Access-Control-Request-Method": "DELETE"
+    "Access-Control-Request-Method": "PATCH"
   });
   assert.equal(method.status, 405);
 
