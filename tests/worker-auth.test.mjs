@@ -19,6 +19,7 @@ const workerModule = await import("data:text/javascript;base64," + Buffer.from(s
 const worker = workerModule.default;
 
 const env = {
+  ACCOUNT_AUTH_ENABLED: "true",
   ADMIN_USERNAME: "test-admin",
   ADMIN_PASSWORD: "a-long-test-only-secret",
   BOTNEXA_DB: {
@@ -807,4 +808,25 @@ test("untrusted origins remain blocked from Worker preflight", async () => {
     }
   }), env);
   assert.equal(response.status, 403);
+});
+
+
+test("account and tenant cloud routes remain disabled unless explicitly enabled", async () => {
+  let databaseCalls = 0;
+  const db = { prepare() { databaseCalls++; throw new Error("must not query while disabled"); } };
+  for (const path of [
+    "/account/me",
+    "/account/logout",
+    "/account/businesses",
+    "/account/businesses/biz-1/services",
+    "/account/businesses/biz-1/ai-clones"
+  ]) {
+    const response = await worker.fetch(
+      new Request("https://botnexa.test" + path, { method: path.endsWith("/logout") ? "POST" : "GET" }),
+      { ...env, ACCOUNT_AUTH_ENABLED: undefined, BOTNEXA_DB: db }
+    );
+    assert.equal(response.status, 503, path);
+    assert.deepEqual(await response.json(), { error: "Account services are not enabled." }, path);
+  }
+  assert.equal(databaseCalls, 0);
 });
