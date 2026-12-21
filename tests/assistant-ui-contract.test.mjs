@@ -4,13 +4,18 @@ import fs from "node:fs";
 
 const html = fs.readFileSync("welcome.html", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
+const voice = fs.readFileSync("piper-urdu.js", "utf8");
 
 test("Rimsey identity is consistent in the assistant UI and model prompt", () => {
   assert.match(html, /Rimsey AI/);
   assert.match(html, /Message Rimsey/);
   assert.doesNotMatch(html, /Emmy/);
+  assert.match(html, /Main Rimsey hoon/);
+  assert.doesNotMatch(html, /میں رمسی ہوں/);
   assert.match(worker, /You are Rimsey, the multilingual customer-facing assistant/);
   assert.doesNotMatch(worker, /You are Emmy/);
+  assert.match(voice, /Rimsey Urdu mein jawab de rahi hai/);
+  assert.doesNotMatch(voice, /رمسی اردو میں جواب دے رہی ہے/);
 });
 
 test("closing or resetting the assistant aborts an in-flight chat request", () => {
