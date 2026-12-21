@@ -18,6 +18,14 @@ test("Rimsey identity is consistent in the assistant UI and model prompt", () =>
   assert.doesNotMatch(voice, /رمسی اردو میں جواب دے رہی ہے/);
 });
 
+test("Rimsey has a dedicated animated silver wordmark and headset avatar", () => {
+  assert.match(html, /rimsey-wordmark/);
+  assert.match(html, /Modern AI Personality/);
+  assert.match(html, /rimsey-avatar\\.svg/);
+  assert.match(html, /rimsey-silver-sweep/);
+  assert.doesNotMatch(html, /emmy-avatar\\.svg/);
+});
+
 test("closing or resetting the assistant aborts an in-flight chat request", () => {
   assert.match(html, /let activeChatRequestController=null/);
   assert.match(html, /pendingRequest\.abort\(\)/);
