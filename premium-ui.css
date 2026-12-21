@@ -811,3 +811,31 @@ body:has(.app){background:
 @media(max-width:480px){.emmy-ai-shortcut{display:inline-flex!important;padding:0 9px!important}.emmy-ai-shortcut span:last-child{display:inline!important}}
 
 .emmy-ai-shortcut .emmy-ai-mark{display:block!important;width:21px!important;height:21px!important;flex:0 0 21px!important;overflow:visible!important;filter:drop-shadow(0 0 5px rgba(92,220,255,.22))}
+
+
+/* BotNexa top navigation functional controls */
+.workspace-home-back{flex:0 0 36px}
+.workspace-home-back svg,.install-app-action svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.workspace-home-back svg[hidden]{display:none!important}
+.install-app-action{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.install-app-action[hidden]{display:none!important}
+.install-app-action:disabled{opacity:.78;cursor:default}
+.workspace-topbar-left{flex:0 0 auto}
+.workspace-topbar-right{flex:1;justify-content:flex-end}
+.install-status{font-size:10px;color:#aebbd0;max-width:190px}
+@media(max-width:480px){
+ .workspace-topbar{gap:5px!important}
+ .workspace-topbar-left,.workspace-topbar-right{gap:5px!important}
+ .workspace-home-back{display:inline-flex!important;flex:0 0 32px;width:32px;height:33px}
+ .workspace-topbar-right{min-width:0}
+ .workspace-topbar-right .workspace-live{display:none!important}
+ .workspace-topbar-right #businessProfileShortcut{display:none!important}
+ .workspace-topbar-right #installAppBtn{display:inline-flex!important;height:33px;padding:0 7px!important;font-size:9px!important;gap:4px}
+ .workspace-topbar-right #installAppBtn span{display:inline!important}
+ .workspace-topbar-right #installAppBtn svg{width:15px;height:15px}
+ .workspace-topbar-right .emmy-ai-shortcut{display:inline-flex!important;height:33px;padding:0 7px!important;gap:4px;font-size:10px!important}
+ .workspace-topbar-right .emmy-ai-shortcut span:last-child{display:inline!important}
+ .workspace-topbar-right .emmy-ai-mark{width:18px!important;height:18px!important;flex-basis:18px!important}
+ .workspace-topbar-right button[aria-label="Settings"]{display:inline-flex!important;flex:0 0 32px;width:32px;height:33px}
+ .install-status{display:none!important}
+}
