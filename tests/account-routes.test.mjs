@@ -6,7 +6,7 @@ const base = "https://botnexa-api.mfiqoo.workers.dev";
 const siteOrigin = "https://mfiqoo-sketch.github.io";
 
 async function request(path, method = "GET", headers = {}, env = {}) {
-  return worker.fetch(new Request(base + path, { method, headers }), env);
+  return worker.fetch(new Request(base + path, { method, headers }), { ACCOUNT_AUTH_ENABLED: "true", ...env });
 }
 
 test("account identity route fails closed when the D1 binding is unavailable", async () => {
