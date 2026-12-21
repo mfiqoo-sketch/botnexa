@@ -1224,9 +1224,11 @@ body.assistant-direct .window,body.assistant-direct .window.open{
  position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;
  width:min(410px,calc(100vw - 22px))!important;height:min(610px,calc(100dvh - 22px))!important;
  max-width:none!important;max-height:none!important;border:0!important;border-radius:20px!important;
- opacity:1!important;transform:translate(-50%,-50%)!important;pointer-events:auto!important;
- display:flex!important;z-index:100!important;box-shadow:0 24px 80px #000b!important;
+ opacity:1!important;visibility:visible!important;transform:translate(-50%,-50%)!important;pointer-events:auto!important;
+ display:flex!important;flex-direction:column!important;z-index:100!important;box-shadow:0 24px 80px #000b!important;
 }
+.window-head #directAssistantClose{display:none}
+body.assistant-direct .window-head #directAssistantClose{display:grid!important}
 body.assistant-direct .window-head{flex:0 0 auto;padding:13px 15px!important;border:0!important}
 body.assistant-direct .chat-body{flex:1 1 auto;min-height:0;overflow:auto;padding:15px 13px!important}
 body.assistant-direct .composer-wrap{flex:0 0 auto;padding:9px 11px max(12px,env(safe-area-inset-bottom))!important}
@@ -1584,7 +1586,7 @@ function setOpen(open){
  else launcher.focus();
 }
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
-if(new URLSearchParams(window.location.search).get("assistant")==="open")setTimeout(()=>setOpen(true),220);
+if(directAssistantMode){setOpen(true);}else if(new URLSearchParams(window.location.search).get("assistant")==="open"){setTimeout(()=>setOpen(true),220);}
 document.getElementById("directAssistantClose")?.addEventListener("click",()=>{
  if(history.length>1)history.back();
  else location.href="./workspace.html";
