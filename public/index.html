@@ -1062,7 +1062,8 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 #chatWindow .ai-mark{width:34px!important;height:34px!important;border:1px solid #d52a4b!important;border-radius:50%!important;overflow:hidden!important}
 #chatWindow .ai-mark .sophia-face{width:100%!important;height:100%!important;object-fit:cover!important}
 #chatWindow .live-call-screen{display:none!important}
-#chatWindow:not(.live-call) .live-call-screen{display:none!important}
+#chatWindow:not(.live-call) #liveCallScreen{display:none!important}
+#chatWindow.live-call #liveCallScreen{display:flex!important}
 @media(max-width:620px){
  #chatWindow{
   width:calc(100vw - 20px)!important;
@@ -1223,13 +1224,14 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 <section class="window" id="chatWindow" aria-label="Emmy chat" aria-hidden="true">
  <div class="window-head">
   <div class="head-left">
-   <div class="ai-mark"><img src="./emmy-avatar.svg" alt="Emmy AI" class="sophia-face"></div>
+   <div class="ai-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 14.8 9.2 21.2 12l-6.4 2.8L12 21.2l-2.8-6.4L2.8 12l6.4-2.8L12 2.8Z"/></svg></div>
    <div><div class="head-title">Emmy</div><div class="head-sub"><span class="live-dot"></span> Online</div></div>
   </div>
+  <div class="head-actions"><button class="close" id="closeChat" type="button" aria-label="Close Emmy chat" title="Close">×</button></div>
 </div>
  <div class="chat-body" id="chatBody" aria-live="polite">
   <div class="welcome">
-   <div class="welcome-top"><img class="mini-avatar" src="./emmy-avatar.svg" alt=""> Assalam-o-alaikum!</div>
+   <div class="welcome-top"><span class="mini-ai" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14.5 9.5 21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3Z"/></svg></span> Assalam-o-alaikum!</div>
    <p>Main Emmy hoon. Aaj main aapki kya madad kar sakti hoon?</p>
   </div>
  </div>
@@ -1381,7 +1383,7 @@ document.addEventListener("keydown",event=>{
 
 const API_URL=`${API_BASE}/api/chat`;
 const launcher=document.getElementById("launcher"),chatWindow=document.getElementById("chatWindow");
-const closeBtn=null,newChatBtn=document.getElementById("newChat"),downloadChatBtn=document.getElementById("downloadChat"),launcherIcon=document.getElementById("launcherIcon");
+const closeBtn=document.getElementById("closeChat"),newChatBtn=document.getElementById("newChat"),downloadChatBtn=document.getElementById("downloadChat"),launcherIcon=document.getElementById("launcherIcon");
 const chatBody=document.getElementById("chatBody"),chatForm=document.getElementById("chatForm");
 const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn"),charCount=document.getElementById("charCount"),liveTalkBtn=document.getElementById("liveTalkBtn");
 let liveTalkMode=false;
@@ -1747,3 +1749,18 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
+
+
+/* Emmy mobile reliability and low-load finish */
+#chatWindow{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:opacity .14s ease,transform .14s ease!important}
+#chatWindow .window-head{flex:0 0 auto!important}
+#chatWindow .head-actions{margin-left:auto!important;display:flex!important;align-items:center!important}
+#chatWindow .close{display:grid!important;place-items:center!important;width:36px!important;height:36px!important;border:1px solid #d52a4b!important;border-radius:11px!important;background:#171014!important;color:#f4dce2!important;font-size:22px!important;line-height:1!important;cursor:pointer!important}
+#chatWindow .close:focus-visible{outline:2px solid #ff5b78!important;outline-offset:2px!important}
+#chatWindow .ai-mark{display:grid!important;place-items:center!important;background:#171014!important;color:#ff526f!important;border:1px solid #d52a4b!important}
+#chatWindow .ai-mark svg{width:22px!important;height:22px!important}
+#chatWindow .welcome .mini-ai{width:28px!important;height:28px!important;min-width:28px!important;flex:0 0 28px!important;border:1px solid #d52a4b!important;background:#171014!important;color:#ff526f!important;box-shadow:none!important}
+#chatWindow .welcome .mini-ai svg{width:16px!important;height:16px!important}
+#chatWindow:not(.live-call) #liveCallScreen{display:none!important}
+#chatWindow.live-call #liveCallScreen{display:flex!important}
+@media(prefers-reduced-motion:reduce){#chatWindow{transition:none!important}}
