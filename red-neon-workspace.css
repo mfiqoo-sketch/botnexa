@@ -379,3 +379,79 @@ body[data-bnx-theme="dark"] .main .panel.active :is(svg,path,circle,rect,line) {
   stroke:#ff5965!important;
 }
 /* Keep the approved silver Day Mode untouched. */
+
+
+/* MODULE-ONLY RED NEON THEME v3
+   Applies only while a non-home workspace module is open.
+   The approved homepage and silver Light Mode remain unchanged. */
+body:has(.panel.active:not(#page-overview)) {
+  --mint:#ff4b57!important;
+  --violet:#ff6874!important;
+  --bnx-accent:#ff4b57!important;
+  --bnx-line:rgba(255,65,78,.42)!important;
+  --bnx-line-strong:rgba(255,65,78,.68)!important;
+  --bnx-muted:#bcaeb0!important;
+  background:#050405!important;
+  background-image:radial-gradient(ellipse at 88% 0%,rgba(105,10,20,.18),transparent 38%),linear-gradient(145deg,#050405,#0b0708 58%,#050405)!important;
+  color:#f7edef!important;
+}
+body:has(.panel.active:not(#page-overview)) .main,
+body:has(.panel.active:not(#page-overview)) .panel.active {
+  background:transparent!important;
+  color:#f7edef!important;
+}
+body:has(.panel.active:not(#page-overview)) .panel.active :is(.card,.stat,.notice,.empty,.record-row,.record-empty,.local-data-note,.quick a,.status,.overview-metric,article,[class*="card"],[class*="widget"],[class*="section-box"],[class*="metric"],[class*="tile"]) {
+  background:linear-gradient(145deg,#19090d 0%,#090607 100%)!important;
+  background-color:#090607!important;
+  color:#f7edef!important;
+  border-color:rgba(255,65,78,.58)!important;
+  box-shadow:0 0 0 1px rgba(255,40,56,.06) inset,0 8px 22px rgba(0,0,0,.38),0 0 14px rgba(255,25,45,.10)!important;
+}
+body:has(.panel.active:not(#page-overview)) .panel.active :is(h1,h2,h3,h4,strong,legend,.section-title) {
+  color:#fff0f1!important;
+}
+body:has(.panel.active:not(#page-overview)) .panel.active :is(p,small,label,.muted,.section-copy,.stat-label,.stat-note,.record-main small,.record-count) {
+  color:#c9b5b8!important;
+}
+body:has(.panel.active:not(#page-overview)) .panel.active :is(.eyebrow,.accent,[class*="accent"]) {
+  color:#ff5965!important;
+}
+body:has(.panel.active:not(#page-overview)) .panel.active :is(button,.btn,[role="button"],input[type="button"],input[type="submit"]) {
+  background:linear-gradient(145deg,#290b12,#100608)!important;
+  background-color:#17080c!important;
+  color:#ffecef!important;
+  border:1px solid #d12c3b!important;
+  box-shadow:0 0 12px rgba(255,35,55,.16)!important;
+}
+body:has(.panel.active:not(#page-overview)) .panel.active :is(.btn.primary,button.primary) {
+  background:linear-gradient(110deg,#4a1018,#21090d)!important;
+  color:#fff0f1!important;
+  border-color:#ff4b57!important;
+}
+body:has(.panel.active:not(#page-overview)) .panel.active :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  background:#080607!important;
+  background-color:#080607!important;
+  color:#fff0f1!important;
+  border:1px solid #a52d3a!important;
+  accent-color:#ff4b57!important;
+}
+body:has(.panel.active:not(#page-overview)) .panel.active :is(a,.accent,[class*="accent"]) {
+  color:#ff6875!important;
+}
+body:has(.panel.active:not(#page-overview)) .panel.active :is(hr,table,th,td,tr) {
+  border-color:rgba(255,65,78,.42)!important;
+}
+body:has(.panel.active:not(#page-overview)) .panel.active svg,
+body:has(.panel.active:not(#page-overview)) .panel.active svg :is(path,circle,rect,line,polyline,polygon) {
+  stroke:#ff5965!important;
+}
+body:has(.panel.active:not(#page-overview)) .panel.active .status-brand i,
+body:has(.panel.active:not(#page-overview)) .panel.active .dot {
+  background:#ff4b57!important;
+  box-shadow:0 0 9px rgba(255,45,60,.65)!important;
+}
+body:has(.panel.active:not(#page-overview)) .panel.active .field input:focus,
+body:has(.panel.active:not(#page-overview)) .panel.active .field textarea:focus {
+  border-color:#ff5965!important;
+  box-shadow:0 0 0 3px rgba(255,45,60,.16)!important;
+}
