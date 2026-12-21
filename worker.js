@@ -1294,6 +1294,13 @@ export default {
 
 
 
+    // Account and tenant-cloud APIs stay disabled until the account release
+    // gates (same-origin hosting, D1 migrations, email and rate limits) are
+    // explicitly approved. Missing configuration is disabled by default.
+    if (path.startsWith("/account/") && env.ACCOUNT_AUTH_ENABLED !== "true") {
+      return json({ error: "Account services are not enabled." }, 503);
+    }
+
     const aiStudioMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones(?:\/([^/]+))?$/);
     if (aiStudioMatch) {
       if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
