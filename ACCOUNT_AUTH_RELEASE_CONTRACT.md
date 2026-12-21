@@ -2,7 +2,7 @@
 
 ## Status
 
-Release contract and implementation status. The current global `/admin` login remains the only production dashboard sign-in. The account foundation schema is still a draft and has not been applied to production D1; account source changes have not been deployed to Cloudflare.
+Release contract and implementation status. The current global `/admin` login remains the only production dashboard sign-in. The account foundation schema is still a draft and has not been applied to production D1. Account and tenant-cloud routes exist in Worker source, but are now protected by the `ACCOUNT_AUTH_ENABLED === "true"` release flag; when the flag is absent (the default production state), every `/account/*` route returns 503 before touching D1.
 
 Implemented in source and covered by automated tests: password hashing, session creation/authentication/revocation, one-time token generation/hash/consumption/issuance, email verification, password reset with session revocation, and membership authorization. Source-level routes now include `GET /account/me`, `POST /account/logout`, `GET /account/businesses`, and `GET/PUT /account/businesses/:businessId/profile`. They remain unavailable in production until the account schema is reviewed and deployed.
 
