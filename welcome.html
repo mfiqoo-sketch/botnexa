@@ -1557,6 +1557,7 @@ function setOpen(open){
  else launcher.focus();
 }
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
+if(new URLSearchParams(window.location.search).get("assistant")==="open")setTimeout(()=>setOpen(true),220);
 document.getElementById("heroChatBtn")?.addEventListener("click",()=>setOpen(true));
 for(const id of ["sideChatBtn","emmyPanelBtn","quickChat"]){const el=document.getElementById(id);if(el)el.addEventListener("click",()=>setOpen(true));}
 const quickPrompts={
