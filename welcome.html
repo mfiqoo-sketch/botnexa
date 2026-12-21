@@ -1819,7 +1819,7 @@ if(SpeechRecognition){
  recognition.onerror=e=>{
   const status=document.getElementById("liveCallStatus");
   const fail=(message)=>{
-   manuallyStopped=true;listening=false;setMicState(false);
+   manuallyStopped=true;languageRestartPending=false;if(restartTimer)clearTimeout(restartTimer);listening=false;recognitionStarting=false;setMicState(false);
    if(liveTalkMode&&status)status.textContent=message;
    else addMessage(message,"bot","error");
   };
