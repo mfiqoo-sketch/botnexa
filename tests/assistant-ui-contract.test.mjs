@@ -102,3 +102,9 @@ test("PWA shell caches the current Rimsey assistant assets", () => {
   assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
   assert.doesNotMatch(serviceWorker, /emmy-avatar\.svg|sophia-avatar\.svg/);
 });
+
+test("Urdu-script replies use the local Urdu voice engine", () => {
+  assert.match(html, /const isUrdu=\/\[\\u0600-\\u06FF\]\/\.test\(value\)/);
+  assert.match(html, /if\(isUrdu&&window\.BotNexaUrduVoice\)/);
+  assert.doesNotMatch(html, /const isUrdu=\/\[\\\\u0600-\\\\u06FF\]/);
+});

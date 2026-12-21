@@ -1536,7 +1536,7 @@ function primeSpeechOutput(){
 }
 function playReplyAudio(text,button,onDone){
  const value=String(text||"").trim();if(!value){if(onDone)onDone();return;}
- const isUrdu=/[\\u0600-\\u06FF]/.test(value);
+ const isUrdu=/[\u0600-\u06FF]/.test(value);
  if(isUrdu&&window.BotNexaUrduVoice){
   if(activeSpeechRun)activeSpeechRun.cancel();
   let finished=false,piperRun=null;
