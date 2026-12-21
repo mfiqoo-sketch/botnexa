@@ -53,7 +53,7 @@ function makeDatabase(history = []) {
         },
         async all() {
           if (query.includes("SELECT role, content FROM messages")) {
-            return { results: history.filter(item => item.businessId === this.args[1]) };
+            return { results: history.filter(item => item.businessId === this.args[1]).reverse() };
           }
           return { results: [] };
         }
