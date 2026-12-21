@@ -54,9 +54,9 @@ test("ordinary microphone input remains available while phone-call mode is hidde
 
 
 test("voice input offers English and Roman Urdu without Urdu-script UI", () => {
-  assert.match(html, /<select id="voiceLanguage" class="voice-language"[^>]*>[\\s\\S]*?<option value="en-US">English<\\/option>[\\s\\S]*?<option value="ur-PK" selected>Roman Urdu<\\/option>/);
-  assert.doesNotMatch(html, /id="voiceLanguage"[^>]*hidden/);
-  assert.match(html, /recognition\\.lang=voiceLanguage\\?\\.value/);
+  assert.ok(html.includes('<select id="voiceLanguage" class="voice-language" aria-label="Voice input language" title="Choose voice input language"><option value="en-US">English</option><option value="ur-PK" selected>Roman Urdu</option></select>'));
+  assert.ok(!html.includes('id="voiceLanguage" aria-label="Voice input language" hidden'));
+  assert.ok(html.includes('recognition.lang=voiceLanguage?.value||"en-US"'));
 });
 
 test("PWA shell caches the current Rimsey assistant assets", () => {
