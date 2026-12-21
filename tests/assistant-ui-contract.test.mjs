@@ -59,6 +59,13 @@ test("voice input offers English and Roman Urdu without Urdu-script UI", () => {
   assert.ok(html.includes('recognition.lang=voiceLanguage?.value||"en-US"'));
 });
 
+test("changing voice language stops before restarting recognition", () => {
+  assert.match(html, /let languageRestartPending=false/);
+  assert.match(html, /languageRestartPending=true;manuallyStopped=true/);
+  assert.match(html, /if\(languageRestartPending\)\{[\s\S]*?languageRestartPending=false;[\s\S]*?startVoiceRecognition\(\)/);
+  assert.doesNotMatch(html, /manuallyStopped=false;setTimeout\(startVoiceRecognition,250\)/);
+});
+
 test("PWA shell caches the current Rimsey assistant assets", () => {
   assert.match(serviceWorker, /botnexa-shell-v13/);
   assert.match(serviceWorker, /new URL\("rimsey-avatar\.svg", APP_BASE\)/);
