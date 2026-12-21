@@ -61,7 +61,8 @@ test("registration creates pending user, business, owner membership and hashed v
   assert.equal(business.values[1], "Example Business");
 
   assert.match(membership.sql, /INSERT INTO business_memberships/);
-  assert.equal(membership.values[3], "owner");
+  assert.match(membership.sql, /\x27owner\x27/);
+  assert.equal(membership.values[3], now);
 
   assert.match(token.sql, /INSERT INTO account_tokens/);
   assert.equal(token.values[2], "verify_email");
