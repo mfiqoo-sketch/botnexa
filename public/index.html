@@ -1566,7 +1566,7 @@ function setOpen(open,fromPopState=false){
  if(!open)launcher.focus();
 }
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
-window.addEventListener("popstate",()=>{if(chatWindow.classList.contains("open")){emmyHistoryEntry=false;if(liveTalkMode)endLiveTalk(false);stopVoiceInput();setOpen(false,true);}});
+window.addEventListener("popstate",event=>{if(!chatWindow.classList.contains("open")||!emmyHistoryEntry)return;if(event.state?.botnexaEmmyOpen===true)return;emmyHistoryEntry=false;if(liveTalkMode)endLiveTalk(false);stopVoiceInput();setOpen(false,true);});
 document.getElementById("heroChatBtn")?.addEventListener("click",()=>setOpen(true));
 for(const id of ["sideChatBtn","emmyPanelBtn","quickChat"]){const el=document.getElementById(id);if(el)el.addEventListener("click",()=>setOpen(true));}
 const quickPrompts={
