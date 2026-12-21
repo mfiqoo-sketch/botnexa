@@ -572,7 +572,7 @@ export async function registerAccount(emailValue, password, businessName, db, no
 
   let results;
   try {
-    return await db.batch([
+    results = await db.batch([
     db.prepare(
       "INSERT INTO users (id, email, email_normalized, password_hash, status, created_at, updated_at) " +
       "VALUES (?, ?, ?, ?, 'pending', ?, ?)"
