@@ -1067,19 +1067,20 @@ test("rate-limit HMAC pseudonyms are stable for normalized subjects and secret-s
 });
 
 
-test("combined account rate limit requires both email and trusted-IP buckets", async () => {
+test("combined account rate limit atomically consumes email and trusted-IP buckets", async () => {
   const { checkAccountRateLimitSubjects } = await import("../account-security.js");
   const secret = "test-rate-limit-secret-0123456789abcdef";
   const now = 1_800_000_000_000;
-  const seen = [];
+  let sqlSeen = "";
+  let bindings = [];
   const db = { prepare(sql) {
-    assert.match(sql, /INSERT INTO account_rate_limits/);
+    sqlSeen = sql;
     return { bind(...values) {
-      seen.push(values[1]);
-      return { first: async () => ({
-        attempt_count: seen.length,
-        window_end: now + 60_000
-      }) };
+      bindings = values;
+      return { all: async () => ({ results: [
+        { scope: "login", subject_hash: values[1], attempt_count: 1, window_end: now + 60_000 },
+        { scope: "login", subject_hash: values[6], attempt_count: 2, window_end: now + 60_000 }
+      ] }) };
     }};
   }};
   const allowed = await checkAccountRateLimitSubjects(
@@ -1088,30 +1089,31 @@ test("combined account rate limit requires both email and trusted-IP buckets", a
   assert.deepEqual(allowed, {
     allowed: true, remaining: 3, resetAt: now + 60_000
   });
-  assert.equal(seen.length, 2);
-  assert.notEqual(seen[0], seen[1]);
-  assert.ok(seen.every(value => /^[a-f0-9]{64}$/.test(value)));
+  assert.match(sqlSeen, /WITH incoming/);
+  assert.match(sqlSeen, /NOT EXISTS/);
+  assert.match(sqlSeen, /RETURNING scope, subject_hash, attempt_count, window_end/);
+  assert.equal(bindings.length, 12);
+  assert.notEqual(bindings[1], bindings[6]);
+  assert.ok([bindings[1], bindings[6]].every(value => /^[a-f0-9]{64}$/.test(value)));
 });
 
-test("combined account rate limit fails closed if either subject is blocked or unavailable", async () => {
+test("combined account rate limit makes no partial increment when any bucket is blocked", async () => {
   const { checkAccountRateLimitSubjects } = await import("../account-security.js");
   const secret = "test-rate-limit-secret-0123456789abcdef";
   const now = 1_800_000_000_000;
   let calls = 0;
-  const blockedDb = { prepare() {
+  const blockedDb = { prepare(sql) {
     calls++;
-    return { bind() { return { first: async () =>
-      calls === 1
-        ? { attempt_count: 1, window_end: now + 60_000 }
-        : null
-    }; }};
+    assert.match(sql, /NOT EXISTS/);
+    return { bind() { return { all: async () => ({ results: [] }) }; }};
   }};
   const blocked = await checkAccountRateLimitSubjects(
     blockedDb, "register", ["owner@example.com", "198.51.100.8"], secret, now, 60_000, 1
   );
-  assert.equal(blocked.allowed, false);
-  assert.equal(blocked.remaining, 0);
-  assert.equal(calls, 2);
+  assert.deepEqual(blocked, {
+    allowed: false, remaining: 0, resetAt: now + 60_000
+  });
+  assert.equal(calls, 1);
 
   const unavailable = await checkAccountRateLimitSubjects(
     { prepare() { throw new Error("D1 unavailable"); } },
@@ -1169,9 +1171,10 @@ test("route-ready account limiter requires secret, normalized email and trusted 
   let calls = 0;
   const db = { prepare() {
     calls++;
-    return { bind() { return { first: async () => ({
-      attempt_count: 1, window_end: now + 60_000
-    }) }; } };
+    return { bind(...values) { return { all: async () => ({ results: [
+      { scope: "login", subject_hash: values[1], attempt_count: 1, window_end: now + 60_000 },
+      { scope: "login", subject_hash: values[6], attempt_count: 1, window_end: now + 60_000 }
+    ] }) }; } };
   }};
   const allowed = await checkAccountRequestRateLimit(
     request({ "CF-Connecting-IP": "198.51.100.8" }),
@@ -1180,7 +1183,7 @@ test("route-ready account limiter requires secret, normalized email and trusted 
   assert.deepEqual(allowed, {
     allowed: true, remaining: 4, resetAt: now + 60_000
   });
-  assert.equal(calls, 2);
+  assert.equal(calls, 1);
   assert.deepEqual(
     await checkAccountRequestRateLimit(
       request({ "CF-Connecting-IP": "198.51.100.8" }),
