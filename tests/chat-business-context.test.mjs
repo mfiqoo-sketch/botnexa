@@ -120,6 +120,46 @@ async function sendBusinessMessage(businessId, providerBodies, servicesByBusines
   }
 }
 
+test("general chat preserves the bounded conversation history supplied by the assistant UI", async () => {
+  const db = makeDatabase();
+  const providerBodies = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    providerBodies.push(JSON.parse(options.body));
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: "I remember the earlier details." } }]
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    const response = await worker.fetch(new Request(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": "203.0.113.10"
+      },
+      body: JSON.stringify({
+        conversationId: "general-conversation",
+        messages: [
+          { role: "user", content: "My inverter is Zeonic 24V." },
+          { role: "assistant", content: "I can help with that model." },
+          { role: "user", content: "It now shows fault 02. What should I check?" }
+        ]
+      })
+    }), makeEnv(db));
+    assert.equal(response.status, 200);
+    assert.equal(providerBodies.length, 1);
+    assert.deepEqual(providerBodies[0].messages.slice(1), [
+      { role: "user", content: "My inverter is Zeonic 24V." },
+      { role: "assistant", content: "I can help with that model." },
+      { role: "user", content: "It now shows fault 02. What should I check?" }
+    ]);
+    const result = await response.json();
+    assert.equal(result.conversationId, "general-conversation");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("business chat uses only the selected business profile from D1", async () => {
   const providerBodies = [];
   const { response } = await sendBusinessMessage("business-a", providerBodies);
