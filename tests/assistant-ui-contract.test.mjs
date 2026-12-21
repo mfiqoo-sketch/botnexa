@@ -30,6 +30,12 @@ test("Rimsey has a dedicated animated silver wordmark and headset avatar", () =>
   assert.match(avatar, /stroke-width="5\.2"/);
 });
 
+test("Rimsey modal traps keyboard focus and closes with Escape", () => {
+  assert.match(html, /if\(e\.key==="Escape"\)[\s\S]*?setOpen\(false\)/);
+  assert.match(html, /if\(e\.key!=="Tab"\)return/);
+  assert.match(html, /focusable\[0\].*focusable\[focusable\.length-1\]/);
+});
+
 test("closing or resetting the assistant aborts an in-flight chat request", () => {
   assert.match(html, /let activeChatRequestController=null/);
   assert.match(html, /pendingRequest\.abort\(\)/);
