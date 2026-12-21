@@ -4,12 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#08090d">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BotNexa">
+<meta name="description" content="BotNexa — your unified AI business workspace.">
 <meta name="robots" content="index,follow">
 <title>BotNexa — Workspace</title>
 <link rel="canonical" href="https://mfiqoo-sketch.github.io/botnexa/">
+<button id="installAppBtn" type="button" hidden>Install BotNexa</button><span id="installStatus" hidden></span>
 <script>
 (function(){
-  var destination="./workspace.html"+window.location.search+window.location.hash;
+  let pendingInstallPrompt=null;
+  window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();pendingInstallPrompt=event;});
+  window.addEventListener("appinstalled",()=>{pendingInstallPrompt=null;});
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("./service-worker.js",{scope:"./",updateViaCache:"none"}).then(registration=>registration.update()).catch(()=>{});
+  }
+  const destination="./workspace.html"+window.location.search+window.location.hash;
   window.location.replace(destination);
 })();
 </script>
