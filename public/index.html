@@ -1364,8 +1364,7 @@ function setOpen(open){
  launcherIcon.hidden=!open;
  launcherIcon.innerHTML=open?'<path d="m6 6 12 12M18 6 6 18"/>':'<path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>';
  document.body.classList.toggle("assistant-open",open);
- if(open&&!liveTalkMode)setTimeout(()=>messageInput.focus(),160);
- else launcher.focus();
+ if(!open)launcher.focus();
 }
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
 document.getElementById("heroChatBtn")?.addEventListener("click",()=>setOpen(true));
@@ -1429,7 +1428,8 @@ chatForm.addEventListener("submit",async e=>{
  if(liveTalkMode)liveCallTranscript.push({role:"user",text:message});else addMessage(message,"user");
  chatHistory.push({role:"user",content:message});saveChat();
  messageInput.value="";updateCharacterCount();messageInput.style.height="auto";setBusy(true);
- const typing={remove:()=>{}};
+ const typingElement=liveTalkMode?null:addMessage("Emmy is thinking…","bot","typing");
+ const typing={remove:()=>{if(typingElement)typingElement.remove();}};
  try{
   const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:getRequestMessages(),languageMode:voiceLanguage?.value==="ur-PK"?"roman-ur":"auto",...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:AbortSignal.timeout(35000)});
   const responseText=await response.text();
@@ -1455,7 +1455,7 @@ chatForm.addEventListener("submit",async e=>{
   chatHistory.push({role:"assistant",content:answer});saveChat();
   if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=true;const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="ایمی جواب دے رہی ہے…";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";restartLiveListening();}});}
  }catch(err){typing.remove();if(requestSessionVersion!==chatSessionVersion)return;if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");if(liveTalkMode){liveCallTranscript.push({role:"bot",text:errorMessage});const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="کنکشن میں مسئلہ — دوبارہ بولیں";setTimeout(()=>{if(liveTalkMode)restartLiveListening();},250);}else addMessage(errorMessage,"bot","error");}
- finally{setBusy(false);if(!liveTalkMode)messageInput.focus();}
+ finally{setBusy(false);if(!liveTalkMode)chatBody.scrollTop=chatBody.scrollHeight;}
 });
 const dashSettings=document.getElementById("settingsToggleDashboard");if(dashSettings)dashSettings.addEventListener("click",()=>document.getElementById("settingsToggle")?.click());
 restoreChat();
