@@ -850,26 +850,90 @@ export async function checkAccountRateLimit(
 export async function checkAccountRateLimitSubjects(
   db, scope, subjects, secret, now = Date.now(), windowMs = 60_000, maxAttempts = 5
 ) {
-  if (!Array.isArray(subjects) || subjects.length < 2 || subjects.length > 4 ||
+  if (!ACCOUNT_RATE_LIMIT_SCOPES.has(scope) ||
+      !Array.isArray(subjects) || subjects.length < 2 || subjects.length > 4 ||
       subjects.some(subject => typeof subject !== "string" ||
         !subject.trim() || subject.length > 512) ||
-      new Set(subjects.map(subject => subject.trim().toLowerCase())).size !== subjects.length) {
+      new Set(subjects.map(subject => subject.trim().toLowerCase())).size !== subjects.length ||
+      typeof secret !== "string" || secret.length < 32 || secret.length > 256 ||
+      typeof db?.prepare !== "function" ||
+      !Number.isSafeInteger(now) || now < 0 ||
+      !Number.isSafeInteger(windowMs) || windowMs < 1_000 || windowMs > 86_400_000 ||
+      !Number.isSafeInteger(maxAttempts) || maxAttempts < 1 || maxAttempts > 1_000) {
     return { allowed: false, remaining: 0, resetAt: null };
   }
 
-  let remaining = maxAttempts;
-  let resetAt = null;
-  for (const subject of subjects) {
-    const result = await checkAccountRateLimit(
-      db, scope, subject, secret, now, windowMs, maxAttempts
-    );
-    if (!result.allowed) {
-      return { allowed: false, remaining: 0, resetAt: result.resetAt };
+  try {
+    const windowStart = Math.floor(now / windowMs) * windowMs;
+    const windowEnd = windowStart + windowMs;
+    if (!Number.isSafeInteger(windowEnd)) {
+      return { allowed: false, remaining: 0, resetAt: null };
     }
-    remaining = Math.min(remaining, result.remaining);
-    resetAt = resetAt === null ? result.resetAt : Math.min(resetAt, result.resetAt);
+
+    const hmacKey = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+    );
+    const hashes = [];
+    for (const subject of subjects) {
+      const digest = await crypto.subtle.sign(
+        "HMAC", hmacKey,
+        new TextEncoder().encode(`${scope}:${subject.trim().toLowerCase()}`)
+      );
+      hashes.push([...new Uint8Array(digest)]
+        .map(byte => byte.toString(16).padStart(2, "0")).join(""));
+    }
+
+    // One SQLite statement checks every bucket before changing any bucket.
+    // If even one subject is already capped, the statement writes nothing.
+    const values = subjects.map(() => "(?, ?, ?, ?, ?)").join(", ");
+    const sql =
+      "WITH incoming(scope, subject_hash, window_start, window_end, updated_at) AS " +
+      "(VALUES " + values + "), eligible AS (" +
+      "SELECT 1 WHERE NOT EXISTS (" +
+      "SELECT 1 FROM account_rate_limits current JOIN incoming i " +
+      "ON current.scope = i.scope AND current.subject_hash = i.subject_hash " +
+      "AND current.window_start = i.window_start " +
+      "WHERE current.attempt_count >= ?" +
+      ")) INSERT INTO account_rate_limits " +
+      "(scope, subject_hash, window_start, window_end, attempt_count, updated_at) " +
+      "SELECT scope, subject_hash, window_start, window_end, 1, updated_at " +
+      "FROM incoming WHERE EXISTS (SELECT 1 FROM eligible) " +
+      "ON CONFLICT(scope, subject_hash, window_start) DO UPDATE SET " +
+      "attempt_count = account_rate_limits.attempt_count + 1, " +
+      "updated_at = excluded.updated_at " +
+      "WHERE account_rate_limits.attempt_count < ? " +
+      "RETURNING scope, subject_hash, attempt_count, window_end";
+    const bindings = [];
+    for (const hash of hashes) {
+      bindings.push(scope, hash, windowStart, windowEnd, now);
+    }
+    bindings.push(maxAttempts, maxAttempts);
+
+    const result = await db.prepare(sql).bind(...bindings).all();
+    const rows = result?.results;
+    if (!Array.isArray(rows) || rows.length !== subjects.length) {
+      return { allowed: false, remaining: 0, resetAt: windowEnd };
+    }
+
+    const expectedHashes = new Set(hashes);
+    let remaining = maxAttempts;
+    for (const row of rows) {
+      if (row?.scope !== scope || !expectedHashes.delete(row.subject_hash) ||
+          !Number.isSafeInteger(row.attempt_count) ||
+          row.attempt_count < 1 || row.attempt_count > maxAttempts ||
+          row.window_end !== windowEnd) {
+        return { allowed: false, remaining: 0, resetAt: windowEnd };
+      }
+      remaining = Math.min(remaining, maxAttempts - row.attempt_count);
+    }
+    if (expectedHashes.size !== 0) {
+      return { allowed: false, remaining: 0, resetAt: windowEnd };
+    }
+    return { allowed: true, remaining, resetAt: windowEnd };
+  } catch {
+    return { allowed: false, remaining: 0, resetAt: null };
   }
-  return { allowed: true, remaining, resetAt };
 }
 
 
