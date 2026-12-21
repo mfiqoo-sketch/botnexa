@@ -394,13 +394,18 @@ export async function consumeOneTimeToken(token, expectedPurpose, db, now = Date
   const maximumAge = expectedPurpose === "verify_email"
     ? EMAIL_VERIFICATION_TOKEN_MAX_AGE_MS
     : PASSWORD_RESET_TOKEN_MAX_AGE_MS;
-  const record = await db.prepare(
-    "UPDATE account_tokens SET consumed_at = ? " +
-    "WHERE token_hash = ? AND purpose = ? AND consumed_at IS NULL " +
-    "AND created_at <= ? AND expires_at > ? AND expires_at > created_at " +
-    "AND expires_at - created_at <= ? " +
-    "RETURNING user_id, purpose, created_at, expires_at, consumed_at"
-  ).bind(now, tokenHash, expectedPurpose, now, now, maximumAge).first();
+  let record;
+  try {
+    record = await db.prepare(
+      "UPDATE account_tokens SET consumed_at = ? " +
+      "WHERE token_hash = ? AND purpose = ? AND consumed_at IS NULL " +
+      "AND created_at <= ? AND expires_at > ? AND expires_at > created_at " +
+      "AND expires_at - created_at <= ? " +
+      "RETURNING user_id, purpose, created_at, expires_at, consumed_at"
+    ).bind(now, tokenHash, expectedPurpose, now, now, maximumAge).first();
+  } catch {
+    return null;
+  }
 
   if (!isOneTimeTokenRecordActive({
     ...record,
@@ -426,8 +431,14 @@ export async function issueOneTimeToken(userId, purpose, db, now = Date.now()) {
   const maximumAge = purpose === "verify_email"
     ? EMAIL_VERIFICATION_TOKEN_MAX_AGE_MS
     : PASSWORD_RESET_TOKEN_MAX_AGE_MS;
-  const token = createOneTimeToken();
-  const tokenHash = await hashOneTimeToken(token);
+  let token;
+  let tokenHash;
+  try {
+    token = createOneTimeToken();
+    tokenHash = await hashOneTimeToken(token);
+  } catch {
+    return null;
+  }
   const expiresAt = now + maximumAge;
   if (!Number.isSafeInteger(expiresAt)) return null;
 
@@ -437,10 +448,15 @@ export async function issueOneTimeToken(userId, purpose, db, now = Date.now()) {
   const values = purpose === "verify_email"
     ? [tokenHash, userId, purpose, now, expiresAt, userId]
     : [tokenHash, userId, purpose, now, expiresAt, userId, now];
-  const result = await db.prepare(
-    "INSERT INTO account_tokens (token_hash, user_id, purpose, created_at, expires_at) " +
-    "SELECT ?, ?, ?, ?, ? FROM users WHERE id = ? AND " + eligibility
-  ).bind(...values).run();
+  let result;
+  try {
+    result = await db.prepare(
+      "INSERT INTO account_tokens (token_hash, user_id, purpose, created_at, expires_at) " +
+      "SELECT ?, ?, ?, ?, ? FROM users WHERE id = ? AND " + eligibility
+    ).bind(...values).run();
+  } catch {
+    return null;
+  }
 
   const changes = result?.meta?.changes ?? result?.changes ?? 0;
   if (!Number.isSafeInteger(changes) || changes !== 1) return null;
