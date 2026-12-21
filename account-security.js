@@ -887,3 +887,25 @@ export function buildAccountRateLimitSubjects(request, emailValue) {
   if (!email || !ip) return null;
   return [email, ip];
 }
+
+/**
+ * Route-ready fail-closed limiter: derive both required subjects from the
+ * request and email, then enforce both buckets. Missing secret, trusted IP,
+ * database or malformed input always denies; callers must check allowed.
+ */
+export async function checkAccountRequestRateLimit(
+  request, emailValue, db, scope, secret, now = Date.now(), windowMs = 60_000, maxAttempts = 5
+) {
+  try {
+    if (typeof secret !== "string" || secret.length < 32 || secret.length > 256) {
+      return { allowed: false, remaining: 0, resetAt: null };
+    }
+    const subjects = buildAccountRateLimitSubjects(request, emailValue);
+    if (!subjects) return { allowed: false, remaining: 0, resetAt: null };
+    return await checkAccountRateLimitSubjects(
+      db, scope, subjects, secret, now, windowMs, maxAttempts
+    );
+  } catch {
+    return { allowed: false, remaining: 0, resetAt: null };
+  }
+}
