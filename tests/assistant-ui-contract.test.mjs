@@ -6,6 +6,7 @@ const html = fs.readFileSync("welcome.html", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const voice = fs.readFileSync("piper-urdu.js", "utf8");
 const avatar = fs.readFileSync("rimsey-avatar.svg", "utf8");
+const serviceWorker = fs.readFileSync("service-worker.js", "utf8");
 
 test("Rimsey identity is consistent in the assistant UI and model prompt", () => {
   assert.match(html, /Rimsey AI/);
@@ -49,4 +50,13 @@ test("ordinary microphone input remains available while phone-call mode is hidde
   assert.match(html, /id="micBtn"/);
   assert.ok(html.includes("#liveTalkBtn,.live-call-screen{display:none!important}"));
   assert.doesNotMatch(html, /textContent="END TALK"/);
+});
+
+
+test("PWA shell caches the current Rimsey assistant assets", () => {
+  assert.match(serviceWorker, /botnexa-shell-v13/);
+  assert.match(serviceWorker, /new URL\("rimsey-avatar\.svg", APP_BASE\)/);
+  assert.match(serviceWorker, /new URL\("welcome\.html", APP_BASE\)/);
+  assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
+  assert.doesNotMatch(serviceWorker, /emmy-avatar\.svg|sophia-avatar\.svg/);
 });
