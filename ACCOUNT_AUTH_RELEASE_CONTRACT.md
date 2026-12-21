@@ -4,7 +4,7 @@
 
 Release contract and implementation status. The current global `/admin` login remains the only production dashboard sign-in. The account foundation schema is still a draft and has not been applied to production D1. Account and tenant-cloud routes exist in Worker source, but are now protected by the `ACCOUNT_AUTH_ENABLED === "true"` release flag; when the flag is absent (the default production state), every `/account/*` route returns 503 before touching D1.
 
-Implemented in source and covered by automated tests: password hashing, session creation/authentication/revocation, one-time token generation/hash/consumption/issuance, email verification, password reset with session revocation, and membership authorization. Source-level routes now include `GET /account/me`, `POST /account/logout`, `GET /account/businesses`, and `GET/PUT /account/businesses/:businessId/profile`. They remain unavailable in production until the account schema is reviewed and deployed.
+Implemented in source and covered by automated tests: password hashing, session creation/authentication/revocation, one-time token generation/hash/consumption/issuance, email verification, password reset with session revocation, and membership authorization. Worker routes include `GET /account/me`, `POST /account/logout`, `GET /account/businesses`, `GET/PUT /account/businesses/:businessId/profile`, tenant-scoped Services APIs, and tenant-scoped AI Studio APIs. All `/account/*` routes are deployed behind the default-off `ACCOUNT_AUTH_ENABLED === "true"` release gate and return 503 before D1 access unless explicitly enabled.
 
 ## Decisions already encoded in reviewed helpers
 
@@ -45,11 +45,11 @@ All write endpoints must require JSON content type, strict request-size limits, 
 
 | Source route | Current implementation | Production status |
 |---|---|---|
-| `GET /account/me` | Returns only authenticated user ID after session validation. | Not deployed; requires account schema. |
-| `POST /account/logout` | Revokes current D1 session and clears hardened cookie. | Not deployed; requires account schema. |
-| `GET /account/businesses` | Lists only active businesses linked to the authenticated user. | Not deployed; requires account schema. |
-| `GET /account/businesses/:businessId/profile` | Reads a profile only after exact membership authorization. | Not deployed; requires account schema. |
-| `PUT /account/businesses/:businessId/profile` | Owner/admin only; same-origin, bounded JSON; updates only the authorized active business. | Not deployed; requires account schema. |
+| `GET /account/me` | Returns only authenticated user ID after session validation. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
+| `POST /account/logout` | Revokes current D1 session and clears hardened cookie. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
+| `GET /account/businesses` | Lists only active businesses linked to the authenticated user. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
+| `GET /account/businesses/:businessId/profile` | Reads a profile only after exact membership authorization. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
+| `PUT /account/businesses/:businessId/profile` | Owner/admin only; same-origin, bounded JSON; updates only the authorized active business. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
 
 The following self-service flows are not yet exposed as Worker routes:
 
