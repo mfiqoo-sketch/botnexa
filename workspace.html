@@ -286,7 +286,8 @@ body{background:radial-gradient(ellipse at 8% 0%,#64e7ff12,transparent 34%),radi
 .card:hover{animation:rgb-ambient 4s ease-in-out infinite}
 @media(prefers-reduced-motion:reduce){.card:hover{animation:none}}
 @media(max-width:800px){.side{background:#10151cf5;border-bottom-color:#68748255;box-shadow:0 8px 25px #0007}.nav-wrap{background:#111820ed;border-color:#68748277;box-shadow:0 14px 45px #000b,0 0 22px #64e7ff12,0 0 25px #a78bfa10;backdrop-filter:blur(18px)}}
-</style>\n<style id="botnexa-final-rgb-nav">
+</style>
+<style id="botnexa-final-rgb-nav">
 /* Final premium navigation and multicolor RGB identity */
 .top{display:none}
 .side{padding:17px 12px 12px;gap:0}
@@ -838,13 +839,13 @@ body{background-color:var(--bnx-black)!important}
  <header class="workspace-topbar">
  <div class="workspace-topbar-left">
   <button class="topbar-icon" id="sidebarToggle" type="button" aria-label="Toggle sidebar" aria-pressed="false" title="Collapse navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <div class="workspace-breadcrumb"><span>BOTNEXA</span><i>/</i><strong id="workspaceCurrentTitle">Overview</strong></div>
+  <button class="topbar-icon workspace-home-back" id="workspaceHomeBack" type="button" aria-label="Home" title="Home"><svg id="workspaceHomeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><svg id="workspaceBackIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="m15 18-6-6 6-6M9 12h12"/></svg></button>
  </div>
  <div class="workspace-topbar-right">
   <span class="workspace-live"><i></i> WORKSPACE READY</span>
-  <button class="topbar-action" id="installAppBtn" type="button">＋ <span>Install App</span></button><span id="installStatus" class="install-status" role="status" aria-live="polite"></span>
+  <button class="topbar-action install-app-action" id="installAppBtn" type="button" aria-label="Install BotNexa app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg><span>Install App</span></button><span id="installStatus" class="install-status" role="status" aria-live="polite"></span>
   <a class="topbar-action emmy-ai-shortcut" href="./welcome.html?assistant=open" aria-label="Open Emmy AI assistant"><svg class="emmy-ai-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="emmyAiGradient" x1="3" y1="29" x2="29" y2="3" gradientUnits="userSpaceOnUse"><stop stop-color="#38d9ff"/><stop offset=".52" stop-color="#9b7bff"/><stop offset="1" stop-color="#ff62cf"/></linearGradient></defs><path d="M16 2.8 19.1 11l8.1 3.2-8.1 3.1-3.1 8.2-3.2-8.2-8.1-3.1 8.1-3.2L16 2.8Z" fill="none" stroke="url(#emmyAiGradient)" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="14.2" r="2.1" fill="url(#emmyAiGradient)"/><path d="m25.3 21.2 1.2 3.1 3.1 1.2-3.1 1.2-1.2 3.1-1.2-3.1-3.1-1.2 3.1-1.2 1.2-3.1Z" fill="#ff62cf"/></svg><span>Emmy AI</span></a>
-  <button class="topbar-action" type="button" data-page="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Business profile</span></button>
+  <button class="topbar-action" id="businessProfileShortcut" type="button" data-page="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Business profile</span></button>
   <button class="topbar-icon" type="button" data-page="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 1 0-14 0 7 7 0 0 0 14 0M12 2v3m0 14v3m10-10h-3M5 12H2"/></svg></button>
  </div>
 </header>
@@ -958,21 +959,22 @@ body{background-color:var(--bnx-black)!important}
 </div>
 <script>
 const labels={overview:"Overview","ai-studio":"AI Studio",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",projects:"Projects","file-analysis":"File Analysis",settings:"Settings",support:"Help & Support"};
-function openPage(name){if(!labels[name])return;document.querySelector(".more-menu")?.removeAttribute("open");document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===name));const crumbName=document.getElementById("crumbName");if(crumbName)crumbName.textContent=labels[name];const statusCurrent=document.getElementById("statusCurrent");if(statusCurrent)statusCurrent.textContent=labels[name];const workspaceTitle=document.getElementById("workspaceCurrentTitle");if(workspaceTitle)workspaceTitle.textContent=labels[name];if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);}
+let currentWorkspacePage=location.hash.slice(1);if(!labels[currentWorkspacePage])currentWorkspacePage="overview";const workspacePageHistory=[];function syncWorkspaceNav(){const home=currentWorkspacePage==="overview";const homeIcon=document.getElementById("workspaceHomeIcon"),backIcon=document.getElementById("workspaceBackIcon"),navButton=document.getElementById("workspaceHomeBack");if(homeIcon)homeIcon.hidden=!home;if(backIcon)backIcon.hidden=home;if(navButton){navButton.setAttribute("aria-label",home?"Home":"Back");navButton.title=home?"Home":"Back";}const title=document.getElementById("workspaceCurrentTitle");if(title)title.textContent=labels[currentWorkspacePage]||"Overview";}function openPage(name,options={}){if(!labels[name])return;if(name!==currentWorkspacePage&&!options.fromHistory)workspacePageHistory.push(currentWorkspacePage);currentWorkspacePage=name;document.querySelector(".more-menu")?.removeAttribute("open");document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===name));const statusCurrent=document.getElementById("statusCurrent");if(statusCurrent)statusCurrent.textContent=labels[name];if(location.hash!=="#"+name)history.replaceState({workspacePage:name},"","#"+name);syncWorkspaceNav();}document.getElementById("workspaceHomeBack")?.addEventListener("click",()=>{if(currentWorkspacePage==="overview"){openPage("overview");return;}const previous=workspacePageHistory.pop();openPage(previous&&labels[previous]?previous:"overview");});window.addEventListener("popstate",()=>{const page=location.hash.slice(1);if(labels[page])openPage(page,{fromHistory:true});});
 const installButton=document.getElementById("installAppBtn");
 const installStatus=document.getElementById("installStatus");
 let pendingInstallPrompt=null;
 const standaloneMode=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 const appleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(installButton){
- if(standaloneMode)installButton.hidden=true;
+ if(standaloneMode){installButton.disabled=true;installButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Installed</span>';if(installStatus)installStatus.textContent="BotNexa is installed on this device.";}
  window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();pendingInstallPrompt=event;installButton.hidden=false;});
- window.addEventListener("appinstalled",()=>{pendingInstallPrompt=null;installButton.hidden=true;if(installStatus)installStatus.textContent="BotNexa installed.";});
+ window.addEventListener("appinstalled",()=>{pendingInstallPrompt=null;installButton.disabled=true;installButton.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg><span>Installed</span>';if(installStatus)installStatus.textContent="BotNexa installed.";});
  installButton.addEventListener("click",async()=>{
-  if(pendingInstallPrompt){pendingInstallPrompt.prompt();const choice=await pendingInstallPrompt.userChoice;if(installStatus)installStatus.textContent=choice.outcome==="accepted"?"Installation started.":"Installation cancelled.";pendingInstallPrompt=null;return;}
-  if(installStatus)installStatus.textContent=appleMobile?"Safari: Share → Add to Home Screen.":"Open browser menu (⋮) → Install app / Add to Home screen.";
+  if(pendingInstallPrompt){const promptEvent=pendingInstallPrompt;pendingInstallPrompt=null;await promptEvent.prompt();const choice=await promptEvent.userChoice;if(installStatus)installStatus.textContent=choice.outcome==="accepted"?"Installation started.":"Installation cancelled.";return;}
+  if(installStatus)installStatus.textContent=appleMobile?"Safari: tap Share, then choose Add to Home Screen.":"Installation is not available in this browser yet. Open the browser menu (⋮) and choose Install app or Add to Home screen.";
  });
 }
+syncWorkspaceNav();
 document.getElementById("sidebarToggle")?.addEventListener("click",()=>{const app=document.querySelector(".app");const button=document.getElementById("sidebarToggle");const collapsed=app.classList.toggle("sidebar-collapsed");button.setAttribute("aria-pressed",String(collapsed));button.title=collapsed?"Expand navigation":"Collapse navigation";});
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>openPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();openPage(a.dataset.go)}));
