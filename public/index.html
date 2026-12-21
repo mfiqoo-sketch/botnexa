@@ -1349,6 +1349,7 @@ function restoreChat(){
 function resetChatSession(){
  chatSessionVersion++;
  if(activeChatController){activeChatController.abort();activeChatController=null;}
+ setBusy(false);
  chatHistory.length=0;conversationId=null;
  try{localStorage.removeItem(historyKey);}catch(e){}
  if(activeSpeechRun){try{activeSpeechRun.cancel();}catch(e){}}
