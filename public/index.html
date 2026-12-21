@@ -1010,7 +1010,9 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 
 
 .sd-search input{width:calc(100% - 54px);border:0;outline:0;background:transparent;color:#f4f7fb;font:inherit;font-size:12px;padding:0 7px}.sd-search input::placeholder{color:#aabbd0}.sd-search:focus-within{border-color:#75caff;box-shadow:0 0 0 3px #168bff22}.sd-install{border:1px solid #6e9ac7;border-radius:11px;padding:9px 13px;background:linear-gradient(110deg,#dceeff,#80a8d3);color:#0b1726;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}.sd-install:hover{filter:brightness(1.08)}.sd-install[hidden]{display:none}.sd-file-icon{font-size:27px;color:#bcecff}.sd-file[hidden]{display:none!important}.install-status{min-height:18px;margin:7px 0 0!important;text-align:right;font-size:10px;color:#a9bdd3}.sd-file-grid{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){.sd-topline{gap:7px}.sd-search{width:auto;flex:1;min-width:0;padding:9px 8px}.sd-search kbd{display:none}.sd-install{padding:9px 10px;font-size:10px}.sd-file-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* Lightweight mobile mode: avoid costly blur/compositing on mid-range phones. */\n@media(max-width:760px){.top,.window,.appearance-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body.assistant-open .site{filter:none!important}body.assistant-open::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}\n
+/* Lightweight mobile mode: avoid costly blur/compositing on mid-range phones. */
+@media(max-width:760px){.top,.window,.appearance-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body.assistant-open .site{filter:none!important}body.assistant-open::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+
 /* Emmy chat: final mobile containment and premium red/black skin */
 #chatWindow{
  width:min(410px,calc(100vw - 20px))!important;
@@ -1075,6 +1077,18 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
  #chatWindow .welcome{padding:11px!important}
 }
 
+
+/* Final guardrails for older welcome markup and narrow Android screens */
+#chatWindow{width:min(390px,calc(100vw - 20px))!important;height:min(570px,calc(100dvh - 96px - env(safe-area-inset-bottom)))!important;max-height:78dvh!important;right:10px!important;bottom:calc(68px + env(safe-area-inset-bottom))!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+#chatWindow .chat-body{min-height:0!important;flex:1 1 auto!important;overflow-x:hidden!important;overflow-y:auto!important}
+#chatWindow .welcome{width:100%!important;max-width:100%!important;min-width:0!important;overflow:hidden!important}
+#chatWindow .welcome img{width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;max-height:32px!important;flex:0 0 32px!important;object-fit:cover!important;border-radius:50%!important}
+#chatWindow .welcome-top{display:flex!important;align-items:center!important;flex-wrap:wrap!important;min-width:0!important;overflow-wrap:anywhere!important}
+#chatWindow .welcome p{max-width:100%!important;overflow-wrap:anywhere!important}
+#chatWindow .live-call-screen{display:none!important}
+#chatWindow .window-head{flex:0 0 auto!important}
+#chatWindow .composer-wrap{flex:0 0 auto!important}
+@media(max-width:620px){#chatWindow{width:calc(100vw - 20px)!important;height:min(540px,calc(100dvh - 92px - env(safe-area-inset-bottom)))!important;right:10px!important;bottom:calc(64px + env(safe-area-inset-bottom))!important}#chatWindow .chat-body{padding:10px!important}#chatWindow .composer-wrap{padding:7px 8px calc(7px + env(safe-area-inset-bottom))!important}}
 </style>
 </head>
 <body>
