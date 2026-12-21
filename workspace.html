@@ -2157,5 +2157,160 @@ body[data-bnx-theme="light"] .panel .record-row,body[data-bnx-theme="light"] .pa
 }
 </style>
 
+
+<style id="botnexa-all-open-modules-red-neon">
+/* Apply the approved Red Neon visual system to every opened workspace module.
+   Keep the homepage/header controls and approved button sizing unchanged. */
+:root:not([data-bnx-theme="light"]) .panel{
+ color:#f5edef!important;
+}
+:root:not([data-bnx-theme="light"]) .panel h1,
+:root:not([data-bnx-theme="light"]) .panel h2,
+:root:not([data-bnx-theme="light"]) .panel h3,
+:root:not([data-bnx-theme="light"]) .panel h4,
+:root:not([data-bnx-theme="light"]) .panel strong,
+:root:not([data-bnx-theme="light"]) .panel legend{
+ color:#fff0f1!important;
+}
+:root:not([data-bnx-theme="light"]) .panel p,
+:root:not([data-bnx-theme="light"]) .panel small,
+:root:not([data-bnx-theme="light"]) .panel label,
+:root:not([data-bnx-theme="light"]) .panel .muted,
+:root:not([data-bnx-theme="light"]) .panel .section-copy{
+ color:#c4afb2!important;
+}
+:root:not([data-bnx-theme="light"]) .panel .card,
+:root:not([data-bnx-theme="light"]) .panel .stat,
+:root:not([data-bnx-theme="light"]) .panel .notice,
+:root:not([data-bnx-theme="light"]) .panel .empty,
+:root:not([data-bnx-theme="light"]) .panel .record-row,
+:root:not([data-bnx-theme="light"]) .panel .quick a,
+:root:not([data-bnx-theme="light"]) .panel [class*="card"],
+:root:not([data-bnx-theme="light"]) .panel [class*="module"],
+:root:not([data-bnx-theme="light"]) .panel [class*="widget"],
+:root:not([data-bnx-theme="light"]) .panel [class*="section-box"]{
+ background:linear-gradient(145deg,#19090d,#0b0708)!important;
+ border-color:rgba(255,55,70,.48)!important;
+ color:#f5edef!important;
+ box-shadow:0 0 0 1px rgba(255,40,56,.06) inset,0 7px 22px rgba(0,0,0,.35),0 0 13px rgba(255,25,45,.07)!important;
+}
+:root:not([data-bnx-theme="light"]) .panel button,
+:root:not([data-bnx-theme="light"]) .panel .btn,
+:root:not([data-bnx-theme="light"]) .panel [role="button"],
+:root:not([data-bnx-theme="light"]) .panel input[type="button"],
+:root:not([data-bnx-theme="light"]) .panel input[type="submit"]{
+ background:linear-gradient(145deg,#260b11,#100608)!important;
+ color:#ffecef!important;
+ border:1px solid #a92a38!important;
+ box-shadow:0 0 10px rgba(255,25,45,.12)!important;
+}
+:root:not([data-bnx-theme="light"]) .panel button:hover,
+:root:not([data-bnx-theme="light"]) .panel .btn:hover,
+:root:not([data-bnx-theme="light"]) .panel [role="button"]:hover{
+ border-color:#ff5260!important;
+ box-shadow:0 0 15px rgba(255,35,55,.28)!important;
+}
+:root:not([data-bnx-theme="light"]) .panel input:not([type="checkbox"]):not([type="radio"]),
+:root:not([data-bnx-theme="light"]) .panel select,
+:root:not([data-bnx-theme="light"]) .panel textarea{
+ background:#090607!important;
+ color:#fff0f1!important;
+ border:1px solid #69232d!important;
+}
+:root:not([data-bnx-theme="light"]) .panel input:focus,
+:root:not([data-bnx-theme="light"]) .panel select:focus,
+:root:not([data-bnx-theme="light"]) .panel textarea:focus{
+ border-color:#ff4b59!important;
+ box-shadow:0 0 0 3px rgba(255,38,55,.16)!important;
+ outline:none!important;
+}
+:root:not([data-bnx-theme="light"]) .panel a,
+:root:not([data-bnx-theme="light"]) .panel .accent,
+:root:not([data-bnx-theme="light"]) .panel [class*="accent"]{
+ color:#ff6873!important;
+}
+:root:not([data-bnx-theme="light"]) .panel hr,
+:root:not([data-bnx-theme="light"]) .panel table,
+:root:not([data-bnx-theme="light"]) .panel th,
+:root:not([data-bnx-theme="light"]) .panel td,
+:root:not([data-bnx-theme="light"]) .panel tr{
+ border-color:rgba(255,65,78,.34)!important;
+}
+:root:not([data-bnx-theme="light"]) .panel th{
+ background:#210a0f!important;color:#ffe7e9!important;
+}
+:root:not([data-bnx-theme="light"]) .panel td{
+ background:rgba(15,7,9,.72)!important;color:#eadcdf!important;
+}
+:root:not([data-bnx-theme="light"]) .panel svg,
+:root:not([data-bnx-theme="light"]) .panel svg path,
+:root:not([data-bnx-theme="light"]) .panel svg circle,
+:root:not([data-bnx-theme="light"]) .panel svg rect,
+:root:not([data-bnx-theme="light"]) .panel svg line{
+ stroke:#ff5965!important;
+}
+:root:not([data-bnx-theme="light"]) .panel [class*="icon"]{
+ color:#ff5965!important;border-color:rgba(255,65,78,.55)!important;
+}
+:root:not([data-bnx-theme="light"]) .panel .status,
+:root:not([data-bnx-theme="light"]) .panel [class*="badge"],
+:root:not([data-bnx-theme="light"]) .panel [class*="tag"]{
+ border-color:#9b303c!important;background:#260d12!important;color:#ff9aa2!important;
+}
+/* Day Mode: retain the approved muted silver/light-grey palette in every module. */
+:root[data-bnx-theme="light"] .panel{
+ color:#34363b!important;
+}
+:root[data-bnx-theme="light"] .panel h1,
+:root[data-bnx-theme="light"] .panel h2,
+:root[data-bnx-theme="light"] .panel h3,
+:root[data-bnx-theme="light"] .panel h4,
+:root[data-bnx-theme="light"] .panel strong{
+ color:#34363b!important;
+}
+:root[data-bnx-theme="light"] .panel p,
+:root[data-bnx-theme="light"] .panel small,
+:root[data-bnx-theme="light"] .panel label,
+:root[data-bnx-theme="light"] .panel .muted{
+ color:#696d75!important;
+}
+:root[data-bnx-theme="light"] .panel .card,
+:root[data-bnx-theme="light"] .panel .stat,
+:root[data-bnx-theme="light"] .panel .notice,
+:root[data-bnx-theme="light"] .panel .empty,
+:root[data-bnx-theme="light"] .panel .record-row,
+:root[data-bnx-theme="light"] .panel .quick a,
+:root[data-bnx-theme="light"] .panel [class*="card"],
+:root[data-bnx-theme="light"] .panel [class*="module"],
+:root[data-bnx-theme="light"] .panel [class*="widget"],
+:root[data-bnx-theme="light"] .panel [class*="section-box"]{
+ background:linear-gradient(145deg,#dfe1e5,#caced4)!important;
+ color:#34363b!important;border-color:#c1a9ae!important;
+ box-shadow:0 5px 16px rgba(41,43,48,.09),inset 0 1px rgba(255,255,255,.4)!important;
+}
+:root[data-bnx-theme="light"] .panel button,
+:root[data-bnx-theme="light"] .panel .btn,
+:root[data-bnx-theme="light"] .panel [role="button"],
+:root[data-bnx-theme="light"] .panel input[type="button"],
+:root[data-bnx-theme="light"] .panel input[type="submit"]{
+ background:linear-gradient(145deg,#e1e2e6,#caced4)!important;
+ color:#39363b!important;border:1px solid #c87983!important;
+}
+:root[data-bnx-theme="light"] .panel input:not([type="checkbox"]):not([type="radio"]),
+:root[data-bnx-theme="light"] .panel select,
+:root[data-bnx-theme="light"] .panel textarea{
+ background:#d0d2d7!important;color:#34363b!important;border-color:#bcbfc6!important;
+}
+:root[data-bnx-theme="light"] .panel a,
+:root[data-bnx-theme="light"] .panel [class*="accent"],
+:root[data-bnx-theme="light"] .panel svg,
+:root[data-bnx-theme="light"] .panel svg path,
+:root[data-bnx-theme="light"] .panel svg circle,
+:root[data-bnx-theme="light"] .panel svg rect,
+:root[data-bnx-theme="light"] .panel svg line{
+ color:#bd2635!important;stroke:#bd2635!important;
+}
+</style>
+
 </body>
 </html>
