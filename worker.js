@@ -1108,11 +1108,12 @@ export default {
 
     if (method === "OPTIONS") {
       const origin = request.headers.get("Origin");
-      if (origin !== "https://mfiqoo-sketch.github.io") {
+      const allowedOrigin = origin === "https://mfiqoo-sketch.github.io" || origin === url.origin;
+      if (!origin || !allowedOrigin) {
         return new Response(null, { status: 403, headers: securityHeaders });
       }
       const requestedMethod = request.headers.get("Access-Control-Request-Method");
-      const allowedMethods = new Set(["GET", "POST", "PUT"]);
+      const allowedMethods = new Set(["GET", "POST", "PUT", "DELETE"]);
       if (requestedMethod && !allowedMethods.has(requestedMethod.toUpperCase())) {
         return new Response(null, { status: 405, headers: securityHeaders });
       }
@@ -1121,7 +1122,15 @@ export default {
       if (requestedHeaders.some(header => header !== "content-type")) {
         return new Response(null, { status: 400, headers: securityHeaders });
       }
-      return new Response(null, { headers: { ...securityHeaders, ...corsHeaders } });
+      return new Response(null, {
+        headers: {
+          ...securityHeaders,
+          ...corsHeaders,
+          "Access-Control-Allow-Origin": origin,
+          "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+          "Vary": "Origin"
+        }
+      });
     }
 
     if (path === "/" && method === "GET") {
