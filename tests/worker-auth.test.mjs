@@ -769,3 +769,42 @@ test("chat endpoint fails closed when the rate limiter throws", async () => {
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("same-origin Worker-hosted app preflight allows its own origin and DELETE", async () => {
+  const response = await worker.fetch(new Request("https://botnexa-api.test/api/account/services", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://botnexa-api.test",
+      "Access-Control-Request-Method": "DELETE",
+      "Access-Control-Request-Headers": "content-type"
+    }
+  }), env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://botnexa-api.test");
+  assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /DELETE/);
+});
+
+test("GitHub Pages preflight remains allowed during staged same-origin hosting", async () => {
+  const response = await worker.fetch(new Request("https://botnexa-api.test/api/chat", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://mfiqoo-sketch.github.io",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "content-type"
+    }
+  }), env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://mfiqoo-sketch.github.io");
+});
+
+test("untrusted origins remain blocked from Worker preflight", async () => {
+  const response = await worker.fetch(new Request("https://botnexa-api.test/api/chat", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://attacker.example",
+      "Access-Control-Request-Method": "POST"
+    }
+  }), env);
+  assert.equal(response.status, 403);
+});
