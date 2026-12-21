@@ -108,3 +108,9 @@ test("Urdu-script replies use the local Urdu voice engine", () => {
   assert.match(html, /if\(isUrdu&&window\.BotNexaUrduVoice\)/);
   assert.doesNotMatch(html, /const isUrdu=\/\[\\\\u0600-\\\\u06FF\]/);
 });
+
+test("Rimsey reply audio control remains visible while status clutter stays hidden", () => {
+  assert.match(html, /\.message-speak\{display:inline-grid/);
+  assert.doesNotMatch(html, /\.message-speak,\.call-status[^\{]*\{display:none!important\}/);
+  assert.match(html, /speak\.addEventListener\("click"/);
+});
