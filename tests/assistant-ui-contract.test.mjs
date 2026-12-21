@@ -53,6 +53,12 @@ test("ordinary microphone input remains available while phone-call mode is hidde
 });
 
 
+test("voice input offers English and Roman Urdu without Urdu-script UI", () => {
+  assert.match(html, /<select id="voiceLanguage" class="voice-language"[^>]*>[\\s\\S]*?<option value="en-US">English<\\/option>[\\s\\S]*?<option value="ur-PK" selected>Roman Urdu<\\/option>/);
+  assert.doesNotMatch(html, /id="voiceLanguage"[^>]*hidden/);
+  assert.match(html, /recognition\\.lang=voiceLanguage\\?\\.value/);
+});
+
 test("PWA shell caches the current Rimsey assistant assets", () => {
   assert.match(serviceWorker, /botnexa-shell-v13/);
   assert.match(serviceWorker, /new URL\("rimsey-avatar\.svg", APP_BASE\)/);
