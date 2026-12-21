@@ -41,10 +41,10 @@
     },
     {
       "@type": "Question",
-      "name": "How does Emmy answer questions about a business?",
+      "name": "How does Rimsey answer questions about a business?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Emmy can use the business information configured in that business profile, such as services, pricing and frequently asked questions. Businesses should keep this information accurate and up to date."
+        "text": "Rimsey can use the business information configured in that business profile, such as services, pricing and frequently asked questions. Businesses should keep this information accurate and up to date."
       }
     },
     {
@@ -839,7 +839,7 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
 /* Voice interface cleanup: keep only the essential call controls. */
 .message-speak,.call-status,.call-audio-test,.call-hint,.call-equalizer,.voice-live,.composer-note,.char-count,.typing{display:none!important}
 
-/* Emmy compact premium assistant modal */
+/* Rimsey compact premium assistant modal */
 body.assistant-open{overflow:hidden!important;overscroll-behavior:none;touch-action:none}
 body.assistant-open .site{filter:blur(2px) brightness(.98) saturate(.92);pointer-events:none;user-select:none}\nbody.assistant-open .chat-body{touch-action:pan-y;overscroll-behavior:contain}
 body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;background:#080b10a8;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);pointer-events:none}
@@ -858,7 +858,7 @@ body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;backgrou
 .launcher-ring{display:none}.call-avatar-img{width:88px;height:88px;border:3px solid #c8d0d8;box-shadow:0 0 25px #aeb9c044}.call-name{font-size:18px;letter-spacing:.2px}
 @media(max-width:620px){.window{right:14px;bottom:calc(78px + env(safe-area-inset-bottom));width:calc(100vw - 28px);height:min(490px,calc(100dvh - 96px - env(safe-area-inset-bottom)));border-radius:20px}.window-head{padding:10px 11px}.launcher{width:49px;height:49px;right:15px;bottom:15px}.launcher[aria-expanded="true"]{width:40px;height:40px;right:19px;bottom:19px}}
 
-/* Single-entry Emmy assistant: compact silver glass UI */
+/* Single-entry Rimsey assistant: compact silver glass UI */
 .window{z-index:40;width:min(338px,calc(100vw - 30px));height:min(448px,calc(100dvh - 112px));right:16px;bottom:82px;border-radius:21px;border:1px solid #dce4ed66;background:linear-gradient(150deg,#252b32f5,#11161cf7 72%);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:0 28px 90px #000e,0 0 0 1px #ffffff0b,inset 0 1px #ffffff28}
 .window-head{padding:9px 12px;min-height:54px}
 .ai-mark{width:30px;height:30px;padding:1px}
@@ -888,7 +888,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 @media(prefers-reduced-motion:reduce){.launcher,.launcher-ring{animation:none!important}}
 
 
-/* Final compact polish: remove Live Talk and keep Emmy's avatar clean */
+/* Final compact polish: remove Live Talk and keep Rimsey's avatar clean */
 .composer-note,.char-count{display:none!important}
 #liveTalkBtn,.live-call-screen{display:none!important}
 .launcher{padding:1px!important;border:1px solid #aeb9c6!important;background:transparent!important;box-shadow:0 7px 20px #0008!important;animation:none!important}
@@ -1216,7 +1216,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#64e7ff12,transparent 32%),rad
 .window.open .live-dot{animation:rgb-breathe 2.8s ease-in-out infinite;box-shadow:0 0 8px #64e7ff,0 0 14px #a78bfa}
 @media(prefers-reduced-motion:reduce){.window.open .live-dot{animation:none}}
 
-/* Dedicated Emmy Assistant route: real chat UI and live API, no legacy landing shell. */
+/* Dedicated Rimsey Assistant route: real chat UI and live API, no legacy landing shell. */
 body.assistant-direct{min-height:100dvh;height:100dvh;overflow:hidden!important;background:radial-gradient(ellipse at 15% 0%,#18395a 0,transparent 42%),radial-gradient(ellipse at 100% 100%,#35204e 0,transparent 40%),#080b16}
 body.assistant-direct .site,body.assistant-direct .launcher{display:none!important}
 body.assistant-direct::after{display:none!important}
@@ -1255,7 +1255,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
   <p class="appearance-copy">Make BotNexa comfortable to use. These preferences are saved on this device.</p>
   <label class="appearance-field" for="themeSelect"><span>Color theme</span><select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Use device setting</option></select></label>
   <label class="appearance-field" for="motionToggle"><span>Interface animations</span><input id="motionToggle" type="checkbox"></label>
-  <p class="appearance-hint">Global branding and Emmy defaults are managed by the BotNexa Super Admin. Business-specific details are managed separately in Business Admin.</p>
+  <p class="appearance-hint">Global branding and Rimsey defaults are managed by the BotNexa Super Admin. Business-specific details are managed separately in Business Admin.</p>
  </section>
 
  <main class="silver-dashboard" id="dashboard">
@@ -1288,37 +1288,37 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
   </div></section>
  <section class="content-section" id="how-it-works" aria-labelledby="steps-title"><div class="section-heading"><div class="section-kicker">GETTING STARTED</div><h2 id="steps-title">Start with three simple steps</h2><p>Set up your business information, prepare your assistant and organize your customer experience.</p></div><div class="steps-grid">
   <article class="step-card"><div class="step-number">01 · CONNECT</div><h3>Set up your workspace</h3><p>Prepare the business information and settings needed for a useful assistant.</p></article>
-  <article class="step-card"><div class="step-number">02 · CONFIGURE</div><h3>Make Emmy yours</h3><p>Configure the assistant around your business services, common questions and support needs.</p></article>
+  <article class="step-card"><div class="step-number">02 · CONFIGURE</div><h3>Make Rimsey yours</h3><p>Configure the assistant around your business services, common questions and support needs.</p></article>
   <article class="step-card"><div class="step-number">03 · GROW</div><h3>Support your customers</h3><p>Share your chat experience and manage conversations from your workspace.</p></article>
  </div></section>
  <section class="content-section" id="faq" aria-labelledby="faq-title"><div class="section-heading"><div class="section-kicker">Helpful answers</div><h2 id="faq-title">Frequently asked questions</h2><p>What to expect while BotNexa is being developed.</p></div><div class="faq-list">
   <details class="faq-item"><summary>Is the full dashboard ready?</summary><div class="faq-answer">Not yet. The dashboard shown here is a design preview. Features will be connected and tested in stages.</div></details>
-  <details class="faq-item"><summary>Who is Emmy?</summary><div class="faq-answer">Emmy is the AI assistant persona inside the BotNexa platform. BotNexa remains the platform name.</div></details>
+  <details class="faq-item"><summary>Who is Rimsey?</summary><div class="faq-answer">Rimsey is the AI assistant persona inside the BotNexa platform. BotNexa remains the platform name.</div></details>
   <details class="faq-item"><summary>Can businesses register themselves?</summary><div class="faq-answer">Public self-service registration is not open yet. Business profiles are currently managed through the admin area.</div></details>
  </div></section>
  <section class="business-cta" id="business" aria-labelledby="business-title"><div><div class="section-kicker">YOUR NEXT STEP</div><h2 id="business-title">Bring your business into one workspace.</h2><p>Start with your business profile, organize the information your customers need and prepare your AI assistant.</p></div><a class="hero-action primary" href="./workspace.html#overview">Open Workspace ↗</a></section>
  <footer class="footer">BotNexa · Business tools, together · <a href="./privacy.html">Privacy</a> · <a href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login</a></footer>
 </div>
 
-<button class="launcher" id="launcher" aria-label="Open Emmy AI assistant" aria-expanded="false"><span class="launcher-ai-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="bnxCoreGradient" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#F4FFFF"/><stop offset="1" stop-color="#c9b4d7"/></linearGradient></defs><path class="ai-orbit ai-orbit-two" d="M7 27.5C12 11 31 7 40 17" stroke-linecap="round"/><path class="ai-core" d="m24 5 5.2 13.8L43 24l-13.8 5.2L24 43l-5.2-13.8L5 24l13.8-5.2L24 5Z"/><path d="m35.5 32.5 2.1 5.4 5.4 2.1-5.4 2.1-2.1 5.4-2.1-5.4-5.4-2.1 5.4-2.1 2.1-5.4Z" fill="#a98cff"/><circle class="ai-node" cx="24" cy="24" r="2.7"/></svg></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+<button class="launcher" id="launcher" aria-label="Open Rimsey AI assistant" aria-expanded="false"><span class="launcher-ai-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="bnxCoreGradient" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#F4FFFF"/><stop offset="1" stop-color="#c9b4d7"/></linearGradient></defs><path class="ai-orbit ai-orbit-two" d="M7 27.5C12 11 31 7 40 17" stroke-linecap="round"/><path class="ai-core" d="m24 5 5.2 13.8L43 24l-13.8 5.2L24 43l-5.2-13.8L5 24l13.8-5.2L24 5Z"/><path d="m35.5 32.5 2.1 5.4 5.4 2.1-5.4 2.1-2.1 5.4-2.1-5.4-5.4-2.1 5.4-2.1 2.1-5.4Z" fill="#a98cff"/><circle class="ai-node" cx="24" cy="24" r="2.7"/></svg></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 
-<section class="window" id="chatWindow" aria-label="Emmy chat" aria-hidden="true">
+<section class="window" id="chatWindow" aria-label="Rimsey chat" aria-hidden="true">
  <div class="window-head">
   <div class="head-left">
-   <div class="ai-mark"><img src="./emmy-avatar.svg" alt="Emmy AI" class="emmy-portrait"></div>
-   <div><div class="head-title">Emmy AI</div><div class="head-sub"><span class="live-dot"></span> Online</div></div>
+   <div class="ai-mark"><img src="./emmy-avatar.svg" alt="Rimsey AI" class="emmy-portrait"></div>
+   <div><div class="head-title">Rimsey AI</div><div class="head-sub"><span class="live-dot"></span> Online</div></div>
   </div>
-  <button class="close" id="directAssistantClose" type="button" aria-label="Close Emmy AI" title="Back to workspace">×</button>
+  <button class="close" id="directAssistantClose" type="button" aria-label="Close Rimsey AI" title="Back to workspace">×</button>
 </div>
  <div class="chat-body" id="chatBody" aria-live="polite">
   <div class="welcome">
    <div class="welcome-top"><img class="mini-avatar" src="./emmy-avatar.svg" alt=""> السلام علیکم!</div>
-   <p>میں ایمی ہوں۔ آپ کی کیا مدد کر سکتی ہوں؟</p>
+   <p>میں رمسی ہوں۔ آپ کی کیا مدد کر سکتی ہوں؟</p>
   </div>
  </div>
  <div class="live-call-screen" id="liveCallScreen" aria-live="polite">
   <div class="call-orbit"><div class="call-orbit-ring"></div><img class="call-avatar-img" src="./emmy-avatar.svg" alt=""></div>
-  <div class="call-name">Emmy</div>
+  <div class="call-name">Rimsey</div>
   <div class="call-status" id="liveCallStatus">آپ کی بات سن رہی ہوں…</div>
 
   <div class="call-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -1333,7 +1333,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
     <span class="voice-live-text" id="voiceLiveText">Listening…</span>
    </div>
    <div class="composer">
-   <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Message Emmy..." aria-label="Message Emmy (maximum 4000 characters)"></textarea>
+   <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Message Rimsey..." aria-label="Message Rimsey (maximum 4000 characters)"></textarea>
    <button class="tool voice-mic" id="micBtn" type="button" aria-label="Start voice input" title="Start voice input" aria-pressed="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
    </button>
@@ -1355,7 +1355,7 @@ const API_BASE=location.hostname==="mfiqoo-sketch.github.io"?"https://botnexa-ap
 /* Early Android touch fallback: delegate the Send hit area at document capture,
    then submit through the form's native submit pipeline. This is registered
    before the rest of the page's optional UI initialization. */
-(function installEmmySendFallback(){
+(function installRimseySendFallback(){
  let lastSubmitAt=0;
  function submitIfSendHit(event){
   const button=document.getElementById("sendBtn");
@@ -1474,7 +1474,7 @@ function filterWorkspace(query){
  searchableModules.forEach(item=>{item.hidden=!!term&&!item.dataset.searchItem.includes(term);});
 }
 // The landing page may not include the workspace search field (for example,
-// the standalone Emmy assistant route). Never let an optional workspace control
+// the standalone Rimsey assistant route). Never let an optional workspace control
 // abort this shared script before the chat handlers are registered.
 if(dashboardSearch){
  dashboardSearch.addEventListener("input",()=>filterWorkspace(dashboardSearch.value));
@@ -1563,6 +1563,7 @@ const chatHistory=[];
 chatWindow.inert=true;
 let conversationId=null;
 let chatSessionVersion=0;
+let activeChatRequestController=null;
 const businessId=new URLSearchParams(window.location.search).get("businessId");
 document.querySelector(".composer-note").textContent=businessId
  ? "Business messages may be processed by AI services and retained as business records. This chat window starts a fresh session when reopened. Avoid sharing sensitive information."
@@ -1575,7 +1576,7 @@ function saveChat(){
 function downloadChat(){
  if(!chatHistory.length)return;
  const lines=["BotNexa conversation", "Exported: "+new Date().toLocaleString(),businessId?"Business ID: "+businessId:"General chat",""];
- for(const item of chatHistory)lines.push((item.role==="user"?"You":"Emmy")+":\n"+item.content+"\n");
+ for(const item of chatHistory)lines.push((item.role==="user"?"You":"Rimsey")+":\n"+item.content+"\n");
  const blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});
  const objectUrl=URL.createObjectURL(blob),anchor=document.createElement("a");
  anchor.href=objectUrl;anchor.download="botnexa-chat-"+new Date().toISOString().slice(0,10)+".txt";
@@ -1583,7 +1584,7 @@ function downloadChat(){
 }
 downloadChatBtn?.addEventListener("click",downloadChat);
 function showWelcome(){
- chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div><p>I’m Emmy. How can I help you today?</p></div>';
+ chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div><p>I’m Rimsey. How can I help you today?</p></div>';
 }
 function restoreChat(){
  // Clear any older persisted conversation from previous versions.
@@ -1596,6 +1597,8 @@ function restoreChat(){
 }
 function resetChatSession(){
  chatSessionVersion++;
+ if(activeChatRequestController){const pendingRequest=activeChatRequestController;activeChatRequestController=null;try{pendingRequest.abort();}catch(e){}}
+ setBusy(false);
  chatHistory.length=0;conversationId=null;
  try{localStorage.removeItem(historyKey);}catch(e){}
  if(activeSpeechRun){try{activeSpeechRun.cancel();}catch(e){}}
@@ -1609,7 +1612,7 @@ function setOpen(open){
  chatWindow.setAttribute("aria-hidden",String(!open));
  chatWindow.inert=!open;
  launcher.setAttribute("aria-expanded",String(open));
- launcher.setAttribute("aria-label",open?"Close Emmy":"Open Emmy");
+ launcher.setAttribute("aria-label",open?"Close Rimsey":"Open Rimsey");
  launcherIcon.hidden=!open;
  launcherIcon.innerHTML=open?'<path d="m6 6 12 12M18 6 6 18"/>':'<path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>';
  document.body.classList.toggle("assistant-open",open);
@@ -1660,7 +1663,7 @@ function addMessage(text,role,extra=""){
  const el=document.createElement("div");el.className=`message ${role} ${extra}`.trim();
  const body=document.createElement("span");body.className="message-text";body.textContent=text;el.appendChild(body);
  if(role==="bot"&&!extra.includes("error")&&!extra.includes("typing")){
-  const speak=document.createElement("button");speak.type="button";speak.className="message-speak";speak.textContent="🔊";speak.title="Listen to Emmy";speak.setAttribute("aria-label","Listen to Emmy");
+  const speak=document.createElement("button");speak.type="button";speak.className="message-speak";speak.textContent="🔊";speak.title="Listen to Rimsey";speak.setAttribute("aria-label","Listen to Rimsey");
   speak.addEventListener("click",()=>{if(activeSpeechRun){activeSpeechRun.cancel();return;}playReplyAudio(text,speak);});
   el.appendChild(speak);
  }
@@ -1677,15 +1680,19 @@ function getRequestMessages(){
  return selected;
 }
 messageInput.addEventListener("input",()=>{messageInput.style.height="auto";messageInput.style.height=Math.min(messageInput.scrollHeight,105)+"px";updateCharacterCount();});
-async function submitEmmyMessage(e){
- e.preventDefault();if(sendBtn.disabled)return;const message=messageInput.value.trim();if(!message)return;
+async function submitRimseyMessage(e){
+ e.preventDefault();if(sendBtn.disabled||activeChatRequestController)return;const message=messageInput.value.trim();if(!message)return;
  const requestSessionVersion=chatSessionVersion;
  if(liveTalkMode)liveCallTranscript.push({role:"user",text:message});else addMessage(message,"user");
  chatHistory.push({role:"user",content:message});saveChat();
  messageInput.value="";updateCharacterCount();messageInput.style.height="auto";setBusy(true);
+ const requestController=new AbortController();
+ activeChatRequestController=requestController;
+ let requestTimedOut=false;
+ const requestTimeout=setTimeout(()=>{requestTimedOut=true;requestController.abort();},33000);
  const typing={remove:()=>{}};
  try{
-  const response=await fetch(API_URL,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({messages:getRequestMessages(),languageMode:voiceLanguage?.value==="ur-PK"?"roman-ur":"auto",...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:AbortSignal.timeout(35000)});
+  const response=await fetch(API_URL,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({messages:getRequestMessages(),languageMode:voiceLanguage?.value==="ur-PK"?"roman-ur":"auto",...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:requestController.signal});
   const responseText=await response.text();
   if(requestSessionVersion!==chatSessionVersion)return;
   let data={},validJson=false;
@@ -1707,15 +1714,15 @@ async function submitEmmyMessage(e){
   const answer=data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.";
   if(liveTalkMode)liveCallTranscript.push({role:"bot",text:answer});else addMessage(answer,"bot");
   chatHistory.push({role:"assistant",content:answer});saveChat();
-  if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=true;const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="ایمی جواب دے رہی ہے…";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";restartLiveListening();}});}
- }catch(err){typing.remove();if(requestSessionVersion!==chatSessionVersion)return;if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");if(liveTalkMode){liveCallTranscript.push({role:"bot",text:errorMessage});const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="کنکشن میں مسئلہ — دوبارہ بولیں";setTimeout(()=>{if(liveTalkMode)restartLiveListening();},250);}else addMessage(errorMessage,"bot","error");}
- finally{setBusy(false);if(!liveTalkMode)messageInput.focus();}
+  if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=true;const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="رمسی جواب دے رہی ہے…";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";restartLiveListening();}});}
+ }catch(err){typing.remove();if(requestSessionVersion!==chatSessionVersion)return;if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=requestTimedOut||err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");if(liveTalkMode){liveCallTranscript.push({role:"bot",text:errorMessage});const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="کنکشن میں مسئلہ — دوبارہ بولیں";setTimeout(()=>{if(liveTalkMode)restartLiveListening();},250);}else addMessage(errorMessage,"bot","error");}
+ finally{clearTimeout(requestTimeout);if(activeChatRequestController===requestController){activeChatRequestController=null;setBusy(false);if(!liveTalkMode&&chatWindow.classList.contains("open"))messageInput.focus();}}
 }
-chatForm.addEventListener("submit",submitEmmyMessage);
-function activateEmmySend(e){e.preventDefault();if(sendBtn.disabled)return;submitEmmyMessage(e);}
+chatForm.addEventListener("submit",submitRimseyMessage);
+function activateRimseySend(e){e.preventDefault();if(sendBtn.disabled)return;submitRimseyMessage(e);}
 // Android touch: handle the physical tap before synthetic click dispatch.
-sendBtn.addEventListener("pointerup",activateEmmySend,{passive:false});
-sendBtn.addEventListener("click",activateEmmySend);
+sendBtn.addEventListener("pointerup",activateRimseySend,{passive:false});
+sendBtn.addEventListener("click",activateRimseySend);
 const dashSettings=document.getElementById("settingsToggleDashboard");if(dashSettings)dashSettings.addEventListener("click",()=>document.getElementById("settingsToggle")?.click());
 restoreChat();
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1849,7 +1856,7 @@ if(SpeechRecognition){
  }
  finishLiveTalk=endLiveTalk;
  const callAudioTest=document.getElementById("callAudioTest");
- callAudioTest?.addEventListener("click",()=>{if(!liveTalkMode)return;stopVoiceInput();const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آواز کی جانچ ہو رہی ہے…";playReplyAudio("السلام علیکم، میں ایمی ہوں۔ اگر آپ کو میری آواز سنائی دے رہی ہے تو آڈیو درست کام کر رہی ہے۔",callAudioTest,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";restartLiveListening();}});});
+ callAudioTest?.addEventListener("click",()=>{if(!liveTalkMode)return;stopVoiceInput();const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آواز کی جانچ ہو رہی ہے…";playReplyAudio("السلام علیکم، میں رمسی ہوں۔ اگر آپ کو میری آواز سنائی دے رہی ہے تو آڈیو درست کام کر رہی ہے۔",callAudioTest,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";restartLiveListening();}});});
  restartLiveListening=()=>{if(!liveTalkMode||!chatWindow.classList.contains("open"))return;manuallyStopped=false;if(!startVoiceRecognition()){setTimeout(()=>{if(liveTalkMode&&!manuallyStopped&&!listening&&!startVoiceRecognition()){const status=document.getElementById("liveCallStatus");if(status)status.textContent="وائس دوبارہ شروع نہیں ہو سکی؛ مائیک چیک کریں۔";}},700);}};
  liveTalkBtn.addEventListener("click",()=>{if(liveTalkMode){endLiveTalk(false);return;}liveTalkMode=true;primeSpeechOutput();chatWindow.classList.add("live-call");liveTalkBtn.setAttribute("aria-pressed","true");liveTalkBtn.textContent="END TALK";liveTalkBtn.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M7 3 4 5c-.8.6-.9 1.7-.5 2.7 2.1 5.4 6.4 9.7 11.8 11.8 1 .4 2.1.3 2.7-.5l2-3-5-3-2 2c-2.2-1.1-3.9-2.8-5-5l2-2-3-5Z" fill="currentColor"/></svg>';setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="آپ کی بات سن رہی ہوں…";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";startLiveCallTimer();if(!listening){manuallyStopped=false;if(!startVoiceRecognition()){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");endLiveTalk(false);}}});
  closeBtn?.addEventListener("click",stopVoiceInput);
@@ -1889,11 +1896,15 @@ if ("serviceWorker" in navigator) {
 .sd-top-title{color:#d8dbe0!important}
 @media(max-width:760px){.silver-dashboard{width:calc(100% - 18px);margin:10px auto 20px;grid-template-columns:1fr}.sd-side{min-height:0;padding:12px;display:grid;grid-template-columns:1fr;gap:6px}.sd-side-brand{margin-bottom:2px}.sd-label{padding:4px 3px}.sd-link{padding:8px 9px}.sd-plan{margin-top:4px;padding:9px}.sd-plan small{margin:4px 0}.sd-hero{min-height:205px;padding:20px}.sd-orbit{right:0;top:14%;width:135px;height:145px}.sd-ring{width:125px;height:55px}.sd-ring.second{width:138px;height:60px}.sd-b{width:70px;height:70px}.sd-hero h1{font-size:38px}}
 
-/* Make Emmy send control an explicit, reliable touch target on mobile. */
+/* Make Rimsey send control an explicit, reliable touch target on mobile. */
 .window.open #sendBtn{position:relative;z-index:20;pointer-events:auto;touch-action:manipulation;cursor:pointer}
 /* Ensure the composer is the top interactive layer in the standalone assistant. */
 body.assistant-direct .window.open .composer-wrap{position:relative!important;z-index:120!important;isolation:isolate}
 body.assistant-direct .window.open .composer{position:relative!important;z-index:121!important}
 body.assistant-direct .window.open #sendBtn{position:relative!important;z-index:122!important;display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent;}
 body.assistant-direct .window.open #sendBtn:disabled{pointer-events:none!important;}
+</style>
+<style>
+/* Live-call mode is intentionally disabled; the microphone remains available for voice input. */
+#liveTalkBtn,.live-call-screen{display:none!important}
 </style>
