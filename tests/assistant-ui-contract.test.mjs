@@ -66,3 +66,9 @@ test("PWA shell caches the current Rimsey assistant assets", () => {
   assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
   assert.doesNotMatch(serviceWorker, /emmy-avatar\.svg|sophia-avatar\.svg/);
 });
+
+
+test("voice input language selection does not override typed chat language detection", () => {
+  assert.match(html, /languageMode:\"auto\"/);
+  assert.doesNotMatch(html, /languageMode:voiceLanguage\?\.value===\"ur-PK\"\?\"roman-ur\":\"auto\"/);
+});
