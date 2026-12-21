@@ -1541,7 +1541,7 @@ function playReplyAudio(text,button,onDone){
   if(activeSpeechRun)activeSpeechRun.cancel();
   let finished=false,piperRun=null;
   const finish=(error)=>{if(finished)return;finished=true;if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;if(error&&!liveTalkMode)addMessage("Urdu voice tayyar nahi ho saki. Internet connection check karke dobara koshish karein.","bot","error");if(onDone)onDone();};
-  const run={cancel:()=>{if(finished)return;finished=true;try{piperRun?.cancel();}catch(e){}if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;}};
+  const run={button,cancel:()=>{if(finished)return;finished=true;try{piperRun?.cancel();}catch(e){}if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;}};
   activeSpeechRun=run;
   try{
    piperRun=window.BotNexaUrduVoice.speak(value,status=>{if(liveTalkMode){const el=document.getElementById("liveCallStatus");if(el)el.textContent=status;}else if(button)button.textContent="…";});
@@ -1554,7 +1554,7 @@ function playReplyAudio(text,button,onDone){
  const voices=synth.getVoices()||[];
  const voice=voices.find(v=>/^en([_-]|$)/i.test(v.lang));
  let finished=false,started=false,watchdog=null;
- const run={cancel:()=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);try{synth.cancel();}catch(e){}if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;}};
+ const run={button,cancel:()=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);try{synth.cancel();}catch(e){}if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;}};
  if(activeSpeechRun)activeSpeechRun.cancel();activeSpeechRun=run;
  const finish=(error)=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;if(error&&!liveTalkMode)addMessage("Awaaz shuru nahi ho saki. Phone ki Text-to-Speech setting check karein.","bot","error");if(onDone)onDone();};
  const utterance=new SpeechSynthesisUtterance(value);utterance.lang=voice?.lang||"en-US";if(voice)utterance.voice=voice;utterance.rate=1;utterance.pitch=1;utterance.volume=1;
@@ -1663,6 +1663,9 @@ newChatBtn?.addEventListener("click",()=>{
  if(sendBtn.disabled)return;
  if(!chatHistory.length&&!conversationId)return;
  if(!window.confirm("Start a new chat? This clears the conversation from this browser only; saved business records are not deleted."))return;
+ if(liveTalkMode)finishLiveTalk(false);
+ stopVoiceInputGlobal();
+ if(activeSpeechRun){activeSpeechRun.cancel();activeSpeechRun=null;}
  chatHistory.length=0;conversationId=null;
  try{localStorage.removeItem(historyKey);}catch(e){}
  showWelcome();messageInput.value="";updateCharacterCount();messageInput.style.height="auto";messageInput.focus();
@@ -1672,7 +1675,7 @@ function addMessage(text,role,extra=""){
  const body=document.createElement("span");body.className="message-text";body.textContent=text;el.appendChild(body);
  if(role==="bot"&&!extra.includes("error")&&!extra.includes("typing")){
   const speak=document.createElement("button");speak.type="button";speak.className="message-speak";speak.textContent="🔊";speak.title="Listen to Rimsey";speak.setAttribute("aria-label","Listen to Rimsey");
-  speak.addEventListener("click",()=>{if(activeSpeechRun){activeSpeechRun.cancel();return;}playReplyAudio(text,speak);});
+  speak.addEventListener("click",()=>{if(activeSpeechRun){const sameButton=activeSpeechRun.button===speak;activeSpeechRun.cancel();if(sameButton)return;}playReplyAudio(text,speak);});
   el.appendChild(speak);
  }
  chatBody.appendChild(el);chatBody.scrollTop=chatBody.scrollHeight;return el;
@@ -1700,7 +1703,7 @@ async function submitRimseyMessage(e){
  const requestTimeout=setTimeout(()=>{requestTimedOut=true;requestController.abort();},33000);
  const typing={remove:()=>{}};
  try{
-  const response=await fetch(API_URL,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({messages:getRequestMessages(),languageMode:voiceLanguage?.value==="ur-PK"?"roman-ur":"auto",...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:requestController.signal});
+  const response=await fetch(API_URL,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({messages:getRequestMessages(),...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:requestController.signal});
   const responseText=await response.text();
   if(requestSessionVersion!==chatSessionVersion)return;
   let data={},validJson=false;

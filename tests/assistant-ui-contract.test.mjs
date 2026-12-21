@@ -66,6 +66,20 @@ test("changing voice language stops before restarting recognition", () => {
   assert.doesNotMatch(html, /manuallyStopped=false;setTimeout\(startVoiceRecognition,250\)/);
 });
 
+test("typed chat language is auto-detected independently of the voice input selector", () => {
+  assert.doesNotMatch(html, /languageMode:voiceLanguage\?\.value/);
+  assert.match(worker, /Detect the language of the latest user message/);
+});
+
+test("starting a new chat stops active voice input and speech playback", () => {
+  assert.match(html, /if\(liveTalkMode\)finishLiveTalk\(false\);\s*stopVoiceInputGlobal\(\);\s*if\(activeSpeechRun\)\{activeSpeechRun\.cancel\(\);activeSpeechRun=null;\}/);
+});
+
+test("message audio can switch between replies and toggle the current reply off", () => {
+  assert.match(html, /const sameButton=activeSpeechRun\.button===speak;activeSpeechRun\.cancel\(\);if\(sameButton\)return;\}playReplyAudio\(text,speak\)/);
+  assert.match(html, /const run=\{button,cancel:/);
+});
+
 test("PWA shell caches the current Rimsey assistant assets", () => {
   assert.match(serviceWorker, /botnexa-shell-v13/);
   assert.match(serviceWorker, /new URL\("rimsey-avatar\.svg", APP_BASE\)/);
