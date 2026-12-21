@@ -719,6 +719,89 @@ body{
 }
 </style>
 
+
+<style id="bnx-unified-internal-ui-finish">
+/* Consistent black / graphite / silver finish across every workspace module */
+:root{
+ --bnx-black:#050609;--bnx-graphite:#10141b;--bnx-silver:#aeb8c5;
+ --bnx-white:#f3f5f8;--bnx-cyan:#65eaf0;--bnx-violet:#9b83ff;--bnx-magenta:#ec65cf;
+}
+body{background-color:var(--bnx-black)!important}
+.main{background:transparent!important}
+.panel:not(#page-overview){color:var(--bnx-white)!important}
+.panel:not(#page-overview) .section-title,
+.panel:not(#page-overview) h1,.panel:not(#page-overview) h2,
+.panel:not(#page-overview) h3{color:#f1f3f7!important;letter-spacing:-.25px}
+.panel:not(#page-overview) .section-copy,
+.panel:not(#page-overview) .muted,
+.panel:not(#page-overview) .eyebrow,
+.panel:not(#page-overview) .stat-label{color:#aeb7c4!important}
+.panel:not(#page-overview) .card,
+.panel:not(#page-overview) .notice,
+.panel:not(#page-overview) .record-list,
+.panel:not(#page-overview) .records-grid,
+.panel:not(#page-overview) .overview-metric,
+.panel:not(#page-overview) .accounting-folder,
+.panel:not(#page-overview) .local-data-note,
+.panel:not(#page-overview) .empty{
+ background:linear-gradient(145deg,#1b2029 0%,#11151c 65%,#17151e 100%)!important;
+ border:1px solid #3b4350!important;border-radius:15px!important;
+ color:#edf1f6!important;box-shadow:0 12px 28px #0006,inset 0 1px #ffffff0b!important;
+}
+.panel:not(#page-overview) .notice{border-left:3px solid #8e8af0!important}
+.panel:not(#page-overview) .field label,
+.panel:not(#page-overview) label{color:#c5ccd6!important}
+.panel:not(#page-overview) input,
+.panel:not(#page-overview) textarea,
+.panel:not(#page-overview) select{
+ color:#f0f3f7!important;background:#0b0f15!important;
+ border:1px solid #414a58!important;border-radius:10px!important;
+ box-shadow:inset 0 1px 4px #0007!important;
+}
+.panel:not(#page-overview) input:focus,
+.panel:not(#page-overview) textarea:focus,
+.panel:not(#page-overview) select:focus{
+ outline:none!important;border-color:#8e9dcb!important;
+ box-shadow:0 0 0 3px #9b83ff22,0 0 16px #65eaf01a!important;
+}
+.panel:not(#page-overview) .btn{
+ border:1px solid #515b69!important;border-radius:10px!important;
+ background:linear-gradient(145deg,#252c37,#151a22)!important;color:#edf2f8!important;
+ transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease!important;
+}
+.panel:not(#page-overview) .btn:hover{
+ transform:translateY(-1px)!important;border-color:#8c94a8!important;
+ box-shadow:0 7px 20px #0007,0 0 14px #9b83ff20!important;
+}
+.panel:not(#page-overview) .btn.primary{
+ background:linear-gradient(105deg,#65eaf0,#a69aff 58%,#d68bda)!important;
+ border-color:transparent!important;color:#090c12!important;font-weight:750!important;
+}
+.panel:not(#page-overview) table{border-collapse:separate!important;border-spacing:0!important;color:#e9edf3!important}
+.panel:not(#page-overview) th{
+ color:#cbd3de!important;background:#202630!important;border-bottom:1px solid #56606e!important;
+}
+.panel:not(#page-overview) td{border-bottom:1px solid #343c48!important;color:#dce2ea!important}
+.panel:not(#page-overview) tr:hover td{background:#ffffff06!important}
+.panel:not(#page-overview) .record-row{background:linear-gradient(100deg,#1a2029,#11151c)!important;border-color:#343d49!important}
+.panel:not(#page-overview) .status{border:1px solid #667080!important;background:#202a34!important;color:#d9edf0!important}
+#page-overview .app-tile:focus-visible,
+.panel:not(#page-overview) button:focus-visible,
+.nav:focus-visible{outline:2px solid #8feef0!important;outline-offset:3px!important}
+.nav{transition:background .22s ease,border-color .22s ease,color .22s ease!important}
+.workspace-topbar{background:#0c1016eF!important;border-bottom:1px solid #39414c!important;backdrop-filter:blur(16px)!important}
+.workspace-breadcrumb{color:#c4cbd5!important}
+.workspace-live{color:#8de9df!important}
+@media(max-width:680px){
+ .panel:not(#page-overview) .card,
+ .panel:not(#page-overview) .notice{border-radius:13px!important}
+ .panel:not(#page-overview) .section-title{font-size:clamp(19px,5vw,24px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .panel:not(#page-overview) .btn,.nav{transition:none!important}
+}
+</style>
+
 </head>
 <body>
 <div class="app">
