@@ -921,6 +921,7 @@ async function chat(request, env) {
   const globalSettings = await readGlobalSiteSettings(env);
   let conversationId = body.conversationId || null;
   let businessContext = "";
+  let modelMessages = messages;
 
   // Load trusted business knowledge from D1; never trust profile data sent by the browser.
   if (body.businessId && !env.BOTNEXA_DB) {
@@ -958,8 +959,32 @@ async function chat(request, env) {
         "SELECT id FROM conversations WHERE id = ? AND business_id = ? AND status = 'open'"
       ).bind(conversationId, body.businessId).first();
       if (!existingConversation) return json({ error: "Conversation not found." }, 404);
+
+      // Business chat history is loaded from D1, not trusted from the browser.
+      // Keep a bounded recent window and append only the latest customer message.
+      const stored = await env.BOTNEXA_DB.prepare(
+        "SELECT role, content FROM messages WHERE conversation_id = ? AND business_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 18"
+      ).bind(conversationId, body.businessId).all();
+      const history = Array.isArray(stored?.results)
+        ? stored.results.filter(item =>
+            (item.role === "user" || item.role === "assistant") &&
+            typeof item.content === "string" && item.content.trim()
+          ).reverse()
+        : [];
+      const latestUserMessage = messages[messages.length - 1];
+      const boundedHistory = [];
+      let historyCharacters = latestUserMessage.content.length;
+      for (let index = history.length - 1; index >= 0; index--) {
+        const item = history[index];
+        if (boundedHistory.length >= 18 || historyCharacters + item.content.length > 11000) break;
+        boundedHistory.unshift({ role: item.role, content: item.content });
+        historyCharacters += item.content.length;
+      }
+      modelMessages = [...boundedHistory, latestUserMessage];
     } else {
-      // Create the conversation only after the AI reply succeeds.      conversationId = crypto.randomUUID();
+      // Create the conversation only after the AI reply succeeds.
+      conversationId = crypto.randomUUID();
+      modelMessages = [messages[messages.length - 1]];
     }
   }
 
@@ -983,7 +1008,7 @@ async function chat(request, env) {
            "\n\nRespond in the language used by the customer; prefer Pakistani Urdu when the customer writes in Urdu.") +
           (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
           (businessContext ? "\n\n" + businessContext : "") +
-          (body.languageMode === "roman-ur" ? "\n\nRESPONSE LANGUAGE OVERRIDE: Reply in natural Pakistani Roman Urdu using Latin/English letters only. Do not use Urdu/Arabic script or Hindi/Devanagari. Keep technical terms, model numbers, and names exactly as written. Continue in Roman Urdu unless the customer explicitly requests another language." : "") }, ...messages]
+          (body.languageMode === "roman-ur" ? "\n\nRESPONSE LANGUAGE OVERRIDE: Reply in natural Pakistani Roman Urdu using Latin/English letters only. Do not use Urdu/Arabic script or Hindi/Devanagari. Keep technical terms, model numbers, and names exactly as written. Continue in Roman Urdu unless the customer explicitly requests another language." : "") }, ...modelMessages]
       }),
       signal: AbortSignal.timeout(30000)
     });
