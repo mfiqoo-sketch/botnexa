@@ -448,6 +448,7 @@ html,body{min-height:100%;height:100%;overflow:hidden}
  </div>
  <div class="workspace-topbar-right">
   <span class="workspace-live"><i></i> WORKSPACE READY</span>
+  <button class="topbar-action" id="installAppBtn" type="button">＋ <span>Install App</span></button><span id="installStatus" class="install-status" role="status" aria-live="polite"></span>
   <button class="topbar-action" type="button" data-page="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Business profile</span></button>
   <button class="topbar-icon" type="button" data-page="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 1 0-14 0 7 7 0 0 0 14 0M12 2v3m0 14v3m10-10h-3M5 12H2"/></svg></button>
  </div>
@@ -562,6 +563,20 @@ html,body{min-height:100%;height:100%;overflow:hidden}
 <script>
 const labels={overview:"Overview","ai-studio":"AI Studio",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",projects:"Projects","file-analysis":"File Analysis",settings:"Settings",support:"Help & Support"};
 function openPage(name){if(!labels[name])return;document.querySelector(".more-menu")?.removeAttribute("open");document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===name));const crumbName=document.getElementById("crumbName");if(crumbName)crumbName.textContent=labels[name];const statusCurrent=document.getElementById("statusCurrent");if(statusCurrent)statusCurrent.textContent=labels[name];const workspaceTitle=document.getElementById("workspaceCurrentTitle");if(workspaceTitle)workspaceTitle.textContent=labels[name];if(location.hash!=="#"+name)history.replaceState(null,"","#"+name);}
+const installButton=document.getElementById("installAppBtn");
+const installStatus=document.getElementById("installStatus");
+let pendingInstallPrompt=null;
+const standaloneMode=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+const appleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent);
+if(installButton){
+ if(standaloneMode)installButton.hidden=true;
+ window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();pendingInstallPrompt=event;installButton.hidden=false;});
+ window.addEventListener("appinstalled",()=>{pendingInstallPrompt=null;installButton.hidden=true;if(installStatus)installStatus.textContent="BotNexa installed.";});
+ installButton.addEventListener("click",async()=>{
+  if(pendingInstallPrompt){pendingInstallPrompt.prompt();const choice=await pendingInstallPrompt.userChoice;if(installStatus)installStatus.textContent=choice.outcome==="accepted"?"Installation started.":"Installation cancelled.";pendingInstallPrompt=null;return;}
+  if(installStatus)installStatus.textContent=appleMobile?"Safari: Share → Add to Home Screen.":"Open browser menu (⋮) → Install app / Add to Home screen.";
+ });
+}
 document.getElementById("sidebarToggle")?.addEventListener("click",()=>{const app=document.querySelector(".app");const button=document.getElementById("sidebarToggle");const collapsed=app.classList.toggle("sidebar-collapsed");button.setAttribute("aria-pressed",String(collapsed));button.title=collapsed?"Expand navigation":"Collapse navigation";});
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>openPage(b.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();openPage(a.dataset.go)}));
