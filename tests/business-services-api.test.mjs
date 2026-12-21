@@ -65,6 +65,7 @@ async function authenticatedRequest(path, method, body, headers = {}) {
     ...(body === undefined ? {} : { body: JSON.stringify(body) })
   });
   return { response: await worker.fetch(request, {
+    ACCOUNT_AUTH_ENABLED: "true",
     BOTNEXA_DB: db,
     // Authentication checks the hashed cookie; the mock returns an active,
     // verified session for this test token.
@@ -122,7 +123,7 @@ test("cross-origin service writes are rejected", async () => {
     },
     body: JSON.stringify({ name: "Injected", price: 1 })
   });
-  const response = await worker.fetch(request, { BOTNEXA_DB: db });
+  const response = await worker.fetch(request, { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 403);
   assert.equal(db.calls.some(call => call.query.includes("INSERT INTO business_services")), false);
 });
@@ -130,6 +131,6 @@ test("cross-origin service writes are rejected", async () => {
 test("service API rejects unsupported methods", async () => {
   const response = await worker.fetch(new Request(
     origin + "/account/businesses/" + businessId + "/services", { method: "PATCH" }
-  ), { BOTNEXA_DB: makeDatabase() });
+  ), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: makeDatabase() });
   assert.equal(response.status, 405);
 });
