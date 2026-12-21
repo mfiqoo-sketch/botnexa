@@ -1700,7 +1700,7 @@ async function submitRimseyMessage(e){
  const requestTimeout=setTimeout(()=>{requestTimedOut=true;requestController.abort();},33000);
  const typing={remove:()=>{}};
  try{
-  const response=await fetch(API_URL,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({messages:getRequestMessages(),languageMode:voiceLanguage?.value==="ur-PK"?"roman-ur":"auto",...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:requestController.signal});
+  const response=await fetch(API_URL,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({messages:getRequestMessages(),languageMode:"auto",...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:requestController.signal});
   const responseText=await response.text();
   if(requestSessionVersion!==chatSessionVersion)return;
   let data={},validJson=false;
