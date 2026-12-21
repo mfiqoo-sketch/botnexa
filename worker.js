@@ -884,6 +884,9 @@ async function chat(request, env) {
   if (!messages.length || messages[messages.length - 1].role !== "user") {
     return json({ error: "The latest message must be from the user." }, 400);
   }
+  if (messages[0].role !== "user") {
+    return json({ error: "A conversation must start with a user message." }, 400);
+  }
   if (messages.some((message, index) =>
       !message.content.trim() ||
       (index > 0 && message.role === messages[index - 1].role))) {
