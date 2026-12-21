@@ -1236,7 +1236,7 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
  <div class="live-call-screen" id="liveCallScreen" aria-live="polite">
   <div class="call-orbit"><div class="call-orbit-ring"></div><img class="call-avatar-img" src="./emmy-avatar.svg" alt=""></div>
   <div class="call-name">Emmy</div>
-  <div class="call-status" id="liveCallStatus">آپ کی بات سن رہی ہوں…</div>
+  <div class="call-status" id="liveCallStatus">Aap ki baat sun rahi hoon…</div>
 
   <div class="call-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="call-hint">BotNexa Live Voice</div>
@@ -1409,7 +1409,7 @@ function primeSpeechOutput(){
 }
 function playReplyAudio(text,button,onDone){
  const value=String(text||"").trim();if(!value){if(onDone)onDone();return;}
- const isUrdu=/[\\u0600-\\u06FF]/.test(value);
+ const isUrdu=/[\u0600-\u06FF]/.test(value);
  if(isUrdu&&window.BotNexaUrduVoice){
   if(activeSpeechRun)activeSpeechRun.cancel();
   let finished=false,piperRun=null;
@@ -1587,8 +1587,8 @@ chatForm.addEventListener("submit",async e=>{
   const answer=data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.";
   if(liveTalkMode)liveCallTranscript.push({role:"bot",text:answer});else addMessage(answer,"bot");
   chatHistory.push({role:"assistant",content:answer});saveChat();
-  if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=true;const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="ایمی جواب دے رہی ہے…";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="Aap ki baat sun rahi hoon…";restartLiveListening();}});}
- }catch(err){typing.remove();if(requestSessionVersion!==chatSessionVersion)return;if(userMessageElement)userMessageElement.remove();if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");if(liveTalkMode){liveCallTranscript.push({role:"bot",text:errorMessage});const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="کنکشن میں مسئلہ — دوبارہ بولیں";setTimeout(()=>{if(liveTalkMode)restartLiveListening();},250);}else addMessage(errorMessage,"bot","error");}
+  if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=true;const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Emmy jawab de rahi hai…";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="Aap ki baat sun rahi hoon…";restartLiveListening();}});}
+ }catch(err){typing.remove();if(requestSessionVersion!==chatSessionVersion)return;if(userMessageElement)userMessageElement.remove();if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");if(liveTalkMode){liveCallTranscript.push({role:"bot",text:errorMessage});const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Connection ka masla. Dobara bol kar dekhein.";setTimeout(()=>{if(liveTalkMode)restartLiveListening();},250);}else addMessage(errorMessage,"bot","error");}
  finally{clearTimeout(requestTimeout);if(activeChatController===requestController)activeChatController=null;if(requestSessionVersion===chatSessionVersion){setBusy(false);if(!liveTalkMode)chatBody.scrollTop=chatBody.scrollHeight;}}
 });
 const dashSettings=document.getElementById("settingsToggleDashboard");if(dashSettings)dashSettings.addEventListener("click",()=>document.getElementById("settingsToggle")?.click());
