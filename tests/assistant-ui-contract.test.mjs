@@ -45,7 +45,8 @@ test("closing Rimsey stops active voice input and ends Live Talk", () => {
   assert.match(html, /directAssistantClose[\s\S]*?setOpen\(false\)/);
 });
 
-test("ordinary microphone input and optional Live Talk controls remain available", () => {
+test("ordinary microphone input remains available while phone-call mode is hidden", () => {
   assert.match(html, /id="micBtn"/);
-  assert.match(html, /id="liveTalkBtn"/);
+  assert.ok(html.includes("#liveTalkBtn,.live-call-screen{display:none!important}"));
+  assert.doesNotMatch(html, /textContent="END TALK"/);
 });
