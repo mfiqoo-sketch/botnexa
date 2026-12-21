@@ -19,7 +19,7 @@ test("CORS preflight accepts the configured site and approved request shape", as
   const response = await preflight();
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), allowedOrigin);
-  assert.equal(response.headers.get("Access-Control-Allow-Methods"), "GET, POST, PUT, OPTIONS");
+  assert.equal(response.headers.get("Access-Control-Allow-Methods"), "GET, POST, PUT, DELETE, OPTIONS");
   assert.equal(response.headers.get("Access-Control-Allow-Headers"), "Content-Type");
 });
 
@@ -30,7 +30,7 @@ test("CORS preflight rejects unapproved origins", async () => {
 });
 
 test("CORS preflight rejects unapproved methods", async () => {
-  const response = await preflight({ method: "DELETE" });
+  const response = await preflight({ method: "PATCH" });
   assert.equal(response.status, 405);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
 });
@@ -39,4 +39,13 @@ test("CORS preflight rejects unapproved request headers", async () => {
   const response = await preflight({ headers: "content-type, authorization" });
   assert.equal(response.status, 400);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), null);
+});
+
+
+test("CORS preflight accepts the exact Worker origin for same-origin hosting", async () => {
+  const workerOrigin = "https://botnexa-api.mfiqoo.workers.dev";
+  const response = await preflight({ origin: workerOrigin, method: "DELETE" });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), workerOrigin);
+  assert.match(response.headers.get("Access-Control-Allow-Methods") || "", /DELETE/);
 });
