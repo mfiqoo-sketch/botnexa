@@ -464,22 +464,27 @@ export async function verifyAccountEmail(token, db, now = Date.now()) {
     return null;
   }
   const maxAge = EMAIL_VERIFICATION_TOKEN_MAX_AGE_MS;
-  const results = await db.batch([
-    db.prepare(
-      "UPDATE users SET status = 'active', email_verified_at = ?, updated_at = ? " +
-      "WHERE id = (SELECT user_id FROM account_tokens " +
-      "WHERE token_hash = ? AND purpose = 'verify_email' AND consumed_at IS NULL " +
-      "AND created_at <= ? AND expires_at > ? AND expires_at > created_at " +
-      "AND expires_at - created_at <= ?) " +
-      "AND status = 'pending' AND email_verified_at IS NULL"
-    ).bind(now, now, tokenHash, now, now, maxAge),
-    db.prepare(
-      "UPDATE account_tokens SET consumed_at = ? " +
-      "WHERE token_hash = ? AND purpose = 'verify_email' AND consumed_at IS NULL " +
-      "AND EXISTS (SELECT 1 FROM users WHERE users.id = account_tokens.user_id " +
-      "AND users.status = 'active' AND users.email_verified_at = ?)"
-    ).bind(now, tokenHash, now)
-  ]);
+  let results;
+  try {
+    results = await db.batch([
+      db.prepare(
+        "UPDATE users SET status = 'active', email_verified_at = ?, updated_at = ? " +
+        "WHERE id = (SELECT user_id FROM account_tokens " +
+        "WHERE token_hash = ? AND purpose = 'verify_email' AND consumed_at IS NULL " +
+        "AND created_at <= ? AND expires_at > ? AND expires_at > created_at " +
+        "AND expires_at - created_at <= ?) " +
+        "AND status = 'pending' AND email_verified_at IS NULL"
+      ).bind(now, now, tokenHash, now, now, maxAge),
+      db.prepare(
+        "UPDATE account_tokens SET consumed_at = ? " +
+        "WHERE token_hash = ? AND purpose = 'verify_email' AND consumed_at IS NULL " +
+        "AND EXISTS (SELECT 1 FROM users WHERE users.id = account_tokens.user_id " +
+        "AND users.status = 'active' AND users.email_verified_at = ?)"
+      ).bind(now, tokenHash, now)
+    ]);
+  } catch {
+    return null;
+  }
   const activated = results?.[0]?.meta?.changes ?? results?.[0]?.changes ?? 0;
   const consumed = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
   if (activated !== 1 || consumed !== 1) return null;
@@ -507,28 +512,33 @@ export async function resetAccountPassword(token, newPassword, db, now = Date.no
   }
 
   const maxAge = PASSWORD_RESET_TOKEN_MAX_AGE_MS;
-  const results = await db.batch([
-    db.prepare(
-      "UPDATE account_tokens SET consumed_at = ? " +
-      "WHERE token_hash = ? AND purpose = 'password_reset' AND consumed_at IS NULL " +
-      "AND created_at <= ? AND expires_at > ? AND expires_at > created_at " +
-      "AND expires_at - created_at <= ? " +
-      "AND EXISTS (SELECT 1 FROM users WHERE users.id = account_tokens.user_id " +
-      "AND users.status = 'active' AND users.email_verified_at IS NOT NULL " +
-      "AND users.email_verified_at <= ?)"
-    ).bind(now, tokenHash, now, now, maxAge, now),
-    db.prepare(
-      "UPDATE users SET password_hash = ?, updated_at = ? " +
-      "WHERE id = (SELECT user_id FROM account_tokens " +
-      "WHERE token_hash = ? AND purpose = 'password_reset' AND consumed_at = ?) " +
-      "AND status = 'active' AND email_verified_at IS NOT NULL AND email_verified_at <= ?"
-    ).bind(passwordHash, now, tokenHash, now, now),
-    db.prepare(
-      "UPDATE account_sessions SET revoked_at = ? WHERE user_id = (" +
-      "SELECT user_id FROM account_tokens WHERE token_hash = ? " +
-      "AND purpose = 'password_reset' AND consumed_at = ?) AND revoked_at IS NULL"
-    ).bind(now, tokenHash, now)
-  ]);
+  let results;
+  try {
+    results = await db.batch([
+      db.prepare(
+        "UPDATE account_tokens SET consumed_at = ? " +
+        "WHERE token_hash = ? AND purpose = 'password_reset' AND consumed_at IS NULL " +
+        "AND created_at <= ? AND expires_at > ? AND expires_at > created_at " +
+        "AND expires_at - created_at <= ? " +
+        "AND EXISTS (SELECT 1 FROM users WHERE users.id = account_tokens.user_id " +
+        "AND users.status = 'active' AND users.email_verified_at IS NOT NULL " +
+        "AND users.email_verified_at <= ?)"
+      ).bind(now, tokenHash, now, now, maxAge, now),
+      db.prepare(
+        "UPDATE users SET password_hash = ?, updated_at = ? " +
+        "WHERE id = (SELECT user_id FROM account_tokens " +
+        "WHERE token_hash = ? AND purpose = 'password_reset' AND consumed_at = ?) " +
+        "AND status = 'active' AND email_verified_at IS NOT NULL AND email_verified_at <= ?"
+      ).bind(passwordHash, now, tokenHash, now, now),
+      db.prepare(
+        "UPDATE account_sessions SET revoked_at = ? WHERE user_id = (" +
+        "SELECT user_id FROM account_tokens WHERE token_hash = ? " +
+        "AND purpose = 'password_reset' AND consumed_at = ?) AND revoked_at IS NULL"
+      ).bind(now, tokenHash, now)
+    ]);
+  } catch {
+    return null;
+  }
   const consumed = results?.[0]?.meta?.changes ?? results?.[0]?.changes ?? 0;
   const updated = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
   if (consumed !== 1 || updated !== 1) return null;
