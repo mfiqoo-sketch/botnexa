@@ -397,7 +397,7 @@ html,body{min-height:100%;height:100%;overflow:hidden}
 @media(max-width:800px){.bnx-smart-clock{flex:1 1 100%;min-width:0;max-width:250px;padding:8px 10px}.bnx-clock-time{font-size:23px;margin:4px 0 1px}.bnx-clock-zone{margin-top:3px}}
 @media(max-width:540px){.bnx-smart-clock{max-width:185px;padding:7px 8px}.bnx-clock-time{font-size:20px}.bnx-clock-date{font-size:9px}.bnx-clock-zone{font-size:6px}}
 </style>
-<link rel="stylesheet" href="./premium-ui.css?v=8">
+<link rel="stylesheet" href="./premium-ui.css?v=9">
 
 <style id="bnx-workspace-navigation-scroll-fix">
 /* Keep the dashboard and inner modules mutually exclusive; allow long modules to scroll. */
@@ -958,7 +958,47 @@ body{background-color:var(--bnx-black)!important}
 </div>
 <script>
 const labels={overview:"Overview","ai-studio":"AI Studio",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",projects:"Projects","file-analysis":"File Analysis",settings:"Settings",support:"Help & Support"};
-let currentWorkspacePage=location.hash.slice(1);if(!labels[currentWorkspacePage])currentWorkspacePage="overview";const workspacePageHistory=[];function syncWorkspaceNav(){const home=currentWorkspacePage==="overview";const homeIcon=document.getElementById("workspaceHomeIcon"),backIcon=document.getElementById("workspaceBackIcon"),navButton=document.getElementById("workspaceHomeBack");if(homeIcon)homeIcon.hidden=!home;if(backIcon)backIcon.hidden=home;if(navButton){navButton.setAttribute("aria-label",home?"Home":"Back");navButton.title=home?"Home":"Back";}}function renderWorkspacePage(name){if(!labels[name])name="overview";currentWorkspacePage=name;document.querySelector(".more-menu")?.removeAttribute("open");document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===name));const statusCurrent=document.getElementById("statusCurrent");if(statusCurrent)statusCurrent.textContent=labels[name];syncWorkspaceNav();}function openPage(name,options={}){if(!labels[name])return;if(name===currentWorkspacePage)return;if(!options.fromHistory){workspacePageHistory.push(currentWorkspacePage);history.pushState({workspacePage:name},"","#"+name);}renderWorkspacePage(name);}document.getElementById("workspaceHomeBack")?.addEventListener("click",()=>{if(currentWorkspacePage==="overview")return;if(history.state?.workspacePage){history.back();return;}const previous=workspacePageHistory.pop();renderWorkspacePage(previous&&labels[previous]?previous:"overview");});window.addEventListener("popstate",event=>{const page=event.state?.workspacePage||location.hash.slice(1)||"overview";if(workspacePageHistory[workspacePageHistory.length-1]===page)workspacePageHistory.pop();renderWorkspacePage(page);});
+let currentWorkspacePage=location.hash.slice(1);
+if(!labels[currentWorkspacePage])currentWorkspacePage="overview";
+function syncWorkspaceNav(){
+ const home=currentWorkspacePage==="overview";
+ const homeIcon=document.getElementById("workspaceHomeIcon");
+ const backIcon=document.getElementById("workspaceBackIcon");
+ const navButton=document.getElementById("workspaceHomeBack");
+ if(homeIcon)homeIcon.hidden=!home;
+ if(backIcon)backIcon.hidden=home;
+ if(navButton){navButton.setAttribute("aria-label",home?"Home":"Back");navButton.title=home?"Home":"Back";}
+}
+function renderWorkspacePage(name){
+ if(!labels[name])name="overview";
+ currentWorkspacePage=name;
+ document.querySelector(".more-menu")?.removeAttribute("open");
+ document.querySelectorAll(".panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+name));
+ document.querySelectorAll(".nav").forEach(button=>button.classList.toggle("active",button.dataset.page===name));
+ const statusCurrent=document.getElementById("statusCurrent");
+ if(statusCurrent)statusCurrent.textContent=labels[name];
+ syncWorkspaceNav();
+}
+function pageFromLocation(){
+ const hashPage=location.hash.replace(/^#/,"");
+ return labels[hashPage]?hashPage:"overview";
+}
+// Keep the first entry in browser history under the same state contract as later pages.
+history.replaceState({...history.state,workspacePage:currentWorkspacePage},"",location.href);
+function openPage(name){
+ if(!labels[name]||name===currentWorkspacePage)return;
+ history.pushState({...(history.state||{}),workspacePage:name},"", "#"+name);
+ renderWorkspacePage(name);
+}
+document.getElementById("workspaceHomeBack")?.addEventListener("click",()=>{
+ if(currentWorkspacePage!=="overview")history.back();
+});
+function syncFromBrowserHistory(event){
+ const page=event.state?.workspacePage;
+ renderWorkspacePage(labels[page]?page:pageFromLocation());
+}
+window.addEventListener("popstate",syncFromBrowserHistory);
+window.addEventListener("hashchange",()=>renderWorkspacePage(pageFromLocation()));
 if("serviceWorker" in navigator){navigator.serviceWorker.register("./service-worker.js",{scope:"./",updateViaCache:"none"}).then(registration=>registration.update()).catch(error=>{const status=document.getElementById("installStatus");if(status)status.textContent="App offline support could not be enabled in this browser.";});}
 const installButton=document.getElementById("installAppBtn");
 const installStatus=document.getElementById("installStatus");
