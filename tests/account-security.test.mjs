@@ -1197,3 +1197,35 @@ test("route-ready account limiter requires secret, normalized email and trusted 
   );
   assert.equal(calls, 2);
 });
+
+
+test("verification and password-reset token issuance fail closed on D1 errors", async () => {
+  const {
+    issueEmailVerificationToken,
+    issuePasswordResetToken
+  } = await import("../account-security.js");
+  const now = 1_800_000_000_000;
+  const pendingUser = { id: "user-pending", status: "pending", email_verified_at: null };
+  const activeUser = { id: "user-active", status: "active", email_verified_at: now - 1000 };
+
+  const readFailureDb = { prepare() { throw new Error("D1 read unavailable"); } };
+  assert.equal(await issueEmailVerificationToken("pending@example.com", readFailureDb, now), null);
+  assert.equal(await issuePasswordResetToken("active@example.com", readFailureDb, now), null);
+
+  for (const user of [pendingUser, activeUser]) {
+    const batchFailureDb = {
+      prepare(sql) {
+        if (/SELECT id, status, email_verified_at/.test(sql)) {
+          return { bind() { return { first: async () => user }; } };
+        }
+        return { bind() { return {}; } };
+      },
+      async batch() { throw new Error("D1 batch unavailable"); }
+    };
+    if (user.status === "pending") {
+      assert.equal(await issueEmailVerificationToken("pending@example.com", batchFailureDb, now), null);
+    } else {
+      assert.equal(await issuePasswordResetToken("active@example.com", batchFailureDb, now), null);
+    }
+  }
+});
