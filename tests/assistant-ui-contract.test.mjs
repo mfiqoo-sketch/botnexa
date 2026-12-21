@@ -27,7 +27,14 @@ test("closing or resetting the assistant aborts an in-flight chat request", () =
   assert.match(html, /clearTimeout\(requestTimeout\)/);
 });
 
-test("live-call mode stays hidden while ordinary microphone input remains available", () => {
-  assert.match(html, /#liveTalkBtn,\.live-call-screen\{display:none!important\}/);
+test("closing Rimsey stops active voice input and ends Live Talk", () => {
+  assert.match(html, /let stopVoiceInputGlobal=\(\)=>\{\}/);
+  assert.match(html, /if\(liveTalkMode\)finishLiveTalk\(false\);\s*stopVoiceInputGlobal\(\)/);
+  assert.match(html, /stopVoiceInputGlobal=stopVoiceInput/);
+  assert.match(html, /directAssistantClose[\s\S]*?setOpen\(false\)/);
+});
+
+test("ordinary microphone input and optional Live Talk controls remain available", () => {
   assert.match(html, /id="micBtn"/);
+  assert.match(html, /id="liveTalkBtn"/);
 });
