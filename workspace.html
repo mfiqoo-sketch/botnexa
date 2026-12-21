@@ -843,7 +843,7 @@ body{background-color:var(--bnx-black)!important}
  <div class="workspace-topbar-right">
   <span class="workspace-live"><i></i> WORKSPACE READY</span>
   <button class="topbar-action install-app-action" id="installAppBtn" type="button" aria-label="Install BotNexa app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg><span>Install App</span></button><span id="installStatus" class="install-status" role="status" aria-live="polite"></span>
-  <a class="topbar-action emmy-ai-shortcut" href="./welcome.html?assistant=open" aria-label="Open Emmy AI assistant"><svg class="emmy-ai-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="emmyAiGradient" x1="3" y1="29" x2="29" y2="3" gradientUnits="userSpaceOnUse"><stop stop-color="#38d9ff"/><stop offset=".52" stop-color="#9b7bff"/><stop offset="1" stop-color="#ff62cf"/></linearGradient></defs><path d="M16 2.8 19.1 11l8.1 3.2-8.1 3.1-3.1 8.2-3.2-8.2-8.1-3.1 8.1-3.2L16 2.8Z" fill="none" stroke="url(#emmyAiGradient)" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="14.2" r="2.1" fill="url(#emmyAiGradient)"/><path d="m25.3 21.2 1.2 3.1 3.1 1.2-3.1 1.2-1.2 3.1-1.2-3.1-3.1-1.2 3.1-1.2 1.2-3.1Z" fill="#ff62cf"/></svg><span>Emmy AI</span></a>
+  <a class="topbar-action emmy-ai-shortcut" href="./welcome.html?assistant=open&standalone=1" aria-label="Open Emmy AI assistant"><svg class="emmy-ai-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="emmyAiGradient" x1="3" y1="29" x2="29" y2="3" gradientUnits="userSpaceOnUse"><stop stop-color="#38d9ff"/><stop offset=".52" stop-color="#9b7bff"/><stop offset="1" stop-color="#ff62cf"/></linearGradient></defs><path d="M16 2.8 19.1 11l8.1 3.2-8.1 3.1-3.1 8.2-3.2-8.2-8.1-3.1 8.1-3.2L16 2.8Z" fill="none" stroke="url(#emmyAiGradient)" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="14.2" r="2.1" fill="url(#emmyAiGradient)"/><path d="m25.3 21.2 1.2 3.1 3.1 1.2-3.1 1.2-1.2 3.1-1.2-3.1-3.1-1.2 3.1-1.2 1.2-3.1Z" fill="#ff62cf"/></svg><span>Emmy AI</span></a>
   <button class="topbar-action" id="businessProfileShortcut" type="button" data-page="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg><span>Business profile</span></button>
   <button class="topbar-icon" type="button" data-page="settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 1 0-14 0 7 7 0 0 0 14 0M12 2v3m0 14v3m10-10h-3M5 12H2"/></svg></button>
  </div>
@@ -960,14 +960,15 @@ body{background-color:var(--bnx-black)!important}
 const labels={overview:"Overview","ai-studio":"AI Studio",profile:"Business profile",services:"Services & pricing",customers:"Customers",orders:"Orders",inventory:"Inventory",finance:"Finance",projects:"Projects","file-analysis":"File Analysis",settings:"Settings",support:"Help & Support"};
 let currentWorkspacePage=location.hash.slice(1);
 if(!labels[currentWorkspacePage])currentWorkspacePage="overview";
+let workspaceHistoryIndex=Number.isInteger(history.state?.workspaceHistoryIndex)?history.state.workspaceHistoryIndex:0;
 function syncWorkspaceNav(){
  const home=currentWorkspacePage==="overview";
  const homeIcon=document.getElementById("workspaceHomeIcon");
  const backIcon=document.getElementById("workspaceBackIcon");
  const navButton=document.getElementById("workspaceHomeBack");
- if(homeIcon)homeIcon.hidden=!home;
- if(backIcon)backIcon.hidden=home;
- if(navButton){navButton.setAttribute("aria-label",home?"Home":"Back");navButton.title=home?"Home":"Back";}
+ if(homeIcon){homeIcon.hidden=!home;homeIcon.style.display=home?"block":"none";}
+ if(backIcon){backIcon.hidden=home;backIcon.style.display=home?"none":"block";}
+ if(navButton){navButton.setAttribute("aria-label",home?"Home":"Back");navButton.title=home?"Home":"Back";navButton.dataset.currentPage=currentWorkspacePage;}
 }
 function renderWorkspacePage(name){
  if(!labels[name])name="overview";
@@ -983,18 +984,24 @@ function pageFromLocation(){
  const hashPage=location.hash.replace(/^#/,"");
  return labels[hashPage]?hashPage:"overview";
 }
-// Keep the first entry in browser history under the same state contract as later pages.
-history.replaceState({...history.state,workspacePage:currentWorkspacePage},"",location.href);
+history.replaceState({...history.state,workspacePage:currentWorkspacePage,workspaceHistoryIndex},"",location.href);
 function openPage(name){
  if(!labels[name]||name===currentWorkspacePage)return;
- history.pushState({...(history.state||{}),workspacePage:name},"", "#"+name);
+ workspaceHistoryIndex++;
+ history.pushState({workspacePage:name,workspaceHistoryIndex},"","#"+name);
  renderWorkspacePage(name);
 }
+window.openPage=openPage;
 document.getElementById("workspaceHomeBack")?.addEventListener("click",()=>{
- if(currentWorkspacePage!=="overview")history.back();
+ if(currentWorkspacePage==="overview")return;
+ if(workspaceHistoryIndex>0&&history.length>1){history.back();return;}
+ history.replaceState({workspacePage:"overview",workspaceHistoryIndex:0},"","#overview");
+ workspaceHistoryIndex=0;
+ renderWorkspacePage("overview");
 });
 function syncFromBrowserHistory(event){
  const page=event.state?.workspacePage;
+ if(Number.isInteger(event.state?.workspaceHistoryIndex))workspaceHistoryIndex=event.state.workspaceHistoryIndex;
  renderWorkspacePage(labels[page]?page:pageFromLocation());
 }
 window.addEventListener("popstate",syncFromBrowserHistory);
