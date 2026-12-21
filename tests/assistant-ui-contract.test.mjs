@@ -72,6 +72,10 @@ test("changing voice language stops before restarting recognition", () => {
   assert.doesNotMatch(html, /manuallyStopped=false;setTimeout\(startVoiceRecognition,250\)/);
 });
 
+test("voice recognition errors cancel pending language restarts", () => {
+  assert.match(html, /const fail=\(message\)=>\{\s*manuallyStopped=true;languageRestartPending=false;if\(restartTimer\)clearTimeout\(restartTimer\);listening=false;recognitionStarting=false/);
+});
+
 test("manual microphone stop cancels a pending language-switch restart", () => {
   assert.match(html, /if\(listening\|\|recognitionStarting\)\{\s*manuallyStopped=true;languageRestartPending=false/);
   assert.match(html, /function stopVoiceInput\(\)\{manuallyStopped=true;languageRestartPending=false/);
