@@ -1425,12 +1425,16 @@ function playReplyAudio(text,button,onDone){
  const synth=window.speechSynthesis;
  if(!synth||!window.SpeechSynthesisUtterance){if(button)button.textContent="🔊";addMessage("Is phone mein voice playback available nahi hai.","bot","error");if(onDone)onDone();return;}
  const voices=synth.getVoices()||[];
- const voice=voices.find(v=>/^en([_-]|$)/i.test(v.lang));
+ const romanUrduMode=document.getElementById("voiceLanguage")?.value==="ur-PK";
+ const voice=romanUrduMode
+  ? voices.find(v=>/^ur([_-]|$)/i.test(v.lang))
+  : voices.find(v=>/^en([_-]|$)/i.test(v.lang));
+
  let finished=false,started=false,watchdog=null;
  const run={cancel:()=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);try{synth.cancel();}catch(e){}if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;}};
  if(activeSpeechRun)activeSpeechRun.cancel();activeSpeechRun=run;
  const finish=(error)=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;if(error&&!liveTalkMode)addMessage("Voice start nahi hui. Phone ki Text-to-Speech settings check karein.","bot","error");if(onDone)onDone();};
- const utterance=new SpeechSynthesisUtterance(value);utterance.lang=voice?.lang||"en-US";if(voice)utterance.voice=voice;utterance.rate=1;utterance.pitch=1;utterance.volume=1;
+ const utterance=new SpeechSynthesisUtterance(value);utterance.lang=voice?.lang||(romanUrduMode?"ur-PK":"en-US");if(voice)utterance.voice=voice;utterance.rate=1;utterance.pitch=1;utterance.volume=1;
  utterance.onstart=()=>{started=true;if(watchdog)clearTimeout(watchdog);if(button)button.textContent="⏹";watchdog=setTimeout(()=>finish(true),Math.max(30000,value.length*450));};
  utterance.onend=()=>finish(false);utterance.onerror=e=>{if(e.error==="canceled"||e.error==="interrupted")finish(false);else finish(true);};
  try{if(synth.speaking||synth.pending)synth.cancel();synth.resume();synth.speak(utterance);watchdog=setTimeout(()=>{if(!started)finish(true);},15000);}catch(e){finish(true);}
