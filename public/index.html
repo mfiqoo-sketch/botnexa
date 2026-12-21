@@ -1008,7 +1008,72 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 @media(prefers-reduced-motion:reduce){.launcher-ai-mark .ai-orbit-two,.launcher-ai-mark .ai-core{animation:none!important}}
 
 \n.sd-search input{width:calc(100% - 54px);border:0;outline:0;background:transparent;color:#f4f7fb;font:inherit;font-size:12px;padding:0 7px}.sd-search input::placeholder{color:#aabbd0}.sd-search:focus-within{border-color:#75caff;box-shadow:0 0 0 3px #168bff22}.sd-install{border:1px solid #6e9ac7;border-radius:11px;padding:9px 13px;background:linear-gradient(110deg,#dceeff,#80a8d3);color:#0b1726;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}.sd-install:hover{filter:brightness(1.08)}.sd-install[hidden]{display:none}.sd-file-icon{font-size:27px;color:#bcecff}.sd-file[hidden]{display:none!important}.install-status{min-height:18px;margin:7px 0 0!important;text-align:right;font-size:10px;color:#a9bdd3}.sd-file-grid{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){.sd-topline{gap:7px}.sd-search{width:auto;flex:1;min-width:0;padding:9px 8px}.sd-search kbd{display:none}.sd-install{padding:9px 10px;font-size:10px}.sd-file-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* Lightweight mobile mode: avoid costly blur/compositing on mid-range phones. */\n@media(max-width:760px){.top,.window,.appearance-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body.assistant-open .site{filter:none!important}body.assistant-open::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}\n</style>
+/* Lightweight mobile mode: avoid costly blur/compositing on mid-range phones. */\n@media(max-width:760px){.top,.window,.appearance-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body.assistant-open .site{filter:none!important}body.assistant-open::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}\n
+/* Emmy chat: final mobile containment and premium red/black skin */
+#chatWindow{
+ width:min(410px,calc(100vw - 20px))!important;
+ height:min(610px,calc(100dvh - 112px - env(safe-area-inset-bottom)))!important;
+ max-height:78dvh!important;
+ right:10px!important;
+ bottom:calc(72px + env(safe-area-inset-bottom))!important;
+ overflow:hidden!important;
+ border:1px solid #e12b4c!important;
+ border-radius:20px!important;
+ background:linear-gradient(155deg,#17191e 0%,#090a0d 76%)!important;
+ box-shadow:0 24px 70px #000e,0 0 22px #e11d4828,inset 0 1px #ffffff14!important;
+}
+#chatWindow .window-head{
+ flex:0 0 auto!important;
+ background:linear-gradient(105deg,#202126,#111216)!important;
+ border-bottom:1px solid #d51f43!important;
+}
+#chatWindow .chat-body{
+ flex:1 1 auto!important;min-height:0!important;
+ overflow-y:auto!important;overflow-x:hidden!important;
+ overscroll-behavior:contain!important;
+ background:radial-gradient(ellipse at 50% 0,#4b101d33,transparent 55%),#0d0e11!important;
+}
+#chatWindow .welcome{
+ display:block!important;max-width:100%!important;
+ padding:13px!important;margin:0 0 12px!important;
+ border:1px solid #b91c3b!important;border-radius:14px!important;
+ background:linear-gradient(145deg,#1a171b,#101114)!important;
+ box-shadow:0 8px 24px #0008!important;
+}
+#chatWindow .welcome-top{display:flex!important;align-items:center!important;gap:9px!important;min-width:0!important;color:#f5f5f5!important}
+#chatWindow .welcome .mini-avatar{
+ display:block!important;width:30px!important;height:30px!important;
+ min-width:30px!important;max-width:30px!important;max-height:30px!important;
+ flex:0 0 30px!important;object-fit:cover!important;border-radius:50%!important;
+}
+#chatWindow .welcome p{margin:7px 0 0!important;color:#c2c2c8!important;font-size:12px!important;line-height:1.55!important;overflow-wrap:anywhere!important}
+#chatWindow .message.bot{background:#1a171a!important;border:1px solid #51202c!important;color:#f2edf0!important}
+#chatWindow .message.user{background:linear-gradient(135deg,#e52b50,#a80f31)!important;color:#fff!important}
+#chatWindow .composer-wrap{flex:0 0 auto!important;background:#101114!important;border-top:1px solid #a91d39!important}
+#chatWindow .composer{border:1px solid #a91d39!important;background:#08090b!important}
+#chatWindow textarea{color:#f7f7f8!important}
+#chatWindow textarea::placeholder{color:#92929a!important}
+#chatWindow .tool{color:#d4d4da!important}
+#chatWindow .tool.send{background:linear-gradient(145deg,#ff4566,#b90f35)!important;color:#fff!important;box-shadow:0 0 14px #e11d4838!important}
+#chatWindow .ai-mark{width:34px!important;height:34px!important;border:1px solid #d52a4b!important;border-radius:50%!important;overflow:hidden!important}
+#chatWindow .ai-mark .sophia-face{width:100%!important;height:100%!important;object-fit:cover!important}
+#chatWindow .live-call-screen{display:none!important}
+#chatWindow:not(.live-call) .live-call-screen{display:none!important}
+@media(max-width:620px){
+ #chatWindow{
+  width:calc(100vw - 20px)!important;
+  height:min(560px,calc(100dvh - 105px - env(safe-area-inset-bottom)))!important;
+  max-height:76dvh!important;right:10px!important;
+  bottom:calc(66px + env(safe-area-inset-bottom))!important;
+  border-radius:18px!important;
+ }
+ #chatWindow .window-head{min-height:56px!important;padding:10px 12px!important}
+ #chatWindow .chat-body{padding:11px!important}
+ #chatWindow .composer-wrap{padding:8px 9px calc(8px + env(safe-area-inset-bottom))!important}
+ #chatWindow .welcome{padding:11px!important}
+}
+
+</style>
 </head>
 <body>
 <div class="site">
