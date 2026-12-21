@@ -27,6 +27,18 @@ const profiles = {
       contact: "0300-2222222",
       instructions: "Mention appointment availability."
     }
+  },
+  "business-c": {
+    id: "business-c",
+    name: "Gamma Repairs",
+    profile: {
+      description: "General repair workshop.",
+      services: "",
+      pricing: "",
+      faq: "",
+      contact: "",
+      instructions: ""
+    }
   }
 };
 
@@ -205,4 +217,17 @@ test("business chat rebuilds trusted history from D1 and ignores browser-supplie
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("business chat keeps missing service and price details explicitly blank", async () => {
+  const providerBodies = [];
+  const { response } = await sendBusinessMessage("business-c", providerBodies);
+  assert.equal(response.status, 200);
+  const system = providerBodies[0].messages[0].content;
+  assert.match(system, /Gamma Repairs/);
+  assert.match(system, /"services":""/);
+  assert.match(system, /"pricing":""/);
+  assert.match(system, /If a service or price field is blank or missing, clearly say the business has not provided that information/);
+  assert.doesNotMatch(system, /Haircut PKR 800|Inspection PKR 1,000/);
 });
