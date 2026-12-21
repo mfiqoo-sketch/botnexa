@@ -1136,6 +1136,19 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 #chatWindow .composer .tool,#chatWindow .composer .live-talk{background:#241116!important;border:1px solid #8f1830!important;color:#ff6a83!important}
 #chatWindow .composer .send{background:linear-gradient(145deg,#e52b4b,#8d102b)!important;border-color:#ed4561!important;color:#fff!important}
 #chatWindow .composer .tool:focus-visible,#chatWindow .composer .send:focus-visible{outline:2px solid #ff7890!important;outline-offset:2px!important}
+/* Emmy mobile reliability and low-load finish */
+#chatWindow{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:opacity .14s ease,transform .14s ease!important}
+#chatWindow .window-head{flex:0 0 auto!important}
+#chatWindow .head-actions{margin-left:auto!important;display:flex!important;align-items:center!important}
+#chatWindow .close{display:grid!important;place-items:center!important;width:36px!important;height:36px!important;border:1px solid #d52a4b!important;border-radius:11px!important;background:#171014!important;color:#f4dce2!important;font-size:22px!important;line-height:1!important;cursor:pointer!important}
+#chatWindow .close:focus-visible{outline:2px solid #ff5b78!important;outline-offset:2px!important}
+#chatWindow .ai-mark{display:grid!important;place-items:center!important;background:#171014!important;color:#ff526f!important;border:1px solid #d52a4b!important}
+#chatWindow .ai-mark svg{width:22px!important;height:22px!important}
+#chatWindow .welcome .mini-ai{width:28px!important;height:28px!important;min-width:28px!important;flex:0 0 28px!important;border:1px solid #d52a4b!important;background:#171014!important;color:#ff526f!important;box-shadow:none!important}
+#chatWindow .welcome .mini-ai svg{width:16px!important;height:16px!important}
+#chatWindow:not(.live-call) #liveCallScreen{display:none!important}
+#chatWindow.live-call #liveCallScreen{display:flex!important}
+@media(prefers-reduced-motion:reduce){#chatWindow{transition:none!important}}
 </style>
 </head>
 <body>
@@ -1527,7 +1540,7 @@ for(const id of ["emmyOpenInput","showFilesBtn","analyticsBtn","setupBtn","updat
 }
 
 
-closeBtn?.addEventListener("click",()=>{if(liveTalkMode)endLiveTalk(false);setOpen(false);});
+closeBtn?.addEventListener("click",()=>{if(liveTalkMode)endLiveTalk(false);stopVoiceInput();setOpen(false);});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&chatWindow.classList.contains("open")){if(liveTalkMode)endLiveTalk(false);setOpen(false);}});
 newChatBtn?.addEventListener("click",()=>{
  if(sendBtn.disabled)return;
@@ -1749,18 +1762,3 @@ if ("serviceWorker" in navigator) {
 </script>
 </body>
 </html>
-
-
-/* Emmy mobile reliability and low-load finish */
-#chatWindow{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;transition:opacity .14s ease,transform .14s ease!important}
-#chatWindow .window-head{flex:0 0 auto!important}
-#chatWindow .head-actions{margin-left:auto!important;display:flex!important;align-items:center!important}
-#chatWindow .close{display:grid!important;place-items:center!important;width:36px!important;height:36px!important;border:1px solid #d52a4b!important;border-radius:11px!important;background:#171014!important;color:#f4dce2!important;font-size:22px!important;line-height:1!important;cursor:pointer!important}
-#chatWindow .close:focus-visible{outline:2px solid #ff5b78!important;outline-offset:2px!important}
-#chatWindow .ai-mark{display:grid!important;place-items:center!important;background:#171014!important;color:#ff526f!important;border:1px solid #d52a4b!important}
-#chatWindow .ai-mark svg{width:22px!important;height:22px!important}
-#chatWindow .welcome .mini-ai{width:28px!important;height:28px!important;min-width:28px!important;flex:0 0 28px!important;border:1px solid #d52a4b!important;background:#171014!important;color:#ff526f!important;box-shadow:none!important}
-#chatWindow .welcome .mini-ai svg{width:16px!important;height:16px!important}
-#chatWindow:not(.live-call) #liveCallScreen{display:none!important}
-#chatWindow.live-call #liveCallScreen{display:flex!important}
-@media(prefers-reduced-motion:reduce){#chatWindow{transition:none!important}}
