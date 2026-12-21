@@ -875,3 +875,15 @@ export function getTrustedClientIp(request) {
   if (!ip || ip.length > 45 || /[\s,]/.test(ip) || !isValidClientIp(ip)) return null;
   return ip.toLowerCase();
 }
+
+/**
+ * Build the required independent email and Cloudflare-IP subjects for public
+ * account actions. Returns null if either value is unavailable or invalid;
+ * callers must not silently downgrade to a single-subject limit.
+ */
+export function buildAccountRateLimitSubjects(request, emailValue) {
+  const email = normalizeAccountEmail(emailValue);
+  const ip = getTrustedClientIp(request);
+  if (!email || !ip) return null;
+  return [email, ip];
+}
