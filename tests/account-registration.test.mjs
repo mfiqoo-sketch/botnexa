@@ -53,7 +53,9 @@ test("registration creates pending user, business, owner membership and hashed v
   assert.equal(user.values[2], "owner@example.com");
   assert.match(user.values[3], /^pbkdf2-sha256\$310000\$/);
   assert.notEqual(user.values[3], "A-long-registration-password-2026!");
-  assert.equal(user.values[4], "pending");
+  assert.match(user.sql, /\x27pending\x27/);
+  assert.equal(user.values[4], now);
+  assert.equal(user.values[5], now);
 
   assert.match(business.sql, /INSERT INTO businesses/);
   assert.equal(business.values[1], "Example Business");
