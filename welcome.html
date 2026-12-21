@@ -1648,7 +1648,7 @@ function getRequestMessages(){
  return selected;
 }
 messageInput.addEventListener("input",()=>{messageInput.style.height="auto";messageInput.style.height=Math.min(messageInput.scrollHeight,105)+"px";updateCharacterCount();});
-chatForm.addEventListener("submit",async e=>{
+async function submitEmmyMessage(e){
  e.preventDefault();const message=messageInput.value.trim();if(!message)return;
  const requestSessionVersion=chatSessionVersion;
  if(liveTalkMode)liveCallTranscript.push({role:"user",text:message});else addMessage(message,"user");
@@ -1681,7 +1681,9 @@ chatForm.addEventListener("submit",async e=>{
   if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=true;const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="ایمی جواب دے رہی ہے…";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="آپ کی بات سن رہی ہوں…";restartLiveListening();}});}
  }catch(err){typing.remove();if(requestSessionVersion!==chatSessionVersion)return;if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");if(liveTalkMode){liveCallTranscript.push({role:"bot",text:errorMessage});const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="کنکشن میں مسئلہ — دوبارہ بولیں";setTimeout(()=>{if(liveTalkMode)restartLiveListening();},250);}else addMessage(errorMessage,"bot","error");}
  finally{setBusy(false);if(!liveTalkMode)messageInput.focus();}
-});
+}
+chatForm.addEventListener("submit",submitEmmyMessage);
+sendBtn.addEventListener("click",e=>{e.preventDefault();if(!sendBtn.disabled)submitEmmyMessage(e);});
 const dashSettings=document.getElementById("settingsToggleDashboard");if(dashSettings)dashSettings.addEventListener("click",()=>document.getElementById("settingsToggle")?.click());
 restoreChat();
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -1854,4 +1856,7 @@ if ("serviceWorker" in navigator) {
 .sd-foot{border-top-color:#444850!important;color:#969ba4!important}
 .sd-top-title{color:#d8dbe0!important}
 @media(max-width:760px){.silver-dashboard{width:calc(100% - 18px);margin:10px auto 20px;grid-template-columns:1fr}.sd-side{min-height:0;padding:12px;display:grid;grid-template-columns:1fr;gap:6px}.sd-side-brand{margin-bottom:2px}.sd-label{padding:4px 3px}.sd-link{padding:8px 9px}.sd-plan{margin-top:4px;padding:9px}.sd-plan small{margin:4px 0}.sd-hero{min-height:205px;padding:20px}.sd-orbit{right:0;top:14%;width:135px;height:145px}.sd-ring{width:125px;height:55px}.sd-ring.second{width:138px;height:60px}.sd-b{width:70px;height:70px}.sd-hero h1{font-size:38px}}
+
+/* Make Emmy send control an explicit, reliable touch target on mobile. */
+.window.open #sendBtn{position:relative;z-index:20;pointer-events:auto;touch-action:manipulation;cursor:pointer}
 </style>
