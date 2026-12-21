@@ -1198,7 +1198,7 @@ test("route-ready account limiter requires secret, normalized email and trusted 
     ),
     { allowed: false, remaining: 0, resetAt: null }
   );
-  assert.equal(calls, 2);
+  assert.equal(calls, 1);
 });
 
 
