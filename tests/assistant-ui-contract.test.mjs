@@ -114,3 +114,12 @@ test("Rimsey reply audio control remains visible while status clutter stays hidd
   assert.doesNotMatch(html, /\.message-speak,\.call-status[^\{]*\{display:none!important\}/);
   assert.match(html, /speak\.addEventListener\("click"/);
 });
+
+
+test("standalone Rimsey layout follows the live visual viewport when the mobile keyboard opens", () => {
+  assert.match(html, /top:calc\(var\(--bn-visual-offset-top,0px\) \+ 11px\)!important/);
+  assert.match(html, /height:calc\(var\(--bn-visual-height,100dvh\) - 22px\)!important/);
+  assert.match(html, /top:calc\(var\(--bn-visual-offset-top,0px\) \+ 9px\)!important/);
+  assert.match(html, /height:calc\(var\(--bn-visual-height,100dvh\) - 18px\)!important/);
+  assert.match(html, /viewport\.addEventListener\("resize",update/);
+});
