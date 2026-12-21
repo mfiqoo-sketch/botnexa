@@ -554,6 +554,49 @@ html,body{min-height:100%;height:100%;overflow:hidden}
  #page-overview .bnx-hero:before,#page-overview .bnx-hero:after,#page-overview .bnx-brand-lockup,#page-overview .bnx-brand-orbit,#page-overview .bnx-hero-copy{animation:none!important}
  #page-overview .app-tile{transition:none!important}
 }
+
+/* New brand identity and split hero composition — scoped to overview hero */
+#page-overview .bnx-hero.bnx-hero-split{
+ flex-direction:row!important;align-items:center!important;justify-content:space-between!important;
+ gap:clamp(28px,5vw,76px)!important;text-align:left!important;
+ padding:clamp(30px,5vw,62px)!important;min-height:clamp(300px,32vw,370px)!important;
+}
+#page-overview .bnx-hero-split .bnx-brand-lockup{
+ flex:0 0 auto!important;width:auto!important;max-width:42%!important;
+ justify-content:flex-start!important;gap:clamp(14px,2vw,22px)!important;
+ padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;
+ animation:bnx-brand-arrive .85s cubic-bezier(.2,.8,.2,1) both!important;
+}
+#page-overview .bnx-hero-split .bnx-brand-orbit{
+ width:clamp(76px,9vw,112px)!important;height:clamp(76px,9vw,112px)!important;
+ flex:0 0 clamp(76px,9vw,112px)!important;border-radius:32px!important;
+ background:linear-gradient(145deg,rgba(14,24,39,.98),rgba(20,19,39,.98)) padding-box,
+ conic-gradient(from 35deg,#7ceeff,#7d68ff,#ff68cb,#7ceeff) border-box!important;
+ border:2px solid transparent!important;padding:9px!important;
+ box-shadow:0 12px 30px rgba(0,0,0,.32),0 0 30px rgba(0,229,255,.18),inset 0 0 18px rgba(142,113,255,.12)!important;
+ animation:bnx-logo-glow 5s ease-in-out infinite!important;
+}
+#page-overview .bnx-hero-split .bnx-brand-orbit:before{display:none!important}
+#page-overview .bnx-hero-split .bnx-brand-orbit svg{
+ width:100%!important;height:100%!important;color:#dffaff!important;
+ filter:drop-shadow(0 0 7px rgba(0,229,255,.48)) drop-shadow(0 0 12px rgba(164,112,255,.28))!important;
+}
+#page-overview .bnx-hero-split .bnx-brand-word strong{font-size:clamp(31px,4.2vw,53px)!important;letter-spacing:1.4px!important}
+#page-overview .bnx-hero-split .bnx-brand-word small{max-width:190px!important;font-size:clamp(8px,.9vw,10px)!important;letter-spacing:1.8px!important;line-height:1.6!important}
+#page-overview .bnx-hero-split .bnx-hero-copy{flex:1 1 0!important;width:auto!important;max-width:650px!important;min-width:0!important;text-align:left!important;margin-left:auto!important}
+#page-overview .bnx-hero-split .bnx-hero-copy p{margin-left:0!important;margin-right:0!important}
+#page-overview .bnx-hero-split .bnx-motion-line{justify-content:flex-start!important}
+@media(max-width:760px){
+ #page-overview .bnx-hero.bnx-hero-split{flex-direction:column!important;align-items:stretch!important;justify-content:center!important;gap:23px!important;text-align:left!important;padding:25px 18px!important}
+ #page-overview .bnx-hero-split .bnx-brand-lockup{max-width:100%!important;width:auto!important;align-self:flex-start!important;gap:13px!important;padding:0!important}
+ #page-overview .bnx-hero-split .bnx-brand-orbit{width:62px!important;height:62px!important;flex-basis:62px!important;border-radius:20px!important;padding:7px!important}
+ #page-overview .bnx-hero-split .bnx-brand-word strong{font-size:clamp(27px,7vw,36px)!important;letter-spacing:1px!important}
+ #page-overview .bnx-hero-split .bnx-brand-word small{margin-top:6px!important;font-size:7px!important;letter-spacing:1.15px!important}
+ #page-overview .bnx-hero-split .bnx-hero-copy{width:100%!important;max-width:none!important;margin:0!important;text-align:left!important}
+ #page-overview .bnx-hero-split .bnx-hero-copy h1{font-size:clamp(33px,8.5vw,46px)!important}
+ #page-overview .bnx-hero-split .bnx-motion-line{justify-content:flex-start!important}
+}
 </style>
 </head>
 <body>
@@ -601,10 +644,16 @@ html,body{min-height:100%;height:100%;overflow:hidden}
 </header>
  
  <section class="panel active" id="page-overview">
-  <section class="bnx-hero bnx-hero-centered" aria-label="BotNexa brand and workspace">
+  <section class="bnx-hero bnx-hero-split" aria-label="BotNexa brand and workspace">
    <div class="bnx-brand-lockup" aria-label="BotNexa brand">
     <div class="bnx-brand-orbit" aria-hidden="true">
-     <svg viewBox="0 0 100 100"><path d="M18 27 50 12l32 15v46L50 88 18 73V27Zm0 0 32 18 32-18M50 45v43M34 36l32 0M34 64l32 0" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="45" r="7" fill="currentColor"/></svg>
+     <svg viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 9 77 24 91 50 77 76 50 91 23 76 9 50 23 24 50 9Z" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+      <path d="M50 9 50 31M91 50 69 50M50 91 50 69M9 50 31 50" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M50 31 69 50 50 69 31 50 50 31Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="50" cy="9" r="5" fill="currentColor"/><circle cx="91" cy="50" r="5" fill="currentColor"/><circle cx="50" cy="91" r="5" fill="currentColor"/><circle cx="9" cy="50" r="5" fill="currentColor"/>
+      <circle cx="50" cy="50" r="6" fill="currentColor"/>
+     </svg>
     </div>
     <div class="bnx-brand-word"><strong>BOT<span>NEXA</span></strong><small>BUSINESS OPERATING SYSTEM</small></div>
    </div>
