@@ -570,7 +570,9 @@ export async function registerAccount(emailValue, password, businessName, db, no
   const expiresAt = now + EMAIL_VERIFICATION_TOKEN_MAX_AGE_MS;
   if (!Number.isSafeInteger(expiresAt)) return null;
 
-  const results = await db.batch([
+  let results;
+  try {
+    return await db.batch([
     db.prepare(
       "INSERT INTO users (id, email, email_normalized, password_hash, status, created_at, updated_at) " +
       "VALUES (?, ?, ?, ?, 'pending', ?, ?)"
@@ -586,7 +588,10 @@ export async function registerAccount(emailValue, password, businessName, db, no
       "INSERT INTO account_tokens (token_hash, user_id, purpose, created_at, expires_at) " +
       "VALUES (?, ?, 'verify_email', ?, ?)"
     ).bind(tokenHash, userId, now, expiresAt)
-  ]);
+    ]);
+  } catch {
+    return null;
+  }
 
   const changes = results?.map(result => result?.meta?.changes ?? result?.changes ?? 0);
   if (!Array.isArray(changes) || changes.length !== 4 ||
