@@ -1065,3 +1065,73 @@ test("rate-limit HMAC pseudonyms are stable for normalized subjects and secret-s
   assert.equal(hashes[0], hashes[1]);
   assert.notEqual(hashes[0], hashes[2]);
 });
+
+
+test("combined account rate limit requires both email and trusted-IP buckets", async () => {
+  const { checkAccountRateLimitSubjects } = await import("../account-security.js");
+  const secret = "test-rate-limit-secret-0123456789abcdef";
+  const now = 1_800_000_000_000;
+  const seen = [];
+  const db = { prepare(sql) {
+    assert.match(sql, /INSERT INTO account_rate_limits/);
+    return { bind(...values) {
+      seen.push(values[1]);
+      return { first: async () => ({
+        attempt_count: seen.length,
+        window_end: now + 60_000
+      }) };
+    }};
+  }};
+  const allowed = await checkAccountRateLimitSubjects(
+    db, "login", ["owner@example.com", "198.51.100.8"], secret, now, 60_000, 5
+  );
+  assert.deepEqual(allowed, {
+    allowed: true, remaining: 3, resetAt: now + 60_000
+  });
+  assert.equal(seen.length, 2);
+  assert.notEqual(seen[0], seen[1]);
+  assert.ok(seen.every(value => /^[a-f0-9]{64}$/.test(value)));
+});
+
+test("combined account rate limit fails closed if either subject is blocked or unavailable", async () => {
+  const { checkAccountRateLimitSubjects } = await import("../account-security.js");
+  const secret = "test-rate-limit-secret-0123456789abcdef";
+  const now = 1_800_000_000_000;
+  let calls = 0;
+  const blockedDb = { prepare() {
+    calls++;
+    return { bind() { return { first: async () =>
+      calls === 1
+        ? { attempt_count: 1, window_end: now + 60_000 }
+        : null
+    }; }};
+  }};
+  const blocked = await checkAccountRateLimitSubjects(
+    blockedDb, "register", ["owner@example.com", "198.51.100.8"], secret, now, 60_000, 1
+  );
+  assert.equal(blocked.allowed, false);
+  assert.equal(blocked.remaining, 0);
+  assert.equal(calls, 2);
+
+  const unavailable = await checkAccountRateLimitSubjects(
+    { prepare() { throw new Error("D1 unavailable"); } },
+    "login", ["owner@example.com", "198.51.100.8"], secret, now
+  );
+  assert.deepEqual(unavailable, { allowed: false, remaining: 0, resetAt: null });
+});
+
+test("combined account rate limit rejects incomplete or duplicate subjects before D1 access", async () => {
+  const { checkAccountRateLimitSubjects } = await import("../account-security.js");
+  let calls = 0;
+  const db = { prepare() { calls++; throw new Error("must not query"); } };
+  const secret = "test-rate-limit-secret-0123456789abcdef";
+  assert.deepEqual(
+    await checkAccountRateLimitSubjects(db, "login", ["owner@example.com"], secret),
+    { allowed: false, remaining: 0, resetAt: null }
+  );
+  assert.deepEqual(
+    await checkAccountRateLimitSubjects(db, "login", ["owner@example.com", ""], secret),
+    { allowed: false, remaining: 0, resetAt: null }
+  );
+  assert.equal(calls, 0);
+});
