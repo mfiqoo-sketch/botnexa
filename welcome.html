@@ -1507,6 +1507,7 @@ const messageInput=document.getElementById("messageInput"),sendBtn=document.getE
  window.addEventListener("orientationchange",()=>setTimeout(update,180),{passive:true});
 })();
 let liveTalkMode=false;
+let stopVoiceInputGlobal=()=>{};
 let restartLiveListening=()=>{};
 let liveCallTranscript=[];
 const LIVE_CALL_LIMIT_MS=3*60*1000;
@@ -1597,6 +1598,8 @@ function restoreChat(){
 }
 function resetChatSession(){
  chatSessionVersion++;
+ if(liveTalkMode)finishLiveTalk(false);
+ stopVoiceInputGlobal();
  if(activeChatRequestController){const pendingRequest=activeChatRequestController;activeChatRequestController=null;try{pendingRequest.abort();}catch(e){}}
  setBusy(false);
  chatHistory.length=0;conversationId=null;
@@ -1622,6 +1625,7 @@ function setOpen(open){
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
 if(directAssistantMode){setOpen(true);}else if(new URLSearchParams(window.location.search).get("assistant")==="open"){setTimeout(()=>setOpen(true),220);}
 document.getElementById("directAssistantClose")?.addEventListener("click",()=>{
+ setOpen(false);
  if(history.length>1)history.back();
  else location.href="./workspace.html";
 });
@@ -1840,6 +1844,7 @@ if(SpeechRecognition){
   }else{listening=false;setMicState(false);}
  };
  function stopVoiceInput(){manuallyStopped=true;listening=false;recognitionStarting=false;if(restartTimer)clearTimeout(restartTimer);try{recognition.stop();}catch(e){}setMicState(false);}
+ stopVoiceInputGlobal=stopVoiceInput;
  function endLiveTalk(timeExpired=false){
   liveTalkMode=false;clearInterval(liveCallTimerInterval);liveCallTimerInterval=null;
   stopVoiceInput();activeSpeechRun?.cancel();window.speechSynthesis?.cancel();
