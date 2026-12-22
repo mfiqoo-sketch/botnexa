@@ -981,7 +981,7 @@ async function chat(request, env) {
       "END BUSINESS KNOWLEDGE DATA."
     ].join("\n");
 
-    if (conversationId) {
+    if (body.conversationId) {
       const existingConversation = await env.BOTNEXA_DB.prepare(
         "SELECT id FROM conversations WHERE id = ? AND business_id = ? AND status = 'open'"
       ).bind(conversationId, body.businessId).first();
@@ -1009,9 +1009,9 @@ async function chat(request, env) {
       }
       modelMessages = [...boundedHistory, latestUserMessage];
     } else {
-      // General chat has no D1 business record; the browser sends its bounded
-      // session history, so preserve that context for the model.
-      conversationId = conversationId || crypto.randomUUID();
+      // Start a fresh, server-generated business conversation. This ID is
+      // persisted atomically with the first successful user/assistant turn.
+      conversationId = crypto.randomUUID();
       modelMessages = messages;
     }
   }
