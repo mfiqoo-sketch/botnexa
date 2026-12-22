@@ -210,6 +210,10 @@ test("Rimsey translation preserves meaning, tone and technical details", () => {
 });
 
 
+test("Rimsey streaming display normalizes partial text before it reaches the screen", () => {
+  assert.match(html, /if\(textNode\)textNode\.textContent=normalizeAssistantText\(answer\)/);
+});
+
 test("Rimsey normalizes escaped and slash-n line breaks before displaying replies", () => {
   assert.ok(html.includes("function normalizeAssistantText(value)"));
   assert.ok(html.includes("answer=normalizeAssistantText(answer)"));
