@@ -1542,18 +1542,11 @@ function resetChatSession(){
  showWelcome();
  if(downloadChatBtn)downloadChatBtn.disabled=true;
 }
-let emmyHistoryEntry=false;
-function setOpen(open,fromPopState=false){
- const wasOpen=chatWindow.classList.contains("open");
- if(open&&!wasOpen&&!fromPopState){
-  history.pushState({...(history.state||{}),botnexaEmmyOpen:true},"",location.href);
-  emmyHistoryEntry=true;
- }
- if(!open&&!fromPopState&&emmyHistoryEntry){
-  emmyHistoryEntry=false;
-  // Replace the assistant-only history entry instead of navigating away from the page.
-  history.replaceState({...history.state,botnexaEmmyOpen:false},"",location.href);
- }
+// Keep Emmy opening independent from browser history. Android Chrome and
+// installed/PWA navigation can emit history events that previously closed the
+// panel immediately after it opened.
+function setOpen(open){
+ if(open===chatWindow.classList.contains("open"))return;
  if(!open)resetChatSession();
  chatWindow.classList.toggle("open",open);
  chatWindow.setAttribute("aria-hidden",String(!open));
@@ -1566,7 +1559,6 @@ function setOpen(open,fromPopState=false){
  if(!open)launcher.focus();
 }
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
-window.addEventListener("popstate",event=>{if(!chatWindow.classList.contains("open")||!emmyHistoryEntry)return;if(event.state?.botnexaEmmyOpen===true)return;emmyHistoryEntry=false;if(liveTalkMode)endLiveTalk(false);stopVoiceInput();setOpen(false,true);});
 document.getElementById("heroChatBtn")?.addEventListener("click",()=>setOpen(true));
 for(const id of ["sideChatBtn","emmyPanelBtn","quickChat"]){const el=document.getElementById(id);if(el)el.addEventListener("click",()=>setOpen(true));}
 const quickPrompts={
