@@ -104,7 +104,7 @@ test("PWA shell caches the current REMSY assistant assets", () => {
   assert.match(serviceWorker, /new URL\("welcome\.html", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
   assert.doesNotMatch(serviceWorker, /(?:emmy|rimsey|sophia)-avatar\.svg/i);
-  assert.match(publicServiceWorker, /new URL\("remsy-avatar\\.svg", APP_BASE\)/);
+  assert.match(publicServiceWorker, /new URL\("remsy-avatar[.]svg", APP_BASE\)/);
   assert.doesNotMatch(publicServiceWorker, /(?:emmy|rimsey|sophia)-avatar\\.svg/i);
 });
 
