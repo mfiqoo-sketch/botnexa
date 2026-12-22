@@ -722,7 +722,7 @@ test("chat endpoint permits an allowed request through the configured limiter", 
     providerCalls++;
     assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
     return new Response(JSON.stringify({
-      choices: [{ message: { content: "Hello from Emmy." } }]
+      choices: [{ message: { content: "Hello from REMSY." } }]
     }), { status: 200, headers: { "Content-Type": "application/json" } });
   };
   try {
@@ -742,7 +742,7 @@ test("chat endpoint permits an allowed request through the configured limiter", 
       }
     });
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), { reply: "Hello from Emmy.", conversationId: null });
+    assert.deepEqual(await response.json(), { reply: "Hello from REMSY.", conversationId: null });
     assert.equal(limiterCalls, 1);
     assert.equal(providerCalls, 1);
   } finally {
