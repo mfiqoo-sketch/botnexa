@@ -97,7 +97,7 @@ test("message audio can switch between replies and toggle the current reply off"
 });
 
 test("PWA shell caches the current Rimsey assistant assets", () => {
-  assert.match(serviceWorker, /botnexa-shell-v16/);
+  assert.match(serviceWorker, /botnexa-shell-v17/);
   assert.match(serviceWorker, /new URL\("rimsey-avatar\.svg", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("welcome\.html", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
