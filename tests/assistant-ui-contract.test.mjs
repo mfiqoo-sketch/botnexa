@@ -186,14 +186,14 @@ test("closing embedded Rimsey preserves the current page while standalone mode r
 
 
 test("Rimsey direct chat contains no visible escaped newline leakage or subtitle", () => {
-  assert.doesNotMatch(html, /<\\/style>\\\\n<link/);
-  assert.doesNotMatch(html, /user-select:none\\}\\\\nbody\\.assistant-open/);
+  assert.equal(html.includes(String.raw`</style>\\n<link`), false);
+  assert.equal(html.includes(String.raw`user-select:none}\\nbody.assistant-open`), false);
   assert.doesNotMatch(html, /Modern AI Personality/);
   assert.doesNotMatch(html, /id="voiceLanguage"/);
 });
 
 test("Roman Urdu replies prefer an Urdu speech voice when the device provides one", () => {
   assert.match(html, /romanUrduWords=/);
-  assert.match(html, /voices\.find\(v=>\/\^ur/);
+  assert.match(html, /preferredVoice=romanUrdu\?voices\.find/);
   assert.match(html, /romanUrdu\?"ur-PK":"en-US"/);
 });
