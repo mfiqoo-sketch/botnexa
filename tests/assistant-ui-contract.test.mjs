@@ -210,6 +210,12 @@ test("closing embedded Rimsey preserves the current page while standalone mode r
 });
 
 
+test("Rimsey chat has no literal newline marker and uses the silver mobile palette", () => {
+  assert.equal(html.includes("</style>\\n<link rel=\"stylesheet\" href=\"./premium-ui.css?v=2\">"), false);
+  assert.match(html, /id="rimsey-premium-chat"/);
+  assert.match(html, /\.window\{background:linear-gradient\(155deg,#171a20/);
+});
+
 test("Rimsey direct chat contains no visible escaped newline leakage or subtitle", () => {
   assert.equal(html.includes(String.raw`</style>\\n<link`), false);
   assert.equal(html.includes(String.raw`user-select:none}\\nbody.assistant-open`), false);
