@@ -1740,7 +1740,7 @@ export default {
           "Location": "/admin/login",
           "Cache-Control": "no-store",
           ...securityHeaders,
-          "Set-Cookie": `${COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`
+          "Set-Cookie": `${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`
         }
       });
     }
