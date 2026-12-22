@@ -1801,7 +1801,6 @@ sendBtn.addEventListener("click",activateRimseySend);
 const dashSettings=document.getElementById("settingsToggleDashboard");if(dashSettings)dashSettings.addEventListener("click",()=>document.getElementById("settingsToggle")?.click());
 restoreChat();
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-const voiceLanguage=document.getElementById("voiceLanguage");
 if(SpeechRecognition){
  const recognition=new SpeechRecognition();
  let listening=false,manuallyStopped=true,restartTimer=null,startWatchdog=null,recognitionStarting=false,usedUrduFallback=false;
@@ -1881,7 +1880,7 @@ if(SpeechRecognition){
    else interimText+=part;
   }
   if(finalText.trim()){
-   const recognizedText=/[\\u0600-\\u06FF]/.test(finalText.trim())?romanizeUrdu(finalText.trim()):finalText.trim();
+   const recognizedText=/[\u0600-\u06FF]/.test(finalText.trim())?romanizeUrdu(finalText.trim()):finalText.trim();
    appendVoiceTranscript(recognizedText);
     if(liveTalkMode){stopVoiceInput();if(!sendBtn.disabled)setTimeout(()=>chatForm.requestSubmit(),180);}
   }
@@ -1914,7 +1913,7 @@ if(SpeechRecognition){
     // Retry with the widely supported English recognizer; typed replies remain auto-detected.
     recognition.lang="en-US";manuallyStopped=false;return;
    }
-   fail("Yeh browser selected language ki voice support nahi karta. Barah-e-karam apna message type karke bhejein.");
+   fail("Is browser mein voice recognition available nahi. Aap apna message type karke bhej sakte hain.");
   }else if(e.error!=="no-speech"&&e.error!=="aborted"){
    fail("Voice recording error: "+String(e.error||"unknown")+". Dobara koshish karein.");
   }
