@@ -97,7 +97,7 @@ test("message audio can switch between replies and toggle the current reply off"
 });
 
 test("PWA shell caches the current Rimsey assistant assets", () => {
-  assert.match(serviceWorker, /botnexa-shell-v14/);
+  assert.match(serviceWorker, /botnexa-shell-v15/);
   assert.match(serviceWorker, /new URL\("rimsey-avatar\.svg", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("welcome\.html", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
@@ -194,6 +194,6 @@ test("Rimsey direct chat contains no visible escaped newline leakage or subtitle
 
 test("Roman Urdu replies prefer an Urdu speech voice when the device provides one", () => {
   assert.match(html, /romanUrduWords=/);
-  assert.match(html, /voices\.find\(v=>\^ur/);
+  assert.match(html, /voices\.find\(v=>\/\^ur/);
   assert.match(html, /romanUrdu\?"ur-PK":"en-US"/);
 });
