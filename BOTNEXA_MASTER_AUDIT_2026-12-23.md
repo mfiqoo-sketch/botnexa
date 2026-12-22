@@ -64,14 +64,14 @@ Additional static review performed against the current `main` tree on 2026-12-23
 - AI Studio cloud CRUD calls `authorizeAccountBusiness` and scopes clone/source queries and writes by the exact business ID. Business Services and account Profile routes also authorize the exact user/business membership and use role-specific read/write permissions.
 - The tenant-integrity migration defines database triggers that reject cross-business message inserts, message reassignment, and conversation reassignment. GitHub CI already executes these checks against an in-memory SQLite database. This proves migration behavior in CI, not that the migration is applied to production D1.
 - Production and preview D1 IDs and rate-limit namespaces are checked for separation in CI. Production D1 table inventory and applied optional migrations remain unverified.
-- **New security gap:** the current `/admin/login` handler validates same-origin form submission and credential equality, but the inspected login path has no dedicated failed-attempt throttling, lockout, or cooldown before comparing credentials. The public chat limiter is not an appropriate substitute because it is a separate workload and key-space. Do not reuse it or enable account routes as a workaround. A dedicated Admin login rate-limit control and regression tests are required before treating Admin authentication hardening as complete.
-- The Admin session is an eight-hour HMAC-signed cookie. Its stateless design means there is no server-side per-session revocation record for Admin sessions; this should be considered alongside login throttling when designing the next Admin security increment.
+- **Admin login throttling is now implemented on the audit branch, pending CI and deployment verification:** a dedicated Worker-native `BOTNEXA_ADMIN_LOGIN_LIMITER` is configured separately for production and preview at 5 attempts per 60 seconds. The login path fails closed if the binding or Cloudflare client IP is unavailable, returns HTTP 429 with `Retry-After: 60` when limited, and does not reuse the public chat limiter. Regression tests cover denied attempts, missing binding, missing IP, and limiter failure. This is not yet live until the PR is merged and Worker deployment succeeds.
+- The Admin session remains an eight-hour HMAC-signed cookie. Its stateless design means there is no server-side per-session revocation record for Admin sessions; this remains a separate security consideration.
 
 ### Safe next actions
 
 1. Keep public account routes gated; do not enable `ACCOUNT_AUTH_ENABLED`.
 2. Inspect production D1 table inventory and migration history through an authorized Cloudflare D1 read-only connection before proposing any production migration. No such connection is available in this repository review.
-3. Add a dedicated Admin login rate limiter with a bounded policy, privacy-safe keying, fail-closed behavior, and tests. Keep public chat throttling separate.
+3. Complete CI for the dedicated Admin login limiter, then merge and verify the Worker deployment and live rate-limit behavior.
 4. Consider server-side Admin session revocation only after choosing a compatible low-cost storage model and migration/rollback strategy.
 5. Re-run the full validation workflow and verify Worker deployment plus public Pages publishing after any runtime change.
 
