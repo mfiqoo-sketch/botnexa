@@ -1255,7 +1255,8 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
   max-height:calc(var(--bn-visual-height,100dvh) - 18px)!important;border-radius:17px!important
  }
 }
-</style>\n<link rel="stylesheet" href="./premium-ui.css?v=2">
+</style>
+<link rel="stylesheet" href="./premium-ui.css?v=2">
 </head>
 <body>
 <div class="site">
@@ -2086,4 +2087,24 @@ html[data-motion="off"] .rimsey-wordmark{animation:none;background-position:50% 
 <style id="rimsey-no-live-call">
 /* Keep Rimsey focused on chat and optional microphone input, not phone-call mode. */
 #liveTalkBtn,.live-call-screen{display:none!important}
+</style>
+
+<style id="rimsey-premium-chat">
+/* Final chat-only palette: graphite and silver, no blue theme bleed. */
+.window{background:linear-gradient(155deg,#171a20 0%,#0d1015 72%,#090b0f 100%)!important;border-color:#788493!important;box-shadow:0 28px 85px #000d,0 0 24px #aebdce18!important}
+.window-head{background:linear-gradient(110deg,#262b32,#15191f 68%,#20252c)!important;border-bottom-color:#aab5c333!important}
+.chat-body{background:radial-gradient(ellipse at 12% 0,#c7d2df0b,transparent 44%),#101318!important}
+.welcome{background:linear-gradient(135deg,#252b33,#171b21 75%)!important;border-color:#9ba8b833!important;color:#f1f3f6!important}
+.welcome-top{color:#f5f7fa!important}
+.welcome p{color:#c0c7d0!important}
+.message.bot{background:linear-gradient(145deg,#252b33,#171b21)!important;border-color:#8995a344!important;color:#f0f2f5!important}
+.message.user{background:linear-gradient(145deg,#e6ebf1,#9da9b8)!important;border-color:#f4f6f8!important;color:#10151b!important}
+.composer-wrap{background:linear-gradient(180deg,#15191f,#0d1015)!important;border-top-color:#aab5c32b!important}
+.composer{background:linear-gradient(145deg,#242a32,#12161c)!important;border-color:#8995a366!important}
+textarea{color:#f4f6f8!important}
+textarea::placeholder{color:#9ca7b4!important}
+.tool{color:#d6dde5!important}
+.send{background:linear-gradient(145deg,#f4f6f8,#aab5c2)!important;color:#10151b!important;box-shadow:0 0 14px #dce5ef22!important}
+.close,.new-chat{border-color:#9ba8b844!important;background:#ffffff0a!important;color:#e8edf2!important}
+.message-speak{color:#dce3eb!important;border-color:#aab5c333!important}
 </style>
