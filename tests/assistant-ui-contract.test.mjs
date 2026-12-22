@@ -13,11 +13,11 @@ const publicAvatar = fs.readFileSync("public/remsy-avatar.svg", "utf8");
 test("REMSY identity is consistent in the assistant UI and model prompt", () => {
   assert.match(html, /REMSY AI/);
   assert.match(html, /Message REMSY/);
-  assert.doesNotMatch(html, /Emmy|Rimsey|Remsi|Sophia AI/i);
+  assert.doesNotMatch(html, /REMSY|REMSY|Remsi|Sophia AI/i);
   assert.match(html, /Main REMSY hoon/);
   assert.doesNotMatch(html, /میں رمسی ہوں/);
   assert.match(worker, /You are REMSY, the multilingual customer-facing assistant/);
-  assert.doesNotMatch(worker, /You are (?:Emmy|Rimsey|Remsi|Sophia)/i);
+  assert.doesNotMatch(worker, /You are (?:REMSY|REMSY|Remsi|Sophia)/i);
   assert.match(voice, /REMSY Urdu mein jawab de rahi hai/);
   assert.doesNotMatch(voice, /رمسی اردو میں جواب دے رہی ہے/);
 });
@@ -27,7 +27,7 @@ test("REMSY has a dedicated animated silver wordmark and headset avatar", () => 
   assert.doesNotMatch(html, /Modern AI Personality/);
   assert.match(html, /remsy-avatar\.svg/);
   assert.match(html, /remsy-silver-sweep/);
-  assert.doesNotMatch(html, /(?:emmy|rimsey|sophia)-avatar\.svg/i);
+  assert.doesNotMatch(html, /(?:remsy|remsy|sophia)-avatar\.svg/i);
   assert.match(avatar, /aria-label="REMSY/);
   assert.match(avatar, /female AI assistant portrait/);
   assert.match(avatar, /stroke-width="5\.2"/);
@@ -103,9 +103,9 @@ test("PWA shell caches the current REMSY assistant assets", () => {
   assert.match(serviceWorker, /new URL\("remsy-avatar\.svg", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("welcome\.html", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
-  assert.doesNotMatch(serviceWorker, /(?:emmy|rimsey|sophia)-avatar\.svg/i);
+  assert.doesNotMatch(serviceWorker, /(?:remsy|remsy|sophia)-avatar\.svg/i);
   assert.match(publicServiceWorker, /new URL\("remsy-avatar[.]svg", APP_BASE\)/);
-  assert.doesNotMatch(publicServiceWorker, /(?:emmy|rimsey|sophia)-avatar\\.svg/i);
+  assert.doesNotMatch(publicServiceWorker, /(?:remsy|remsy|sophia)-avatar\\.svg/i);
 });
 
 test("Urdu-script replies use the local Urdu voice engine", () => {
