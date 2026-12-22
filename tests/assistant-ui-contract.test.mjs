@@ -162,7 +162,8 @@ test("failed chat requests remove the unsent bubble before restoring the draft",
 
 test("Send button is hidden only during Live Talk, never in ordinary embedded chat", () => {
   assert.match(html, /\.window\.live-call #sendBtn,\.window\.live-call \.composer-note,\.window\.live-call \.char-count\{display:none!important\}/);
-  assert.doesNotMatch(html, /#sendBtn,\.window\.live-call/);
+  assert.doesNotMatch(html, /(?:^|[;{}])#sendBtn,\.window\.live-call/);
+  assert.doesNotMatch(html, /\.window\.live-call \.window\.live-call #sendBtn/);
   assert.match(html, /#sendBtn\{position:relative;z-index:20;pointer-events:auto/);
 });
 
