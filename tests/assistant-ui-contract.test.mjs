@@ -115,13 +115,24 @@ test("Roman Urdu speech does not get forced through an English voice", () => {
   assert.match(html, /utterance\.lang=voice\?\.lang\|\|\(romanUrdu\?"ur-PK":"en-US"\)/);
 });
 
-test("Rimsey waits briefly for Android voices before choosing the Urdu TTS voice", () => {
-  assert.match(html, /function waitForSpeechVoices\(synth,timeoutMs=1200\)/);
-  assert.match(html, /synth\.addEventListener\?\.\("voiceschanged",finish/);
-  assert.match(html, /synth\.removeEventListener\?\.\("voiceschanged",finish/);
-  assert.match(html, /const voices=await waitForSpeechVoices\(synth\)/);
-  assert.match(html, /const preferredVoice=romanUrdu\?voices\.find/);
-  assert.match(html, /if\(finished\)return;\s*const preferredVoice/);
+test("Rimsey waits for the preferred Urdu voice when Android initially exposes only English voices", async () => {
+  const source = html.match(/function waitForSpeechVoices\\(synth,preferredLanguage=null,timeoutMs=1200\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+  assert.ok(source, "voice wait helper must exist");
+  const waitForVoices = new Function(source + "; return waitForSpeechVoices;")();
+  let voices = [{ lang: "en-US" }];
+  let changed = null;
+  const synth = {
+    getVoices: () => voices,
+    addEventListener: (name, callback) => { if (name === "voiceschanged") changed = callback; },
+    removeEventListener: (name, callback) => { if (name === "voiceschanged" && changed === callback) changed = null; }
+  };
+  const pending = waitForVoices(synth, "ur", 100);
+  assert.equal(typeof changed, "function");
+  voices = [{ lang: "en-US" }, { lang: "ur-PK" }];
+  changed();
+  const selected = await pending;
+  assert.ok(selected.some(voice => voice.lang === "ur-PK"));
+  assert.equal(changed, null);
 });
 
 test("Rimsey reply audio control remains visible while status clutter stays hidden", () => {
