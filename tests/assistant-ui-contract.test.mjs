@@ -211,12 +211,12 @@ test("Rimsey translation preserves meaning, tone and technical details", () => {
 
 
 test("Rimsey normalizes escaped and slash-n line breaks before displaying replies", () => {
-  assert.match(html, /function normalizeAssistantText\\(value\\)/);
-  assert.match(html, /answer=normalizeAssistantText\\(answer\\)/);
-  assert.match(html, /answer=normalizeAssistantText\\(data\\.reply/);
+  assert.ok(html.includes("function normalizeAssistantText(value)"));
+  assert.ok(html.includes("answer=normalizeAssistantText(answer)"));
+  assert.ok(html.includes("answer=normalizeAssistantText(data.reply"));
 });
 
 test("Rimsey assistant CSS contains no literal backslash-n sequences", () => {
   const style = html.slice(0, html.indexOf("</style>"));
-  assert.equal(style.includes("\\\\n"), false);
+  assert.equal(style.includes("\\n"), false);
 });
