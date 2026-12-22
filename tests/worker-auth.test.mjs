@@ -45,6 +45,11 @@ async function loginCookie(password = env.ADMIN_PASSWORD) {
   assert.equal(response.status, 302);
   const setCookie = response.headers.get("Set-Cookie");
   assert.ok(setCookie, "login should issue a session cookie");
+  assert.match(setCookie, /HttpOnly/);
+  assert.match(setCookie, /Secure/);
+  assert.match(setCookie, /SameSite=Strict/);
+  assert.match(setCookie, /Path=\//);
+  assert.match(setCookie, /Max-Age=28800/);
   return setCookie.split(";")[0];
 }
 
@@ -196,6 +201,49 @@ test("cross-origin profile writes are rejected", async () => {
     body: JSON.stringify({ name: "Attacker business" })
   }), env);
   assert.equal(response.status, 403);
+});
+
+async function signedAdminCookie(payload) {
+  const encoded = btoa(JSON.stringify(payload));
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(env.ADMIN_PASSWORD),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const signature = Buffer.from(await crypto.subtle.sign(
+    "HMAC", key, new TextEncoder().encode(encoded)
+  )).toString("base64url");
+  return "bn_admin=" + encoded + "." + signature;
+}
+
+test("Admin session rejects a signed token without an issued-at timestamp", async () => {
+  const cookie = await signedAdminCookie({
+    user: env.ADMIN_USERNAME,
+    exp: Date.now() + 60_000
+  });
+  const response = await profileRequest(cookie);
+  assert.equal(response.status, 401);
+});
+
+test("Admin session rejects a signed token with a future issued-at timestamp", async () => {
+  const now = Date.now();
+  const cookie = await signedAdminCookie({
+    user: env.ADMIN_USERNAME,
+    iat: now + 60_000,
+    exp: now + 8 * 60 * 60 * 1000 + 60_000
+  });
+  const response = await profileRequest(cookie);
+  assert.equal(response.status, 401);
+});
+
+test("Admin session rejects a signed token with an extended lifetime", async () => {
+  const now = Date.now();
+  const cookie = await signedAdminCookie({
+    user: env.ADMIN_USERNAME,
+    iat: now - 1000,
+    exp: now + 9 * 60 * 60 * 1000
+  });
+  const response = await profileRequest(cookie);
+  assert.equal(response.status, 401);
 });
 
 test("tampered session signature is rejected", async () => {
