@@ -11,11 +11,11 @@ const serviceWorker = fs.readFileSync("service-worker.js", "utf8");
 test("REMSY identity is consistent in the assistant UI and model prompt", () => {
   assert.match(html, /REMSY AI/);
   assert.match(html, /Message REMSY/);
-  assert.doesNotMatch(html, /REMSY/);
+  assert.doesNotMatch(html, /Emmy|Rimsey|Remsi|Sophia AI/i);
   assert.match(html, /Main REMSY hoon/);
   assert.doesNotMatch(html, /میں رمسی ہوں/);
   assert.match(worker, /You are REMSY, the multilingual customer-facing assistant/);
-  assert.doesNotMatch(worker, /You are REMSY/);
+  assert.doesNotMatch(worker, /You are (?:Emmy|Rimsey|Remsi|Sophia)/i);
   assert.match(voice, /REMSY Urdu mein jawab de rahi hai/);
   assert.doesNotMatch(voice, /رمسی اردو میں جواب دے رہی ہے/);
 });
