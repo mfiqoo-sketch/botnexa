@@ -1222,7 +1222,7 @@ body{background:radial-gradient(ellipse at 12% 8%,#64e7ff12,transparent 32%),rad
 @media(prefers-reduced-motion:reduce){.window.open .live-dot{animation:none}}
 
 /* Dedicated Rimsey Assistant route: real chat UI and live API, no legacy landing shell. */
-body.assistant-direct{min-height:100dvh;height:100dvh;overflow:hidden!important;background:radial-gradient(ellipse at 15% 0%,#18395a 0,transparent 42%),radial-gradient(ellipse at 100% 100%,#35204e 0,transparent 40%),#080b16}
+body.assistant-direct{min-height:100dvh;height:100dvh;overflow:hidden!important;background:radial-gradient(ellipse at 12% 0%,#3b101b 0,transparent 40%),radial-gradient(ellipse at 100% 100%,#241018 0,transparent 42%),#08090c}
 body.assistant-direct .site,body.assistant-direct .launcher{display:none!important}
 body.assistant-direct::after{display:none!important}
 body.assistant-direct .window,body.assistant-direct .window.open{
@@ -1234,15 +1234,15 @@ body.assistant-direct .window,body.assistant-direct .window.open{
 }
 .window-head #directAssistantClose{display:none}
 body.assistant-direct .window-head #directAssistantClose{display:grid!important}
-body.assistant-direct .window-head{flex:0 0 auto;padding:13px 15px!important;border:0!important}
-body.assistant-direct .chat-body{flex:1 1 auto;min-height:0;overflow:auto;padding:15px 13px!important}
+body.assistant-direct .window-head{flex:0 0 auto;padding:13px 15px!important;border:0!important;background:linear-gradient(110deg,#262326,#151417)!important}\nbody.assistant-direct .head-sub{display:none!important}
+body.assistant-direct .chat-body{flex:1 1 auto;min-height:0;overflow:auto;padding:15px 13px!important;background:linear-gradient(180deg,#171519,#0e1014)!important}
 body.assistant-direct .composer-wrap{flex:0 0 auto;padding:9px 11px max(12px,env(safe-area-inset-bottom))!important}
-body.assistant-direct .composer{max-width:100%;margin:0 auto;min-height:48px}
+body.assistant-direct .composer{max-width:100%;margin:0 auto;min-height:48px;gap:9px}
 body.assistant-direct #chatBody>.message{max-width:90%;font-size:13px;line-height:1.5;padding:10px 12px}
 body.assistant-direct .chat-body>.welcome{max-width:100%;margin:6px auto 14px;padding:14px;font-size:14px}
 body.assistant-direct #messageInput{font-size:14px;min-height:36px}
 body.assistant-direct .send{width:40px;height:40px;flex:0 0 40px}
-body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:center;border:0!important;background:linear-gradient(135deg,#63e7ff22,#a78bfa22)!important;color:#c6eaff!important;font-size:21px}
+body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:center;border:1px solid #c5163c44!important;background:#c5163c16!important;color:#e9dce0!important;font-size:21px}
 @media(max-width:480px){
  body.assistant-direct .window,body.assistant-direct .window.open{
   top:calc(var(--bn-visual-offset-top,0px) + 9px)!important;
@@ -1315,7 +1315,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
  <div class="window-head">
   <div class="head-left">
    <div class="ai-mark"><img src="./rimsey-avatar.svg" alt="Rimsey AI" class="rimsey-portrait"></div>
-   <div><div class="head-title rimsey-wordmark" data-wordmark="Rimsey">Rimsey</div><div class="head-sub">Modern AI Personality</div></div>
+   <div><div class="head-title rimsey-wordmark" data-wordmark="Rimsey">Rimsey</div></div>
   </div>
   <button class="close" id="directAssistantClose" type="button" aria-label="Close Rimsey AI" title="Back to workspace">×</button>
 </div>
@@ -1331,7 +1331,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
   <div class="call-status" id="liveCallStatus">Aap ki baat sun rahi hoon...</div>
 
   <div class="call-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="call-hint">Modern AI Personality</div>
+  
   <div class="call-timer" id="liveCallTimer" aria-live="polite">03:00</div>
  </div>
  <form class="composer-wrap" id="chatForm" onsubmit="return false">
@@ -1343,7 +1343,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
    </div>
    <div class="composer">
    <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Message Rimsey..." aria-label="Message Rimsey (maximum 4000 characters)"></textarea>
-   <select id="voiceLanguage" class="voice-language" aria-label="Voice input language" title="Choose voice input language"><option value="en-US">English</option><option value="ur-PK" selected>Roman Urdu</option></select>
+   
    <button class="tool voice-mic" id="micBtn" type="button" aria-label="Start voice input" title="Start voice input" aria-pressed="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
    </button>
@@ -1885,7 +1885,7 @@ if(SpeechRecognition){
    else interimText+=part;
   }
   if(finalText.trim()){
-   const recognizedText=voiceLanguage?.value==="ur-PK"?romanizeUrdu(finalText.trim()):finalText.trim();
+   const recognizedText=/[\\u0600-\\u06FF]/.test(finalText.trim())?romanizeUrdu(finalText.trim()):finalText.trim();
    appendVoiceTranscript(recognizedText);
     if(liveTalkMode){stopVoiceInput();if(!sendBtn.disabled)setTimeout(()=>chatForm.requestSubmit(),180);}
   }
