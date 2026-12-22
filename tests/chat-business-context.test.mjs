@@ -439,7 +439,7 @@ test("cancelling a client stream cancels the upstream AI response reader", async
   globalThis.fetch = async () => new Response(new ReadableStream({
     start(controller) {
       controller.enqueue(new TextEncoder().encode(
-        'data: {"choices":[{"delta":{"content":"First chunk"}}]}\\n\\n'
+        'data: {"choices":[{"delta":{"content":"First chunk"}}]}\n\n'
       ));
     },
     cancel() {
