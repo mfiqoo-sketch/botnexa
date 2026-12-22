@@ -110,6 +110,11 @@ test("Urdu-script replies use the local Urdu voice engine", () => {
   assert.doesNotMatch(html, /const isUrdu=\/\[\\\\u0600-\\\\u06FF\]/);
 });
 
+test("Roman Urdu speech does not get forced through an English voice", () => {
+  assert.match(html, /const voice=preferredVoice\|\|\(romanUrdu\?null:voices\.find\(v=>\/\^en\(\[_-\]\|\$\)\/i\.test\(v\.lang\)\)\)/);
+  assert.match(html, /utterance\.lang=voice\?\.lang\|\|\(romanUrdu\?"ur-PK":"en-US"\)/);
+});
+
 test("Rimsey reply audio control remains visible while status clutter stays hidden", () => {
   assert.match(html, /\.message-speak\{display:inline-grid/);
   assert.doesNotMatch(html, /\.message-speak,\.call-status[^\{]*\{display:none!important\}/);
