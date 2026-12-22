@@ -218,7 +218,7 @@ test("Rimsey direct chat contains no visible escaped newline leakage or subtitle
 });
 
 test("Roman Urdu replies prefer an Urdu speech voice when the device provides one", () => {
-  assert.match(html, /romanUrduWords=/);
+  assert.match(html, /function isRomanUrduSpeech\\(value\\)/);\n  assert.match(html, /const romanUrdu=isRomanUrduSpeech\\(value\\)/);
   assert.match(html, /preferredVoice=romanUrdu\?voices\.find/);
   assert.match(html, /romanUrdu\?"ur-PK":"en-US"/);
 });
