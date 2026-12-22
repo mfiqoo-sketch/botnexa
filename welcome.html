@@ -1637,9 +1637,9 @@ if(directAssistantMode){setOpen(true);}
 else if(new URLSearchParams(window.location.search).get("assistant")==="open"){setTimeout(()=>setOpen(true),220);}
 document.getElementById("directAssistantClose")?.addEventListener("click",()=>{
  setOpen(false);
- // Always return to the BotNexa workspace; browser history may point outside
- // the app when opened from an installed Android/PWA context.
- location.replace("./workspace.html");
+ // The standalone assistant route must return to the workspace. In the regular
+ // embedded popup, closing should only dismiss the chat and preserve the current page.
+ if(directAssistantMode)location.replace("./workspace.html");
 });
 document.getElementById("heroChatBtn")?.addEventListener("click",()=>setOpen(true));
 for(const id of ["sideChatBtn","emmyPanelBtn","quickChat"]){const el=document.getElementById(id);if(el)el.addEventListener("click",()=>setOpen(true));}
