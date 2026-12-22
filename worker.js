@@ -1131,6 +1131,8 @@ async function chat(request, env) {
             send({ type: "done", conversationId });
             if (!cancelled) controller.close();
           } catch (error) {
+            // Stop upstream generation promptly after a provider/parser/database failure.
+            try { await reader.cancel(); } catch {}
             console.error("Rimsey streaming failed:", error?.message || "StreamError");
             send({ type: "error", error: "The reply could not be completed or saved. Please try again." });
             if (!cancelled) controller.close();
