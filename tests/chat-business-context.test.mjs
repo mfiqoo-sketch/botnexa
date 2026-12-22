@@ -395,3 +395,38 @@ test("streamed first business turn creates and persists a D1 conversation before
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("streamed business chat reports a save failure and never emits done", async () => {
+  const db = makeDatabase();
+  db.batch = async () => { throw new Error("simulated D1 write failure"); };
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) {
+      const encoder = new TextEncoder();
+      controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"A complete answer"}}]}\n\n'));
+      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+      controller.close();
+    }
+  }), { status: 200, headers: { "Content-Type": "text/event-stream" } });
+  try {
+    const response = await worker.fetch(new Request(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.12" },
+      body: JSON.stringify({
+        businessId: "business-a",
+        stream: true,
+        messages: [{ role: "user", content: "Please explain your service." }]
+      })
+    }), makeEnv(db));
+    assert.equal(response.status, 200);
+    const events = (await response.text()).split("\n")
+      .filter(line => line.startsWith("data: "))
+      .map(line => JSON.parse(line.slice(6)));
+    assert.ok(events.some(event => event.type === "delta"));
+    assert.ok(events.some(event => event.type === "error"));
+    assert.equal(events.some(event => event.type === "done"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
