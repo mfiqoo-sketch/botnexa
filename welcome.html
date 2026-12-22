@@ -1679,7 +1679,6 @@ document.addEventListener("keydown",e=>{
 newChatBtn?.addEventListener("click",()=>{
  if(sendBtn.disabled)return;
  if(!chatHistory.length&&!conversationId)return;
- if(!window.confirm("Start a new chat? This clears the conversation from this browser only; saved business records are not deleted."))return;
  if(liveTalkMode)finishLiveTalk(false);
  stopVoiceInputGlobal();
  if(activeSpeechRun){activeSpeechRun.cancel();activeSpeechRun=null;}
@@ -1924,7 +1923,7 @@ if(SpeechRecognition){
   if(status)status.textContent=timeExpired?"Free time khatam ho gaya.":"Call khatam ho gayi.";
   const timer=document.getElementById("liveCallTimer");if(timer)timer.textContent="03:00";
   if(liveCallTranscript.length){
-   addMessage("Live Talk transcript","bot","error");
+   addMessage("Live Talk transcript","bot");
    liveCallTranscript.forEach(item=>addMessage(item.text,item.role));
    liveCallTranscript=[];chatBody.scrollTop=chatBody.scrollHeight;
   }
