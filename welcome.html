@@ -1911,9 +1911,15 @@ if(SpeechRecognition){
   }else if(e.error==="language-not-supported"){
    if(recognition.lang==="ur-PK"){
     // Retry with the widely supported English recognizer; typed replies remain auto-detected.
-    recognition.lang="en-US";manuallyStopped=false;return;
+    usedUrduFallback=true;recognition.lang="en-US";manuallyStopped=false;return;
    }
    fail("Is browser mein voice recognition available nahi. Aap apna message type karke bhej sakte hain.");
+  }else if(e.error==="no-speech"&&recognition.lang==="ur-PK"&&!usedUrduFallback){
+   // Give English speech a turn automatically if the Urdu recognizer hears no words.
+   usedUrduFallback=true;recognition.lang="en-US";manuallyStopped=false;
+   if(liveTalkMode&&status)status.textContent="English voice bhi check kar rahi hoon...";
+   else voiceLiveText.textContent="English voice bhi check kar rahi hoon...";
+   try{recognition.stop();}catch(err){}
   }else if(e.error!=="no-speech"&&e.error!=="aborted"){
    fail("Voice recording error: "+String(e.error||"unknown")+". Dobara koshish karein.");
   }
