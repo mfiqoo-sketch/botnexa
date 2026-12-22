@@ -67,6 +67,9 @@ Additional static review performed against the current `main` tree on 2026-12-23
 - **Admin login throttling is implemented, merged, tested, and deployed:** a dedicated Worker-native `BOTNEXA_ADMIN_LOGIN_LIMITER` is configured separately for production and preview at 5 attempts per 60 seconds. The login path fails closed if the binding or Cloudflare client IP is unavailable, returns HTTP 429 with `Retry-After: 60` when limited, and does not reuse the public chat limiter. Regression tests cover denied attempts, missing binding, missing IP, and limiter failure. PR #223 was merged as commit `d4e6ddd68ab9699b105413ce6c3acb33f465f907`; GitHub validation passed and the Cloudflare Worker deployment plus its live homepage/workspace/icon/D1 health/public-settings/chat-preflight smoke checks all passed.
 - The Admin session remains an eight-hour HMAC-signed cookie. Its stateless design means there is no server-side per-session revocation record for Admin sessions; this remains a separate security consideration.
 
+
+- Additional schema regression coverage is being added for real cross-tenant references: order-to-customer and order-item-to-inventory references that point to existing records in a different business, service creation by a non-member, and per-business SKU uniqueness. These checks are CI-only SQLite tests; they do not inspect or modify production D1.
+
 ### Safe next actions
 
 1. Keep public account routes gated; do not enable `ACCOUNT_AUTH_ENABLED`.

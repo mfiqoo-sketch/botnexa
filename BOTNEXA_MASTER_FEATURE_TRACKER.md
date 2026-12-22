@@ -8,7 +8,7 @@ Source of truth: GitHub main and verified workflow results.
 - 🔵 In progress or partially available: some code or local functionality exists, but activation, integration, or live/device verification remains.
 - 🔴 Not implemented or not released: requirements, UI placeholders, or preparation-only schema do not count as implementation.
 
-## Master list (31 items)
+## Master list (32 items)
 
 | # | Feature | Status | Verified state / remaining work |
 |---:|---|---|---|
