@@ -10,7 +10,7 @@ test("service worker refreshes the application shell from network on install", (
     source,
     /cache\.addAll\(SHELL_URLS\.map\(url => new Request\(url, \{ cache: "reload" \}\)\)\)/
   );
-  for (const asset of ["welcome.html", "premium-ui.css", "piper-urdu.js", "rimsey-avatar.svg"]) {
+  for (const asset of ["welcome.html", "premium-ui.css", "piper-urdu.js", "remsy-avatar.svg"]) {
     assert.ok(source.includes('new URL("' + asset + '", APP_BASE)'), "missing shell asset: " + asset);
   }
 });
