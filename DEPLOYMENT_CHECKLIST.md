@@ -81,7 +81,7 @@ After deploying the latest Worker:
 - Sign in at `/admin` with the existing admin account.
 - Select a business that has customer conversations and refresh the inbox.
 - Confirm recent conversation previews and message counts appear.
-- Open a conversation and confirm customer and Emmy messages are readable.
+- Open a conversation and confirm customer and REMSY messages are readable.
 - Switch to another business and confirm only that business's conversations appear.
 - Confirm unauthenticated inbox API requests are rejected.
 - This feature uses the existing `conversations` and `messages` tables; no new D1 migration or binding is required.
@@ -94,9 +94,9 @@ Open the published website:
 
 Test:
 
-1. Open Emmy, send a short message and confirm an AI reply.
+1. Open REMSY, send a short message and confirm an AI reply.
 2. Start a new chat and confirm the browser conversation clears.
-3. Open the saved business chat link from the admin page and confirm Emmy uses the saved business details.
+3. Open the saved business chat link from the admin page and confirm REMSY uses the saved business details.
 4. Confirm the data-handling notice is visible below the message box.
 5. Confirm a long conversation continues by sending only the newest context that fits the API limits.
 6. Confirm the chat rate limiter returns HTTP 429 at the configured threshold and denied requests do not reach OpenRouter.
