@@ -261,3 +261,13 @@ test("Rimsey normalization converts single-backslash escaped line breaks and sla
   assert.equal(normalize("Open /next for details"), "Open /next for details");
   assert.equal(normalize("Normal text"), "Normal text");
 });
+test("Roman Urdu detection avoids the common English word main and requires stronger Urdu cues", () => {
+  const source = html.match(/function isRomanUrduSpeech\(value\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(source, "Roman Urdu detector must exist");
+  const detect = new Function(source + "; return isRomanUrduSpeech;")();
+  assert.equal(detect("The main feature is voice support."), false);
+  assert.equal(detect("Main aap ki madad kar sakta hoon."), true);
+  assert.equal(detect("Aap kya kar rahe hain?"), true);
+  assert.equal(detect("This is a useful feature."), false);
+  assert.match(html, /utterance\.rate=romanUrdu\?0\.92:1/);
+});
