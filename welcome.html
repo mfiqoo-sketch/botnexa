@@ -1354,7 +1354,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
   <div class="char-count" id="charCount" role="status" aria-live="polite">4000 characters remaining</div>
  </form>
 </section>
-<script src="./piper-urdu.js"></script>
+<script src="./piper-urdu.js" defer></script>
 <script>
 const directAssistantMode=new URLSearchParams(location.search).get("standalone")==="1"&&new URLSearchParams(location.search).get("assistant")==="open";
 if(directAssistantMode)document.body.classList.add("assistant-direct");
@@ -1700,9 +1700,9 @@ function addMessage(text,role,extra=""){
 function setBusy(v){sendBtn.disabled=v;micBtn.disabled=v;messageInput.disabled=v;if(newChatBtn)newChatBtn.disabled=v;chatForm.setAttribute("aria-busy",String(v));}
 function getRequestMessages(){
  const selected=[];let total=0;
- for(let i=chatHistory.length-1;i>=0&&selected.length<20;i--){
+ for(let i=chatHistory.length-1;i>=0&&selected.length<10;i--){
   const item=chatHistory[i];
-  if(total+item.content.length>12000)break;
+  if(total+item.content.length>6500)break;
   selected.unshift(item);total+=item.content.length;
  }
  return selected;
