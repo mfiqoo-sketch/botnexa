@@ -1719,18 +1719,16 @@ async function submitRimseyMessage(e){
  messageInput.value="";updateCharacterCount();messageInput.style.height="auto";setBusy(true);
  const requestController=new AbortController();
  activeChatRequestController=requestController;
- let requestTimedOut=false;
+ let requestTimedOut=false,streamElement=null;
  const requestTimeout=setTimeout(()=>{requestTimedOut=true;requestController.abort();},33000);
  const typingElement=liveTalkMode?null:addMessage("Rimsey is thinking…","bot","typing");
  const typing={remove:()=>typingElement?.remove()};
  try{
-  const response=await fetch(API_URL,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({messages:getRequestMessages(),...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:requestController.signal});
-  const responseText=await response.text();
+  const response=await fetch(API_URL,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"text/event-stream, application/json"},body:JSON.stringify({messages:getRequestMessages(),stream:true,...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:requestController.signal});
   if(requestSessionVersion!==chatSessionVersion)return;
-  let data={},validJson=false;
-  try{data=JSON.parse(responseText);validJson=true;}catch(e){}
-  typing.remove();
   if(!response.ok){
+   const responseText=await response.text();let data={};try{data=JSON.parse(responseText);}catch(e){}
+   typing.remove();
    if(response.status===429){
     const retryAfter=response.headers.get("Retry-After");
     const waitSeconds=/^\d+$/.test(retryAfter||"")?Math.min(Number(retryAfter),300):0;
@@ -1741,13 +1739,54 @@ async function submitRimseyMessage(e){
    if(response.status===503)throw new Error(data.error||"AI chat is temporarily unavailable. Please try again shortly.");
    throw new Error(data.error||data.message||"The service could not complete your request. Please try again.");
   }
-  if(!responseText.trim()||!validJson||!data||typeof data!=="object")throw new Error("The assistant returned an unexpected response. Please try again.");
-  if(data.conversationId)conversationId=data.conversationId;
-  const answer=data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.";
-  if(liveTalkMode)liveCallTranscript.push({role:"bot",text:answer});else addMessage(answer,"bot");
+  let answer="";
+  if((response.headers.get("content-type")||"").toLowerCase().includes("text/event-stream")){
+   typing.remove();
+   if(!liveTalkMode){
+    streamElement=addMessage("","bot","typing");
+    streamElement.querySelector(".message-speak")?.remove();
+   }
+   if(!response.body)throw new Error("The assistant stream was empty. Please try again.");
+   const reader=response.body.getReader(),decoder=new TextDecoder();
+   let buffer="",streamDone=false,streamFailure="";
+   const consumeLine=(line)=>{
+    const clean=line.endsWith("\r")?line.slice(0,-1):line;
+    if(!clean.startsWith("data:"))return;
+    const payload=clean.slice(5).trim();if(!payload)return;
+    let event;try{event=JSON.parse(payload);}catch(e){return;}
+    if(event.type==="delta"&&typeof event.text==="string"){
+     answer+=event.text;
+     if(streamElement){streamElement.classList.remove("typing");const textNode=streamElement.querySelector(".message-text");if(textNode)textNode.textContent=answer;chatBody.scrollTop=chatBody.scrollHeight;}
+    }else if(event.type==="done"){
+     streamDone=true;if(event.conversationId)conversationId=event.conversationId;
+    }else if(event.type==="error")streamFailure=event.error||"The reply could not be completed. Please try again.";
+   };
+   try{
+    while(true){
+     const part=await reader.read();if(part.done)break;
+     buffer+=decoder.decode(part.value,{stream:true});
+     let newline;while((newline=buffer.indexOf("\n"))!==-1){const line=buffer.slice(0,newline);buffer=buffer.slice(newline+1);consumeLine(line);}
+     if(requestSessionVersion!==chatSessionVersion){await reader.cancel();return;}
+    }
+    buffer+=decoder.decode();if(buffer.trim())consumeLine(buffer);
+   }finally{try{reader.releaseLock();}catch(e){}}
+   if(streamFailure)throw new Error(streamFailure);
+   if(!streamDone||!answer.trim())throw new Error("The assistant response was interrupted. Please send your message again.");
+   if(liveTalkMode)liveCallTranscript.push({role:"bot",text:answer});
+   else{streamElement.remove();streamElement=null;addMessage(answer,"bot");}
+  }else{
+   const responseText=await response.text();
+   if(requestSessionVersion!==chatSessionVersion)return;
+   let data={};try{data=JSON.parse(responseText);}catch(e){}
+   if(!responseText.trim()||!data||typeof data!=="object")throw new Error("The assistant returned an unexpected response. Please try again.");
+   if(data.conversationId)conversationId=data.conversationId;
+   answer=data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.";
+   typing.remove();
+   if(liveTalkMode)liveCallTranscript.push({role:"bot",text:answer});else addMessage(answer,"bot");
+  }
   chatHistory.push({role:"assistant",content:answer});saveChat();
   if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=true;const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Rimsey jawab de rahi hai...";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="Aap ki baat sun rahi hoon...";restartLiveListening();}});}
- }catch(err){typing.remove();if(requestSessionVersion!==chatSessionVersion)return;if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}if(userMessageElement?.isConnected)userMessageElement.remove();messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=requestTimedOut||err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");if(liveTalkMode){liveCallTranscript.push({role:"bot",text:errorMessage});const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Connection mein masla hai — dobara bolain.";setTimeout(()=>{if(liveTalkMode)restartLiveListening();},250);}else addMessage(errorMessage,"bot","error");}
+ }catch(err){typing.remove();streamElement?.remove();if(requestSessionVersion!==chatSessionVersion)return;if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}if(userMessageElement?.isConnected)userMessageElement.remove();messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=requestTimedOut||err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");if(liveTalkMode){liveCallTranscript.push({role:"bot",text:errorMessage});const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Connection mein masla hai — dobara bolain.";setTimeout(()=>{if(liveTalkMode)restartLiveListening();},250);}else addMessage(errorMessage,"bot","error");}
  finally{clearTimeout(requestTimeout);if(activeChatRequestController===requestController){activeChatRequestController=null;setBusy(false);if(!liveTalkMode&&chatWindow.classList.contains("open"))messageInput.focus();}}
 }
 chatForm.addEventListener("submit",submitRimseyMessage);
