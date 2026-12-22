@@ -341,3 +341,57 @@ test("missing structured services table does not interrupt existing business cha
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("streamed first business turn creates and persists a D1 conversation before done", async () => {
+  const db = makeDatabase();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
+    assert.equal(JSON.parse(options.body).stream, true);
+    const encoder = new TextEncoder();
+    const chunks = [
+      'data: {"choices":[{"delta":{"content":"Streamed "}}]}\\n\\n',
+      'data: {"choices":[{"delta":{"content":"reply"}}]}\\n\\n',
+      "data: [DONE]\\n\\n"
+    ];
+    return new Response(new ReadableStream({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(encoder.encode(chunk));
+        controller.close();
+      }
+    }), { status: 200, headers: { "Content-Type": "text/event-stream" } });
+  };
+  try {
+    const response = await worker.fetch(new Request(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": "203.0.113.11"
+      },
+      body: JSON.stringify({
+        businessId: "business-a",
+        stream: true,
+        messages: [{ role: "user", content: "What services do you offer?" }]
+      })
+    }), makeEnv(db));
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("Content-Type"), /text\\/event-stream/i);
+    const events = (await response.text()).split("\\n").filter(line => line.startsWith("data: "))
+      .map(line => JSON.parse(line.slice(6)));
+    const deltaText = events.filter(event => event.type === "delta").map(event => event.text).join("");
+    assert.equal(deltaText, "Streamed reply");
+    const done = events.find(event => event.type === "done");
+    assert.ok(done);
+    assert.match(done.conversationId, /^[0-9a-f-]{36}$/i);
+    assert.equal(db.writes.length, 3);
+    assert.match(db.writes[0].query, /INSERT INTO conversations/);
+    assert.equal(db.writes[1].args[2], done.conversationId);
+    assert.equal(db.writes[1].args[3], "user");
+    assert.equal(db.writes[2].args[2], done.conversationId);
+    assert.equal(db.writes[2].args[3], "assistant");
+    assert.equal(db.writes[2].args[4], "Streamed reply");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
