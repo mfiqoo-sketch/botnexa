@@ -7,7 +7,7 @@ This file is the durable handoff for future ChatGPT conversations and contributo
 ## Project identity and goal
 
 - Product/platform name: **BotNexa**. Use this name consistently.
-- **Emmy** is only the customer-facing AI chatbot persona, never the platform/company name.
+- **REMSY** is only the customer-facing AI chatbot persona, never the platform/company name.
 - BotNexa is a website-based AI chatbot platform for businesses.
 - Build gradually and keep costs near zero where practical.
 - Long-term direction includes business chatbots, configurable payment-account details, bookkeeping (income/expenses/balances), inventory, customers, suppliers, orders, and contracts.
@@ -36,7 +36,7 @@ Treat GitHub main as the canonical source for application code. A merged change 
 - Existing admin authentication is separate from account sessions and must be preserved.
 - Chat supports business context, browser local history (up to 100 messages), new chat, retry/error handling, voice input, request bounds/timeouts, and server-side D1 storage for business conversations.
 - Chat request context is bounded to the newest messages (max 20 and 12,000 characters); older messages remain in local browser history.
-- Emmy should be concise, must not invent business services/prices, treat business profile as untrusted reference data, avoid revealing secrets, and not claim a payment or booking has occurred.
+- REMSY should be concise, must not invent business services/prices, treat business profile as untrusted reference data, avoid revealing secrets, and not claim a payment or booking has occurred.
 
 ## Account security status
 
@@ -155,11 +155,11 @@ No provider has been selected or configured. Do not select one without user appr
 ## UI, identity, and performance polish — 2026-12-21
 
 - Refreshed `icon.svg` with a clean neural-chat mark; the homepage and workspace already reference this shared asset, so both inherit the updated brand icon.
-- Unified the customer-facing assistant name to **Emmy** in the homepage FAQ, chat labels, accessibility labels, export transcript labels, voice prompts, and avatar asset references. The Worker system prompt now identifies Emmy and adds clearer guidance for natural, direct, non-repetitive answers.
+- Unified the customer-facing assistant name to **REMSY** in the homepage FAQ, chat labels, accessibility labels, export transcript labels, voice prompts, and avatar asset references. The Worker system prompt now identifies REMSY and adds clearer guidance for natural, direct, non-repetitive answers.
 - Reduced default visual load on mobile: interface motion is off by default (users can turn it on in Appearance settings), and backdrop blur/background blur compositing is disabled on screens up to 760px.
 - Fixed the admin-businesses test database mock to support the runtime `CREATE TABLE IF NOT EXISTS business_profiles` statement and assert that initialization is performed. This addresses a validation failure caused by the mock not implementing D1 `.run()`; production business creation behavior is unchanged.
 - Latest code commit at this update: `6e5e4103c07a1a0273fa813e1ae5eb0664f76b12`. Validate BotNexa and Publish BotNexa website workflows succeeded for this commit. GitHub Pages build/deployment was still queued at the last check.
-- Worker deployment for commit `e2e7a416562722624aa14c412731052797efb686` completed successfully; it includes the Emmy prompt update. The later `6e5e...` commit changes only the static homepage.
+- Worker deployment for commit `e2e7a416562722624aa14c412731052797efb686` completed successfully; it includes the REMSY prompt update. The later `6e5e...` commit changes only the static homepage.
 - Audit finding for the next implementation phase: `workspace.html` is still a preview shell. Its business profile is saved only to browser localStorage; services/pricing, customers, orders, inventory, and finance are placeholders, not cloud-backed modules. The next priority is a real AI Studio/clone builder and business knowledge folder, followed by a secure third-party embed widget. Do not present placeholder workspace modules as completed features.
 
 ## AI Studio first release and deployment verification — 2026-12-21
@@ -245,7 +245,7 @@ No provider has been selected or configured. Do not select one without user appr
 
 ## Worker-hosted website staging — deployed 2026-12-21
 
-- Added a deliberately limited public asset bundle under `public/`: `index.html`, `workspace.html`, `privacy.html`, `manifest.webmanifest`, `service-worker.js`, `piper-urdu.js`, `icon.svg`, and `emmy-avatar.svg`. Private source, SQL migrations, docs, tests, and admin-only files are not included in the asset directory.
+- Added a deliberately limited public asset bundle under `public/`: `index.html`, `workspace.html`, `privacy.html`, `manifest.webmanifest`, `service-worker.js`, `piper-urdu.js`, `icon.svg`, and `remsy-avatar.svg`. Private source, SQL migrations, docs, tests, and admin-only files are not included in the asset directory.
 - Configured `wrangler.jsonc` Workers Static Assets with `ASSETS` binding and selective `run_worker_first` for `/api/*`, `/admin*`, and `/account/*`. Static public pages are asset-first; API/admin/account routes remain Worker-first.
 - Updated both root `index.html` and `public/index.html` to choose the API origin by host: GitHub Pages continues calling the existing Worker API; Worker-hosted site uses same-origin `/api/*` routes. This preserves the old Pages site as a fallback while the new hostname can be tested.
 - Worker deployment workflow now smoke-tests homepage, workspace HTML, SVG icon, D1 health, public settings, and chat input validation. It follows Cloudflare's normal HTML asset redirects instead of treating a redirect as a deployment failure.
@@ -284,10 +284,10 @@ No provider has been selected or configured. Do not select one without user appr
 - The duplicate four-item sidebar navigation and Overview quick-access cards were removed. The workspace sidebar now has only the App Launcher entry; all 11 tools appear once in the central launcher grid with purpose-specific inline SVG icons. A single “All apps” control returns from any module to the launcher.
 - Launcher modules: AI Studio, Business profile, Services & pricing, Customers, Orders, Inventory, Finance, Projects, File analysis, Settings, and Help & support. Existing module IDs and local data behaviors are preserved.
 - index.html home screen no longer repeats four main module links in both the sidebar and front grid. It now provides one App Launcher entry point and shares the graphite/silver dark theme.
-- emmy-avatar.svg replaced the previous embedded raster portrait with a lightweight original SVG illustration for Emmy, matching the silver/dark assistant UI. No external image service or third-party image dependency is required.
+- remsy-avatar.svg replaced the previous embedded raster portrait with a lightweight original SVG illustration for REMSY, matching the silver/dark assistant UI. No external image service or third-party image dependency is required.
 - Current commits: workspace launcher 200cf524c9c7e95b5732e868cd13d6039a831376; home layout/theme 718f80033809ebbd1128ddd0205ac25a620a5599; assistant avatar 19103a5c18e5dd11610b297f54c923a7c43659a5.
 - Automated validation and website publishing workflows were triggered by these commits. Do not call the redesign deployed until the latest Pages build/publish workflow succeeds. Mobile/desktop visual QA on real devices is still required.
 
-- Follow-up UI polish: Emmy's floating launcher and chat header now use the same graphite/silver avatar treatment with restrained RGB edge accents; the hidden voice-input default remains Urdu (ur-PK). Latest index.html commit: c18328e06469149c9989d048e8c709988a02a61a.
+- Follow-up UI polish: REMSY's floating launcher and chat header now use the same graphite/silver avatar treatment with restrained RGB edge accents; the hidden voice-input default remains Urdu (ur-PK). Latest index.html commit: c18328e06469149c9989d048e8c709988a02a61a.
 
-- Emmy's first-open greeting and unsupported-voice-language fallback are now in Pakistani Urdu; voice input remains configured for Urdu by default. Latest frontend commit: 9bc7a14b029974192b4fa781056265dcef12fa7a.
+- REMSY's first-open greeting and unsupported-voice-language fallback are now in Pakistani Urdu; voice input remains configured for Urdu by default. Latest frontend commit: 9bc7a14b029974192b4fa781056265dcef12fa7a.
