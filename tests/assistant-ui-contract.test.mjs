@@ -116,7 +116,7 @@ test("Roman Urdu speech does not get forced through an English voice", () => {
 });
 
 test("Rimsey waits for the preferred Urdu voice when Android initially exposes only English voices", async () => {
-  const source = html.match(/function waitForSpeechVoices\\(synth,preferredLanguage=null,timeoutMs=1200\\)\\{[\\s\\S]*?\\n\\}/)?.[0];
+  const source = html.match(/function waitForSpeechVoices\(synth,preferredLanguage=null,timeoutMs=1200\)\{[\s\S]*?\n\}/)?.[0];
   assert.ok(source, "voice wait helper must exist");
   const waitForVoices = new Function(source + "; return waitForSpeechVoices;")();
   let voices = [{ lang: "en-US" }];
