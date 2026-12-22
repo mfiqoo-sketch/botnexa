@@ -1757,12 +1757,22 @@ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition
 const voiceLanguage=document.getElementById("voiceLanguage");
 if(SpeechRecognition){
  const recognition=new SpeechRecognition();
- let listening=false,manuallyStopped=true,restartTimer=null,recognitionStarting=false,usedUrduFallback=false;
+ let listening=false,manuallyStopped=true,restartTimer=null,startWatchdog=null,recognitionStarting=false,usedUrduFallback=false;
   function startVoiceRecognition(){
    if(manuallyStopped||listening||recognitionStarting)return true;
    recognitionStarting=true;
-   try{recognition.start();return true;}
-   catch(e){recognitionStarting=false;return false;}
+   try{
+    recognition.start();
+    clearTimeout(startWatchdog);
+    startWatchdog=setTimeout(()=>{
+     if(!recognitionStarting||manuallyStopped)return;
+     recognitionStarting=false;manuallyStopped=true;listening=false;setMicState(false);
+     const message="Microphone start nahi ho saka. Chrome mein microphone permission aur voice service check karke dobara try karein.";
+     if(liveTalkMode){const status=document.getElementById("liveCallStatus");if(status)status.textContent=message;}
+     else addMessage(message,"bot","error");
+    },8000);
+    return true;
+   }catch(e){clearTimeout(startWatchdog);recognitionStarting=false;return false;}
   }
   const romanizeUrdu=(value)=>{
   const digraphs={"بھ":"bh","پھ":"ph","تھ":"th","ٹھ":"th","جھ":"jh","چھ":"chh","دھ":"dh","ڈھ":"dh","ڑھ":"rh","کھ":"kh","گھ":"gh"};
@@ -1794,6 +1804,20 @@ if(SpeechRecognition){
   voiceLive.hidden=!active;
   if(!active)voiceLiveText.textContent="Sun rahi hoon...";
  }
+ function appendVoiceTranscript(value){
+  const clean=String(value||"").replace(/\\s+/g," ").trim();
+  if(!clean)return "";
+  const current=messageInput.value.trim();
+  const separator=current?" ":"";
+  const remaining=Math.max(0,4000-current.length-separator.length);
+  const accepted=clean.slice(0,remaining);
+  if(accepted){
+   messageInput.value=current+separator+accepted;
+   messageInput.dispatchEvent(new Event("input",{bubbles:true}));
+  }
+  if(accepted.length<clean.length)voiceLiveText.textContent="Message limit reached. Send this message or clear some text.";
+  return accepted;
+ }
  micBtn.addEventListener("click",()=>{
   if(listening||recognitionStarting){
    manuallyStopped=true;languageRestartPending=false;listening=false;recognitionStarting=false;
@@ -1809,7 +1833,7 @@ if(SpeechRecognition){
    else addMessage(message,"bot","error");
   }
  });
- recognition.onstart=()=>{recognitionStarting=false;if(manuallyStopped){try{recognition.stop();}catch(e){}listening=false;setMicState(false);return;}listening=true;setMicState(true);if(liveTalkMode){const s=document.getElementById("liveCallStatus");if(s)s.textContent="Aap ki baat sun rahi hoon...";}};
+ recognition.onstart=()=>{clearTimeout(startWatchdog);recognitionStarting=false;if(manuallyStopped){try{recognition.stop();}catch(e){}listening=false;setMicState(false);return;}listening=true;setMicState(true);if(liveTalkMode){const s=document.getElementById("liveCallStatus");if(s)s.textContent="Aap ki baat sun rahi hoon...";}};
  recognition.onresult=e=>{
   let finalText="",interimText="";
   for(let n=e.resultIndex;n<e.results.length;n++){
@@ -1886,7 +1910,7 @@ if(SpeechRecognition){
    },450);
   }else{listening=false;setMicState(false);}
  };
- function stopVoiceInput(){manuallyStopped=true;languageRestartPending=false;listening=false;recognitionStarting=false;if(restartTimer)clearTimeout(restartTimer);try{recognition.stop();}catch(e){}setMicState(false);}
+ function stopVoiceInput(){manuallyStopped=true;languageRestartPending=false;listening=false;clearTimeout(startWatchdog);recognitionStarting=false;if(restartTimer)clearTimeout(restartTimer);try{recognition.stop();}catch(e){}setMicState(false);}
  stopVoiceInputGlobal=stopVoiceInput;
  function endLiveTalk(timeExpired=false){
   liveTalkMode=false;clearInterval(liveCallTimerInterval);liveCallTimerInterval=null;
