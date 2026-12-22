@@ -65,6 +65,18 @@ Status: approved development requirements; not a statement that these features a
   - Security and privacy controls: tenant isolation, role permissions, secrets management, retention controls, consent and applicable compliance review.
 - Prioritize a reliable, affordable subset for the first release; keep advanced features modular and package-gated only where appropriate. Avoid adding costly features without usage/cost analysis.
 
+## Human-centered, business-focused conversation and ethical conversion
+- Give every website assistant a warm, natural, respectful and professional conversational style. It should feel attentive and human-friendly without pretending to be a human, claiming emotions or concealing that it is an AI assistant.
+- Help visitors understand the actual business, its services/products, strengths, process and relevant next steps. Present benefits clearly and persuasively, but never invent capabilities, testimonials, awards, guarantees, prices, availability, results or other claims. Use only verified business-provided knowledge and approved public information.
+- Keep conversations aligned with the visitor's likely reason for visiting. When a question is unrelated to the business, respond briefly and politely where appropriate, then gently guide the visitor back to relevant services, products, support or the next useful action.
+- Use context-sensitive bridge phrases and helpful questions rather than repetitive hard redirects. For example: acknowledge the question, explain the assistant's business-related scope, and ask what the visitor is trying to achieve so it can point them to the right service or information.
+- If the visitor continues with unrelated topics, set a courteous boundary and offer a clear route back to the business. Do not shame, argue with, pressure, threaten, guilt-trip, or repeatedly badger the visitor.
+- Never manipulate visitors through false urgency, fabricated scarcity, fear, misleading comparisons, hidden sales intent or emotional pressure. Do not force a purchase, booking or lead submission. Make it easy to decline, ask for a human, or end the conversation.
+- Recommend a product/service or ask for contact details only when relevant to the visitor's stated need. Explain why the recommendation fits, ask permission before collecting personal/contact information, and collect only what is necessary.
+- Support configurable business-specific conversation policies: allowed topics, out-of-scope topics, approved claims, prohibited claims, escalation triggers, preferred calls-to-action, and the tone/degree of sales guidance.
+- If the visitor asks for something the assistant cannot verify or perform, say so clearly and offer a safe next step such as contacting staff. Never bluff or pretend an action has been completed.
+- Test with realistic conversations, including irrelevant questions, persistent off-topic requests, objections, confused visitors, sensitive questions, and sales-pressure scenarios. Verify that the assistant remains helpful, truthful, respectful and on-topic.
+
 ## Demo and sales experience
 - Public visitors can learn about BotNexa and try a safe live demo without seeing private admin/client records.
 - Capture interested prospects through a contact/lead form and route them into the sales pipeline.
@@ -74,7 +86,6 @@ Status: approved development requirements; not a statement that these features a
 - Keep admin-only sales, client, billing and campaign data inaccessible to public visitors and client tenants.
 - Use server-side authentication, authorization, validation, audit logging and tenant-scoped database queries.
 - Test cross-tenant access denial, role permissions, demo expiry, conversion, currency display, invoices, lead pipeline, responsive Android layouts and regression behavior.
-- Preserve existing APIs and features unless a reviewed change is required.
 - Do not mark any feature complete until implementation, end-to-end tests and deployment checks have passed.
 
 ## Initial competitive research references
