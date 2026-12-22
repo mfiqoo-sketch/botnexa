@@ -1,0 +1,58 @@
+# BotNexa — Master Feature Tracker
+
+Audit snapshot: 2026-12-23
+Source of truth: GitHub main and verified workflow results.
+
+## Status rules
+- 🟢 Complete and verified: implementation, relevant tests, and deployment/verification evidence exist.
+- 🔵 In progress or partially available: some code or local functionality exists, but activation, integration, or live/device verification remains.
+- 🔴 Not implemented or not released: requirements, UI placeholders, or preparation-only schema do not count as implementation.
+
+## Master list (31 items)
+
+| # | Feature | Status | Verified state / remaining work |
+|---:|---|---|---|
+| 1 | Canonical BotNexa identity and REMSY assistant naming | 🟢 | REMSY standardized in deployed UI, Worker prompt, voice labels, workspace, avatar assets, privacy copy, docs and regression tests. |
+| 2 | Public website publishing | 🟢 | Website publishing and GitHub Pages deployment completed successfully. |
+| 3 | Cloudflare Worker deployment and basic smoke checks | 🟢 | Worker deployment succeeded; homepage, workspace, icon, D1 health, public settings and invalid-chat preflight checks passed. |
+| 4 | Public AI chat and successful live AI response | 🔵 | Chat endpoint and OpenRouter integration exist; real end-to-end visitor conversation was not manually verified in this audit. |
+| 5 | Business-specific profile context for chat | 🔵 | Worker reads selected business context; live profile-to-chat behavior and tenant-specific answer quality need practical verification. |
+| 6 | Global Admin login and session protection | 🔵 | Source and automated auth tests pass; real admin sign-in was not manually checked on a device in this audit. |
+| 7 | Admin business creation/profile management | 🔵 | Admin APIs and D1-backed profile code exist; real production save/reload and multiple-business isolation need live verification. |
+| 8 | Admin customer-conversation inbox | 🔵 | Source and tests exist; live inbox use across two businesses was not manually verified. |
+| 9 | Core D1 schema, business profiles and tenant-integrity rules | 🔵 | SQL and automated isolation tests pass; live production table/migration inventory was not directly inspected. |
+| 10 | Public chat rate limiting | 🔵 | Worker binding and fail-closed tests exist; live threshold/429 behavior was not exercised in this audit. |
+| 11 | Public self-service registration, login, email verification and password recovery | 🔴 | Routes are not exposed. Email provider/domain and production release gates remain incomplete. |
+| 12 | Account sessions and business-membership APIs | 🔵 | Source and tests exist behind the default-off account release gate; account migration is preparation-only. Live gate value was not directly inspected. |
+| 13 | AI Studio local draft experience | 🔵 | Drafts and knowledge are stored in this browser's localStorage; they are not cloud-synced or live agents. |
+| 14 | AI Studio cloud persistence | 🔵 | Cloud API source and schema draft exist, but migration is preparation-only and routes are behind the account release gate. |
+| 15 | Assistant publish, evaluation, versioning and rollback lifecycle | 🔴 | Draft CRUD is not a complete publish/test/rollback lifecycle; no verified live-agent publishing path. |
+| 16 | Multi-source knowledge ingestion and retrieval/RAG | 🔴 | Current business profile fields and local text drafts are not a multi-source retrieval system. |
+| 17 | Website embed/widget loader and per-site public agent endpoint | 🔴 | No production loader, public widget ID/domain allowlist or tenant-specific widget chat endpoint verified. |
+| 18 | Cloud business-services CRUD | 🔵 | Tenant-scoped service API source/tests exist behind account gate; its schema is preparation-only and production activation is not verified. |
+| 19 | Business customer records | 🔴 | Workspace is local preview; operations schema is preparation-only and no production CRUD API is present. |
+| 20 | Inventory management | 🔴 | Workspace preview/local records only; operations schema is preparation-only, no production API. |
+| 21 | Orders and order items | 🔴 | Schema draft only; no production order API or workflow. |
+| 22 | Income/expense bookkeeping | 🔴 | Schema draft only; no production finance API or verified accounting workflow. |
+| 23 | Business projects/work tracking | 🔴 | Schema draft only; no production project API. |
+| 24 | Lead capture and sales CRM pipeline | 🔴 | Requirements documented; no verified lead ingestion, pipeline or outreach integration. |
+| 25 | Packages, trials, subscriptions, invoices and payments | 🔴 | Requirements documented; no verified billing/subscription implementation. |
+| 26 | Human handoff and external CRM/booking actions | 🔴 | Behavior requirements exist; no configured live staff handoff/action integration verified. |
+| 27 | Browser voice input and reply speech | 🔵 | Browser microphone/TTS and local Urdu voice code exist; Android device quality remains unverified. Live phone-call mode remains disabled. |
+| 28 | Analytics, usage quotas and model-cost monitoring | 🔴 | Rate limiting is not a full tenant usage/cost analytics or spend-alert system. |
+| 29 | Privacy, retention, export and deletion controls | 🔵 | Privacy notices and local export/restore exist; complete server-side retention, deletion and tenant data export controls are not verified. |
+| 30 | Cloud backup and restore | 🔵 | Workspace local backup/import exists; no verified cloud backup/restore process for tenant data. |
+| 31 | Premium dark/silver UI and Android acceptance | 🔵 | Styling and responsive code exist, but full visual acceptance on the user's Android device has not been completed. |
+
+## Current counts
+- 🟢 Complete and verified: 3
+- 🔵 In progress / partially available: 15
+- 🔴 Not implemented / not released: 13
+- Total tracked items: 31
+
+## Release safeguards
+1. Do not promote localStorage drafts or UI placeholders as cloud features.
+2. Do not apply preparation-only migrations to production without schema inspection, backup/rollback planning, tests and explicit approval.
+3. Do not enable account routes until email delivery, account schema, rate limiting, same-site/auth design and ownership mapping are ready.
+4. Do not advertise a widget, RAG, handoff, billing, cost analytics or voice-call capability until it is live and verified.
+5. Update every row after implementation and tests; keep evidence and deployment commit with each green status.
