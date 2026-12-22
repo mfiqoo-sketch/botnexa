@@ -160,6 +160,17 @@ test("failed chat requests remove the unsent bubble before restoring the draft",
   assert.match(html, /if\(userMessageElement\?\.isConnected\)userMessageElement\.remove\(\);messageInput\.value=message/);
 });
 
+test("Android Send tap fallback submits through the native form without duplicate requests", () => {
+  assert.match(html, /function installRimseySendFallback\(\)/);
+  assert.match(html, /document\.addEventListener\("pointerup",submitIfSendHit,\{capture:true,passive:false\}\)/);
+  assert.match(html, /if\(now-lastSubmitAt<450\)return/);
+  assert.match(html, /form\.requestSubmit\(\)/);
+  assert.match(html, /sendBtn\.addEventListener\("pointerup",activateRimseySend/);
+  assert.match(html, /sendBtn\.addEventListener\("click",activateRimseySend\)/);
+  assert.match(html, /if\(sendBtn\.disabled\|\|activeChatRequestController\)return/);
+  assert.match(html, /body\.assistant-direct \.window\.open #sendBtn\{position:relative!important;z-index:122!important/);
+});
+
 test("closing embedded Rimsey preserves the current page while standalone mode returns to workspace", () => {
   assert.match(html, /if\(directAssistantMode\)location\.replace\("\.\/workspace\.html"\)/);
   assert.match(html, /embedded popup, closing should only dismiss the chat/);
