@@ -1142,7 +1142,6 @@ async function chat(request, env) {
       headers: {
         "Content-Type": "text/event-stream; charset=utf-8",
         "Cache-Control": "no-cache, no-transform",
-        "Connection": "keep-alive",
         ...securityHeaders,
         ...corsHeaders
       }
