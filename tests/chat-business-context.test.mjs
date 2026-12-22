@@ -160,6 +160,22 @@ test("general chat preserves the bounded conversation history supplied by the as
   }
 });
 
+test("business chat creates and persists its first conversation in D1", async () => {
+  const providerBodies = [];
+  const { response, db } = await sendBusinessMessage("business-a", providerBodies);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.match(result.conversationId, /^[0-9a-f-]{36}$/i);
+  assert.equal(db.writes.length, 3);
+  assert.match(db.writes[0].query, /INSERT INTO conversations/);
+  assert.match(db.writes[1].query, /INSERT INTO messages/);
+  assert.match(db.writes[2].query, /INSERT INTO messages/);
+  assert.equal(db.writes[1].args[2], result.conversationId);
+  assert.equal(db.writes[1].args[3], "user");
+  assert.equal(db.writes[2].args[2], result.conversationId);
+  assert.equal(db.writes[2].args[3], "assistant");
+});
+
 test("business chat uses only the selected business profile from D1", async () => {
   const providerBodies = [];
   const { response } = await sendBusinessMessage("business-a", providerBodies);
