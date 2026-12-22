@@ -1072,12 +1072,13 @@ async function chat(request, env) {
           const decoder = new TextDecoder();
           let buffer = "";
           let reply = "";
+          let providerStreamComplete = false;
           const consumeLine = (line) => {
             const trimmed = line.endsWith("\r") ? line.slice(0, -1) : line;
             if (!trimmed.startsWith("data:")) return;
             const payload = trimmed.slice(5).trim();
             if (!payload) return;
-            if (payload === "[DONE]") return;
+            if (payload === "[DONE]") { providerStreamComplete = true; return; }
             let packet;
             try { packet = JSON.parse(payload); } catch { return; }
             const delta = packet.choices?.[0]?.delta?.content;
@@ -1101,6 +1102,7 @@ async function chat(request, env) {
             buffer += decoder.decode();
             if (buffer.trim()) consumeLine(buffer);
             if (cancelled) return;
+            if (!providerStreamComplete) throw new Error("Incomplete AI stream");
             if (!reply.trim()) throw new Error("Empty AI stream");
             if (body.businessId && conversationId && env.BOTNEXA_DB) {
               const statements = [];
