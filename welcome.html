@@ -1849,6 +1849,7 @@ if(SpeechRecognition){
   voiceLiveText.textContent=interimText.trim()||"Sun rahi hoon...";if(liveTalkMode){const s=document.getElementById("liveCallStatus");if(s)s.textContent=finalText.trim()?"Aap ki baat samajh rahi hoon...":interimText.trim()?"Aap bol rahe hain...":"Aap ki baat sun rahi hoon...";}
  };
  recognition.onerror=e=>{
+  clearTimeout(startWatchdog);
   const status=document.getElementById("liveCallStatus");
   const fail=(message)=>{
    manuallyStopped=true;languageRestartPending=false;if(restartTimer)clearTimeout(restartTimer);listening=false;recognitionStarting=false;setMicState(false);
