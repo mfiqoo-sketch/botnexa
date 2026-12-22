@@ -248,9 +248,9 @@ db.execute(
 )
 db.execute(
     """INSERT INTO business_inventory
-       (id, business_id, created_by_user_id, name, quantity)
-       VALUES (?, ?, ?, ?, ?)""",
-    ("stock-a", "biz-a", "user-a", "Inverter", 4),
+       (id, business_id, created_by_user_id, name, sku, quantity)
+       VALUES (?, ?, ?, ?, ?, ?)""",
+    ("stock-a", "biz-a", "user-a", "Inverter", "SKU-A-1", 4),
 )
 db.execute(
     """INSERT INTO business_inventory
