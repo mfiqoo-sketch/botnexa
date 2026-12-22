@@ -1,4 +1,4 @@
-const CACHE_NAME = "botnexa-shell-v13";
+const CACHE_NAME = "botnexa-shell-v14";
 const APP_BASE = new URL("./", self.registration.scope);
 const SHELL_URLS = [
   APP_BASE.href,
@@ -13,7 +13,7 @@ const SHELL_URLS = [
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(SHELL_URLS))
+      .then(cache => cache.addAll(SHELL_URLS.map(url => new Request(url, { cache: "reload" }))))
       .then(() => self.skipWaiting())
   );
 });
