@@ -403,7 +403,7 @@ test("truncated upstream AI streams are not saved or reported as complete", asyn
   globalThis.fetch = async () => new Response(new ReadableStream({
     start(controller) {
       const encoder = new TextEncoder();
-      controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Partial answer"}}]}\\n\\n'));
+      controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Partial answer"}}]}\n\n'));
       controller.close();
     }
   }), { status: 200, headers: { "Content-Type": "text/event-stream" } });
@@ -421,7 +421,7 @@ test("truncated upstream AI streams are not saved or reported as complete", asyn
       })
     }), makeEnv(db));
     assert.equal(response.status, 200);
-    const events = (await response.text()).split("\\n")
+    const events = (await response.text()).split("\n")
       .filter(line => line.startsWith("data: "))
       .map(line => JSON.parse(line.slice(6)));
     assert.ok(events.some(event => event.type === "delta" && event.text === "Partial answer"));
