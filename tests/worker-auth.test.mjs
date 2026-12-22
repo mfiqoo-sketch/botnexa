@@ -74,6 +74,7 @@ test("duplicate login form fields are rejected", async () => {
     method: "POST",
     headers: {
       Origin: "https://botnexa.test",
+      "CF-Connecting-IP": "203.0.113.14",
       "Content-Type": "application/x-www-form-urlencoded"
     },
     body: new URLSearchParams([
