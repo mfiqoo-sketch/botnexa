@@ -80,9 +80,11 @@ async function verify(value, signature, secret) {
 }
 
 async function token(env) {
+  const issuedAt = Date.now();
   const payload = btoa(JSON.stringify({
     user: env.ADMIN_USERNAME,
-    exp: Date.now() + HOURS * 3600000
+    iat: issuedAt,
+    exp: issuedAt + HOURS * 3600000
   }));
   return payload + "." + await sign(payload, env.ADMIN_PASSWORD);
 }
@@ -92,13 +94,19 @@ async function loggedIn(request, env) {
   if (!cookie || !env.ADMIN_PASSWORD || !env.ADMIN_USERNAME) return false;
 
   const parts = cookie.split(".");
-  if (parts.length !== 2) return false;
+  if (parts.length !== 2 || parts[0].length > 2048 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(parts[0]) ||
+      !/^[A-Za-z0-9_-]{43}$/.test(parts[1])) return false;
 
   try {
     if (!await verify(parts[0], parts[1], env.ADMIN_PASSWORD)) return false;
     const p = JSON.parse(atob(parts[0]));
-    return p.user === env.ADMIN_USERNAME &&
-      Number.isFinite(p.exp) && p.exp > Date.now();
+    const now = Date.now();
+    return p && typeof p === "object" && !Array.isArray(p) &&
+      p.user === env.ADMIN_USERNAME &&
+      Number.isSafeInteger(p.iat) && Number.isSafeInteger(p.exp) &&
+      p.iat <= now && p.exp > now &&
+      p.exp - p.iat === HOURS * 3600000;
   } catch {
     return false;
   }
@@ -1425,7 +1433,7 @@ export default {
           "Location": "/admin",
           "Cache-Control": "no-store",
           ...securityHeaders,
-          "Set-Cookie": `${COOKIE}=${value}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`
+          "Set-Cookie": `${COOKIE}=${value}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=28800`
         }
       });
     }
@@ -1732,7 +1740,7 @@ export default {
           "Location": "/admin/login",
           "Cache-Control": "no-store",
           ...securityHeaders,
-          "Set-Cookie": `${COOKIE}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`
+          "Set-Cookie": `${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`
         }
       });
     }
