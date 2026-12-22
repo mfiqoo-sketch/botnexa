@@ -1029,6 +1029,7 @@ async function chat(request, env) {
       body: JSON.stringify({
         model: MODEL,
         max_tokens: 420,
+        stream: body.stream === true,
         messages: [{ role: "system", content: SYSTEM +
           (globalSettings.aiLanguage === "ur" ? "\n\nReply in natural Pakistani Roman Urdu using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
            globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
@@ -1048,6 +1049,104 @@ async function chat(request, env) {
         ? "The AI service took too long to respond. Please try again."
         : "The AI service could not be reached. Please try again."
     }, timedOut ? 504 : 502);
+  }
+
+  if (!response.ok) {
+    let upstreamError = {};
+    try { upstreamError = await response.json(); } catch {}
+    console.error("OpenRouter request failed:", response.status, upstreamError.error?.message || "Unknown upstream error");
+    return json({ error: "The AI service is temporarily unavailable. Please try again." }, 502);
+  }
+
+  if (body.stream === true) {
+    if (!response.body) return json({ error: "The AI service did not provide a response stream." }, 502);
+    const encoder = new TextEncoder();
+    const reader = response.body.getReader();
+    let cancelled = false;
+    const output = new ReadableStream({
+      start(controller) {
+        const send = (event) => {
+          if (!cancelled) controller.enqueue(encoder.encode("data: " + JSON.stringify(event) + "\n\n"));
+        };
+        (async () => {
+          const decoder = new TextDecoder();
+          let buffer = "";
+          let reply = "";
+          const consumeLine = (line) => {
+            const trimmed = line.endsWith("\r") ? line.slice(0, -1) : line;
+            if (!trimmed.startsWith("data:")) return;
+            const payload = trimmed.slice(5).trim();
+            if (!payload) return;
+            if (payload === "[DONE]") return;
+            let packet;
+            try { packet = JSON.parse(payload); } catch { return; }
+            const delta = packet.choices?.[0]?.delta?.content;
+            if (typeof delta === "string" && delta) {
+              reply += delta;
+              send({ type: "delta", text: delta });
+            }
+          };
+          try {
+            while (!cancelled) {
+              const part = await reader.read();
+              if (part.done) break;
+              buffer += decoder.decode(part.value, { stream: true });
+              let newline;
+              while ((newline = buffer.indexOf("\n")) !== -1) {
+                const line = buffer.slice(0, newline);
+                buffer = buffer.slice(newline + 1);
+                consumeLine(line);
+              }
+            }
+            buffer += decoder.decode();
+            if (buffer.trim()) consumeLine(buffer);
+            if (cancelled) return;
+            if (!reply.trim()) throw new Error("Empty AI stream");
+            if (body.businessId && conversationId && env.BOTNEXA_DB) {
+              const statements = [];
+              if (!body.conversationId) {
+                statements.push(env.BOTNEXA_DB.prepare(
+                  "INSERT INTO conversations (id,business_id,status) VALUES (?,?,'open')"
+                ).bind(conversationId, body.businessId));
+              }
+              statements.push(
+                env.BOTNEXA_DB.prepare(
+                  "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
+                ).bind(crypto.randomUUID(), body.businessId, conversationId,
+                  "user", messages[messages.length - 1].content),
+                env.BOTNEXA_DB.prepare(
+                  "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
+                ).bind(crypto.randomUUID(), body.businessId, conversationId,
+                  "assistant", reply)
+              );
+              await env.BOTNEXA_DB.batch(statements);
+            }
+            send({ type: "done", conversationId });
+            if (!cancelled) controller.close();
+          } catch (error) {
+            console.error("Rimsey streaming failed:", error?.message || "StreamError");
+            send({ type: "error", error: "The reply could not be completed or saved. Please try again." });
+            if (!cancelled) controller.close();
+          } finally {
+            try { reader.releaseLock(); } catch {}
+          }
+        })();
+      },
+      cancel() {
+        cancelled = true;
+        try { reader.cancel(); } catch {}
+      }
+    });
+    return new Response(output, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        "Connection": "keep-alive",
+        ...securityHeaders,
+        ...corsHeaders
+      }
+    });
   }
 
   let result;
