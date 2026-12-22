@@ -159,3 +159,4 @@ test("failed chat requests remove the unsent bubble before restoring the draft",
   assert.match(html, /const userMessageElement=liveTalkMode\?null:addMessage\(message,"user"\)/);
   assert.match(html, /if\(userMessageElement\?\.isConnected\)userMessageElement\.remove\(\);messageInput\.value=message/);
 });
+\ntest("closing embedded Rimsey preserves the current page while standalone mode returns to workspace", () => {\n  assert.match(html, /if\\(directAssistantMode\\)location\\.replace\\("\.\\/workspace\\.html"\\)/);\n  assert.match(html, /embedded popup, closing should only dismiss the chat/);\n});\n
