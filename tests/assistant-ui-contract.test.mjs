@@ -160,6 +160,12 @@ test("failed chat requests remove the unsent bubble before restoring the draft",
   assert.match(html, /if\(userMessageElement\?\.isConnected\)userMessageElement\.remove\(\);messageInput\.value=message/);
 });
 
+test("Send button is hidden only during Live Talk, never in ordinary embedded chat", () => {
+  assert.match(html, /\.window\.live-call #sendBtn,\.window\.live-call \.composer-note,\.window\.live-call \.char-count\{display:none!important\}/);
+  assert.doesNotMatch(html, /#sendBtn,\.window\.live-call/);
+  assert.match(html, /#sendBtn\{position:relative;z-index:20;pointer-events:auto/);
+});
+
 test("Android Send tap fallback submits through the native form without duplicate requests", () => {
   assert.match(html, /function installRimseySendFallback\(\)/);
   assert.match(html, /document\.addEventListener\("pointerup",submitIfSendHit,\{capture:true,passive:false\}\)/);
