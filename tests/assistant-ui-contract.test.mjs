@@ -220,3 +220,16 @@ test("Rimsey assistant CSS contains no literal backslash-n sequences", () => {
   const style = html.slice(0, html.indexOf("</style>"));
   assert.equal(style.includes("\\n"), false);
 });
+
+
+test("Rimsey normalization converts single-backslash escaped line breaks and slash-n markers", () => {
+  const source = html.match(/function normalizeAssistantText\(value\)\{[\s\S]*?\n\}/)?.[0];
+  assert.ok(source, "normalizer must exist");
+  const normalize = new Function(source + "; return normalizeAssistantText;")();
+  assert.equal(normalize("First\\nSecond"), "First\nSecond");
+  assert.equal(normalize("First\\r\\nSecond"), "First\nSecond");
+  assert.equal(normalize("First /nSecond"), "First\nSecond");
+  assert.equal(normalize("First,/nSecond"), "First,\nSecond");
+  assert.equal(normalize("First /n Second"), "First\n Second");
+  assert.equal(normalize("Normal text"), "Normal text");
+});
