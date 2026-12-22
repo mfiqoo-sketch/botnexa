@@ -123,3 +123,18 @@ test("standalone Rimsey layout follows the live visual viewport when the mobile 
   assert.match(html, /height:calc\(var\(--bn-visual-height,100dvh\) - 18px\)!important/);
   assert.match(html, /viewport\.addEventListener\("resize",update/);
 });
+
+
+test("microphone startup has a bounded watchdog and resets its timer on recognition events", () => {
+  assert.match(html, /startWatchdog=setTimeout\(\(\)=>\{/);
+  assert.match(html, /},8000\)/);
+  assert.match(html, /recognition\.onstart=\(\)=>\{clearTimeout\(startWatchdog\)/);
+  assert.match(html, /recognition\.onerror=e=>\{\s*clearTimeout\(startWatchdog\)/);
+  assert.match(html, /recognition\.onend=\(\)=>\{\s*clearTimeout\(startWatchdog\)/);
+});
+
+test("microphone transcripts never exceed the chat message character limit", () => {
+  assert.match(html, /function appendVoiceTranscript\(value\)/);
+  assert.match(html, /4000-current\.length-separator\.length/);
+  assert.match(html, /appendVoiceTranscript\(recognizedText\)/);
+});
