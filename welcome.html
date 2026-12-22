@@ -1824,16 +1824,8 @@ if(SpeechRecognition){
   Object.entries(digraphs).forEach(([from,to])=>{source=source.split(from).join(to);});
   return source.split("").map(ch=>letters[ch]??ch).join("").replace(/\s+/g," ").trim();
  };
- recognition.lang=voiceLanguage?.value||"en-US";
+ recognition.lang="ur-PK";
  let languageRestartPending=false;
- voiceLanguage?.addEventListener("change",()=>{
-  recognition.lang=voiceLanguage.value;usedUrduFallback=false;
-  if(listening||recognitionStarting){
-   languageRestartPending=true;manuallyStopped=true;
-   if(restartTimer)clearTimeout(restartTimer);
-   try{recognition.stop();}catch(e){}
-  }
- });
  recognition.continuous=true;
  recognition.interimResults=true;
  recognition.maxAlternatives=1;
@@ -1904,9 +1896,9 @@ if(SpeechRecognition){
   }else if(e.error==="audio-capture"){
    fail("Phone ka microphone available nahi; microphone check karein.");
   }else if(e.error==="network"){
-   if(voiceLanguage?.value==="ur-PK"&&recognition.lang==="ur-PK"&&!usedUrduFallback){
-    // Some Android speech providers reject the regional tag but accept generic Urdu.
-    usedUrduFallback=true;recognition.lang="ur";manuallyStopped=false;
+   if(recognition.lang==="ur-PK"&&!usedUrduFallback){
+    // Fall back to English speech recognition if the device has no Urdu service.
+    usedUrduFallback=true;recognition.lang="en-US";manuallyStopped=false;
     if(status&&liveTalkMode)status.textContent="Urdu voice service dobara try kar rahi hoon...";
     else if(!liveTalkMode)voiceLiveText.textContent="Urdu voice service dobara try kar rahi hoon...";
     try{recognition.stop();}catch(err){}
@@ -1914,9 +1906,9 @@ if(SpeechRecognition){
     fail("Voice recognition could not connect. Check your browser speech service or type your message.");
    }
   }else if(e.error==="language-not-supported"){
-   if(voiceLanguage?.value==="ur-PK"&&recognition.lang==="ur-PK"){
-    // Let the current recognition session finish; onend will restart with "ur".
-    recognition.lang="ur";manuallyStopped=false;return;
+   if(recognition.lang==="ur-PK"){
+    // Retry with the widely supported English recognizer; typed replies remain auto-detected.
+    recognition.lang="en-US";manuallyStopped=false;return;
    }
    fail("Yeh browser selected language ki voice support nahi karta. Barah-e-karam apna message type karke bhejein.");
   }else if(e.error!=="no-speech"&&e.error!=="aborted"){
