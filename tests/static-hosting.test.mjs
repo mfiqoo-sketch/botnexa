@@ -9,7 +9,7 @@ test("Legacy public homepage redirects to the current BotNexa app and preserves 
   assert.match(html, /<meta http-equiv="refresh" content="0;url=\.\.\/">/);
   assert.match(html, /const target="\.\.\/"+window\.location\.search\+window\.location\.hash;/);
   assert.match(html, /window\.location\.replace\(target\);/);
-  assert.match(html, /href="\.\.\/">);
+  assert.ok(html.includes('href="../"'));
   assert.doesNotMatch(html, /WORKER_ORIGIN|Sophia|Emmy/);
 });
 
