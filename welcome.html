@@ -1697,9 +1697,8 @@ newChatBtn?.addEventListener("click",()=>{
  showWelcome();messageInput.value="";updateCharacterCount();messageInput.style.height="auto";messageInput.focus();
 });
 function normalizeAssistantText(value){
- return String(value??"").replace(/\\r\\n/g,"\n").replace(/\\n/g,"\n").replace(/\\r/g,"\n").replace(/(^|[ \t])\/n(?=$|[ \t])/g,"$1\n").trim();
-}
-function addMessage(text,role,extra=""){
+ return String(value??"").replace(/\\r\\n/g,"\n").replace(/\\n/g,"\n").replace(/\\r/g,"\n").replace(/(^|[\s.,;:!?])\/n(?=$|[\s.,;:!?])/g,"$1\n").trim();
+}function addMessage(text,role,extra=""){
  const el=document.createElement("div");el.className=`message ${role} ${extra}`.trim();
  const body=document.createElement("span");body.className="message-text";body.textContent=text;el.appendChild(body);
  if(role==="bot"&&!extra.includes("error")&&!extra.includes("typing")){
