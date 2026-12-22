@@ -1,6 +1,6 @@
 # BotNexa — Persistent Project Context
 
-Last updated: 2026-12-20
+Last updated: 2026-12-23
 
 This file is the durable handoff for future ChatGPT conversations and contributors. Read it before continuing BotNexa work. Keep it updated when important architecture, deployment, security, or project decisions change. Do not put secrets, passwords, API keys, private tokens, or personal account credentials here.
 
@@ -291,3 +291,16 @@ No provider has been selected or configured. Do not select one without user appr
 - Follow-up UI polish: REMSY's floating launcher and chat header now use the same graphite/silver avatar treatment with restrained RGB edge accents; the hidden voice-input default remains Urdu (ur-PK). Latest index.html commit: c18328e06469149c9989d048e8c709988a02a61a.
 
 - REMSY's first-open greeting and unsupported-voice-language fallback are now in Pakistani Urdu; voice input remains configured for Urdu by default. Latest frontend commit: 9bc7a14b029974192b4fa781056265dcef12fa7a.
+
+
+## Current verified release and A-to-Z audit handoff — 2026-12-23
+
+- Canonical assistant name: REMSY (R-E-M-S-Y). Use this exact spelling across code, UI, voice labels, assets and documentation. Previous assistant names/assets have been removed from runtime files and repository asset paths; regression tests intentionally retain negative-match strings to catch old names.
+- REMSY migration PR #222 merged. Application merge commit: 470f1440e07de8f518c89231a143d0641fe871c7. Cloudflare Worker deployment and its homepage/workspace/icon/D1-health/public-settings/chat-preflight smoke tests passed. Website publishing and GitHub Pages deployment passed.
+- Documentation/audit commit: 966868a104bf15f01335ce8d00589f27a0f7b01a. Validation, website publishing and Pages deployment passed for this documentation update.
+- Current A-to-Z audit documents: BOTNEXA_MASTER_AUDIT_2026-12-23.md and BOTNEXA_MASTER_FEATURE_TRACKER.md. These distinguish implemented code from local-only UI, preparation-only migrations and gated APIs.
+- Major audit findings: workspace business records and AI Studio drafts are localStorage-only; account routes are protected by the default-off account release gate; account, AI Studio and business-operations migrations are preparation-only; there is no verified public widget loader/publish lifecycle; customers, inventory, orders, finance and projects have no production CRUD APIs; billing, sales CRM, human handoff and cost analytics are not implemented.
+- A tenant-scoped Services API and AI Studio cloud API source exist, but they are gated behind account authentication and their production schemas are not confirmed applied. Do not enable the account gate or apply optional migrations without a reviewed ownership model, production schema inventory, backup/rollback, rate limits, email/domain plan and explicit release approval.
+- Worker deployment smoke tests confirmed D1 connectivity, but the live production table inventory and live value of ACCOUNT_AUTH_ENABLED were not directly inspected. Physical Android Chrome UI testing and a real end-to-end visitor AI conversation remain outstanding.
+- Master tracker baseline: 31 items — 3 green (verified), 15 blue (partial/in progress), 13 red (not implemented/not released). Update counts and evidence as work progresses; never promote a planned or local-only feature to green.
+- Next phase: complete the foundation/tenant release review, then securely activate cloud AI Studio and knowledge sources before building the public widget. Continue with the user's A-to-Z audit rule: inspect all related surfaces, test the whole change, verify deployment, and issue one consolidated report. Never claim inaccessible/live-unverified areas are checked.
