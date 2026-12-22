@@ -846,7 +846,8 @@ html[data-theme="light"] .voice-live{color:#24354b}html[data-theme="light"] .voi
 
 /* Rimsey compact premium assistant modal */
 body.assistant-open{overflow:hidden!important;overscroll-behavior:none;touch-action:none}
-body.assistant-open .site{filter:blur(2px) brightness(.98) saturate(.92);pointer-events:none;user-select:none}\nbody.assistant-open .chat-body{touch-action:pan-y;overscroll-behavior:contain}
+body.assistant-open .site{filter:blur(2px) brightness(.98) saturate(.92);pointer-events:none;user-select:none}
+body.assistant-open .chat-body{touch-action:pan-y;overscroll-behavior:contain}
 body.assistant-open::after{content:"";position:fixed;inset:0;z-index:28;background:#080b10a8;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);pointer-events:none}
 .window{z-index:29;width:min(360px,calc(100vw - 28px));height:min(500px,calc(100dvh - 104px));right:18px;bottom:88px;border:1px solid #aeb8c455;background:linear-gradient(155deg,#252a30,#121619 72%);box-shadow:0 28px 90px #000e,0 0 0 1px #ffffff08,inset 0 1px #ffffff20;border-radius:22px}
 .window-head{padding:11px 13px;background:linear-gradient(110deg,#3b4249,#22282e);border-bottom:1px solid #ffffff1d}
@@ -1012,8 +1013,11 @@ body.assistant-open::after{z-index:38;background:#07111b26;backdrop-filter:blur(
 }
 @media(prefers-reduced-motion:reduce){.launcher-ai-mark .ai-orbit-two,.launcher-ai-mark .ai-core{animation:none!important}}
 
-\n.sd-search input{width:calc(100% - 54px);border:0;outline:0;background:transparent;color:#f4f7fb;font:inherit;font-size:12px;padding:0 7px}.sd-search input::placeholder{color:#aabbd0}.sd-search:focus-within{border-color:#75caff;box-shadow:0 0 0 3px #168bff22}.sd-install{border:1px solid #6e9ac7;border-radius:11px;padding:9px 13px;background:linear-gradient(110deg,#dceeff,#80a8d3);color:#0b1726;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}.sd-install:hover{filter:brightness(1.08)}.sd-install[hidden]{display:none}.sd-file-icon{font-size:27px;color:#bcecff}.sd-file[hidden]{display:none!important}.install-status{min-height:18px;margin:7px 0 0!important;text-align:right;font-size:10px;color:#a9bdd3}.sd-file-grid{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){.sd-topline{gap:7px}.sd-search{width:auto;flex:1;min-width:0;padding:9px 8px}.sd-search kbd{display:none}.sd-install{padding:9px 10px;font-size:10px}.sd-file-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-/* Lightweight mobile mode: avoid costly blur/compositing on mid-range phones. */\n@media(max-width:760px){.top,.window,.appearance-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body.assistant-open .site{filter:none!important}body.assistant-open::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}\n
+
+.sd-search input{width:calc(100% - 54px);border:0;outline:0;background:transparent;color:#f4f7fb;font:inherit;font-size:12px;padding:0 7px}.sd-search input::placeholder{color:#aabbd0}.sd-search:focus-within{border-color:#75caff;box-shadow:0 0 0 3px #168bff22}.sd-install{border:1px solid #6e9ac7;border-radius:11px;padding:9px 13px;background:linear-gradient(110deg,#dceeff,#80a8d3);color:#0b1726;font:inherit;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}.sd-install:hover{filter:brightness(1.08)}.sd-install[hidden]{display:none}.sd-file-icon{font-size:27px;color:#bcecff}.sd-file[hidden]{display:none!important}.install-status{min-height:18px;margin:7px 0 0!important;text-align:right;font-size:10px;color:#a9bdd3}.sd-file-grid{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:560px){.sd-topline{gap:7px}.sd-search{width:auto;flex:1;min-width:0;padding:9px 8px}.sd-search kbd{display:none}.sd-install{padding:9px 10px;font-size:10px}.sd-file-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Lightweight mobile mode: avoid costly blur/compositing on mid-range phones. */
+@media(max-width:760px){.top,.window,.appearance-panel{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body.assistant-open .site{filter:none!important}body.assistant-open::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+
 /* Minimal four-area dashboard */
 .sd-top-title{font-size:14px;font-weight:700;letter-spacing:.2px;color:#dfe7f1}
 .sd-side-brand small{letter-spacing:.5px!important;font-size:9px!important}
@@ -1692,6 +1696,9 @@ newChatBtn?.addEventListener("click",()=>{
  try{localStorage.removeItem(historyKey);}catch(e){}
  showWelcome();messageInput.value="";updateCharacterCount();messageInput.style.height="auto";messageInput.focus();
 });
+function normalizeAssistantText(value){
+ return String(value??"").replace(/\\r\\n/g,"\n").replace(/\\n/g,"\n").replace(/\\r/g,"\n").replace(/(^|[ \t])\/n(?=$|[ \t])/g,"$1\n").trim();
+}
 function addMessage(text,role,extra=""){
  const el=document.createElement("div");el.className=`message ${role} ${extra}`.trim();
  const body=document.createElement("span");body.className="message-text";body.textContent=text;el.appendChild(body);
@@ -1775,6 +1782,7 @@ async function submitRimseyMessage(e){
     buffer+=decoder.decode();if(buffer.trim())consumeLine(buffer);
    }finally{try{reader.releaseLock();}catch(e){}}
    if(streamFailure)throw new Error(streamFailure);
+   answer=normalizeAssistantText(answer);
    if(!streamDone||!answer.trim())throw new Error("The assistant response was interrupted. Please send your message again.");
    if(liveTalkMode)liveCallTranscript.push({role:"bot",text:answer});
    else{streamElement.remove();streamElement=null;addMessage(answer,"bot");}
@@ -1784,7 +1792,7 @@ async function submitRimseyMessage(e){
    let data={};try{data=JSON.parse(responseText);}catch(e){}
    if(!responseText.trim()||!data||typeof data!=="object")throw new Error("The assistant returned an unexpected response. Please try again.");
    if(data.conversationId)conversationId=data.conversationId;
-   answer=data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.";
+   answer=normalizeAssistantText(data.reply||data.message||data.choices?.[0]?.message?.content||"I’m here to help. Please try again.");
    typing.remove();
    if(liveTalkMode)liveCallTranscript.push({role:"bot",text:answer});else addMessage(answer,"bot");
   }
