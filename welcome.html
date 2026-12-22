@@ -1618,6 +1618,8 @@ function resetChatSession(){
  if(downloadChatBtn)downloadChatBtn.disabled=true;
 }
 function setOpen(open){
+ const isOpen=chatWindow.classList.contains("open");
+ if(open===isOpen)return;
  if(!open)resetChatSession();
  chatWindow.classList.toggle("open",open);
  chatWindow.setAttribute("aria-hidden",String(!open));
@@ -1625,17 +1627,19 @@ function setOpen(open){
  launcher.setAttribute("aria-expanded",String(open));
  launcher.setAttribute("aria-label",open?"Close Rimsey":"Open Rimsey");
  launcherIcon.hidden=!open;
- launcherIcon.innerHTML=open?'<path d="m6 6 12 12M18 6 6 18"/>':'<path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>';
+ launcherIcon.innerHTML=open?'<path d="m6 6 12 12M18 6 6 18"/>':'<path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-.9 2.1L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>';
  document.body.classList.toggle("assistant-open",open);
  if(open&&!liveTalkMode)setTimeout(()=>messageInput.focus(),160);
- else launcher.focus();
+ else if(!open&&!directAssistantMode)launcher.focus();
 }
 launcher.addEventListener("click",()=>setOpen(!chatWindow.classList.contains("open")));
-if(directAssistantMode){setOpen(true);}else if(new URLSearchParams(window.location.search).get("assistant")==="open"){setTimeout(()=>setOpen(true),220);}
+if(directAssistantMode){setOpen(true);}
+else if(new URLSearchParams(window.location.search).get("assistant")==="open"){setTimeout(()=>setOpen(true),220);}
 document.getElementById("directAssistantClose")?.addEventListener("click",()=>{
  setOpen(false);
- if(history.length>1)history.back();
- else location.href="./workspace.html";
+ // Always return to the BotNexa workspace; browser history may point outside
+ // the app when opened from an installed Android/PWA context.
+ location.replace("./workspace.html");
 });
 document.getElementById("heroChatBtn")?.addEventListener("click",()=>setOpen(true));
 for(const id of ["sideChatBtn","emmyPanelBtn","quickChat"]){const el=document.getElementById(id);if(el)el.addEventListener("click",()=>setOpen(true));}
