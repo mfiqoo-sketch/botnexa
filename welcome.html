@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0b0d10">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="preconnect" href="https://botnexa-api.mfiqoo.workers.dev" crossorigin>
+<link rel="dns-prefetch" href="//botnexa-api.mfiqoo.workers.dev">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BotNexa">
 <meta name="description" content="BotNexa is an AI business platform for helpful customer conversations, business information and everyday support.">
@@ -1719,7 +1721,8 @@ async function submitRimseyMessage(e){
  activeChatRequestController=requestController;
  let requestTimedOut=false;
  const requestTimeout=setTimeout(()=>{requestTimedOut=true;requestController.abort();},33000);
- const typing={remove:()=>{}};
+ const typingElement=liveTalkMode?null:addMessage("Rimsey is thinking…","bot","typing");
+ const typing={remove:()=>typingElement?.remove()};
  try{
   const response=await fetch(API_URL,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({messages:getRequestMessages(),...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:requestController.signal});
   const responseText=await response.text();
