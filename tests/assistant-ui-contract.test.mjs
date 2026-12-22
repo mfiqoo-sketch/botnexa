@@ -138,3 +138,9 @@ test("microphone transcripts never exceed the chat message character limit", () 
   assert.match(html, /4000-current\.length-separator\.length/);
   assert.match(html, /appendVoiceTranscript\(recognizedText\)/);
 });
+
+
+test("bounded general-chat history always starts with a user message", () => {
+  assert.match(html, /if\(selected\[0\]\?\.role===\"assistant\"\)selected\.shift\(\)/);
+  assert.match(html, /const selected=\[\];let total=0/);
+});
