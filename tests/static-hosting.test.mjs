@@ -7,7 +7,7 @@ const read = path => fs.readFileSync(path, "utf8");
 test("Legacy public homepage redirects to the current BotNexa app and preserves query and hash", () => {
   const html = read("public/index.html");
   assert.match(html, /<meta http-equiv="refresh" content="0;url=\.\.\/">/);
-  assert.match(html, /const target="\.\.\/"+window\.location\.search\+window\.location\.hash;/);
+  assert.ok(html.includes('const target="../"+window.location.search+window.location.hash;'));
   assert.match(html, /window\.location\.replace\(target\);/);
   assert.ok(html.includes('href="../"'));
   assert.doesNotMatch(html, /WORKER_ORIGIN|Sophia|Emmy/);
