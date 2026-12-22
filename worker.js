@@ -990,7 +990,7 @@ async function chat(request, env) {
       // Business chat history is loaded from D1, not trusted from the browser.
       // Keep a bounded recent window and append only the latest customer message.
       const stored = await env.BOTNEXA_DB.prepare(
-        "SELECT role, content FROM messages WHERE conversation_id = ? AND business_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 18"
+        "SELECT role, content FROM messages WHERE conversation_id = ? AND business_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 10"
       ).bind(conversationId, body.businessId).all();
       const history = Array.isArray(stored?.results)
         ? stored.results.filter(item =>
@@ -1003,7 +1003,7 @@ async function chat(request, env) {
       let historyCharacters = latestUserMessage.content.length;
       for (let index = history.length - 1; index >= 0; index--) {
         const item = history[index];
-        if (boundedHistory.length >= 18 || historyCharacters + item.content.length > 11000) break;
+        if (boundedHistory.length >= 10 || historyCharacters + item.content.length > 6500) break;
         boundedHistory.unshift({ role: item.role, content: item.content });
         historyCharacters += item.content.length;
       }
@@ -1028,7 +1028,7 @@ async function chat(request, env) {
       },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: 600,
+        max_tokens: 420,
         messages: [{ role: "system", content: SYSTEM +
           (globalSettings.aiLanguage === "ur" ? "\n\nReply in natural Pakistani Roman Urdu using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
            globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
