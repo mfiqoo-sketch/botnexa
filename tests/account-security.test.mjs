@@ -164,7 +164,7 @@ test("same-origin guard requires exact origin equality", async () => {
 
 test("account email normalization trims and canonicalizes conventional addresses", async () => {
   const { normalizeAccountEmail } = await import("../account-security.js");
-  assert.equal(normalizeAccountEmail("  Emmy.Team+Bot@Example.COM  "), "emmy.team+bot@example.com");
+  assert.equal(normalizeAccountEmail("  REMSY.Team+Bot@Example.COM  "), "remsy.team+bot@example.com");
   assert.equal(normalizeAccountEmail("user_name-1@sub.example.org"), "user_name-1@sub.example.org");
 });
 

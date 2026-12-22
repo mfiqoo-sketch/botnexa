@@ -819,13 +819,13 @@ body{background-color:var(--bnx-black)!important}
  fill:none!important;stroke:#a7eaff!important;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;
  filter:drop-shadow(0 0 4px rgba(111,210,255,.38));
 }
-.workspace-topbar .emmy-ai-shortcut svg{fill:initial!important;stroke:initial!important}
-.workspace-topbar .emmy-ai-shortcut svg path{stroke:initial!important}
+.workspace-topbar .remsy-ai-shortcut svg{fill:initial!important;stroke:initial!important}
+.workspace-topbar .remsy-ai-shortcut svg path{stroke:initial!important}
 .workspace-topbar .topbar-icon:hover,.workspace-topbar .topbar-action:hover{
  border-color:rgba(160,140,255,.72)!important;
  box-shadow:0 0 17px rgba(115,190,255,.18),0 0 20px rgba(195,105,255,.10)!important;
 }
-.workspace-topbar .emmy-ai-shortcut .emmy-ai-mark{filter:drop-shadow(0 0 6px rgba(125,190,255,.35))}
+.workspace-topbar .remsy-ai-shortcut .remsy-ai-mark{filter:drop-shadow(0 0 6px rgba(125,190,255,.35))}
 </style>
  <link rel="stylesheet" href="./red-neon-workspace.css?v=4">
 </head>
@@ -867,7 +867,7 @@ body{background-color:var(--bnx-black)!important}
  <div class="workspace-topbar-right">
   <span class="workspace-live"><i></i> WORKSPACE READY</span>
   <button class="topbar-action install-app-action" id="installAppBtn" type="button" aria-label="Install BotNexa app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg><span>Install App</span></button><span id="installStatus" class="install-status" role="status" aria-live="polite"></span>
-  <a class="topbar-action emmy-ai-shortcut" href="./welcome.html?assistant=open&standalone=1" aria-label="Open Rimsey AI assistant"><svg class="emmy-ai-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="emmyAiGradient" x1="3" y1="29" x2="29" y2="3" gradientUnits="userSpaceOnUse"><stop stop-color="#38d9ff"/><stop offset=".52" stop-color="#9b7bff"/><stop offset="1" stop-color="#ff62cf"/></linearGradient></defs><path d="M16 2.8 19.1 11l8.1 3.2-8.1 3.1-3.1 8.2-3.2-8.2-8.1-3.1 8.1-3.2L16 2.8Z" fill="none" stroke="url(#emmyAiGradient)" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="14.2" r="2.1" fill="url(#emmyAiGradient)"/><path d="m25.3 21.2 1.2 3.1 3.1 1.2-3.1 1.2-1.2 3.1-1.2-3.1-3.1-1.2 3.1-1.2 1.2-3.1Z" fill="#ff62cf"/></svg><span>Rimsey AI</span></a>
+  <a class="topbar-action remsy-ai-shortcut" href="./welcome.html?assistant=open&standalone=1" aria-label="Open REMSY AI assistant"><svg class="remsy-ai-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs><linearGradient id="remsyAiGradient" x1="3" y1="29" x2="29" y2="3" gradientUnits="userSpaceOnUse"><stop stop-color="#38d9ff"/><stop offset=".52" stop-color="#9b7bff"/><stop offset="1" stop-color="#ff62cf"/></linearGradient></defs><path d="M16 2.8 19.1 11l8.1 3.2-8.1 3.1-3.1 8.2-3.2-8.2-8.1-3.1 8.1-3.2L16 2.8Z" fill="none" stroke="url(#remsyAiGradient)" stroke-width="2.1" stroke-linejoin="round"/><circle cx="16" cy="14.2" r="2.1" fill="url(#remsyAiGradient)"/><path d="m25.3 21.2 1.2 3.1 3.1 1.2-3.1 1.2-1.2 3.1-1.2-3.1-3.1-1.2 3.1-1.2 1.2-3.1Z" fill="#ff62cf"/></svg><span>REMSY AI</span></a>
   <button class="topbar-icon theme-toggle" id="themeModeToggle" type="button" aria-label="Switch to light mode" title="Switch to light mode" aria-pressed="false"><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 15.2A8.5 8.5 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></button>
  </div>
 </header>
@@ -1683,7 +1683,7 @@ body{
 .topbar-icon,.topbar-action{background:linear-gradient(145deg,#fff,#e7ebf1)!important;color:#27313e!important;border:1px solid #d2d8e2!important;box-shadow:0 3px 10px #43536b18,inset 0 1px #fff!important;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease!important}
 .topbar-icon svg,.topbar-action svg{stroke:#53647b!important}
 .topbar-icon:hover,.topbar-action:hover{transform:translateY(-2px)!important;border-color:#9a9edc!important;box-shadow:0 0 15px #86bfe955,0 6px 14px #43536b20!important}
-.emmy-ai-shortcut{background:linear-gradient(120deg,#fff,#f1edfb)!important}
+.remsy-ai-shortcut{background:linear-gradient(120deg,#fff,#f1edfb)!important}
 .workspace-live{color:#647182!important}
 .workspace-live i{background:#54c98b!important;box-shadow:0 0 9px #54c98b!important}
 #page-overview{color:#202630!important}
@@ -1853,7 +1853,7 @@ body{
 .topbar-icon svg,.topbar-action svg{stroke:#ff626c!important}
 .topbar-icon:hover,.topbar-action:hover,.btn:hover{border-color:#ff4b57!important;box-shadow:0 0 16px #ff172855!important}
 .btn.primary{background:linear-gradient(110deg,#8d0714,#e51b2a)!important;color:#fff!important;border:1px solid #ff5360!important}
-.emmy-ai-shortcut{background:linear-gradient(120deg,#21090e,#0b0506)!important}
+.remsy-ai-shortcut{background:linear-gradient(120deg,#21090e,#0b0506)!important}
 .workspace-live{color:#b9a4a7!important}.workspace-live i{background:#ff4652!important;box-shadow:0 0 10px #ff2638!important}
 #page-overview{color:#f4eeee!important}
 #page-overview .bnx-hero{
@@ -1933,7 +1933,7 @@ body{
 .workspace-topbar .topbar-icon svg,.workspace-topbar .topbar-action svg{
  stroke:#ff5965!important;color:#ff5965!important;filter:drop-shadow(0 0 3px #ff263855)!important
 }
-.workspace-topbar .emmy-ai-mark path,.workspace-topbar .emmy-ai-mark circle{stroke:#ff5965!important;fill:#ff5965!important}
+.workspace-topbar .remsy-ai-mark path,.workspace-topbar .remsy-ai-mark circle{stroke:#ff5965!important;fill:#ff5965!important}
 .workspace-topbar .topbar-icon:hover,.workspace-topbar .topbar-action:hover{
  border-color:#ff2638!important;box-shadow:0 0 14px #ff263844!important
 }
@@ -2042,8 +2042,8 @@ body{
 .workspace-topbar .topbar-icon svg,.workspace-topbar .topbar-action svg,
 .workspace-topbar .topbar-icon svg path,.workspace-topbar .topbar-action svg path,
 .workspace-topbar .topbar-icon svg circle{stroke:#ff4b59!important;color:#ff4b59!important}
-.workspace-topbar .emmy-ai-mark circle{fill:#ff4b59!important}
-.workspace-topbar .emmy-ai-mark path{stroke:#ff4b59!important}
+.workspace-topbar .remsy-ai-mark circle{fill:#ff4b59!important}
+.workspace-topbar .remsy-ai-mark path{stroke:#ff4b59!important}
 .workspace-topbar .theme-toggle{order:99!important;width:40px!important;height:40px!important;min-width:40px!important}
 .workspace-topbar .install-app-action[hidden]{display:none!important}
 #page-overview .app-icon,.app-icon,.nav b,.module-icon,.topbar-icon,.topbar-action{
@@ -2084,38 +2084,38 @@ body{
 </style>
 
 <style id="botnexa-topbar-button-fit-fix">
-/* Keep Install App and Emmy AI labels fully inside their red buttons. */
+/* Keep Install App and REMSY AI labels fully inside their red buttons. */
 .workspace-topbar .install-app-action,
-.workspace-topbar .emmy-ai-shortcut{
+.workspace-topbar .remsy-ai-shortcut{
  display:inline-flex!important;align-items:center!important;justify-content:center!important;
  gap:7px!important;width:auto!important;min-width:104px!important;height:40px!important;
  min-height:40px!important;padding:0 12px!important;flex:0 0 auto!important;
  box-sizing:border-box!important;white-space:nowrap!important;overflow:visible!important;
 }
 .workspace-topbar .install-app-action span,
-.workspace-topbar .emmy-ai-shortcut span{
+.workspace-topbar .remsy-ai-shortcut span{
  display:inline-block!important;visibility:visible!important;opacity:1!important;
  width:auto!important;max-width:none!important;white-space:nowrap!important;
  font-size:12px!important;line-height:1.15!important;font-weight:650!important;
  letter-spacing:0!important;margin:0!important;padding:0!important;
 }
 .workspace-topbar .install-app-action svg,
-.workspace-topbar .emmy-ai-shortcut>svg{
+.workspace-topbar .remsy-ai-shortcut>svg{
  display:block!important;flex:0 0 17px!important;width:17px!important;height:17px!important;
  min-width:17px!important;max-width:17px!important;
 }
-.workspace-topbar .emmy-ai-shortcut{min-width:100px!important}
+.workspace-topbar .remsy-ai-shortcut{min-width:100px!important}
 @media(max-width:680px){
  .workspace-topbar .install-app-action{min-width:98px!important;width:98px!important;height:38px!important;min-height:38px!important;padding:0 8px!important;gap:6px!important}
- .workspace-topbar .emmy-ai-shortcut{min-width:91px!important;width:91px!important;height:38px!important;min-height:38px!important;padding:0 7px!important;gap:5px!important}
- .workspace-topbar .install-app-action span,.workspace-topbar .emmy-ai-shortcut span{display:inline-block!important;font-size:11px!important;line-height:1.1!important}
- .workspace-topbar .install-app-action svg,.workspace-topbar .emmy-ai-shortcut>svg{width:15px!important;height:15px!important;min-width:15px!important;flex-basis:15px!important}
+ .workspace-topbar .remsy-ai-shortcut{min-width:91px!important;width:91px!important;height:38px!important;min-height:38px!important;padding:0 7px!important;gap:5px!important}
+ .workspace-topbar .install-app-action span,.workspace-topbar .remsy-ai-shortcut span{display:inline-block!important;font-size:11px!important;line-height:1.1!important}
+ .workspace-topbar .install-app-action svg,.workspace-topbar .remsy-ai-shortcut>svg{width:15px!important;height:15px!important;min-width:15px!important;flex-basis:15px!important}
 }
 @media(max-width:380px){
  .workspace-topbar .install-app-action{min-width:91px!important;width:91px!important;padding:0 6px!important}
- .workspace-topbar .emmy-ai-shortcut{min-width:85px!important;width:85px!important;padding:0 5px!important}
- .workspace-topbar .install-app-action span,.workspace-topbar .emmy-ai-shortcut span{font-size:10px!important}
- .workspace-topbar .install-app-action svg,.workspace-topbar .emmy-ai-shortcut>svg{width:14px!important;height:14px!important;min-width:14px!important;flex-basis:14px!important}
+ .workspace-topbar .remsy-ai-shortcut{min-width:85px!important;width:85px!important;padding:0 5px!important}
+ .workspace-topbar .install-app-action span,.workspace-topbar .remsy-ai-shortcut span{font-size:10px!important}
+ .workspace-topbar .install-app-action svg,.workspace-topbar .remsy-ai-shortcut>svg{width:14px!important;height:14px!important;min-width:14px!important;flex-basis:14px!important}
 }
 </style>
 

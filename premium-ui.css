@@ -806,12 +806,12 @@ body:has(.app){background:
  .app-tile:hover{transform:none!important}
 }
 
-/* Emmy AI direct access shortcut */
-.emmy-ai-shortcut{text-decoration:none!important;color:#bcefff!important;border-color:rgba(108,236,255,.3)!important;background:linear-gradient(100deg,rgba(72,207,255,.12),rgba(156,112,255,.12))!important}.emmy-ai-shortcut:hover{border-color:rgba(108,236,255,.65)!important;box-shadow:0 0 18px rgba(108,236,255,.12)!important}
+/* REMSY AI direct access shortcut */
+.remsy-ai-shortcut{text-decoration:none!important;color:#bcefff!important;border-color:rgba(108,236,255,.3)!important;background:linear-gradient(100deg,rgba(72,207,255,.12),rgba(156,112,255,.12))!important}.remsy-ai-shortcut:hover{border-color:rgba(108,236,255,.65)!important;box-shadow:0 0 18px rgba(108,236,255,.12)!important}
 .install-app-action{color:#eaf7ff!important;border:1px solid rgba(108,236,255,.42)!important;background:linear-gradient(105deg,rgba(56,217,255,.17),rgba(155,123,255,.18) 56%,rgba(255,98,207,.14))!important;box-shadow:0 0 0 1px rgba(108,236,255,.08),0 5px 18px rgba(74,118,255,.12),inset 0 1px rgba(255,255,255,.12)!important}.install-app-action:hover{border-color:rgba(108,236,255,.72)!important;box-shadow:0 0 16px rgba(108,236,255,.18),0 7px 22px rgba(155,123,255,.15),inset 0 1px rgba(255,255,255,.16)!important}
-@media(max-width:480px){.emmy-ai-shortcut{display:inline-flex!important;padding:0 9px!important}.emmy-ai-shortcut span:last-child{display:inline!important}}
+@media(max-width:480px){.remsy-ai-shortcut{display:inline-flex!important;padding:0 9px!important}.remsy-ai-shortcut span:last-child{display:inline!important}}
 
-.emmy-ai-shortcut .emmy-ai-mark{display:block!important;width:21px!important;height:21px!important;flex:0 0 21px!important;overflow:visible!important;filter:drop-shadow(0 0 5px rgba(92,220,255,.22))}
+.remsy-ai-shortcut .remsy-ai-mark{display:block!important;width:21px!important;height:21px!important;flex:0 0 21px!important;overflow:visible!important;filter:drop-shadow(0 0 5px rgba(92,220,255,.22))}
 
 
 /* BotNexa top navigation functional controls */
@@ -834,9 +834,9 @@ body:has(.app){background:
  .workspace-topbar-right #installAppBtn{display:inline-flex!important;height:33px;padding:0 7px!important;font-size:9px!important;gap:4px}
  .workspace-topbar-right #installAppBtn span{display:inline!important}
  .workspace-topbar-right #installAppBtn svg{width:15px;height:15px}
- .workspace-topbar-right .emmy-ai-shortcut{display:inline-flex!important;height:33px;padding:0 7px!important;gap:4px;font-size:10px!important}
- .workspace-topbar-right .emmy-ai-shortcut span:last-child{display:inline!important}
- .workspace-topbar-right .emmy-ai-mark{width:18px!important;height:18px!important;flex-basis:18px!important}
+ .workspace-topbar-right .remsy-ai-shortcut{display:inline-flex!important;height:33px;padding:0 7px!important;gap:4px;font-size:10px!important}
+ .workspace-topbar-right .remsy-ai-shortcut span:last-child{display:inline!important}
+ .workspace-topbar-right .remsy-ai-mark{width:18px!important;height:18px!important;flex-basis:18px!important}
  .workspace-topbar-right button[aria-label="Settings"]{display:inline-flex!important;flex:0 0 32px;width:32px;height:33px}
  .install-status{display:none!important}
 }

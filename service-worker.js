@@ -1,4 +1,4 @@
-const CACHE_NAME = "botnexa-shell-v17";
+const CACHE_NAME = "botnexa-shell-v18";
 const APP_BASE = new URL("./", self.registration.scope);
 const SHELL_URLS = [
   APP_BASE.href,
@@ -7,7 +7,7 @@ const SHELL_URLS = [
   new URL("welcome.html", APP_BASE).href,
   new URL("premium-ui.css", APP_BASE).href,
   new URL("piper-urdu.js", APP_BASE).href,
-  new URL("rimsey-avatar.svg", APP_BASE).href
+  new URL("remsy-avatar.svg", APP_BASE).href
 ];
 
 self.addEventListener("install", event => {

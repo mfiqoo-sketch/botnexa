@@ -6,7 +6,7 @@ The Super Admin customization panel is protected by the existing BotNexa admin s
 - Admin API: `/admin/api/site-settings`
 - Only a valid BotNexa admin session can read or save global settings.
 - The database stores one global settings record; business members and public visitors have no route to edit it.
-- Settings include theme, accent colour, button style, animation preference, chat popup layout, logo URL placeholder, and Emmy's global language/instruction defaults.
+- Settings include theme, accent colour, button style, animation preference, chat popup layout, logo URL placeholder, and REMSY's global language/instruction defaults.
 
 ## Database migration
 

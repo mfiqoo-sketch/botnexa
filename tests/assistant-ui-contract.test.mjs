@@ -5,33 +5,35 @@ import fs from "node:fs";
 const html = fs.readFileSync("welcome.html", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const voice = fs.readFileSync("piper-urdu.js", "utf8");
-const avatar = fs.readFileSync("rimsey-avatar.svg", "utf8");
+const avatar = fs.readFileSync("remsy-avatar.svg", "utf8");
 const serviceWorker = fs.readFileSync("service-worker.js", "utf8");
+const publicServiceWorker = fs.readFileSync("public/service-worker.js", "utf8");
+const publicAvatar = fs.readFileSync("public/remsy-avatar.svg", "utf8");
 
-test("Rimsey identity is consistent in the assistant UI and model prompt", () => {
-  assert.match(html, /Rimsey AI/);
-  assert.match(html, /Message Rimsey/);
-  assert.doesNotMatch(html, /Emmy/);
-  assert.match(html, /Main Rimsey hoon/);
+test("REMSY identity is consistent in the assistant UI and model prompt", () => {
+  assert.match(html, /REMSY AI/);
+  assert.match(html, /Message REMSY/);
+  assert.doesNotMatch(html, /Emmy|Rimsey|Remsi|Sophia AI/i);
+  assert.match(html, /Main REMSY hoon/);
   assert.doesNotMatch(html, /میں رمسی ہوں/);
-  assert.match(worker, /You are Rimsey, the multilingual customer-facing assistant/);
-  assert.doesNotMatch(worker, /You are Emmy/);
-  assert.match(voice, /Rimsey Urdu mein jawab de rahi hai/);
+  assert.match(worker, /You are REMSY, the multilingual customer-facing assistant/);
+  assert.doesNotMatch(worker, /You are (?:Emmy|Rimsey|Remsi|Sophia)/i);
+  assert.match(voice, /REMSY Urdu mein jawab de rahi hai/);
   assert.doesNotMatch(voice, /رمسی اردو میں جواب دے رہی ہے/);
 });
 
-test("Rimsey has a dedicated animated silver wordmark and headset avatar", () => {
-  assert.match(html, /rimsey-wordmark/);
+test("REMSY has a dedicated animated silver wordmark and headset avatar", () => {
+  assert.match(html, /remsy-wordmark/);
   assert.doesNotMatch(html, /Modern AI Personality/);
-  assert.match(html, /rimsey-avatar\.svg/);
-  assert.match(html, /rimsey-silver-sweep/);
-  assert.doesNotMatch(html, /emmy-avatar\.svg/);
-  assert.match(avatar, /aria-label="Rimsey/);
+  assert.match(html, /remsy-avatar\.svg/);
+  assert.match(html, /remsy-silver-sweep/);
+  assert.doesNotMatch(html, /(?:emmy|rimsey|sophia)-avatar[.]svg/i);
+  assert.match(avatar, /aria-label="REMSY/);
   assert.match(avatar, /female AI assistant portrait/);
   assert.match(avatar, /stroke-width="5\.2"/);
 });
 
-test("Rimsey modal traps keyboard focus and closes with Escape", () => {
+test("REMSY modal traps keyboard focus and closes with Escape", () => {
   assert.match(html, /if\(e\.key==="Escape"\)[\s\S]*?setOpen\(false\)/);
   assert.match(html, /if\(e\.key!=="Tab"\)return/);
   assert.match(html, /focusable\[0\].*focusable\[focusable\.length-1\]/);
@@ -46,7 +48,7 @@ test("closing or resetting the assistant aborts an in-flight chat request", () =
   assert.match(html, /clearTimeout\(requestTimeout\)/);
 });
 
-test("closing Rimsey stops active voice input and ends Live Talk", () => {
+test("closing REMSY stops active voice input and ends Live Talk", () => {
   assert.match(html, /let stopVoiceInputGlobal=\(\)=>\{\}/);
   assert.match(html, /if\(liveTalkMode\)finishLiveTalk\(false\);\s*stopVoiceInputGlobal\(\)/);
   assert.match(html, /stopVoiceInputGlobal=stopVoiceInput/);
@@ -96,12 +98,14 @@ test("message audio can switch between replies and toggle the current reply off"
   assert.match(html, /const run=\{button,cancel:/);
 });
 
-test("PWA shell caches the current Rimsey assistant assets", () => {
-  assert.match(serviceWorker, /botnexa-shell-v17/);
-  assert.match(serviceWorker, /new URL\("rimsey-avatar\.svg", APP_BASE\)/);
+test("PWA shell caches the current REMSY assistant assets", () => {
+  assert.match(serviceWorker, /botnexa-shell-v18/);
+  assert.match(serviceWorker, /new URL\("remsy-avatar\.svg", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("welcome\.html", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
-  assert.doesNotMatch(serviceWorker, /emmy-avatar\.svg|sophia-avatar\.svg/);
+  assert.doesNotMatch(serviceWorker, /(?:emmy|rimsey|sophia)-avatar[.]svg/i);
+  assert.match(publicServiceWorker, /new URL\("remsy-avatar[.]svg", APP_BASE\)/);
+  assert.doesNotMatch(publicServiceWorker, /(?:emmy|rimsey|sophia)-avatar[.]svg/i);
 });
 
 test("Urdu-script replies use the local Urdu voice engine", () => {
@@ -115,7 +119,7 @@ test("Roman Urdu speech does not get forced through an English voice", () => {
   assert.match(html, /utterance\.lang=voice\?\.lang\|\|\(romanUrdu\?"ur-PK":"en-US"\)/);
 });
 
-test("Rimsey waits for the preferred Urdu voice when Android initially exposes only English voices", async () => {
+test("REMSY waits for the preferred Urdu voice when Android initially exposes only English voices", async () => {
   const source = html.match(/function waitForSpeechVoices\(synth,preferredLanguage=null,timeoutMs=1200\)\{[\s\S]*?\n\}/)?.[0];
   assert.ok(source, "voice wait helper must exist");
   const waitForVoices = new Function(source + "; return waitForSpeechVoices;")();
@@ -135,14 +139,14 @@ test("Rimsey waits for the preferred Urdu voice when Android initially exposes o
   assert.equal(changed, null);
 });
 
-test("Rimsey reply audio control remains visible while status clutter stays hidden", () => {
+test("REMSY reply audio control remains visible while status clutter stays hidden", () => {
   assert.match(html, /\.message-speak\{display:inline-grid/);
   assert.doesNotMatch(html, /\.message-speak,\.call-status[^\{]*\{display:none!important\}/);
   assert.match(html, /speak\.addEventListener\("click"/);
 });
 
 
-test("standalone Rimsey layout follows the live visual viewport when the mobile keyboard opens", () => {
+test("standalone REMSY layout follows the live visual viewport when the mobile keyboard opens", () => {
   assert.match(html, /top:calc\(var\(--bn-visual-offset-top,0px\) \+ 11px\)!important/);
   assert.match(html, /height:calc\(var\(--bn-visual-height,100dvh\) - 22px\)!important/);
   assert.match(html, /top:calc\(var\(--bn-visual-offset-top,0px\) \+ 9px\)!important/);
@@ -194,29 +198,29 @@ test("Send button is hidden only during Live Talk, never in ordinary embedded ch
 });
 
 test("Android Send tap fallback submits through the native form without duplicate requests", () => {
-  assert.match(html, /function installRimseySendFallback\(\)/);
+  assert.match(html, /function installREMSYSendFallback\(\)/);
   assert.match(html, /document\.addEventListener\("pointerup",submitIfSendHit,\{capture:true,passive:false\}\)/);
   assert.match(html, /if\(now-lastSubmitAt<450\)return/);
   assert.match(html, /form\.requestSubmit\(\)/);
-  assert.match(html, /sendBtn\.addEventListener\("pointerup",activateRimseySend/);
-  assert.match(html, /sendBtn\.addEventListener\("click",activateRimseySend\)/);
+  assert.match(html, /sendBtn\.addEventListener\("pointerup",activateREMSYSend/);
+  assert.match(html, /sendBtn\.addEventListener\("click",activateREMSYSend\)/);
   assert.match(html, /if\(sendBtn\.disabled\|\|activeChatRequestController\)return/);
   assert.match(html, /body\.assistant-direct \.window\.open #sendBtn\{position:relative!important;z-index:122!important/);
 });
 
-test("closing embedded Rimsey preserves the current page while standalone mode returns to workspace", () => {
+test("closing embedded REMSY preserves the current page while standalone mode returns to workspace", () => {
   assert.match(html, /if\(directAssistantMode\)location\.replace\("\.\/workspace\.html"\)/);
   assert.match(html, /embedded popup, closing should only dismiss the chat/);
 });
 
 
-test("Rimsey chat has no literal newline marker and uses the silver mobile palette", () => {
+test("REMSY chat has no literal newline marker and uses the silver mobile palette", () => {
   assert.equal(html.includes("</style>\\n<link rel=\"stylesheet\" href=\"./premium-ui.css?v=2\">"), false);
-  assert.match(html, /id="rimsey-premium-chat"/);
+  assert.match(html, /id="remsy-premium-chat"/);
   assert.match(html, /\.window\{background:linear-gradient\(155deg,#171a20/);
 });
 
-test("Rimsey direct chat contains no visible escaped newline leakage or subtitle", () => {
+test("REMSY direct chat contains no visible escaped newline leakage or subtitle", () => {
   assert.equal(html.includes(String.raw`</style>\\n<link`), false);
   assert.equal(html.includes(String.raw`user-select:none}\\nbody.assistant-open`), false);
   assert.doesNotMatch(html, /Modern AI Personality/);
@@ -231,29 +235,29 @@ test("Roman Urdu replies prefer an Urdu speech voice when the device provides on
 });
 
 
-test("Rimsey translation preserves meaning, tone and technical details", () => {
+test("REMSY translation preserves meaning, tone and technical details", () => {
   assert.match(worker, /TRANSLATION: When the user asks to translate/);
   assert.match(worker, /Preserve tone, names, numbers, units, technical terms, and formatting/);
 });
 
 
-test("Rimsey streaming display normalizes partial text before it reaches the screen", () => {
+test("REMSY streaming display normalizes partial text before it reaches the screen", () => {
   assert.match(html, /if\(textNode\)textNode\.textContent=normalizeAssistantText\(answer\)/);
 });
 
-test("Rimsey normalizes escaped and slash-n line breaks before displaying replies", () => {
+test("REMSY normalizes escaped and slash-n line breaks before displaying replies", () => {
   assert.ok(html.includes("function normalizeAssistantText(value)"));
   assert.ok(html.includes("answer=normalizeAssistantText(answer)"));
   assert.ok(html.includes("answer=normalizeAssistantText(data.reply"));
 });
 
-test("Rimsey assistant CSS contains no literal backslash-n sequences", () => {
+test("REMSY assistant CSS contains no literal backslash-n sequences", () => {
   const style = html.slice(0, html.indexOf("</style>"));
   assert.equal(style.includes("\\n"), false);
 });
 
 
-test("Rimsey normalization converts single-backslash escaped line breaks and slash-n markers", () => {
+test("REMSY normalization converts single-backslash escaped line breaks and slash-n markers", () => {
   const source = html.match(/function normalizeAssistantText\(value\)\{[\s\S]*?\n\}/)?.[0];
   assert.ok(source, "normalizer must exist");
   const normalize = new Function(source + "; return normalizeAssistantText;")();

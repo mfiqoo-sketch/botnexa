@@ -5,12 +5,12 @@ import fs from "node:fs";
 const source = fs.readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
 
 test("service worker refreshes the application shell from network on install", () => {
-  assert.match(source, /const CACHE_NAME = "botnexa-shell-v17"/);
+  assert.match(source, /const CACHE_NAME = "botnexa-shell-v18"/);
   assert.match(
     source,
     /cache\.addAll\(SHELL_URLS\.map\(url => new Request\(url, \{ cache: "reload" \}\)\)\)/
   );
-  for (const asset of ["welcome.html", "premium-ui.css", "piper-urdu.js", "rimsey-avatar.svg"]) {
+  for (const asset of ["welcome.html", "premium-ui.css", "piper-urdu.js", "remsy-avatar.svg"]) {
     assert.ok(source.includes('new URL("' + asset + '", APP_BASE)'), "missing shell asset: " + asset);
   }
 });

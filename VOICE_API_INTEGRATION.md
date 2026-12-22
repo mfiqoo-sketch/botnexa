@@ -41,7 +41,7 @@ Add authenticated/rate-limited endpoints to the Worker (or a dedicated voice ser
 2. Add a single shared voice client used by both the recording button and Live Talk.
 3. For each captured chunk, call /api/voice/transcribe and use the returned language metadata.
 4. Submit the transcript to /api/chat with conversation context and language metadata where supported.
-5. Send Emmy's reply to /api/voice/speak using the reply's language; play returned audio.
+5. Send REMSY's reply to /api/voice/speak using the reply's language; play returned audio.
 6. Resume capture after playback; ensure no app-generated beep between turns.
 7. Keep a clear fallback to text if microphone, network, or voice provider is unavailable.
 
@@ -50,6 +50,6 @@ Add authenticated/rate-limited endpoints to the Worker (or a dedicated voice ser
 - Urdu sentence is transcribed in Urdu script and spoken in Urdu.
 - Switch between English and Urdu naturally during one call.
 - No extra turn-transition beep.
-- No microphone capture of Emmy's own playback (echo loop).
+- No microphone capture of REMSY's own playback (echo loop).
 - Chat and business conversation history still work.
 - API keys never appear in browser source or network responses.

@@ -39,10 +39,10 @@ body:has(.app){
 .topbar-icon svg,.topbar-action svg{width:17px!important;height:17px!important;fill:none!important;stroke:#ff626a!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 0 4px rgba(255,37,47,.55))}
 .topbar-action span{font-size:12px!important;font-weight:600!important}
 .topbar-action:hover,.topbar-icon:hover{transform:translateY(-2px)!important;border-color:#ff252f!important;box-shadow:0 0 18px rgba(255,16,31,.25),inset 0 0 12px rgba(255,16,31,.07)!important}
-.emmy-ai-shortcut{border-color:rgba(255,37,47,.62)!important}
-.emmy-ai-mark stop{stop-color:#ff252f!important}
-.emmy-ai-mark stop:first-child{stop-color:#ff858a!important}
-.emmy-ai-mark stop:last-child{stop-color:#b90012!important}
+.remsy-ai-shortcut{border-color:rgba(255,37,47,.62)!important}
+.remsy-ai-mark stop{stop-color:#ff252f!important}
+.remsy-ai-mark stop:first-child{stop-color:#ff858a!important}
+.remsy-ai-mark stop:last-child{stop-color:#b90012!important}
 .install-status{color:#ff777d!important;font-size:11px!important}
 #page-overview{color:#fff!important;max-width:100%!important}
 #page-overview .bnx-hero{
@@ -194,7 +194,7 @@ body:has(.app){
 .workspace-topbar .topbar-icon:hover,.workspace-topbar .topbar-action:hover{
  border-color:#ff3540!important;box-shadow:0 0 15px rgba(255,16,31,.22)!important
 }
-.workspace-topbar .emmy-ai-shortcut .emmy-ai-mark{filter:drop-shadow(0 0 5px rgba(255,37,47,.45))!important}
+.workspace-topbar .remsy-ai-shortcut .remsy-ai-mark{filter:drop-shadow(0 0 5px rgba(255,37,47,.45))!important}
 .theme-toggle{position:relative!important}
 .theme-toggle .theme-icon{width:18px!important;height:18px!important;display:none!important}
 :root:not([data-bnx-theme="light"]) .theme-icon-moon{display:block!important}
