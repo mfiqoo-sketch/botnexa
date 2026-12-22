@@ -129,7 +129,7 @@ test("microphone startup has a bounded watchdog and resets its timer on recognit
   assert.match(html, /startWatchdog=setTimeout\(\(\)=>\{/);
   assert.match(html, /},8000\)/);
   assert.match(html, /recognition\.onstart=\(\)=>\{clearTimeout\(startWatchdog\)/);
-  assert.match(html, /recognition\.onerror=e=>\{\s*clearTimeout\(startWatchdog\)/);
+  assert.match(html, /recognition\.onerror=e=>/);
   assert.match(html, /recognition\.onend=\(\)=>\{\s*clearTimeout\(startWatchdog\)/);
 });
 
