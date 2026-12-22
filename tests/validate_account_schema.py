@@ -259,6 +259,18 @@ db.execute(
     ("stock-b", "biz-a", "user-a", "Battery", 2),
 )
 db.execute(
+    """INSERT INTO business_customers
+       (id, business_id, created_by_user_id, name)
+       VALUES (?, ?, ?, ?)""",
+    ("customer-b", "biz-b", "user-b", "Customer B"),
+)
+db.execute(
+    """INSERT INTO business_inventory
+       (id, business_id, created_by_user_id, name, sku, quantity)
+       VALUES (?, ?, ?, ?, ?, ?)""",
+    ("stock-biz-b", "biz-b", "user-b", "Other inverter", "SKU-B-1", 1),
+)
+db.execute(
     """INSERT INTO business_orders
        (id, business_id, created_by_user_id, customer_id, order_number, total_minor)
        VALUES (?, ?, ?, ?, ?, ?)""",
@@ -307,6 +319,42 @@ must_reject(
            (id, business_id, order_id, inventory_id, description, quantity, unit_price_minor, line_total_minor)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
         ("item-cross", "biz-a", "order-a", "stock-other", "Invalid", 1, 100, 100),
+    ),
+)
+must_reject(
+    "Order item cannot reference a real inventory item owned by another business",
+    lambda: db.execute(
+        """INSERT INTO business_order_items
+           (id, business_id, order_id, inventory_id, description, quantity, unit_price_minor, line_total_minor)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        ("item-cross-real", "biz-a", "order-a", "stock-biz-b", "Cross-tenant stock", 1, 100, 100),
+    ),
+)
+must_reject(
+    "Order cannot reference a real customer owned by another business",
+    lambda: db.execute(
+        """INSERT INTO business_orders
+           (id, business_id, created_by_user_id, customer_id, order_number)
+           VALUES (?, ?, ?, ?, ?)""",
+        ("order-cross-real", "biz-a", "user-a", "customer-b", "A-CROSS"),
+    ),
+)
+must_reject(
+    "Service cannot be created by a user without membership in its business",
+    lambda: db.execute(
+        """INSERT INTO business_services
+           (id, business_id, created_by_user_id, name)
+           VALUES (?, ?, ?, ?)""",
+        ("service-cross", "biz-b", "user-a", "Unauthorized service"),
+    ),
+)
+must_reject(
+    "Duplicate inventory SKU within the same business",
+    lambda: db.execute(
+        """INSERT INTO business_inventory
+           (id, business_id, created_by_user_id, name, sku)
+           VALUES (?, ?, ?, ?, ?)""",
+        ("stock-duplicate-sku", "biz-a", "user-a", "Duplicate SKU", "SKU-A-1"),
     ),
 )
 must_reject(
