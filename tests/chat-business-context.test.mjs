@@ -351,9 +351,9 @@ test("streamed first business turn creates and persists a D1 conversation before
     assert.equal(JSON.parse(options.body).stream, true);
     const encoder = new TextEncoder();
     const chunks = [
-      'data: {"choices":[{"delta":{"content":"Streamed "}}]}\\n\\n',
-      'data: {"choices":[{"delta":{"content":"reply"}}]}\\n\\n',
-      "data: [DONE]\\n\\n"
+      'data: {"choices":[{"delta":{"content":"Streamed "}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"reply"}}]}\n\n',
+      "data: [DONE]\n\n"
     ];
     return new Response(new ReadableStream({
       start(controller) {
@@ -376,8 +376,8 @@ test("streamed first business turn creates and persists a D1 conversation before
       })
     }), makeEnv(db));
     assert.equal(response.status, 200);
-    assert.match(response.headers.get("Content-Type"), /text\\/event-stream/i);
-    const events = (await response.text()).split("\\n").filter(line => line.startsWith("data: "))
+    assert.match(response.headers.get("Content-Type"), /text\/event-stream/i);
+    const events = (await response.text()).split("\n").filter(line => line.startsWith("data: "))
       .map(line => JSON.parse(line.slice(6)));
     const deltaText = events.filter(event => event.type === "delta").map(event => event.text).join("");
     assert.equal(deltaText, "Streamed reply");
