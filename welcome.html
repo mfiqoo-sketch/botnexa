@@ -1705,6 +1705,8 @@ function getRequestMessages(){
   if(total+item.content.length>6500)break;
   selected.unshift(item);total+=item.content.length;
  }
+ // A bounded slice can begin with an assistant turn; the API requires a user-first sequence.
+ if(selected[0]?.role==="assistant")selected.shift();
  return selected;
 }
 messageInput.addEventListener("input",()=>{messageInput.style.height="auto";messageInput.style.height=Math.min(messageInput.scrollHeight,105)+"px";updateCharacterCount();});
