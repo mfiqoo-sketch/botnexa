@@ -197,3 +197,9 @@ test("Roman Urdu replies prefer an Urdu speech voice when the device provides on
   assert.match(html, /preferredVoice=romanUrdu\?voices\.find/);
   assert.match(html, /romanUrdu\?"ur-PK":"en-US"/);
 });
+
+
+test("Rimsey translation preserves meaning, tone and technical details", () => {
+  assert.match(worker, /TRANSLATION: When the user asks to translate/);
+  assert.match(worker, /Preserve tone, names, numbers, units, technical terms, and formatting/);
+});
