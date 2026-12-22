@@ -42,6 +42,29 @@ Status: approved development requirements; not a statement that these features a
 - Actual ad creation, publishing, spend or account actions require the owner's explicit approval and supported connected platform access.
 - Provide international-ready website copy, value proposition, package comparison, demo CTA, trust information, onboarding and conversion flow.
 
+## Premium AI assistant competitive research and feature requirements
+- Benchmark premium customer-experience and conversational-AI platforms, including Intercom Fin, Voiceflow and Tidio Lyro, plus other relevant products as research evolves.
+- Revisit official product pages and documentation periodically; distinguish verified capabilities from marketing claims and do not copy proprietary code, branding or protected designs.
+- Prioritize features that measurably help client businesses:
+  - Multi-source knowledge base: website crawling/import, FAQs, documents and structured data, with source-aware answers.
+  - Grounded answering with retrieval, relevance ranking, clear uncertainty handling and safe fallback instead of invented answers.
+  - Context-aware conversations, clarification questions, configurable tone/persona and business-specific instructions.
+  - Multilingual language detection and responses, with validated language/voice coverage rather than blanket promises.
+  - Website chat and optional voice/phone channels where supported; consistent context across channels where feasible.
+  - Human handoff with conversation summary, transcript and configurable escalation rules.
+  - Workflows and tool/API actions for approved tasks such as lead qualification, booking requests, order/status lookups or CRM updates, with permission checks and confirmation for consequential actions.
+  - Lead capture, qualification, contact forms and conversion tracking.
+  - Agent playground/preview and test conversations before publishing.
+  - Batch evaluations/regression tests, answer ratings, missed-question detection and knowledge-gap suggestions.
+  - Analytics for conversation volume, resolution, handoffs, unanswered questions, response latency, usage/cost and lead conversions.
+  - Conversation inbox, searchable transcripts, audit logs and operator takeover.
+  - Audience/tenant/plan targeting, usage limits, spend alerts and rate controls.
+  - Branding controls for widget name, colors, position, greeting and appearance.
+  - Integrations/API tools and extensible channel deployment.
+  - Versioning, staged rollout, change review and rollback for assistant configurations.
+  - Security and privacy controls: tenant isolation, role permissions, secrets management, retention controls, consent and applicable compliance review.
+- Prioritize a reliable, affordable subset for the first release; keep advanced features modular and package-gated only where appropriate. Avoid adding costly features without usage/cost analysis.
+
 ## Demo and sales experience
 - Public visitors can learn about BotNexa and try a safe live demo without seeing private admin/client records.
 - Capture interested prospects through a contact/lead form and route them into the sales pipeline.
@@ -53,3 +76,12 @@ Status: approved development requirements; not a statement that these features a
 - Test cross-tenant access denial, role permissions, demo expiry, conversion, currency display, invoices, lead pipeline, responsive Android layouts and regression behavior.
 - Preserve existing APIs and features unless a reviewed change is required.
 - Do not mark any feature complete until implementation, end-to-end tests and deployment checks have passed.
+
+## Initial competitive research references
+- Intercom Fin capabilities and agent lifecycle: https://www.intercom.com/help/en/articles/7120684-fin-ai-agent-explained
+- Intercom multilingual support: https://www.intercom.com/help/en/articles/8322387-set-up-fin-ai-agent-s-multilingual-support
+- Voiceflow platform, workflows, testing, analytics, integrations and channels: https://www.voiceflow.com/platform
+- Tidio Lyro capabilities, knowledge sources, actions, handoff and analytics: https://www.tidio.com/features/
+- Tidio Lyro setup and multilingual/channel behavior: https://help.tidio.com/articles/lyro-explained/
+
+These references are research starting points, not a claim that BotNexa currently implements these features or that every vendor capability is directly comparable.
