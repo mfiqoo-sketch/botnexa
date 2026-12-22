@@ -154,3 +154,8 @@ test("Live Talk transcript heading is not styled as an error", () => {
   assert.match(html, /addMessage\("Live Talk transcript","bot"\)/);
   assert.doesNotMatch(html, /addMessage\("Live Talk transcript","bot","error"\)/);
 });
+
+test("failed chat requests remove the unsent bubble before restoring the draft", () => {
+  assert.match(html, /const userMessageElement=liveTalkMode\?null:addMessage\(message,"user"\)/);
+  assert.match(html, /if\(userMessageElement\?\.isConnected\)userMessageElement\.remove\(\);messageInput\.value=message/);
+});
