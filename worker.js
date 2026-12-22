@@ -1386,6 +1386,33 @@ export default {
           [...form.keys()].some(key => key !== "username" && key !== "password")) {
         return page(loginPage("Login request was not accepted."));
       }
+      // Apply a dedicated Worker-native limiter to every well-formed login
+      // attempt. Never reuse the public chat limiter for Admin authentication.
+      const adminLoginIp = request.headers.get("CF-Connecting-IP");
+      const adminLoginLimiter = env.BOTNEXA_ADMIN_LOGIN_LIMITER;
+      if (!adminLoginLimiter || typeof adminLoginLimiter.limit !== "function" ||
+          !adminLoginIp || adminLoginIp.length > 64 || adminLoginIp.trim() !== adminLoginIp) {
+        console.error("Admin login rate limiter unavailable.");
+        const unavailable = page(loginPage("Admin login is temporarily unavailable. Please retry later."));
+        return new Response(unavailable.body, { status: 503, headers: unavailable.headers });
+      }
+      try {
+        const decision = await adminLoginLimiter.limit({ key: "admin-login:" + adminLoginIp });
+        if (!decision || typeof decision.success !== "boolean") {
+          throw new Error("Invalid Admin rate-limit response");
+        }
+        if (!decision.success) {
+          const limited = page(loginPage("Too many login attempts. Please wait a minute and try again."));
+          const headers = new Headers(limited.headers);
+          headers.set("Retry-After", "60");
+          return new Response(limited.body, { status: 429, headers });
+        }
+      } catch (error) {
+        console.error("Admin login rate limiter failed:", error?.message || "RateLimitError");
+        const unavailable = page(loginPage("Admin login is temporarily unavailable. Please retry later."));
+        return new Response(unavailable.body, { status: 503, headers: unavailable.headers });
+      }
+
       if (usernames[0] !== env.ADMIN_USERNAME ||
           passwords[0] !== env.ADMIN_PASSWORD) {
         return page(loginPage("Incorrect username or password."));

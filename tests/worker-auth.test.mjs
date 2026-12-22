@@ -26,6 +26,9 @@ const env = {
     prepare() {
       return { first: async () => null };
     }
+  },
+  BOTNEXA_ADMIN_LOGIN_LIMITER: {
+    async limit() { return { success: true }; }
   }
 };
 
@@ -34,6 +37,7 @@ async function loginCookie(password = env.ADMIN_PASSWORD) {
     method: "POST",
     headers: {
       Origin: "https://botnexa.test",
+      "CF-Connecting-IP": "203.0.113.10",
       "Content-Type": "application/x-www-form-urlencoded"
     },
     body: new URLSearchParams({ username: env.ADMIN_USERNAME, password })
@@ -70,6 +74,7 @@ test("duplicate login form fields are rejected", async () => {
     method: "POST",
     headers: {
       Origin: "https://botnexa.test",
+      "CF-Connecting-IP": "203.0.113.14",
       "Content-Type": "application/x-www-form-urlencoded"
     },
     body: new URLSearchParams([
@@ -80,6 +85,70 @@ test("duplicate login form fields are rejected", async () => {
   }), env);
   assert.equal(response.status, 200);
   assert.match(await response.text(), /Login request was not accepted/);
+});
+
+
+test("Admin login limiter rejects excessive attempts with HTTP 429 and Retry-After", async () => {
+  const limitedEnv = {
+    ...env,
+    BOTNEXA_ADMIN_LOGIN_LIMITER: { async limit() { return { success: false }; } }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "CF-Connecting-IP": "203.0.113.11",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: new URLSearchParams({ username: env.ADMIN_USERNAME, password: "wrong-password-123" })
+  }), limitedEnv);
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("Retry-After"), "60");
+  assert.match(await response.text(), /Too many login attempts/);
+});
+
+test("Admin login fails closed when its dedicated limiter is missing", async () => {
+  const { BOTNEXA_ADMIN_LOGIN_LIMITER, ...withoutLimiter } = env;
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "CF-Connecting-IP": "203.0.113.12",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: new URLSearchParams({ username: env.ADMIN_USERNAME, password: env.ADMIN_PASSWORD })
+  }), withoutLimiter);
+  assert.equal(response.status, 503);
+  assert.match(await response.text(), /temporarily unavailable/);
+});
+
+test("Admin login fails closed when Cloudflare client IP is unavailable", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: new URLSearchParams({ username: env.ADMIN_USERNAME, password: env.ADMIN_PASSWORD })
+  }), env);
+  assert.equal(response.status, 503);
+});
+
+test("Admin login fails closed when its dedicated limiter throws", async () => {
+  const brokenEnv = {
+    ...env,
+    BOTNEXA_ADMIN_LOGIN_LIMITER: { async limit() { throw new Error("test failure"); } }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "CF-Connecting-IP": "203.0.113.13",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body: new URLSearchParams({ username: env.ADMIN_USERNAME, password: env.ADMIN_PASSWORD })
+  }), brokenEnv);
+  assert.equal(response.status, 503);
 });
 
 test("cross-origin logout is rejected", async () => {
