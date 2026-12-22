@@ -253,6 +253,7 @@ test("Rimsey normalization converts single-backslash escaped line breaks and sla
   assert.equal(normalize("First\\nSecond"), "First\nSecond");
   assert.equal(normalize("First\\r\\nSecond"), "First\nSecond");
   assert.equal(normalize("First /nSecond"), "First\nSecond");
+  assert.equal(normalize("First/nSecond"), "First\nSecond");
   assert.equal(normalize("First,/nSecond"), "First,\nSecond");
   assert.equal(normalize("First /n Second"), "First\n Second");
   assert.equal(normalize("First /nSecond"), "First\nSecond");
