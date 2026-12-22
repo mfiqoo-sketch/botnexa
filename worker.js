@@ -1132,9 +1132,9 @@ async function chat(request, env) {
           }
         })();
       },
-      cancel() {
+      async cancel() {
         cancelled = true;
-        try { reader.cancel(); } catch {}
+        try { await reader.cancel(); } catch {}
       }
     });
     return new Response(output, {

@@ -430,3 +430,45 @@ test("streamed business chat reports a save failure and never emits done", async
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("cancelling a client stream cancels the upstream AI response reader", async () => {
+  let markUpstreamCancelled;
+  const upstreamCancelled = new Promise(resolve => { markUpstreamCancelled = resolve; });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(
+        'data: {"choices":[{"delta":{"content":"First chunk"}}]}\n\n'
+      ));
+    },
+    cancel() {
+      markUpstreamCancelled();
+    }
+  }), { status: 200, headers: { "Content-Type": "text/event-stream" } });
+  try {
+    const response = await worker.fetch(new Request(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": "203.0.113.13"
+      },
+      body: JSON.stringify({
+        stream: true,
+        messages: [{ role: "user", content: "Start a streamed reply." }]
+      })
+    }), makeEnv(makeDatabase()));
+    assert.equal(response.status, 200);
+    const reader = response.body.getReader();
+    const first = await reader.read();
+    assert.equal(first.done, false);
+    assert.match(new TextDecoder().decode(first.value), /First chunk/);
+    await reader.cancel("client closed chat");
+    await Promise.race([
+      upstreamCancelled,
+      new Promise((_, reject) => setTimeout(() => reject(new Error("upstream reader was not cancelled")), 1000))
+    ]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
