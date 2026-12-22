@@ -144,3 +144,13 @@ test("bounded general-chat history always starts with a user message", () => {
   assert.match(html, /if\(selected\[0\]\?\.role===\"assistant\"\)selected\.shift\(\)/);
   assert.match(html, /const selected=\[\];let total=0/);
 });
+
+test("new chat starts immediately without a confirmation prompt", () => {
+  assert.match(html, /newChatBtn\?\.addEventListener\("click",\(\)=>\{[\s\S]*?chatHistory\.length=0;conversationId=null/);
+  assert.doesNotMatch(html, /confirm\("Start a new chat\?/);
+});
+
+test("Live Talk transcript heading is not styled as an error", () => {
+  assert.match(html, /addMessage\("Live Talk transcript","bot"\)/);
+  assert.doesNotMatch(html, /addMessage\("Live Talk transcript","bot","error"\)/);
+});
