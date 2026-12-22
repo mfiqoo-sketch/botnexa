@@ -7,6 +7,8 @@ const worker = fs.readFileSync("worker.js", "utf8");
 const voice = fs.readFileSync("piper-urdu.js", "utf8");
 const avatar = fs.readFileSync("remsy-avatar.svg", "utf8");
 const serviceWorker = fs.readFileSync("service-worker.js", "utf8");
+const publicServiceWorker = fs.readFileSync("public/service-worker.js", "utf8");
+const publicAvatar = fs.readFileSync("public/remsy-avatar.svg", "utf8");
 
 test("REMSY identity is consistent in the assistant UI and model prompt", () => {
   assert.match(html, /REMSY AI/);
@@ -25,7 +27,7 @@ test("REMSY has a dedicated animated silver wordmark and headset avatar", () => 
   assert.doesNotMatch(html, /Modern AI Personality/);
   assert.match(html, /remsy-avatar\.svg/);
   assert.match(html, /remsy-silver-sweep/);
-  assert.doesNotMatch(html, /remsy-avatar\.svg/);
+  assert.doesNotMatch(html, /(?:emmy|rimsey|sophia)-avatar\.svg/i);
   assert.match(avatar, /aria-label="REMSY/);
   assert.match(avatar, /female AI assistant portrait/);
   assert.match(avatar, /stroke-width="5\.2"/);
@@ -101,7 +103,7 @@ test("PWA shell caches the current REMSY assistant assets", () => {
   assert.match(serviceWorker, /new URL\("remsy-avatar\.svg", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("welcome\.html", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
-  assert.doesNotMatch(serviceWorker, /remsy-avatar\.svg|sophia-avatar\.svg/);
+  assert.doesNotMatch(serviceWorker, /(?:emmy|rimsey|sophia)-avatar\.svg/i);
 });
 
 test("Urdu-script replies use the local Urdu voice engine", () => {
