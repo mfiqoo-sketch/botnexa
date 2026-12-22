@@ -231,5 +231,8 @@ test("Rimsey normalization converts single-backslash escaped line breaks and sla
   assert.equal(normalize("First /nSecond"), "First\nSecond");
   assert.equal(normalize("First,/nSecond"), "First,\nSecond");
   assert.equal(normalize("First /n Second"), "First\n Second");
+  assert.equal(normalize("First /nSecond"), "First\nSecond");
+  assert.equal(normalize("Use the /node endpoint"), "Use the /node endpoint");
+  assert.equal(normalize("Open /next for details"), "Open /next for details");
   assert.equal(normalize("Normal text"), "Normal text");
 });
