@@ -68,6 +68,8 @@ Additional static review performed against the current `main` tree on 2026-12-23
 - **Admin session cookie and token hardening is implemented, tested, merged and deployed:** PR #225 (merge commit `f365b68a603f352b3e13989625c611526ff99e39`) adds an issued-at timestamp, rejects missing/future issue times and non-eight-hour token lifetimes, bounds and validates token encoding, and sets the Admin cookie and logout-clearing cookie to `Secure; HttpOnly; SameSite=Strict; Path=/` with the existing eight-hour login lifetime. New regression tests cover cookie flags, missing/future `iat`, and extended lifetimes. GitHub validation passed; Cloudflare Worker deployment and its live Worker/D1 smoke tests passed. Admin sessions remain stateless HMAC cookies, so there is still no immediate server-side revocation of a stolen cookie. Real device sign-in was not manually exercised.
 
 
+- **Admin site-settings origin guard merged and deployed:** PR #226 (merge commit `f9e52800a8b4a6049443aad61fee555eeef674c3`) moves exact same-origin validation ahead of any D1 access/schema setup for settings writes. Regression tests prove missing and foreign Origin requests return 403 with zero database calls. GitHub validation passed, Cloudflare Worker deployment succeeded, and live Worker/D1 smoke checks passed. No schema migration or data change was made.
+
 - **Additional tenant-schema regression coverage merged in PR #224** (commit `18192a9a5143af7b3d2998ebc7e865c2cb264e74`): tests reject real cross-business order-to-customer and order-item-to-inventory references, service creation by a non-member, and duplicate SKU within one business. The complete validation workflow passed. These are CI-only SQLite tests; they do not inspect or modify production D1.
 
 ### Safe next actions
