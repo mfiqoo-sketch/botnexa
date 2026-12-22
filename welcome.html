@@ -1562,7 +1562,7 @@ function playReplyAudio(text,button,onDone){
  const romanUrduWords=/\b(hai|hain|hoon|aap|aapka|aapki|ka|ki|ko|mein|main|nahi|nahin|kya|kyun|aur|se|ke|par|mera|meri|kar|karein|karen|yeh|woh|acha|theek|madad|batayein)\b/i;
  const romanUrdu=romanUrduWords.test(value);
  const preferredVoice=romanUrdu?voices.find(v=>/^ur([_-]|$)/i.test(v.lang)):null;
- const voice=preferredVoice||voices.find(v=>/^en([_-]|$)/i.test(v.lang));
+ const voice=preferredVoice||(romanUrdu?null:voices.find(v=>/^en([_-]|$)/i.test(v.lang)));
  let finished=false,started=false,watchdog=null;
  const run={button,cancel:()=>{if(finished)return;finished=true;if(watchdog)clearTimeout(watchdog);try{synth.cancel();}catch(e){}if(button)button.textContent="🔊";if(activeSpeechRun===run)activeSpeechRun=null;}};
  if(activeSpeechRun)activeSpeechRun.cancel();activeSpeechRun=run;
