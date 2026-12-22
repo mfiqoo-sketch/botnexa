@@ -10,7 +10,7 @@ test("Legacy public homepage redirects to the current BotNexa app and preserves 
   assert.ok(html.includes('const target="../"+window.location.search+window.location.hash;'));
   assert.match(html, /window\.location\.replace\(target\);/);
   assert.ok(html.includes('href="../"'));
-  assert.doesNotMatch(html, /WORKER_ORIGIN|Sophia|REMSY/);
+  assert.doesNotMatch(html, /WORKER_ORIGIN|Sophia|Emmy|Rimsey|Remsi/);
 });
 
 test("Worker-hosted workspace uses same-origin account and business API paths", () => {
