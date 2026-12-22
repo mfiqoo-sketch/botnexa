@@ -1081,6 +1081,11 @@ async function chat(request, env) {
             if (payload === "[DONE]") { providerStreamComplete = true; return; }
             let packet;
             try { packet = JSON.parse(payload); } catch { return; }
+            if (packet.error) {
+              const providerMessage = typeof packet.error.message === "string"
+                ? packet.error.message.slice(0, 300) : "Provider stream error";
+              throw new Error(providerMessage);
+            }
             const delta = packet.choices?.[0]?.delta?.content;
             if (typeof delta === "string" && delta) {
               reply += delta;
