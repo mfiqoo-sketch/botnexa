@@ -1,10 +1,10 @@
-const CACHE_NAME = "botnexa-shell-v9";
+const CACHE_NAME = "botnexa-shell-v10";
 const APP_BASE = new URL("./", self.registration.scope);
 const SHELL_URLS = [
   APP_BASE.href,
   new URL("manifest.webmanifest", APP_BASE).href,
   new URL("icon.svg", APP_BASE).href,
-  new URL("emmy-avatar.svg", APP_BASE).href,
+  new URL("remsy-avatar.svg", APP_BASE).href,
   new URL("sophia-avatar.svg", APP_BASE).href
 ];
 
