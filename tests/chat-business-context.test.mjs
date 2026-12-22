@@ -437,14 +437,15 @@ test("truncated upstream AI streams are not saved or reported as complete", asyn
 test("provider error events cannot turn a partial stream into a successful reply", async () => {
   const db = makeDatabase();
   const originalFetch = globalThis.fetch;
+  let markUpstreamCancelled;
+  const upstreamCancelled = new Promise(resolve => { markUpstreamCancelled = resolve; });
   globalThis.fetch = async () => new Response(new ReadableStream({
     start(controller) {
       const encoder = new TextEncoder();
       controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"Partial answer"}}]}\n\n'));
       controller.enqueue(encoder.encode('data: {"error":{"message":"provider interrupted"}}\n\n'));
-      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-      controller.close();
-    }
+    },
+    cancel() { markUpstreamCancelled(); }
   }), { status: 200, headers: { "Content-Type": "text/event-stream" } });
   try {
     const response = await worker.fetch(new Request(endpoint, {
@@ -463,6 +464,10 @@ test("provider error events cannot turn a partial stream into a successful reply
     assert.ok(events.some(event => event.type === "error"));
     assert.equal(events.some(event => event.type === "done"), false);
     assert.equal(db.writes.length, 0);
+    await Promise.race([
+      upstreamCancelled,
+      new Promise((_, reject) => setTimeout(() => reject(new Error("provider stream was not cancelled after error")), 1000))
+    ]);
   } finally {
     globalThis.fetch = originalFetch;
   }
