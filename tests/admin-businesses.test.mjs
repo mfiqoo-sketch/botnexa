@@ -17,13 +17,18 @@ const source = (await (await import("node:fs/promises")).readFile(workerPath, "u
 const workerModule = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 const worker = workerModule.default;
 
-const admin = { ADMIN_USERNAME: "test-admin", ADMIN_PASSWORD: "a-long-test-only-secret" };
+const admin = {
+  ADMIN_USERNAME: "test-admin",
+  ADMIN_PASSWORD: "a-long-test-only-secret",
+  BOTNEXA_ADMIN_LOGIN_LIMITER: { async limit() { return { success: true }; } }
+};
 
 async function loginCookie() {
   const response = await worker.fetch(new Request("https://botnexa.test/admin/login", {
     method: "POST",
     headers: {
       Origin: "https://botnexa.test",
+      "CF-Connecting-IP": "203.0.113.20",
       "Content-Type": "application/x-www-form-urlencoded"
     },
     body: new URLSearchParams({ username: admin.ADMIN_USERNAME, password: admin.ADMIN_PASSWORD })
