@@ -404,8 +404,8 @@ test("streamed business chat reports a save failure and never emits done", async
   globalThis.fetch = async () => new Response(new ReadableStream({
     start(controller) {
       const encoder = new TextEncoder();
-      controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"A complete answer"}}]}\\n\\n'));
-      controller.enqueue(encoder.encode("data: [DONE]\\n\\n"));
+      controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"A complete answer"}}]}\n\n'));
+      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
       controller.close();
     }
   }), { status: 200, headers: { "Content-Type": "text/event-stream" } });
@@ -420,7 +420,7 @@ test("streamed business chat reports a save failure and never emits done", async
       })
     }), makeEnv(db));
     assert.equal(response.status, 200);
-    const events = (await response.text()).split("\\n")
+    const events = (await response.text()).split("\n")
       .filter(line => line.startsWith("data: "))
       .map(line => JSON.parse(line.slice(6)));
     assert.ok(events.some(event => event.type === "delta"));
