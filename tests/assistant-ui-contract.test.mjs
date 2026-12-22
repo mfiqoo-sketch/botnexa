@@ -22,11 +22,12 @@ test("Rimsey identity is consistent in the assistant UI and model prompt", () =>
 
 test("Rimsey has a dedicated animated silver wordmark and headset avatar", () => {
   assert.match(html, /rimsey-wordmark/);
-  assert.match(html, /Modern AI Personality/);
+  assert.doesNotMatch(html, /Modern AI Personality/);
   assert.match(html, /rimsey-avatar\.svg/);
   assert.match(html, /rimsey-silver-sweep/);
   assert.doesNotMatch(html, /emmy-avatar\.svg/);
   assert.match(avatar, /aria-label="Rimsey/);
+  assert.match(avatar, /female AI assistant portrait/);
   assert.match(avatar, /stroke-width="5\.2"/);
 });
 
@@ -59,17 +60,17 @@ test("ordinary microphone input remains available while phone-call mode is hidde
 });
 
 
-test("voice input offers English and Roman Urdu without Urdu-script UI", () => {
-  assert.ok(html.includes('<select id="voiceLanguage" class="voice-language" aria-label="Voice input language" title="Choose voice input language"><option value="en-US">English</option><option value="ur-PK" selected>Roman Urdu</option></select>'));
-  assert.ok(!html.includes('id="voiceLanguage" aria-label="Voice input language" hidden'));
-  assert.ok(html.includes('recognition.lang=voiceLanguage?.value||"en-US"'));
+test("voice input detects Pakistani Urdu by default without a manual language selector", () => {
+  assert.doesNotMatch(html, /id="voiceLanguage"|class="voice-language"/);
+  assert.match(html, /recognition\.lang="ur-PK"/);
+  assert.match(html, /recognition\.lang="en-US"/);
+  assert.match(worker, /Detect the language of the latest user message/);
 });
 
-test("changing voice language stops before restarting recognition", () => {
-  assert.match(html, /let languageRestartPending=false/);
-  assert.match(html, /languageRestartPending=true;manuallyStopped=true/);
-  assert.match(html, /if\(languageRestartPending\)\{[\s\S]*?languageRestartPending=false;[\s\S]*?startVoiceRecognition\(\)/);
-  assert.doesNotMatch(html, /manuallyStopped=false;setTimeout\(startVoiceRecognition,250\)/);
+test("voice recognition falls back to English when Urdu speech service is unavailable", () => {
+  assert.match(html, /recognition\.lang==="ur-PK"[\s\S]*?recognition\.lang="en-US"/);
+  assert.match(html, /if\(languageRestartPending\)/);
+  assert.doesNotMatch(html, /languageRestartPending=true;manuallyStopped=true/);
 });
 
 test("voice recognition errors cancel pending language restarts", () => {
@@ -81,8 +82,8 @@ test("manual microphone stop cancels a pending language-switch restart", () => {
   assert.match(html, /function stopVoiceInput\(\)\{manuallyStopped=true;languageRestartPending=false/);
 });
 
-test("typed chat language is auto-detected independently of the voice input selector", () => {
-  assert.doesNotMatch(html, /languageMode:voiceLanguage\?\.value/);
+test("typed chat language is auto-detected without a language selector", () => {
+  assert.doesNotMatch(html, /languageMode:voiceLanguage\?\.value|id="voiceLanguage"/);
   assert.match(worker, /Detect the language of the latest user message/);
 });
 
@@ -96,7 +97,7 @@ test("message audio can switch between replies and toggle the current reply off"
 });
 
 test("PWA shell caches the current Rimsey assistant assets", () => {
-  assert.match(serviceWorker, /botnexa-shell-v14/);
+  assert.match(serviceWorker, /botnexa-shell-v15/);
   assert.match(serviceWorker, /new URL\("rimsey-avatar\.svg", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("welcome\.html", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
@@ -181,4 +182,18 @@ test("Android Send tap fallback submits through the native form without duplicat
 test("closing embedded Rimsey preserves the current page while standalone mode returns to workspace", () => {
   assert.match(html, /if\(directAssistantMode\)location\.replace\("\.\/workspace\.html"\)/);
   assert.match(html, /embedded popup, closing should only dismiss the chat/);
+});
+
+
+test("Rimsey direct chat contains no visible escaped newline leakage or subtitle", () => {
+  assert.equal(html.includes(String.raw`</style>\\n<link`), false);
+  assert.equal(html.includes(String.raw`user-select:none}\\nbody.assistant-open`), false);
+  assert.doesNotMatch(html, /Modern AI Personality/);
+  assert.doesNotMatch(html, /id="voiceLanguage"/);
+});
+
+test("Roman Urdu replies prefer an Urdu speech voice when the device provides one", () => {
+  assert.match(html, /romanUrduWords=/);
+  assert.match(html, /preferredVoice=romanUrdu\?voices\.find/);
+  assert.match(html, /romanUrdu\?"ur-PK":"en-US"/);
 });
