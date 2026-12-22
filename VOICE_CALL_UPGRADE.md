@@ -5,7 +5,7 @@ Status: implementation requirements captured; the current browser-only voice pat
 ## User-observed problems
 - English speech such as "How are you?" is being transcribed in Urdu script.
 - Urdu speech is not consistently recognized in voice recording or Live Talk.
-- Emmy's Urdu replies are not reliably spoken in Urdu; English speech is used instead.
+- REMSY's Urdu replies are not reliably spoken in Urdu; English speech is used instead.
 - A repeated short tone/beep is heard between turns in Live Talk.
 - The user expects the call to remain open for a natural two-way conversation.
 
@@ -30,7 +30,7 @@ Status: implementation requirements captured; the current browser-only voice pat
 - Speak a natural Urdu sentence: transcript is Urdu script, reply is audible Urdu speech.
 - Alternate English and Urdu in the same call without manually changing a language selector.
 - No repeated turn-start/turn-end beep between normal conversational turns.
-- The call remains active while Emmy speaks and automatically resumes listening after the reply.
+- The call remains active while REMSY speaks and automatically resumes listening after the reply.
 - If network, microphone permission, or Urdu voice capability is unavailable, show a clear message and do not mislabel the output language.
 
 ## Regression protection
