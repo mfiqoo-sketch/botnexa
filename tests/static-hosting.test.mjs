@@ -4,13 +4,13 @@ import fs from "node:fs";
 
 const read = path => fs.readFileSync(path, "utf8");
 
-test("Worker-hosted homepage uses same-origin API while GitHub Pages keeps its Worker API fallback", () => {
+test("Legacy public homepage redirects to the current BotNexa app and preserves query and hash", () => {
   const html = read("public/index.html");
-  assert.match(html, /const WORKER_ORIGIN="https:\/\/botnexa-api\.mfiqoo\.workers\.dev";/);
-  assert.match(html, /const API_BASE=location\.hostname==="botnexa-api\.mfiqoo\.workers\.dev"\?"":WORKER_ORIGIN;/);
-  assert.ok(html.includes("const API_URL=") && html.includes("/api/chat"));
-  assert.ok(html.includes('chatForm?.addEventListener("submit",event=>event.preventDefault(),{capture:true})'));
-  assert.ok(html.includes("const API_URL=") && html.includes("/api/chat"));
+  assert.match(html, /<meta http-equiv="refresh" content="0;url=\.\.\/">/);
+  assert.match(html, /const target="\.\.\/"+window\.location\.search\+window\.location\.hash;/);
+  assert.match(html, /window\.location\.replace\(target\);/);
+  assert.match(html, /href="\.\.\/">);
+  assert.doesNotMatch(html, /WORKER_ORIGIN|Sophia|Emmy/);
 });
 
 test("Worker-hosted workspace uses same-origin account and business API paths", () => {
