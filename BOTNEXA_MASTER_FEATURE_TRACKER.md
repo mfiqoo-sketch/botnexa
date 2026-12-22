@@ -43,12 +43,12 @@ Source of truth: GitHub main and verified workflow results.
 | 29 | Privacy, retention, export and deletion controls | 🔵 | Privacy notices and local export/restore exist; complete server-side retention, deletion and tenant data export controls are not verified. |
 | 30 | Cloud backup and restore | 🔵 | Workspace local backup/import exists; no verified cloud backup/restore process for tenant data. |
 | 31 | Premium dark/silver UI and Android acceptance | 🔵 | Styling and responsive code exist, but full visual acceptance on the user's Android device has not been completed. |
-| 32 | Admin login failed-attempt throttling and cooldown | 🔴 | Static source review found no dedicated failed-attempt limiter, lockout, or cooldown on `/admin/login`. Requires a separate Admin limiter, privacy-safe keys, fail-closed behavior, regression tests, and deployment verification. |
+| 32 | Admin login failed-attempt throttling and cooldown | 🔵 | Dedicated production/preview Worker limiter is implemented at 5 attempts per 60 seconds with fail-closed handling and regression tests on PR #223. CI, merge, Worker deployment, and live behavior verification remain. |
 
 ## Current counts
 - 🟢 Complete and verified: 3
-- 🔵 In progress / partially available: 15
-- 🔴 Not implemented / not released: 14
+- 🔵 In progress / partially available: 16
+- 🔴 Not implemented / not released: 13
 - Total tracked items: 32
 
 ## Release safeguards
