@@ -213,6 +213,8 @@ jobs:
           const previewDb = config.previews?.d1_databases?.find(item => item.binding === "BOTNEXA_DB");
           const productionLimit = config.ratelimits?.find(item => item.name === "BOTNEXA_CHAT_LIMITER");
           const previewLimit = config.previews?.ratelimits?.find(item => item.name === "BOTNEXA_CHAT_LIMITER");
+          const productionAdminLimit = config.ratelimits?.find(item => item.name === "BOTNEXA_ADMIN_LOGIN_LIMITER");
+          const previewAdminLimit = config.previews?.ratelimits?.find(item => item.name === "BOTNEXA_ADMIN_LOGIN_LIMITER");
           if (!productionDb?.database_id || !previewDb?.database_id) {
             throw new Error("Production and preview D1 bindings must both be configured.");
           }
@@ -224,7 +226,20 @@ jobs:
           }
           if (!productionLimit?.namespace_id || !previewLimit?.namespace_id ||
               productionLimit.namespace_id === previewLimit.namespace_id) {
-            throw new Error("Production and preview rate-limit namespaces must be distinct.");
+            throw new Error("Production and preview chat rate-limit namespaces must be distinct.");
+          }
+          const allNamespaces = [
+            productionLimit?.namespace_id, previewLimit?.namespace_id,
+            productionAdminLimit?.namespace_id, previewAdminLimit?.namespace_id
+          ];
+          if (allNamespaces.some(value => !value) || new Set(allNamespaces).size !== allNamespaces.length) {
+            throw new Error("Production and preview chat/Admin rate-limit namespaces must all be configured and distinct.");
+          }
+          if (productionAdminLimit.name !== "BOTNEXA_ADMIN_LOGIN_LIMITER" ||
+              previewAdminLimit.name !== "BOTNEXA_ADMIN_LOGIN_LIMITER" ||
+              productionAdminLimit.simple?.limit !== 5 || productionAdminLimit.simple?.period !== 60 ||
+              previewAdminLimit.simple?.limit !== 5 || previewAdminLimit.simple?.period !== 60) {
+            throw new Error("Dedicated Admin login limiter must enforce 5 requests per 60 seconds in both environments.");
           }
           for (const [label, binding] of [["production", productionDb], ["preview", previewDb]]) {
             if (binding.binding !== "BOTNEXA_DB") {
