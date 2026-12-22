@@ -53,14 +53,14 @@ jobs:
           console.log("Website JavaScript syntax is valid.");
           NODE
 
-      - name: Check Rimsey standalone assistant JavaScript syntax
+      - name: Check REMSY standalone assistant JavaScript syntax
         run: |
           node --input-type=module <<'NODE'
           import fs from "node:fs";
           import { spawnSync } from "node:child_process";
           const html = fs.readFileSync("welcome.html", "utf8");
           const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
-          if (!scripts.length) throw new Error("No inline Rimsey assistant script was found.");
+          if (!scripts.length) throw new Error("No inline REMSY assistant script was found.");
           let checked = 0;
           for (const [index, match] of scripts.entries()) {
             if (/application\/ld\+json/i.test(match[1])) continue;
@@ -68,17 +68,17 @@ jobs:
               input: match[2], encoding: "utf8"
             });
             if (result.status !== 0) {
-              console.error("Rimsey assistant script " + (index + 1) + " has a syntax error:");
+              console.error("REMSY assistant script " + (index + 1) + " has a syntax error:");
               process.stderr.write(result.stderr || "");
               process.exit(result.status ?? 1);
             }
             checked++;
           }
-          if (!checked) throw new Error("No executable Rimsey assistant script was checked.");
+          if (!checked) throw new Error("No executable REMSY assistant script was checked.");
           if (!html.includes('onsubmit="return false"')) {
-            throw new Error("Rimsey form must block native navigation if its JavaScript handler fails.");
+            throw new Error("REMSY form must block native navigation if its JavaScript handler fails.");
           }
-          console.log("Rimsey standalone assistant JavaScript and submit-navigation guard passed.");
+          console.log("REMSY standalone assistant JavaScript and submit-navigation guard passed.");
           NODE
 
       - name: Check workspace JavaScript and navigation integrity
