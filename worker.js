@@ -1140,6 +1140,7 @@ async function chat(request, env) {
     return new Response(output, {
       status: 200,
       headers: {
+        // Leave hop-by-hop Connection headers to the runtime; they are not set on Fetch responses.
         "Content-Type": "text/event-stream; charset=utf-8",
         "Cache-Control": "no-cache, no-transform",
         ...securityHeaders,
