@@ -276,7 +276,7 @@ test("business chat keeps missing service and price details explicitly blank", a
 });
 
 
-test("Emmy receives exact active structured service prices from the selected business only", async () => {
+test("Rimsey receives exact active structured service prices from the selected business only", async () => {
   const providerBodies = [];
   const { response } = await sendBusinessMessage("business-a", providerBodies, {
     "business-a": [
