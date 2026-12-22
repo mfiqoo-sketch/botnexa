@@ -95,7 +95,7 @@ async function loggedIn(request, env) {
 
   const parts = cookie.split(".");
   if (parts.length !== 2 || parts[0].length > 2048 ||
-      !/^[A-Za-z0-9_-]+$/.test(parts[0]) ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(parts[0]) ||
       !/^[A-Za-z0-9_-]{43}$/.test(parts[1])) return false;
 
   try {
