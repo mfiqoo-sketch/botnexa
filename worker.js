@@ -226,6 +226,14 @@ async function adminPntrStatus(env) {
 }
 
 async function adminSiteSettings(request, env) {
+  if (request.method !== "GET" && request.method !== "PUT") {
+    return json({ error: "Method not allowed." }, 405);
+  }
+  // Reject cross-origin writes before any D1 access or schema setup.
+  if (request.method === "PUT" &&
+      !isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+    return json({ error: "Request origin is not allowed." }, 403);
+  }
   if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
   // Ensure the settings table exists in the exact D1 database bound to this live request.
   // This idempotent setup also repairs deployments where the migration was applied to
@@ -247,10 +255,6 @@ async function adminSiteSettings(request, env) {
     const settings = validateSiteSettings(stored);
     if (!settings) return json({ error: "Saved site settings need admin review." }, 503);
     return json({ settings, updatedAt: row.updated_at || null });
-  }
-  if (request.method !== "PUT") return json({ error: "Method not allowed." }, 405);
-  if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
-    return json({ error: "Request origin is not allowed." }, 403);
   }
   const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);

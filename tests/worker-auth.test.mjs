@@ -189,6 +189,42 @@ test("duplicate admin cookies are rejected", async () => {
   assert.equal(response.status, 401);
 });
 
+test("Admin site-settings write rejects missing Origin before any D1 access", async () => {
+  const cookie = await loginCookie();
+  let databaseCalls = 0;
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/site-settings", {
+    method: "PUT",
+    headers: { Cookie: cookie, "Content-Type": "application/json" },
+    body: JSON.stringify({ settings: {} })
+  }), {
+    ...env,
+    BOTNEXA_DB: { prepare() { databaseCalls++; throw new Error("must not query"); } }
+  });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "Request origin is not allowed." });
+  assert.equal(databaseCalls, 0);
+});
+
+test("Admin site-settings write rejects a foreign Origin before any D1 access", async () => {
+  const cookie = await loginCookie();
+  let databaseCalls = 0;
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/site-settings", {
+    method: "PUT",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://attacker.example",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ settings: {} })
+  }), {
+    ...env,
+    BOTNEXA_DB: { prepare() { databaseCalls++; throw new Error("must not query"); } }
+  });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "Request origin is not allowed." });
+  assert.equal(databaseCalls, 0);
+});
+
 test("cross-origin profile writes are rejected", async () => {
   const cookie = await loginCookie();
   const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
