@@ -60,7 +60,7 @@ jobs:
           const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
           desktop.on("pageerror", error => errors.push("desktop: " + error.message));
           await desktop.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
-          await desktop.waitForFunction(() => { const el = document.querySelector("#page-overview"); if (!el?.classList.contains("active")) return false; const finite = el.getAnimations({subtree:true}).filter(a => Number.isFinite(a.effect?.getTiming()?.duration) && Number.isFinite(a.effect?.getTiming()?.iterations)); return finite.every(a => a.playState === "finished"); }, null, { timeout: 8000 });
+          await desktop.waitForFunction(() => { const el = document.querySelector("#page-overview"); if (!el?.classList.contains("active")) return false; const nodes = [el, ...el.querySelectorAll("*")]; const finite = nodes.flatMap(node => node.getAnimations()).filter(a => Number.isFinite(a.effect?.getTiming()?.duration) && Number.isFinite(a.effect?.getTiming()?.iterations)); return finite.every(a => a.playState === "finished"); }, null, { timeout: 8000 });
           await desktop.screenshot({ path: "visual-preview/desktop.png", fullPage: true });
           const desktopInfo = await desktop.evaluate(() => ({
             title: document.title,
