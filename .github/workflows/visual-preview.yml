@@ -75,7 +75,7 @@ jobs:
             await desktop.locator(`#page-overview .app-tile[data-go="${item.target}"]`).click();
             const activePanel = await desktop.locator(".panel.active").getAttribute("id");
             moduleNavigation.push({ label: item.label, target: item.target, activePanel, passed: activePanel === `page-${item.target}` });
-            await desktop.reload({ waitUntil: "networkidle" });
+            await desktop.locator("#workspaceHomeBack").click();
             await desktop.locator("#page-overview .bnx-reference-apps").waitFor({ state: "visible" });
           }
           await desktop.goto("http://127.0.0.1:4173/privacy.html", { waitUntil: "networkidle" });
