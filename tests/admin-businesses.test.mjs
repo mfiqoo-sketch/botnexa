@@ -357,3 +357,49 @@ test("admin profile update rejects missing and foreign Origin before any D1 acce
 
   assert.equal(databaseCalls, 0);
 });
+
+test("admin logout rejects missing and foreign Origin without clearing the session cookie", async () => {
+  const cookie = await loginCookie();
+
+  for (const origin of [null, "https://attacker.example"]) {
+    const headers = { Cookie: cookie };
+    if (origin) headers.Origin = origin;
+    const response = await worker.fetch(new Request("https://botnexa.test/admin/logout", {
+      method: "POST",
+      headers
+    }), admin);
+
+    assert.equal(response.status, 403);
+    assert.deepEqual(await response.json(), { error: "Request origin is not allowed." });
+    assert.equal(response.headers.get("Set-Cookie"), null);
+  }
+});
+
+test("admin logout clears the hardened session cookie only for same-origin POST", async () => {
+  const cookie = await loginCookie();
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/logout", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test"
+    }
+  }), admin);
+
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get("Location"), "/admin/login");
+  assert.match(response.headers.get("Set-Cookie") || "", /^bn_admin=;/);
+  assert.match(response.headers.get("Set-Cookie") || "", /HttpOnly/);
+  assert.match(response.headers.get("Set-Cookie") || "", /Secure/);
+  assert.match(response.headers.get("Set-Cookie") || "", /SameSite=Strict/);
+  assert.match(response.headers.get("Set-Cookie") || "", /Path=\//);
+  assert.match(response.headers.get("Set-Cookie") || "", /Max-Age=0/);
+});
+
+test("admin logout rejects non-POST methods", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/logout", {
+    method: "GET"
+  }), admin);
+
+  assert.equal(response.status, 405);
+  assert.deepEqual(await response.json(), { error: "Method not allowed." });
+});
