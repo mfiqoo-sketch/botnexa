@@ -1253,3 +1253,29 @@ html,body,body:has(.app){
   }
   body .app>.main{min-width:0!important;width:100%!important}
 }
+
+
+/* Final mobile hero height — override earlier high-specificity reference rules. */
+@media(max-width:680px){
+  body .app #page-overview .bnx-hero{
+    box-sizing:border-box!important;
+    height:188px!important;
+    min-height:188px!important;
+    max-height:188px!important;
+    padding:14px 13px!important;
+    overflow:hidden!important;
+  }
+  body .app #page-overview .bnx-hero-copy{min-width:0!important}
+  body .app #page-overview .bnx-hero-copy h1{
+    font-size:clamp(22px,7vw,29px)!important;
+    line-height:1.05!important;
+    margin:0 0 7px!important;
+  }
+  body .app #page-overview .bnx-hero-copy p{
+    font-size:10px!important;
+    line-height:1.35!important;
+    max-width:220px!important;
+  }
+  body .app #page-overview .bnx-brand-lockup{max-width:64px!important}
+  body .app #page-overview .bnx-brand-orbit{width:58px!important;height:58px!important}
+}
