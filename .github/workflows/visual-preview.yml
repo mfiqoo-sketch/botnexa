@@ -75,9 +75,23 @@ jobs:
             await desktop.locator("#workspaceHomeBack").click();
             await desktop.locator("#page-overview .app-launcher").waitFor({ state: "visible" });
           }
-          const privacyHref = await desktop.locator("#page-overview .privacy-tile").getAttribute("href");
+          const privacyLink = desktop.locator("#page-overview .privacy-tile");
+          const privacyHref = await privacyLink.getAttribute("href");
+          await privacyLink.click();
+          await desktop.waitForURL("**/privacy.html", { timeout: 15000 });
+          await desktop.locator("main h1").waitFor({ state: "visible" });
+          const privacyInfo = await desktop.evaluate(() => ({
+            url: location.pathname,
+            title: document.title,
+            heading: document.querySelector("main h1")?.textContent?.trim() || ""
+          }));
+          const privacyClickPassed = privacyInfo.url.endsWith("/privacy.html")
+            && privacyInfo.title.includes("Privacy")
+            && privacyInfo.heading.toLowerCase().includes("privacy");
           desktopInfo.moduleNavigation = moduleNavigation;
           desktopInfo.privacyHref = privacyHref;
+          desktopInfo.privacyInfo = privacyInfo;
+          desktopInfo.privacyClickPassed = privacyClickPassed;
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           mobile.on("pageerror", error => errors.push("mobile: " + error.message));
           await mobile.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
@@ -101,8 +115,8 @@ jobs:
           if (desktopInfo.moduleNavigation.length !== 11 || desktopInfo.moduleNavigation.some(item => !item.passed)) {
             throw new Error("One or more launcher tiles failed to open their matching workspace panel.");
           }
-          if (desktopInfo.privacyHref !== "./privacy.html") {
-            throw new Error("Privacy quick-access destination is missing or incorrect.");
+          if (desktopInfo.privacyHref !== "./privacy.html" || !desktopInfo.privacyClickPassed) {
+            throw new Error("Privacy quick-access click-through or destination verification failed.");
           }
           if (mobileInfo.horizontalOverflow) throw new Error("Mobile layout has horizontal overflow.");
           if (mobileInfo.heroHeight !== 188) throw new Error(`Expected mobile hero height 188px, got ${mobileInfo.heroHeight}px.`);
