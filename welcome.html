@@ -1288,7 +1288,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
    <div class="sd-primary-col">
     <section class="sd-hero"><div class="sd-hero-copy"><div class="sd-kicker">✦ &nbsp; YOUR BUSINESS WORKSPACE</div><h1>Everything<br/><span>in one place.</span></h1><p>Open your tools, manage business information and build your AI assistant.</p></div><div class="sd-orbit"><div class="sd-ring"></div><div class="sd-ring second"></div><div class="sd-platform"></div><div class="sd-b" aria-label="BotNexa animated emblem"><svg viewBox="0 0 100 100" role="img" aria-label="BotNexa"><defs><linearGradient id="bnxHeroMetal" x1="12" y1="8" x2="90" y2="92"><stop stop-color="#fff"/><stop offset=".48" stop-color="#aeb4be"/><stop offset="1" stop-color="#756b83"/></linearGradient></defs><path d="M50 5 88 27v46L50 95 12 73V27L50 5Z" fill="#17191f" stroke="url(#bnxHeroMetal)" stroke-width="3"/><path d="M35 27h23a13 13 0 0 1 6 24 14 14 0 0 1-7 27H35V27Zm0 24h23m-23 0v27" fill="none" stroke="url(#bnxHeroMetal)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="77" cy="22" r="4" fill="#c7a8d9"/></svg></div></div></section>
     <div class="sd-workspace-row" id="file-library">
-     <section class="sd-files sd-launch-card"><div class="sd-heading"><div><small>BOTNEXA APPLICATIONS</small><h2>Your tools are ready</h2></div><span class="sd-launch-symbol">✦</span></div><p>AI Studio, business tools, customers, orders, finance and more — arranged in one simple app launcher.</p><a class="sd-launch-button" href="./workspace.html#overview"><span>▦</span> Open App Launcher <b>↗</b></a><small class="sd-launch-note">One place · No repeated menus · Desktop and mobile ready</small></section>
+     <section class="sd-files sd-launch-card"><div class="sd-heading"><div><small>BOTNEXA APPLICATIONS</small><h2>Your tools are ready</h2></div><span class="sd-launch-symbol">✦</span></div><p>AI Studio, business tools, customers, orders, finance and more — arranged in one simple app launcher.</p><a class="sd-launch-button" href="./workspace.html#overview"><span>▦</span> Enter Workspace <b>↗</b></a><small class="sd-launch-note">One place · No repeated menus · Desktop and mobile ready</small></section>
     </div>
    </div>
 
@@ -2107,4 +2107,45 @@ textarea::placeholder{color:#9ca7b4!important}
 .send{background:linear-gradient(145deg,#f4f6f8,#aab5c2)!important;color:#10151b!important;box-shadow:0 0 14px #dce5ef22!important}
 .close,.new-chat{border-color:#9ba8b844!important;background:#ffffff0a!important;color:#e8edf2!important}
 .message-speak{color:#dce3eb!important;border-color:#aab5c333!important}
+</style>
+
+
+<style>
+/* Mobile landing cleanup: keep the brand, remove the stacked desktop navigation. */
+@media(max-width:760px){
+  .silver-dashboard{
+    width:calc(100% - 20px)!important;
+    margin:8px auto 22px!important;
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:10px!important;
+  }
+  .silver-dashboard .sd-side{
+    min-height:0!important;
+    display:block!important;
+    padding:10px 13px 0!important;
+    border:0!important;
+    border-radius:14px 14px 0 0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    overflow:visible!important;
+  }
+  .silver-dashboard .sd-side-brand{
+    margin:0!important;
+    padding:3px 4px 12px!important;
+    border-bottom:1px solid rgba(210,216,224,.18)!important;
+  }
+  .silver-dashboard .sd-label,
+  .silver-dashboard .sd-link,
+  .silver-dashboard .sd-plan{display:none!important}
+  .silver-dashboard .sd-main{
+    padding:14px!important;
+    border-radius:17px!important;
+    border:1px solid rgba(210,216,224,.20)!important;
+    background:#0b0c0f!important;
+  }
+  .silver-dashboard .sd-topline{margin-bottom:16px!important}
+  .silver-dashboard .sd-hero{min-height:0!important;padding:22px 18px!important}
+  .silver-dashboard .sd-launch-card{padding:16px!important}
+  .silver-dashboard .sd-launch-button{min-height:44px!important}
+}
 </style>
