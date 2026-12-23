@@ -768,7 +768,7 @@ async function adminProfile(request, env, method) {
   if (!existing) return json({ error: "Business not found." }, 404);
   try {
     const results = await env.BOTNEXA_DB.batch([
-      env.BOTNEXA_DB.prepare("UPDATE businesses SET name = ?, status = 'active' WHERE id = ?").bind(name, businessId),
+      env.BOTNEXA_DB.prepare("UPDATE businesses SET name = ? WHERE id = ?").bind(name, businessId),
       env.BOTNEXA_DB.prepare(
         "INSERT INTO business_profiles (business_id,description,services,pricing,faq,contact,instructions,updated_at) VALUES (?,?,?,?,?,?,?,datetime('now')) " +
         "ON CONFLICT(business_id) DO UPDATE SET description=excluded.description,services=excluded.services,pricing=excluded.pricing,faq=excluded.faq,contact=excluded.contact,instructions=excluded.instructions,updated_at=datetime('now')"
