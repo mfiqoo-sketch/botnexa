@@ -79,7 +79,7 @@ async function signedAdminCookie(payload) {
     "HMAC", key, new TextEncoder().encode(encoded)
   ));
   const signature = btoa(String.fromCharCode(...signatureBytes))
-    .replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "");
+    .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   return "bn_admin=" + encoded + "." + signature;
 }
 
