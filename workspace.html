@@ -2613,5 +2613,9 @@ html body .app #page-overview .bnx-mobile-apps .app-tile .app-icon svg *{
 </style>
 <!-- Single consolidated BotNexa reference stylesheet; previous override layers removed. -->
 </body>
+<style id="bnx-reference-overview-visibility">
+/* Keep the approved landing overview fully readable; module panels retain their own entrance transitions. */
+#page-overview.panel.active{animation:none!important;opacity:1!important;transform:none!important}
+</style>
 <!-- Browser preview QA: isolated module-navigation and hero text checks run from fresh page contexts. -->
 </html>
