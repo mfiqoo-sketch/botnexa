@@ -414,3 +414,87 @@ test("Admin dashboard rejects non-GET methods for both route forms", async () =>
     assert.deepEqual(await response.json(), { error: "Method not allowed." });
   }
 });
+
+
+test("admin can pause and reactivate an existing business", async () => {
+  const cookie = await loginCookie();
+  const db = database();
+
+  for (const status of ["inactive", "active"]) {
+    const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+      method: "PUT",
+      headers: {
+        Cookie: cookie,
+        Origin: "https://botnexa.test",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ businessId: "business-2", status })
+    }), { ...admin, BOTNEXA_DB: db });
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      success: true,
+      businessId: "business-2",
+      status
+    });
+  }
+
+  assert.equal(db.schemaStatements.filter(query => query.includes("UPDATE businesses SET status = ?")).length, 2);
+});
+
+test("business status updates reject missing and foreign Origin before database access", async () => {
+  const cookie = await loginCookie();
+  let databaseCalls = 0;
+  const guardedDb = {
+    prepare() {
+      databaseCalls++;
+      throw new Error("Rejected status changes must not access D1.");
+    }
+  };
+
+  for (const origin of [null, "https://attacker.example"]) {
+    const headers = {
+      Cookie: cookie,
+      "Content-Type": "application/json"
+    };
+    if (origin) headers.Origin = origin;
+    const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ businessId: "business-2", status: "inactive" })
+    }), { ...admin, BOTNEXA_DB: guardedDb });
+
+    assert.equal(response.status, 403);
+    assert.deepEqual(await response.json(), { error: "Request origin is not allowed." });
+  }
+
+  assert.equal(databaseCalls, 0);
+});
+
+test("business status updates reject unknown businesses and invalid states", async () => {
+  const cookie = await loginCookie();
+
+  const invalid = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+    method: "PUT",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "business-2", status: "deleted" })
+  }), { ...admin, BOTNEXA_DB: database() });
+  assert.equal(invalid.status, 400);
+  assert.deepEqual(await invalid.json(), { error: "Select a business and a valid status." });
+
+  const missing = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+    method: "PUT",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "missing-business", status: "inactive" })
+  }), { ...admin, BOTNEXA_DB: database() });
+  assert.equal(missing.status, 404);
+  assert.deepEqual(await missing.json(), { error: "Business not found." });
+});
