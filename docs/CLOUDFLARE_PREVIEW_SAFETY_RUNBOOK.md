@@ -16,7 +16,7 @@ Provide an isolated Cloudflare Worker Preview for Program 01 Admin verification 
 - Production Admin limiter namespace: `1003`
 - Preview Admin limiter namespace: `1004`
 
-The repository's current Wrangler configuration separates these D1 and rate-limit bindings. Keep those IDs distinct.
+The repository's current Wrangler configuration separates these D1 and rate-limit bindings. Keep those IDs distinct. This is repository configuration evidence only; it does not prove the runtime bindings of an automatically created Preview.
 
 ## Hard safety gates — all required before intentionally enabling or using a Preview
 
@@ -54,15 +54,25 @@ After the protected Preview is available:
 7. Confirm the production D1 database was not modified.
 8. Record Preview URL, commit SHA, test outcomes, and sanitized evidence. Never record credentials, session cookies, or personal data.
 
-## Observed automated Preview deployment
+## Observed automated Preview deployments
 
-Cloudflare's GitHub integration reported automatic Preview deployments for PR #248 (commit `a653b88ca461260955a35de49a0ed3e1f80e33d2`) and PR #250 (commit `e330df48b89be85737c4e6c2d7d6555eaf87b7a5`). These were not intentional deployments initiated under this runbook's gates.
+Cloudflare's GitHub integration reported automatic Preview deployments for these pull-request commits:
 
-- Treat both automatically created Previews as unverified and do not use or share them.
+- PR #248: `a653b88ca461260955a35de49a0ed3e1f80e33d2`
+- PR #249: earlier head `7a12698` (the PR later received a workflow-only safety correction)
+- PR #250: `e330df48b89be85737c4e6c2d7d6555eaf87b7a5`
+
+These were not intentional deployments initiated under this runbook's gates.
+
+- Treat all automatically created Previews as unverified and do not use or share them.
 - Cloudflare Access protection has not been independently confirmed.
 - Preview-only Admin credentials have not been independently confirmed.
-- The Wrangler configuration separates Preview D1 and rate-limit namespaces, but that alone does not establish that the deployed Preview has the expected runtime bindings or secrets.
+- The Wrangler configuration separates Preview D1 and rate-limit namespaces, but that alone does not establish that a deployed Preview has the expected runtime bindings or secrets.
 - Do not perform Admin/D1 round-trip tests until all gates above are verified.
+
+## Production deployment workflow guard
+
+PR #249's latest reviewed workflow revision removes the manual `workflow_dispatch` trigger and removes the workflow file itself from the `push.paths` list. This prevents a workflow-only edit from triggering the Production deployment workflow. Matching Worker source, public asset, account-security, or Wrangler configuration changes pushed to `main` can still trigger Production deployment. This repository change is a workflow guard only; it does not prove Cloudflare Preview security and does not authorize merging or deployment.
 
 ## Cleanup
 
@@ -70,9 +80,9 @@ After verification, remove disposable test records from Preview D1 using a revie
 
 ## Current blockers
 
-- Access protection for the automatically created PR #248 and PR #250 Previews has not been independently verified.
-- Preview-only Admin credentials have not been configured or verified for either automatic Preview.
-- Runtime Preview bindings have not been independently verified for either automatic Preview.
+- Access protection for automatically created PR #248, #249, and #250 Previews has not been independently verified.
+- Preview-only Admin credentials have not been configured or verified for those automatic Previews.
+- Runtime Preview bindings have not been independently verified for those automatic Previews.
 - No live Admin/D1 round-trip has been performed.
 
 ## Release rule
