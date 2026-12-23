@@ -419,6 +419,8 @@ function dashboard() {
   <section class="panel" aria-labelledby="business-list-title">
    <h3 id="business-list-title">Your business profiles</h3>
    <label for="businessSelect">Select a business</label><select id="businessSelect"><option value="">Loading businesses…</option></select>
+   <div class="row"><div><label for="businessStatusSelect">Business status</label><select id="businessStatusSelect" disabled><option value="active">Active — customer chat enabled</option><option value="inactive">Inactive — customer chat paused</option></select></div><div><button type="button" id="saveBusinessStatus" class="secondary" disabled>Update Business Status</button></div></div>
+   <p id="businessStatusMessage" class="muted" role="status" aria-live="polite">Select a business to manage its status.</p>
    <div class="row"><div><label for="newBusinessName">New business name</label><input id="newBusinessName" maxlength="160" placeholder="Enter a business name"></div><div style="display:flex;align-items:end"><button type="button" id="createBusiness">+ Create Business</button></div></div>
    <p id="createStatus" role="status" aria-live="polite" style="min-height:24px;margin:0 0 10px;padding:8px 10px;border-radius:8px;background:#11161c;color:#f0f2f5;font-size:13px"></p>
    <button type="button" id="exportAllProfiles" class="secondary" disabled>Download All Profile Backups</button>
@@ -464,6 +466,7 @@ function dashboard() {
   const copyButton=document.getElementById("copy"),previewLink=document.getElementById("preview"),exportProfileButton=document.getElementById("exportProfile"),importProfileButton=document.getElementById("importProfile"),profileBackupFile=document.getElementById("profileBackupFile");
   const businessSelect=document.getElementById("businessSelect"),newBusinessName=document.getElementById("newBusinessName");
   const createButton=document.getElementById("createBusiness"),exportAllProfilesButton=document.getElementById("exportAllProfiles");
+  const businessStatusSelect=document.getElementById("businessStatusSelect"),saveBusinessStatusButton=document.getElementById("saveBusinessStatus"),businessStatusMessage=document.getElementById("businessStatusMessage");
   const createStatus=document.getElementById("createStatus");
   let businessId="",profileReady=false,savedSnapshot="",businessItems=[];
   const inboxStatus=document.getElementById("inboxStatus"),conversationList=document.getElementById("conversationList");
@@ -615,6 +618,16 @@ function dashboard() {
       statusEl.textContent="Backup loaded into the form. Review the information, then press Save Business Profile to apply it.";
     }catch(error){statusEl.textContent=error.message||"Could not read this backup file.";}
   });
+  function syncBusinessStatus(){
+    const selected=businessItems.find(item=>item.id===businessId);
+    const status=selected?.status==="inactive"?"inactive":"active";
+    businessStatusSelect.value=status;
+    businessStatusSelect.disabled=!businessId;
+    saveBusinessStatusButton.disabled=!businessId;
+    businessStatusMessage.textContent=!businessId?"Select a business to manage its status.":status==="inactive"
+      ?"Inactive: customer chat requests for this business are paused."
+      :"Active: customers can use this business chat link.";
+  }
   function updateProfileReadiness(){
     const required=["name","description","services","pricing","faq","contact"];
     const completed=required.filter(key=>document.getElementById(key).value.trim()).length;
@@ -635,12 +648,12 @@ function dashboard() {
   async function readJson(response){const raw=await response.text();try{return raw?JSON.parse(raw):{};}catch(e){throw Error("The server returned an unexpected response. Please refresh and try again.");}}
   async function loadProfile(id){
     setProfileEnabled(false);profileReady=false;businessId=id||"";setLink();statusEl.textContent="Loading selected business…";
-    if(!businessId){clearFields();statusEl.textContent="Create your first business profile to get started.";profileReady=true;setProfileEnabled(true);return;}
+    if(!businessId){clearFields();syncBusinessStatus();statusEl.textContent="Create your first business profile to get started.";profileReady=true;setProfileEnabled(true);return;}
     try{
       const r=await fetch("/admin/api/profile?businessId="+encodeURIComponent(businessId),{headers:{"Accept":"application/json"}});
       const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not load profile.");
       for(const key of fields)document.getElementById(key).value=key==="name"?(d.business?.name||""):(d.profile?.[key]||"");
-      savedSnapshot=snapshot();profileReady=true;updateProfileReadiness();setLink();setProfileEnabled(true);statusEl.textContent="Business profile loaded.";
+      savedSnapshot=snapshot();profileReady=true;updateProfileReadiness();setLink();setProfileEnabled(true);syncBusinessStatus();statusEl.textContent="Business profile loaded.";
     }catch(e){statusEl.textContent=e.message||"Could not load the profile. Refresh and try again.";statusEl.setAttribute("role","alert");}
   }
   async function loadBusinesses(selectId=""){
@@ -650,7 +663,7 @@ function dashboard() {
       const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not load businesses.");
       businessSelect.replaceChildren();
       const items=Array.isArray(d.businesses)?d.businesses:[];
-      businessItems=items.filter(item=>item&&typeof item.id==="string"&&typeof item.name==="string");
+      businessItems=items.filter(item=>item&&typeof item.id==="string"&&typeof item.name==="string"&&["active","inactive"].includes(item.status));
       exportAllProfilesButton.disabled=!businessItems.length;
       if(!items.length){businessSelect.add(new Option("No businesses yet",""));businessSelect.disabled=false;await loadProfile("");return;}
       for(const item of items){const option=new Option(item.name,item.id);businessSelect.add(option);}
@@ -658,6 +671,24 @@ function dashboard() {
       businessSelect.value=chosen;businessSelect.disabled=false;await loadProfile(chosen);
     }catch(e){businessSelect.disabled=false;statusEl.textContent=e.message||"Could not load business profiles.";}
   }
+  saveBusinessStatusButton.addEventListener("click",async()=>{
+    if(!businessId)return;
+    saveBusinessStatusButton.disabled=true;
+    businessStatusMessage.textContent="Updating business status…";
+    try{
+      const response=await fetch("/admin/api/businesses",{method:"PUT",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({businessId,status:businessStatusSelect.value})});
+      const data=await readJson(response);
+      if(!response.ok)throw Error(data.error||"Business status could not be updated.");
+      const item=businessItems.find(entry=>entry.id===businessId);
+      if(item)item.status=data.status;
+      syncBusinessStatus();
+      businessStatusMessage.textContent=data.status==="inactive"
+        ?"Business paused. Its customer chat link will not accept new chats."
+        :"Business activated. Its customer chat link is available again.";
+    }catch(error){
+      businessStatusMessage.textContent=error.message||"Business status could not be updated.";
+    }finally{saveBusinessStatusButton.disabled=!businessId;}
+  });
   businessSelect.addEventListener("change",async()=>{
     if(hasUnsavedChanges()&&!window.confirm("Discard unsaved changes and switch business?")){businessSelect.value=businessId;return;}
     await loadProfile(businessSelect.value);
@@ -800,7 +831,7 @@ async function adminBusinesses(request, env, method) {
   if (method === "GET") {
     try {
       const result = await env.BOTNEXA_DB.prepare(
-        "SELECT id, name, created_at FROM businesses ORDER BY created_at ASC, name COLLATE NOCASE ASC LIMIT 200"
+        "SELECT id, name, status, created_at FROM businesses ORDER BY created_at ASC, name COLLATE NOCASE ASC LIMIT 200"
       ).all();
       return json({ businesses: Array.isArray(result?.results) ? result.results : [] });
     } catch (error) {
@@ -820,6 +851,24 @@ async function adminBusinesses(request, env, method) {
   if (new TextEncoder().encode(raw).byteLength > 4096) return json({ error: "Business data is too large." }, 413);
   let body;
   try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+  if (method === "PUT") {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json({ error: "Invalid business status request." }, 400);
+    }
+    const businessId = typeof body.businessId === "string" ? body.businessId.trim() : "";
+    const status = body.status;
+    if (!businessId || businessId.length > 80 || !["active", "inactive"].includes(status)) {
+      return json({ error: "Select a business and a valid status." }, 400);
+    }
+    const existing = await env.BOTNEXA_DB.prepare(
+      "SELECT id FROM businesses WHERE id = ?"
+    ).bind(businessId).first();
+    if (!existing) return json({ error: "Business not found." }, 404);
+    await env.BOTNEXA_DB.prepare(
+      "UPDATE businesses SET status = ? WHERE id = ?"
+    ).bind(status, businessId).run();
+    return json({ success: true, businessId, status });
+  }
   const name = body && typeof body.name === "string" ? body.name.trim() : "";
   if (!name || name.length > 160) return json({ error: "Enter a valid business name (maximum 160 characters)." }, 400);
   const id = crypto.randomUUID();
@@ -1331,7 +1380,7 @@ export default {
       return json({ error: "Method not allowed." }, 405);
     }
 
-    if (path === "/admin/api/businesses" && (method === "GET" || method === "POST")) {
+    if (path === "/admin/api/businesses" && (method === "GET" || method === "POST" || method === "PUT")) {
       if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
       try { return await adminBusinesses(request, env, method); }
       catch (e) {
@@ -1339,7 +1388,7 @@ export default {
         return json({ error: "Business profiles could not be processed. Please try again." }, 503);
       }
     }
-    if (path === "/admin/api/businesses" && method !== "GET" && method !== "POST") {
+    if (path === "/admin/api/businesses" && method !== "GET" && method !== "POST" && method !== "PUT") {
       return json({ error: "Method not allowed." }, 405);
     }
 
