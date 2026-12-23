@@ -42,7 +42,7 @@ const profiles = {
   }
 };
 
-function makeDatabase(history = [], servicesByBusiness = {}) {
+function makeDatabase(history = [], servicesByBusiness = {}, inactiveBusinesses = []) {
   const writes = [];
   return {
     writes,
@@ -56,7 +56,9 @@ function makeDatabase(history = [], servicesByBusiness = {}) {
           if (query.includes("SELECT id FROM conversations")) return { id: this.args[0] };
           if (query.includes("SELECT id, name FROM businesses")) {
             const business = profiles[this.args[0]];
-            return business ? { id: business.id, name: business.name } : null;
+            return business && !inactiveBusinesses.includes(this.args[0])
+              ? { id: business.id, name: business.name }
+              : null;
           }
           if (query.includes("SELECT description, services, pricing, faq, contact, instructions")) {
             return profiles[this.args[0]]?.profile || null;
@@ -90,8 +92,8 @@ function makeEnv(db) {
   };
 }
 
-async function sendBusinessMessage(businessId, providerBodies, servicesByBusiness = {}) {
-  const db = makeDatabase([], servicesByBusiness);
+async function sendBusinessMessage(businessId, providerBodies, servicesByBusiness = {}, inactiveBusinesses = []) {
+  const db = makeDatabase([], servicesByBusiness, inactiveBusinesses);
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (url, options) => {
     assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
@@ -201,6 +203,35 @@ test("a different business receives its own profile and no other tenant details"
   assert.match(system, /Hair styling/);
   assert.match(system, /0300-2222222/);
   assert.doesNotMatch(system, /Alpha Solar|Inverter repair|0300-1111111/);
+});
+
+
+test("paused business is rejected before AI provider calls or conversation writes", async () => {
+  let providerCalls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    providerCalls++;
+    return new Response("{}", { status: 200 });
+  };
+  try {
+    const db = makeDatabase([], {}, ["business-a"]);
+    const response = await worker.fetch(new Request(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "CF-Connecting-IP": "203.0.113.10"
+      },
+      body: JSON.stringify({
+        businessId: "business-a",
+        messages: [{ role: "user", content: "Are you open?" }]
+      })
+    }), makeEnv(db));
+    assert.equal(response.status, 404);
+    assert.equal(providerCalls, 0);
+    assert.equal(db.writes.length, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("unknown or inactive business is rejected before contacting the AI provider", async () => {
