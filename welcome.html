@@ -1630,7 +1630,7 @@ function downloadChat(){
 }
 downloadChatBtn?.addEventListener("click",downloadChat);
 function showWelcome(){
- chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div><p>I’m REMSY. How can I help you today?</p></div>';
+ chatBody.innerHTML='<div class="welcome"><div class="welcome-top"><span class="mini-ai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 14 9l6 2-6 2-2 6-2-6-6-2 6-2 2-6Z"/></svg></span> Hello, welcome!</div><p>I’m Emmy. How can I help you today?</p></div>';
 }
 function restoreChat(){
  // Clear any older persisted conversation from previous versions.
@@ -1662,7 +1662,7 @@ function setOpen(open){
  chatWindow.setAttribute("aria-hidden",String(!open));
  chatWindow.inert=!open;
  launcher.setAttribute("aria-expanded",String(open));
- launcher.setAttribute("aria-label",open?"Close REMSY":"Open REMSY");
+ launcher.setAttribute("aria-label",open?"Close Emmy":"Open Emmy");
  launcherIcon.hidden=!open;
  launcherIcon.innerHTML=open?'<path d="m6 6 12 12M18 6 6 18"/>':'<path d="M12 2.8 14 9l6.2 2-6.2 2-2 6.2L10 13l-6.2-2L10 9l2-6.2Z"/><path d="m19 15 .9 2.1L22 18l-.9 2.1L19 21l-.9-2.1L16 18l2.1-.9L19 15Z"/>';
  document.body.classList.toggle("assistant-open",open);
@@ -1729,7 +1729,7 @@ function normalizeAssistantText(value){
  const el=document.createElement("div");el.className=`message ${role} ${extra}`.trim();
  const body=document.createElement("span");body.className="message-text";body.textContent=text;el.appendChild(body);
  if(role==="bot"&&!extra.includes("error")&&!extra.includes("typing")){
-  const speak=document.createElement("button");speak.type="button";speak.className="message-speak";speak.textContent="🔊";speak.title="Listen to REMSY";speak.setAttribute("aria-label","Listen to REMSY");
+  const speak=document.createElement("button");speak.type="button";speak.className="message-speak";speak.textContent="🔊";speak.title="Listen to Emmy";speak.setAttribute("aria-label","Listen to Emmy");
   speak.addEventListener("click",()=>{if(activeSpeechRun){const sameButton=activeSpeechRun.button===speak;activeSpeechRun.cancel();if(sameButton)return;}playReplyAudio(text,speak);});
   el.appendChild(speak);
  }
@@ -1758,7 +1758,7 @@ async function submitREMSYMessage(e){
  activeChatRequestController=requestController;
  let requestTimedOut=false,streamElement=null;
  const requestTimeout=setTimeout(()=>{requestTimedOut=true;requestController.abort();},33000);
- const typingElement=liveTalkMode?null:addMessage("REMSY is thinking…","bot","typing");
+ const typingElement=liveTalkMode?null:addMessage("Emmy is thinking…","bot","typing");
  const typing={remove:()=>typingElement?.remove()};
  try{
   const response=await fetch(API_URL,{method:"POST",mode:"cors",credentials:"omit",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"text/event-stream, application/json"},body:JSON.stringify({messages:getRequestMessages(),stream:true,...(businessId?{businessId}: {}),...(conversationId?{conversationId}: {})}),signal:requestController.signal});
@@ -1823,7 +1823,7 @@ async function submitREMSYMessage(e){
    if(liveTalkMode)liveCallTranscript.push({role:"bot",text:answer});else addMessage(answer,"bot");
   }
   chatHistory.push({role:"assistant",content:answer});saveChat();
-  if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=true;const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="REMSY jawab de rahi hai...";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="Aap ki baat sun rahi hoon...";restartLiveListening();}});}
+  if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=true;const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Emmy jawab de rahi hai...";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="Aap ki baat sun rahi hoon...";restartLiveListening();}});}
  }catch(err){typing.remove();streamElement?.remove();if(requestSessionVersion!==chatSessionVersion)return;if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}if(userMessageElement?.isConnected)userMessageElement.remove();messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=requestTimedOut||err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");if(liveTalkMode){liveCallTranscript.push({role:"bot",text:errorMessage});const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Connection mein masla hai — dobara bolain.";setTimeout(()=>{if(liveTalkMode)restartLiveListening();},250);}else addMessage(errorMessage,"bot","error");}
  finally{clearTimeout(requestTimeout);if(activeChatRequestController===requestController){activeChatRequestController=null;setBusy(false);if(!liveTalkMode&&chatWindow.classList.contains("open"))messageInput.focus();}}
 }
@@ -2007,7 +2007,7 @@ if(SpeechRecognition){
  }
  finishLiveTalk=endLiveTalk;
  const callAudioTest=document.getElementById("callAudioTest");
- callAudioTest?.addEventListener("click",()=>{if(!liveTalkMode)return;stopVoiceInput();const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Audio test ho raha hai...";playReplyAudio("Assalam-o-alaikum, main REMSY hoon. Agar aap ko meri awaaz sunai de rahi hai to audio theek kaam kar raha hai.",callAudioTest,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="Aap ki baat sun rahi hoon...";restartLiveListening();}});});
+ callAudioTest?.addEventListener("click",()=>{if(!liveTalkMode)return;stopVoiceInput();const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Audio test ho raha hai...";playReplyAudio("Assalam-o-alaikum, main Emmy hoon. Agar aap ko meri awaaz sunai de rahi hai to audio theek kaam kar raha hai.",callAudioTest,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="Aap ki baat sun rahi hoon...";restartLiveListening();}});});
  restartLiveListening=()=>{if(!liveTalkMode||!chatWindow.classList.contains("open"))return;manuallyStopped=false;if(!startVoiceRecognition()){setTimeout(()=>{if(liveTalkMode&&!manuallyStopped&&!listening&&!startVoiceRecognition()){const status=document.getElementById("liveCallStatus");if(status)status.textContent="Voice dobara shuru nahi ho saki; microphone check karein.";}},700);}};
  liveTalkBtn.addEventListener("click",()=>{if(liveTalkMode){endLiveTalk(false);return;}liveTalkMode=true;primeSpeechOutput();chatWindow.classList.add("live-call");liveTalkBtn.setAttribute("aria-pressed","true");liveTalkBtn.setAttribute("aria-label","End voice conversation");liveTalkBtn.title="End voice conversation";liveTalkBtn.innerHTML='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="M7 3 4 5c-.8.6-.9 1.7-.5 2.7 2.1 5.4 6.4 9.7 11.8 11.8 1 .4 2.1.3 2.7-.5l2-3-5-3-2 2c-2.2-1.1-3.9-2.8-5-5l2-2-3-5Z" fill="currentColor"/></svg>';setOpen(true);voiceLive.hidden=false;voiceLiveText.textContent="Aap ki baat sun rahi hoon...";const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Aap ki baat sun rahi hoon...";startLiveCallTimer();if(!listening){manuallyStopped=false;if(!startVoiceRecognition()){addMessage("Live Talk could not start. Please allow microphone access.","bot","error");endLiveTalk(false);}}});
  closeBtn?.addEventListener("click",stopVoiceInput);
