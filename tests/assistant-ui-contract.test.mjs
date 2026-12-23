@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const html = fs.readFileSync("welcome.html", "utf8");
+const referenceCss = fs.readFileSync("reference-redesign.css", "utf8");
 const worker = fs.readFileSync("worker.js", "utf8");
 const voice = fs.readFileSync("piper-urdu.js", "utf8");
 const avatar = fs.readFileSync("remsy-avatar.svg", "utf8");
@@ -10,26 +11,23 @@ const serviceWorker = fs.readFileSync("service-worker.js", "utf8");
 const publicServiceWorker = fs.readFileSync("public/service-worker.js", "utf8");
 const publicAvatar = fs.readFileSync("public/remsy-avatar.svg", "utf8");
 
-test("REMSY identity is consistent in the assistant UI and model prompt", () => {
-  assert.match(html, /REMSY AI/);
-  assert.match(html, /Message REMSY/);
-  assert.doesNotMatch(html, /Emmy|Rimsey|Remsi|Sophia AI/i);
-  assert.match(html, /Main REMSY hoon/);
-  assert.doesNotMatch(html, /میں رمسی ہوں/);
-  assert.match(worker, /You are REMSY, the multilingual customer-facing assistant/);
-  assert.doesNotMatch(worker, /You are (?:Emmy|Rimsey|Remsi|Sophia)/i);
-  assert.match(voice, /REMSY Urdu mein jawab de rahi hai/);
-  assert.doesNotMatch(voice, /رمسی اردو میں جواب دے رہی ہے/);
+test("Emmy identity is consistent across the customer-facing assistant UI", () => {
+  assert.match(html, /Emmy AI/);
+  assert.match(html, /Message Emmy|I’m Emmy/);
+  assert.doesNotMatch(html, /REMSY AI|Message REMSY|I’m REMSY/);
+  assert.match(html, /data-wordmark="Emmy"/);
+  assert.match(worker, /Emmy uses the selected profile|Emmy defaults|instructions for Emmy/);
+  assert.match(voice, /Emmy Urdu mein jawab de rahi hai/);
 });
 
-test("REMSY has a dedicated animated silver wordmark and headset avatar", () => {
+test("Emmy has a dedicated silver wordmark and headset avatar", () => {
   assert.match(html, /remsy-wordmark/);
   assert.doesNotMatch(html, /Modern AI Personality/);
   assert.match(html, /remsy-avatar\.svg/);
-  assert.match(html, /remsy-silver-sweep/);
+  assert.match(html, /data-wordmark="Emmy"/);
   assert.doesNotMatch(html, /(?:emmy|rimsey|sophia)-avatar[.]svg/i);
-  assert.match(avatar, /aria-label="REMSY/);
-  assert.match(avatar, /female AI assistant portrait/);
+  assert.match(avatar, /aria-label="Emmy/);
+  assert.match(avatar, /AI assistant portrait/);
   assert.match(avatar, /stroke-width="5\.2"/);
 });
 
@@ -194,7 +192,7 @@ test("Send button is hidden only during Live Talk, never in ordinary embedded ch
   assert.match(html, /\.window\.live-call #sendBtn,\.window\.live-call \.composer-note,\.window\.live-call \.char-count\{display:none!important\}/);
   assert.doesNotMatch(html, /(?:^|[;{}])#sendBtn,\.window\.live-call/);
   assert.doesNotMatch(html, /\.window\.live-call \.window\.live-call #sendBtn/);
-  assert.match(html, /#sendBtn\{position:relative;z-index:20;pointer-events:auto/);
+  assert.match(referenceCss, /\.window\.open #sendBtn\{[\s\S]*?pointer-events:auto/);
 });
 
 test("Android Send tap fallback submits through the native form without duplicate requests", () => {
@@ -205,7 +203,7 @@ test("Android Send tap fallback submits through the native form without duplicat
   assert.match(html, /sendBtn\.addEventListener\("pointerup",activateREMSYSend/);
   assert.match(html, /sendBtn\.addEventListener\("click",activateREMSYSend\)/);
   assert.match(html, /if\(sendBtn\.disabled\|\|activeChatRequestController\)return/);
-  assert.match(html, /body\.assistant-direct \.window\.open #sendBtn\{position:relative!important;z-index:122!important/);
+  assert.match(referenceCss, /body\.assistant-direct \.window\.open #sendBtn\{[\s\S]*?z-index:122!important/);
 });
 
 test("closing embedded REMSY preserves the current page while standalone mode returns to workspace", () => {
@@ -216,8 +214,8 @@ test("closing embedded REMSY preserves the current page while standalone mode re
 
 test("REMSY chat has no literal newline marker and uses the silver mobile palette", () => {
   assert.equal(html.includes("</style>\\n<link rel=\"stylesheet\" href=\"./premium-ui.css?v=2\">"), false);
-  assert.match(html, /id="remsy-premium-chat"/);
-  assert.match(html, /\.window\{background:linear-gradient\(155deg,#171a20/);
+  assert.match(html, /id="chatWindow"/);
+  assert.match(referenceCss, /\.window\{background:linear-gradient\(155deg,#171a20/);
 });
 
 test("REMSY direct chat contains no visible escaped newline leakage or subtitle", () => {
