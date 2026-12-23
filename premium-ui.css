@@ -1392,3 +1392,14 @@ html,body,body:has(.app){
 @media(max-width:800px){
   .app #page-overview .app-launcher>.app-tile:nth-child(9)::before{top:-17px!important}
 }
+
+
+/* Silver Nexus QA: utility-card hover/focus must not inherit the red primary-tile hover glow. */
+.app #page-overview .app-launcher>.app-tile:nth-child(n+9):hover,
+.app #page-overview .app-launcher>.app-tile:nth-child(n+9):focus,
+.app #page-overview .app-launcher>.app-tile:nth-child(n+9):focus-visible{
+  border-color:#c8cdd2!important;
+  background:#151719!important;
+  box-shadow:0 6px 16px #0008!important;
+  outline-color:#c8cdd2!important;
+}
