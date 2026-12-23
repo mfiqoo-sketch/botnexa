@@ -1325,7 +1325,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
  </div>
  <div class="live-call-screen" id="liveCallScreen" aria-live="polite">
   <div class="call-orbit"><div class="call-orbit-ring"></div><img class="call-avatar-img" src="./remsy-avatar.svg" alt=""></div>
-  <div class="call-name remsy-wordmark" data-wordmark="REMSY">REMSY</div>
+  <div class="call-name remsy-wordmark" data-wordmark="Emmy">Emmy</div>
   <div class="call-status" id="liveCallStatus">Aap ki baat sun rahi hoon...</div>
 
   <div class="call-equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -1407,13 +1407,14 @@ applyMotion(savedMotion!=="off",false);
 themeSelect.addEventListener("change",()=>applyTheme(themeSelect.value));
 motionToggle.addEventListener("change",()=>applyMotion(motionToggle.checked));
 function setAppearanceOpen(open){
+ if(!appearancePanel||!themeSelect||!motionToggle)return;
  appearancePanel.hidden=!open;
- settingsToggle.setAttribute("aria-expanded",String(open));
+ settingsToggle?.setAttribute("aria-expanded",String(open));
  if(open)themeSelect.focus();
 }
-settingsToggle.addEventListener("click",()=>setAppearanceOpen(appearancePanel.hidden));
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!appearancePanel.hidden){setAppearanceOpen(false);settingsToggle.focus();}});
-document.addEventListener("click",event=>{if(!appearancePanel.hidden&&!appearancePanel.contains(event.target)&&!settingsToggle.contains(event.target))setAppearanceOpen(false);});
+settingsToggle?.addEventListener("click",()=>setAppearanceOpen(appearancePanel.hidden));
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&appearancePanel&&!appearancePanel.hidden){setAppearanceOpen(false);settingsToggle?.focus();}});
+document.addEventListener("click",event=>{if(appearancePanel&&!appearancePanel.hidden&&!appearancePanel.contains(event.target)&&!settingsToggle?.contains(event.target))setAppearanceOpen(false);});
 window.matchMedia("(prefers-color-scheme: light)").addEventListener?.("change",()=>{if(themeSelect.value==="system")applyTheme("system",false);});
 
 // Load platform-wide defaults configured by the authenticated Super Admin.
@@ -1460,17 +1461,17 @@ if(isStandalone){
  window.addEventListener("appinstalled",()=>{
   pendingInstallPrompt=null;
   installAppBtn.hidden=true;
-  installStatus.textContent="BotNexa is installed on this device.";
+  if(installStatus)installStatus.textContent="BotNexa is installed on this device.";
  });
  installAppBtn.addEventListener("click",async()=>{
   if(pendingInstallPrompt){
    pendingInstallPrompt.prompt();
    const choice=await pendingInstallPrompt.userChoice;
-   installStatus.textContent=choice.outcome==="accepted"?"Installation started.":"Installation cancelled.";
+   if(installStatus)installStatus.textContent=choice.outcome==="accepted"?"Installation started.":"Installation cancelled.";
    pendingInstallPrompt=null;
    return;
   }
-  installStatus.textContent=isAppleMobile
+  if(installStatus)installStatus.textContent=isAppleMobile
    ?"Safari: tap Share, then choose Add to Home Screen."
    :"Open your browser menu (⋮) and choose Install app or Add to Home screen.";
  });
@@ -2018,126 +2019,3 @@ if ("serviceWorker" in navigator) {
 </script>
 <script>(()=>{const $=id=>document.getElementById(id),t=$("drawerToggle"),d=$("mobileDrawer"),launcher=$("launcher");const close=()=>{d?.classList.remove("open");d?.setAttribute("aria-hidden","true");t?.setAttribute("aria-expanded","false");t?.setAttribute("aria-label","Open navigation")};t?.addEventListener("click",()=>{const opened=d.classList.toggle("open");d.setAttribute("aria-hidden",String(!opened));t.setAttribute("aria-expanded",String(opened));t.setAttribute("aria-label",opened?"Close navigation":"Open navigation")});d?.querySelectorAll("a").forEach(a=>a.addEventListener("click",close));document.addEventListener("click",e=>{if(d?.classList.contains("open")&&!d.contains(e.target)&&!t?.contains(e.target))close()});document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});$("drawerInstallBtn")?.addEventListener("click",()=>{close();$("installAppBtn")?.click()});const emmy=()=>{close();launcher?.click()};$("openEmmyBtn")?.addEventListener("click",emmy);$("drawerEmmyBtn")?.addEventListener("click",emmy);})();</script>\n</body>
 </html>
-
-<style>
-/* BotNexa clean software-style landing screen */
-.content-section{display:none!important}
-.silver-dashboard{margin-top:18px;margin-bottom:28px}
-.sd-side{background:linear-gradient(165deg,#191b20,#101216 70%,#0b0c10);border-color:#4a4d55}
-.sd-side-brand{color:#f1f2f4}
-.sd-side-logo{border-color:#aeb3bd!important;background:linear-gradient(145deg,#e8e9ed,#626873)!important;box-shadow:0 0 18px #dce0e51c!important}
-.sd-link.active,.sd-link:hover{background:linear-gradient(100deg,#363940,#202228)!important;border-color:#777c86!important;box-shadow:0 0 15px #d8dce51a!important}
-.sd-hero{background:radial-gradient(ellipse at 78% 48%,#aaa2b51c,transparent 37%),linear-gradient(120deg,#17191f,#0d0f13 65%,#211a25)!important;border-color:#4a4d55!important}
-.sd-ring{border-color:#c5c8d166!important;box-shadow:0 0 16px #c5c8d122!important}
-.sd-ring.second{border-color:#a98fc966!important}
-.sd-b{border-color:#bfc3cc!important;background:linear-gradient(145deg,#ffffff20,#333740 50%,#111318)!important;box-shadow:0 0 32px #b6a8c833,0 15px 32px #000a,inset 0 1px #fff!important;color:#eaf5ff!important;text-shadow:0 0 15px #b6a8c8!important}
-.sd-b svg{width:100%;height:100%;padding:13px;overflow:visible;animation:bnxHeroFloat 5s ease-in-out infinite}
-@keyframes bnxHeroFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-7px) rotate(2deg)}}
-.sd-launch-button{background:linear-gradient(110deg,#e6e8eb,#9298a2)!important;color:#14161a!important;box-shadow:0 8px 23px #c6cad21c!important}
-.sd-launch-button span{color:#24262c!important}
-.sd-foot{border-top-color:#444850!important;color:#969ba4!important}
-.sd-top-title{color:#d8dbe0!important}
-@media(max-width:760px){.silver-dashboard{width:calc(100% - 18px);margin:10px auto 20px;grid-template-columns:1fr}.sd-side{min-height:0;padding:12px;display:grid;grid-template-columns:1fr;gap:6px}.sd-side-brand{margin-bottom:2px}.sd-label{padding:4px 3px}.sd-link{padding:8px 9px}.sd-plan{margin-top:4px;padding:9px}.sd-plan small{margin:4px 0}.sd-hero{min-height:205px;padding:20px}.sd-orbit{right:0;top:14%;width:135px;height:145px}.sd-ring{width:125px;height:55px}.sd-ring.second{width:138px;height:60px}.sd-b{width:70px;height:70px}.sd-hero h1{font-size:38px}}
-
-/* Make REMSY send control an explicit, reliable touch target on mobile. */
-.window.open #sendBtn{position:relative;z-index:20;pointer-events:auto;touch-action:manipulation;cursor:pointer}
-/* Ensure the composer is the top interactive layer in the standalone assistant. */
-body.assistant-direct .window.open .composer-wrap{position:relative!important;z-index:120!important;isolation:isolate}
-body.assistant-direct .window.open .composer{position:relative!important;z-index:121!important}
-body.assistant-direct .window.open #sendBtn{position:relative!important;z-index:122!important;display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent;}
-body.assistant-direct .window.open #sendBtn:disabled{pointer-events:none!important;}
-</style>
-
-<style>
-/* REMSY premium identity: layered silver lettering with a slow, lightweight light sweep. */
-.remsy-wordmark{
- position:relative;isolation:isolate;display:inline-block;
- color:transparent;-webkit-text-fill-color:transparent;
- background-image:linear-gradient(108deg,#78818e 0%,#e9edf2 18%,#9da7b4 34%,#fff 47%,#a4aeba 59%,#f3f5f8 73%,#77818e 100%);
- background-size:230% 100%;background-position:100% 50%;
- -webkit-background-clip:text;background-clip:text;
- text-shadow:0 1px 0 #ffffff38,0 2px 0 #68717d99,0 4px 8px #0008;
- filter:drop-shadow(0 0 7px #8bc9e51c) drop-shadow(0 0 8px #b78de21a);
- animation:remsy-silver-sweep 7.2s ease-in-out infinite;
-}
-.remsy-wordmark::before{
- content:attr(data-wordmark);position:absolute;inset:0;z-index:-1;
- color:#66717f;-webkit-text-fill-color:#66717f;opacity:.48;
- transform:translateY(1.7px);filter:blur(.2px);pointer-events:none;
-}
-.head-title.remsy-wordmark{font-weight:850;letter-spacing:.035em}
-.call-name.remsy-wordmark{font-weight:850;letter-spacing:.04em}
-.remsy-portrait{filter:drop-shadow(0 0 8px #9ec7df24)}
-@keyframes remsy-silver-sweep{
- 0%,100%{background-position:100% 50%;filter:drop-shadow(0 0 5px #8bc9e514)}
- 50%{background-position:0% 50%;filter:drop-shadow(0 0 9px #8bc9e52c) drop-shadow(0 0 10px #b78de222)}
-}
-html[data-motion="off"] .remsy-wordmark{animation:none;background-position:50% 50%}
-@media(prefers-reduced-motion:reduce){.remsy-wordmark{animation:none;background-position:50% 50%}}
-</style>
-
-<style id="remsy-no-live-call">
-/* Keep REMSY focused on chat and optional microphone input, not phone-call mode. */
-#liveTalkBtn,.live-call-screen{display:none!important}
-</style>
-
-<style id="remsy-premium-chat">
-/* Final chat-only palette: graphite and silver, no blue theme bleed. */
-.window{background:linear-gradient(155deg,#171a20 0%,#0d1015 72%,#090b0f 100%)!important;border-color:#788493!important;box-shadow:0 28px 85px #000d,0 0 24px #aebdce18!important}
-.window-head{background:linear-gradient(110deg,#262b32,#15191f 68%,#20252c)!important;border-bottom-color:#aab5c333!important}
-.chat-body{background:radial-gradient(ellipse at 12% 0,#c7d2df0b,transparent 44%),#101318!important}
-.welcome{background:linear-gradient(135deg,#252b33,#171b21 75%)!important;border-color:#9ba8b833!important;color:#f1f3f6!important}
-.welcome-top{color:#f5f7fa!important}
-.welcome p{color:#c0c7d0!important}
-.message.bot{background:linear-gradient(145deg,#252b33,#171b21)!important;border-color:#8995a344!important;color:#f0f2f5!important}
-.message.user{background:linear-gradient(145deg,#e6ebf1,#9da9b8)!important;border-color:#f4f6f8!important;color:#10151b!important}
-.composer-wrap{background:linear-gradient(180deg,#15191f,#0d1015)!important;border-top-color:#aab5c32b!important}
-.composer{background:linear-gradient(145deg,#242a32,#12161c)!important;border-color:#8995a366!important}
-textarea{color:#f4f6f8!important}
-textarea::placeholder{color:#9ca7b4!important}
-.tool{color:#d6dde5!important}
-.send{background:linear-gradient(145deg,#f4f6f8,#aab5c2)!important;color:#10151b!important;box-shadow:0 0 14px #dce5ef22!important}
-.close,.new-chat{border-color:#9ba8b844!important;background:#ffffff0a!important;color:#e8edf2!important}
-.message-speak{color:#dce3eb!important;border-color:#aab5c333!important}
-</style>
-
-
-<style>
-/* Mobile landing cleanup: keep the brand, remove the stacked desktop navigation. */
-@media(max-width:760px){
-  .silver-dashboard{
-    width:calc(100% - 20px)!important;
-    margin:8px auto 22px!important;
-    grid-template-columns:minmax(0,1fr)!important;
-    gap:10px!important;
-  }
-  .silver-dashboard .sd-side{
-    min-height:0!important;
-    display:block!important;
-    padding:10px 13px 0!important;
-    border:0!important;
-    border-radius:14px 14px 0 0!important;
-    background:transparent!important;
-    box-shadow:none!important;
-    overflow:visible!important;
-  }
-  .silver-dashboard .sd-side-brand{
-    margin:0!important;
-    padding:3px 4px 12px!important;
-    border-bottom:1px solid rgba(210,216,224,.18)!important;
-  }
-  .silver-dashboard .sd-label,
-  .silver-dashboard .sd-link,
-  .silver-dashboard .sd-plan{display:none!important}
-  .silver-dashboard .sd-main{
-    padding:14px!important;
-    border-radius:17px!important;
-    border:1px solid rgba(210,216,224,.20)!important;
-    background:#0b0c0f!important;
-  }
-  .silver-dashboard .sd-topline{margin-bottom:16px!important}
-  .silver-dashboard .sd-hero{min-height:0!important;padding:22px 18px!important}
-  .silver-dashboard .sd-launch-card{padding:16px!important}
-  .silver-dashboard .sd-launch-button{min-height:44px!important}
-}
-</style>
