@@ -2815,6 +2815,15 @@ html,body{margin:0;min-height:100%;background:#1b1b1b!important;color:#e7e7e7!im
 .bnx-mobile-frame{height:auto;min-height:756px}
 @media(prefers-reduced-motion:reduce){.bnx-reference-apps .app-tile,.bnx-mobile-apps .app-tile{transition:none}}
 </style>
+
+<style id="bnx-reference-qa-cleanup-v3">
+/* Keep the chrome monogram transparent and preserve its restrained red slash. */
+.bnx-reference-brand img,.bnx-reference-emblem img{filter:none!important;background:transparent!important}
+/* The reference has no extra status strip outside the desktop/mobile panels. */
+.app-statusbar{display:none!important}
+/* On a phone, present the mobile workspace itself, not a stacked desktop mockup. */
+@media(max-width:560px){.bnx-desktop-frame{display:none!important}.bnx-reference-stage{display:block!important;max-width:420px!important}.bnx-mobile-frame{width:100%!important;margin:0 auto!important}}
+</style>
 </body>
 <!-- Browser preview QA: isolated module-navigation and hero text checks run from fresh page contexts. -->
 </html>
