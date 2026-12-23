@@ -557,6 +557,38 @@ test("admin profile save returns a controlled service error when business lookup
   });
 });
 
+test("admin profile save returns a controlled service error when the D1 batch fails", async () => {
+  const cookie = await loginCookie();
+  const failingDb = {
+    prepare(query) {
+      return {
+        bind() { return this; },
+        async first() { return { id: "business-2" }; }
+      };
+    },
+    async batch() { throw new Error("Synthetic D1 batch failure"); }
+  };
+
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      businessId: "business-2",
+      name: "Second Business",
+      description: "Profile batch failure test"
+    })
+  }), { ...admin, BOTNEXA_DB: failingDb });
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business profile could not be saved. Please try again."
+  });
+});
+
 function persistentBusinessDatabase() {
   const business = { id: "business-2", name: "Second Business", status: "active", created_at: "2026-01-01" };
   let profile = null;
