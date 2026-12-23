@@ -72,6 +72,8 @@ jobs:
             await desktop.locator(`#page-overview .app-tile[data-go="${item.target}"]`).click();
             const activePanel = await desktop.locator(".panel.active").getAttribute("id");
             moduleNavigation.push({ label: item.label, target: item.target, activePanel, passed: activePanel === `page-${item.target}` });
+            await desktop.locator("#workspaceHomeBack").click();
+            await desktop.locator("#page-overview .app-launcher").waitFor({ state: "visible" });
           }
           const adminHref = await desktop.locator("#page-overview .admin-tile").getAttribute("href");
           desktopInfo.moduleNavigation = moduleNavigation;
