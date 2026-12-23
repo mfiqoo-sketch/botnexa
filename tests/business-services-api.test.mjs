@@ -7,7 +7,7 @@ const origin = "https://botnexa-api.test";
 const businessId = "business-alpha";
 const serviceId = "service-123";
 
-function makeDatabase() {
+function makeDatabase(options = {}) {
   const calls = [];
   const now = Date.now();
   return {
@@ -30,7 +30,9 @@ function makeDatabase() {
             };
           }
           if (query.includes("FROM business_memberships")) {
-            return { user_id: "user-alpha", business_id: businessId, role: "owner" };
+            return options.membership === undefined
+              ? { user_id: "user-alpha", business_id: businessId, role: "owner" }
+              : options.membership;
           }
           if (query.includes("SELECT id FROM businesses")) return { id: businessId };
           return null;
@@ -52,9 +54,8 @@ function makeDatabase() {
   };
 }
 
-async function authenticatedRequest(path, method, body, headers = {}) {
+async function authenticatedRequest(path, method, body, headers = {}, db = makeDatabase(), accountAuthEnabled = true) {
   const token = createSessionToken();
-  const db = makeDatabase();
   const request = new Request(origin + path, {
     method,
     headers: {
@@ -65,7 +66,7 @@ async function authenticatedRequest(path, method, body, headers = {}) {
     ...(body === undefined ? {} : { body: JSON.stringify(body) })
   });
   return { response: await worker.fetch(request, {
-    ACCOUNT_AUTH_ENABLED: "true",
+    ...(accountAuthEnabled ? { ACCOUNT_AUTH_ENABLED: "true" } : {}),
     BOTNEXA_DB: db,
     // Authentication checks the hashed cookie; the mock returns an active,
     // verified session for this test token.
@@ -133,4 +134,87 @@ test("service API rejects unsupported methods", async () => {
     origin + "/account/businesses/" + businessId + "/services", { method: "PATCH" }
   ), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: makeDatabase() });
   assert.equal(response.status, 405);
+});
+
+
+test("services PUT updates only the selected active service in the selected business", async () => {
+  const { response, db } = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/services/" + serviceId,
+    "PUT",
+    { name: "Battery repair", description: "Testing and repair", price: "2500.50" }
+  );
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { success: true, serviceId });
+  const update = db.calls.find(call =>
+    call.kind === "run" && call.query.includes("UPDATE business_services SET name")
+  );
+  assert.ok(update);
+  assert.deepEqual(update.args.slice(0, 3), ["Battery repair", "Testing and repair", 250050]);
+  assert.deepEqual(update.args.slice(-2), [serviceId, businessId]);
+  assert.match(update.query, /WHERE id = \? AND business_id = \? AND active = 1/);
+});
+
+test("staff members can read services but cannot create, update, or deactivate them", async () => {
+  const db = makeDatabase({
+    membership: { user_id: "user-alpha", business_id: businessId, role: "staff" }
+  });
+  const { response, db: usedDb } = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/services",
+    "POST",
+    { name: "Restricted change", price: "100" },
+    {},
+    db
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "Business access denied." });
+  assert.equal(usedDb.calls.some(call => call.query.includes("INSERT INTO business_services")), false);
+  assert.equal(usedDb.calls.some(call => call.query.includes("UPDATE business_services")), false);
+});
+
+test("users without membership cannot access another business service records", async () => {
+  const db = makeDatabase({ membership: null });
+  const { response, db: usedDb } = await authenticatedRequest(
+    "/account/businesses/business-other/services",
+    "GET",
+    undefined,
+    {},
+    db
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "Business access denied." });
+  assert.equal(usedDb.calls.some(call => call.query.includes("FROM business_services")), false);
+});
+
+test("service price validation rejects negative, non-finite, and unsafe values before writes", async () => {
+  for (const price of ["-1", "NaN", "Infinity", "90071992547410"]) {
+    const { response, db } = await authenticatedRequest(
+      "/account/businesses/" + businessId + "/services",
+      "POST",
+      { name: "Invalid price", price }
+    );
+    assert.equal(response.status, 400, "price " + price);
+    assert.deepEqual(await response.json(), { error: "Invalid service price." });
+    assert.equal(db.calls.some(call => call.query.includes("INSERT INTO business_services")), false);
+  }
+});
+
+test("service API remains disabled by default before any database access", async () => {
+  let databaseCalls = 0;
+  const db = {
+    prepare() {
+      databaseCalls++;
+      throw new Error("Disabled account routes must not access D1.");
+    }
+  };
+  const { response } = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/services",
+    "GET",
+    undefined,
+    {},
+    db,
+    false
+  );
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "Account services are not enabled." });
+  assert.equal(databaseCalls, 0);
 });
