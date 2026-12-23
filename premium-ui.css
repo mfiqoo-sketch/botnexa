@@ -1215,3 +1215,28 @@ html,body,body:has(.app){
 .app #page-overview .app-tile strong{color:#e8eaec!important}
 .app #page-overview .app-tile .app-icon,.app #page-overview .app-tile .app-icon svg{color:#d5d9dd!important;stroke:#d5d9dd!important}
 @media(prefers-reduced-motion:reduce){.app .panel *,.app .panel *:before,.app .panel *:after{animation:none!important;transition:none!important}}
+
+
+/* Visual QA correction — improve hero contrast, mobile headline wrapping and chrome mark clarity. */
+.app #page-overview .bnx-hero-copy h1{
+  color:#eef0f2!important;-webkit-text-fill-color:#eef0f2!important;
+  opacity:1!important;text-shadow:none!important;
+}
+.app #page-overview .bnx-hero-copy h1 em{
+  color:#e3263e!important;-webkit-text-fill-color:#e3263e!important;
+  background:none!important;
+}
+.app #page-overview .bnx-hero-copy p{color:#aeb4ba!important;opacity:1!important}
+@media(max-width:800px){
+  .app #page-overview .bnx-hero-copy h1{
+    width:74%!important;max-width:74%!important;
+    font-size:clamp(28px,8vw,34px)!important;
+    line-height:1.06!important;letter-spacing:-.035em!important;
+    overflow-wrap:normal!important;word-break:normal!important;
+    text-wrap:balance!important;
+  }
+  .app #page-overview .bnx-hero-copy p{
+    width:72%!important;max-width:72%!important;
+    font-size:11px!important;line-height:1.45!important;
+  }
+}
