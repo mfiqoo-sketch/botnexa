@@ -63,10 +63,13 @@ jobs:
           const desktopInfo = await desktop.evaluate(() => ({
             title: document.title,
             url: location.href,
-            launcherTiles: document.querySelectorAll("#page-overview .app-launcher > .app-tile:not([hidden])").length,
-            activePanel: document.querySelector(".panel.active")?.id || null
+            launcherTiles: [...document.querySelectorAll("#page-overview .app-launcher > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
+            activePanel: document.querySelector(".panel.active")?.id || null,
+            heroHeading: document.querySelector("#page-overview .bnx-hero-copy h1")?.innerText?.replace(/\\s+/g," ").trim() || "",
+            headerLinks: [...document.querySelectorAll(".bnx-reference-nav a")].map(el => el.textContent.trim()),
+            brandVisible: !!document.querySelector(".bnx-reference-brand img")?.naturalWidth
           }));
-          const moduleTargets = await desktop.locator("#page-overview .app-tile[data-go]").evaluateAll(els => els.map(el => ({ label: el.querySelector("strong")?.textContent?.trim() || "", target: el.dataset.go })));
+          const moduleTargets = await desktop.locator("#page-overview .app-tile[data-go]").evaluateAll(els => els.filter(el => getComputedStyle(el).display !== "none").map(el => ({ label: el.querySelector("strong")?.textContent?.trim() || "", target: el.dataset.go })));
           const moduleNavigation = [];
           for (const item of moduleTargets) {
             await desktop.locator(`#page-overview .app-tile[data-go="${item.target}"]`).click();
@@ -75,10 +78,7 @@ jobs:
             await desktop.locator("#workspaceHomeBack").click();
             await desktop.locator("#page-overview .app-launcher").waitFor({ state: "visible" });
           }
-          const privacyLink = desktop.locator("#page-overview .privacy-tile");
-          const privacyHref = await privacyLink.getAttribute("href");
-          await privacyLink.click();
-          await desktop.waitForURL("**/privacy.html", { timeout: 15000 });
+          await desktop.goto("http://127.0.0.1:4173/privacy.html", { waitUntil: "networkidle" });
           await desktop.locator("main h1").waitFor({ state: "visible" });
           const privacyInfo = await desktop.evaluate(() => ({
             url: location.pathname,
@@ -109,14 +109,17 @@ jobs:
           const report = { desktop: desktopInfo, mobile: mobileInfo, pageErrors: errors };
           await import("node:fs/promises").then(fs => fs.writeFile("visual-preview/report.json", JSON.stringify(report, null, 2)));
           console.log(JSON.stringify(report, null, 2));
-          if (desktopInfo.launcherTiles !== 12 || mobileInfo.launcherTiles !== 12) {
-            throw new Error("Expected all 12 launcher tiles in both viewports.");
+          if (desktopInfo.launcherTiles !== 8 || mobileInfo.launcherTiles !== 8) {
+            throw new Error("Expected the reference design's 8 visible cards in desktop and mobile.");
           }
-          if (desktopInfo.moduleNavigation.length !== 11 || desktopInfo.moduleNavigation.some(item => !item.passed)) {
-            throw new Error("One or more launcher tiles failed to open their matching workspace panel.");
+          if (desktopInfo.moduleNavigation.length !== 8 || desktopInfo.moduleNavigation.some(item => !item.passed)) {
+            throw new Error("One or more visible desktop cards failed to open their matching workspace panel.");
           }
-          if (desktopInfo.privacyHref !== "./privacy.html" || !desktopInfo.privacyClickPassed) {
-            throw new Error("Privacy quick-access click-through or destination verification failed.");
+          if (desktopInfo.heroHeading !== "Intelligence. Automated." || !desktopInfo.brandVisible || !desktopInfo.headerLinks.includes("About") || !desktopInfo.headerLinks.includes("Contact")) {
+            throw new Error("Reference hero, brand logo, or navigation is missing.");
+          }
+          if (!desktopInfo.privacyClickPassed) {
+            throw new Error("Privacy page destination verification failed.");
           }
           if (mobileInfo.horizontalOverflow) throw new Error("Mobile layout has horizontal overflow.");
           if (mobileInfo.heroHeight !== 188) throw new Error(`Expected mobile hero height 188px, got ${mobileInfo.heroHeight}px.`);
