@@ -98,6 +98,7 @@ jobs:
           const mobileInfo = await mobile.evaluate(() => ({
             title: document.title,
             launcherTiles: [...document.querySelectorAll("#page-overview .app-launcher > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
+            visibleCards: [...document.querySelectorAll("#page-overview .app-launcher > .app-tile")].filter(el => getComputedStyle(el).display !== "none").map(el => el.querySelector("strong")?.textContent?.trim()),
             viewportWidth: innerWidth,
             documentWidth: document.documentElement.scrollWidth,
             horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
