@@ -129,8 +129,8 @@ jobs:
 
           # A single short, stateless request verifies a real provider round-trip.
           # It deliberately omits businessId so no customer conversation is written to D1.
-          live_chat_status=$(curl --silent --show-error --max-time 40 --output "$RUNNER_TEMP/worker-live-chat.json" --write-out "%{http_code}" \\
-            --header "Content-Type: application/json" \\
+          live_chat_status=$(curl --silent --show-error --max-time 40 --output "$RUNNER_TEMP/worker-live-chat.json" --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
             --data '{"messages":[{"role":"user","content":"Reply with exactly BOTNEXA_LIVE_AI_OK"}]}' "$WORKER_URL/api/chat")
           if [ "$live_chat_status" != "200" ] || ! jq -e '.reply | type == "string" and length > 0' "$RUNNER_TEMP/worker-live-chat.json" >/dev/null; then
             echo "::error::Live AI response test failed (HTTP $live_chat_status)."
