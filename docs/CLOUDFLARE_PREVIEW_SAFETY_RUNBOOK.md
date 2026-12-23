@@ -56,9 +56,9 @@ After the protected Preview is available:
 
 ## Observed automated Preview deployment
 
-Cloudflare's GitHub integration reported an automatic Preview deployment for PR #248, commit `a653b88ca461260955a35de49a0ed3e1f80e33d2`. This was not an intentional deployment initiated under this runbook's gates.
+Cloudflare's GitHub integration reported automatic Preview deployments for PR #248 (commit `a653b88ca461260955a35de49a0ed3e1f80e33d2`) and PR #250 (commit `e330df48b89be85737c4e6c2d7d6555eaf87b7a5`). These were not intentional deployments initiated under this runbook's gates.
 
-- Treat that Preview as unverified and do not use or share it.
+- Treat both automatically created Previews as unverified and do not use or share them.
 - Cloudflare Access protection has not been independently confirmed.
 - Preview-only Admin credentials have not been independently confirmed.
 - The Wrangler configuration separates Preview D1 and rate-limit namespaces, but that alone does not establish that the deployed Preview has the expected runtime bindings or secrets.
@@ -70,9 +70,9 @@ After verification, remove disposable test records from Preview D1 using a revie
 
 ## Current blockers
 
-- Access protection for the automatically created PR #248 Preview has not been independently verified.
-- Preview-only Admin credentials have not been configured or verified.
-- Runtime Preview bindings have not been independently verified.
+- Access protection for the automatically created PR #248 and PR #250 Previews has not been independently verified.
+- Preview-only Admin credentials have not been configured or verified for either automatic Preview.
+- Runtime Preview bindings have not been independently verified for either automatic Preview.
 - No live Admin/D1 round-trip has been performed.
 
 ## Release rule
