@@ -2590,6 +2590,22 @@ html,body{background:#171717!important}
 .bnx-desktop-frame,.bnx-mobile-frame{background:#090909!important}
 .bnx-reference-apps .app-tile,.bnx-mobile-apps .app-tile{border:1px solid #626262!important}
 .bnx-mobile-apps .app-tile{border-width:1px!important}
+
+/* Verified visual-audit fix: override legacy premium-ui icon container styling. */
+html body .app #page-overview .bnx-reference-apps .app-tile .app-icon,
+html body .app #page-overview .bnx-mobile-apps .app-tile .app-icon{
+  border:0!important;border-radius:0!important;outline:0!important;
+  background:transparent!important;box-shadow:none!important;
+  color:#c9cbd0!important;-webkit-text-fill-color:#c9cbd0!important;
+}
+html body .app #page-overview .bnx-reference-apps .app-tile .app-icon svg,
+html body .app #page-overview .bnx-mobile-apps .app-tile .app-icon svg,
+html body .app #page-overview .bnx-reference-apps .app-tile .app-icon svg *,
+html body .app #page-overview .bnx-mobile-apps .app-tile .app-icon svg *{
+  border:0!important;outline:0!important;background:transparent!important;
+  box-shadow:none!important;color:#c9cbd0!important;
+  stroke:#c9cbd0!important;fill:none!important;filter:none!important;
+}
 </style>
 <!-- Single consolidated BotNexa reference stylesheet; previous override layers removed. -->
 </body>
