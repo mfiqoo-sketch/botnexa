@@ -403,3 +403,14 @@ test("admin logout rejects non-POST methods", async () => {
   assert.equal(response.status, 405);
   assert.deepEqual(await response.json(), { error: "Method not allowed." });
 });
+
+test("Admin dashboard rejects non-GET methods for both route forms", async () => {
+  for (const [path, method] of [["/admin", "POST"], ["/admin/", "PATCH"]]) {
+    const response = await worker.fetch(new Request("https://botnexa.test" + path, {
+      method
+    }), admin);
+
+    assert.equal(response.status, 405);
+    assert.deepEqual(await response.json(), { error: "Method not allowed." });
+  }
+});

@@ -1763,6 +1763,10 @@ export default {
       return page(customizationPage());
     }
 
+    if ((path === "/admin" || path === "/admin/") && method !== "GET") {
+      return json({ error: "Method not allowed." }, 405);
+    }
+
     if (path === "/admin" || path === "/admin/") {
       if (!await loggedIn(request, env)) return page(loginPage());
       return page(dashboard());
