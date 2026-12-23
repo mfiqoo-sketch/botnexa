@@ -1403,3 +1403,22 @@ html,body,body:has(.app){
   box-shadow:0 6px 16px #0008!important;
   outline-color:#c8cdd2!important;
 }
+
+
+/* Silver Nexus QA v2: cover keyboard focus-within on nested utility-card links. */
+.app #page-overview .app-launcher>.app-tile:nth-child(n+9):hover,
+.app #page-overview .app-launcher>.app-tile:nth-child(n+9):focus,
+.app #page-overview .app-launcher>.app-tile:nth-child(n+9):focus-visible,
+.app #page-overview .app-launcher>.app-tile:nth-child(n+9):focus-within{
+  border-color:#c8cdd2!important;
+  background:#151719!important;
+  box-shadow:0 6px 16px #0008!important;
+  outline:2px solid transparent!important;
+  outline-offset:2px!important;
+}
+.app #page-overview .app-launcher>.app-tile:nth-child(n+9) :focus,
+.app #page-overview .app-launcher>.app-tile:nth-child(n+9) :focus-visible{
+  outline:2px solid #c8cdd2!important;
+  outline-offset:2px!important;
+  box-shadow:none!important;
+}
