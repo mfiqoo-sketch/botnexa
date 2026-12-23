@@ -1422,3 +1422,43 @@ html,body,body:has(.app){
   outline-offset:2px!important;
   box-shadow:none!important;
 }
+
+
+/* Silver Nexus QA v3: isolate the Quick Access caption from inherited tile pseudo-element styling. */
+.app #page-overview .app-launcher>.app-tile:nth-child(9)::before{
+  content:"QUICK ACCESS"!important;
+  display:block!important;
+  position:absolute!important;
+  inset:auto!important;
+  left:0!important;
+  top:-18px!important;
+  width:max-content!important;
+  height:auto!important;
+  min-width:0!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+  color:#9da3a9!important;
+  font:700 9px/1 Inter,system-ui,Arial,sans-serif!important;
+  letter-spacing:.16em!important;
+  white-space:nowrap!important;
+  transform:none!important;
+  filter:none!important;
+  opacity:1!important;
+  pointer-events:none!important;
+  z-index:10!important;
+}
+.app #page-overview .app-launcher>.app-tile:nth-child(9):hover::before,
+.app #page-overview .app-launcher>.app-tile:nth-child(9):focus::before,
+.app #page-overview .app-launcher>.app-tile:nth-child(9):focus-visible::before,
+.app #page-overview .app-launcher>.app-tile:nth-child(9):focus-within::before{
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+}
