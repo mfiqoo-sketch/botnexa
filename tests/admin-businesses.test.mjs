@@ -212,6 +212,33 @@ test("admin saves the profile to the explicitly selected business", async () => 
   ]);
 });
 
+test("saving a business profile preserves its existing Active or Inactive status", async () => {
+  const cookie = await loginCookie();
+  const db = database();
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      businessId: "business-2",
+      name: "Second Business Updated",
+      description: "Profile edit must not change activation state."
+    })
+  }), { ...admin, BOTNEXA_DB: db });
+
+  assert.equal(response.status, 200);
+  const businessUpdate = db.statements.find(statement =>
+    statement.query.includes("UPDATE businesses SET name")
+  );
+  assert.ok(businessUpdate);
+  assert.match(businessUpdate.query, /UPDATE businesses SET name = \? WHERE id = \?/);
+  assert.doesNotMatch(businessUpdate.query, /status\s*=/i);
+  assert.deepEqual(businessUpdate.args, ["Second Business Updated", "business-2"]);
+});
+
 test("admin cannot save a profile for a business that does not exist", async () => {
   const cookie = await loginCookie();
   const db = database();
