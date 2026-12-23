@@ -337,8 +337,8 @@ function customizationPage() {
    <label><input id="animations" type="checkbox"> Enable website animations</label>
    <h2>Branding</h2><label for="logoUrl">Logo image URL (HTTPS)</label><input id="logoUrl" type="url" maxlength="500" placeholder="Add your BotNexa logo URL later">
    <small>Logo upload and visual preview will be added in a later stage.</small>
-   <h2>REMSY defaults</h2><label for="aiLanguage">Default reply language</label><select id="aiLanguage"><option value="auto">Automatic</option><option value="ur">Urdu</option><option value="en">English</option><option value="ur-en">Urdu + English</option></select>
-   <label for="aiInstructions">Global instructions for REMSY</label><textarea id="aiInstructions" maxlength="2000" placeholder="Optional platform-wide guidance for REMSY"></textarea>
+   <h2>Emmy defaults</h2><label for="aiLanguage">Default reply language</label><select id="aiLanguage"><option value="auto">Automatic</option><option value="ur">Urdu</option><option value="en">English</option><option value="ur-en">Urdu + English</option></select>
+   <label for="aiInstructions">Global instructions for Emmy</label><textarea id="aiInstructions" maxlength="2000" placeholder="Optional platform-wide guidance for Emmy"></textarea>
    <div class="note"><small>These are platform-wide defaults. Individual businesses will not be able to edit this panel. Business-specific profile instructions remain separate.</small></div>
    <button id="saveSettings" type="submit">Save Global Settings</button>
    <p id="status" role="status" aria-live="polite">Loading settings…</p>
@@ -415,7 +415,7 @@ function dashboard() {
   @media(max-width:640px){body{padding:12px 10px}main{border-radius:16px}.row{grid-template-columns:1fr}}
   </style><body>
   <main><h2>BotNexa · Business Admin</h2><p><a href="/admin/customization">⚙ Super Admin · Global Customization</a></p>
-  <p class="muted">Create and manage separate business profiles. REMSY uses the selected profile when customers open its dedicated chat link.</p>
+  <p class="muted">Create and manage separate business profiles. Emmy uses the selected profile when customers open its dedicated chat link.</p>
   <section class="panel" aria-labelledby="business-list-title">
    <h3 id="business-list-title">Your business profiles</h3>
    <label for="businessSelect">Select a business</label><select id="businessSelect"><option value="">Loading businesses…</option></select>
@@ -449,7 +449,7 @@ function dashboard() {
    <label for="pricing">Pricing</label><textarea id="pricing" maxlength="3000" placeholder="Prices or write: Contact us for a quote"></textarea>
    <label for="faq">Frequently asked questions</label><textarea id="faq" maxlength="5000" placeholder="Question: … Answer: …"></textarea>
    <label for="contact">Contact details</label><textarea id="contact" maxlength="2000" placeholder="Phone, email, address, opening hours"></textarea>
-   <label for="instructions">Extra instructions for REMSY</label><textarea id="instructions" maxlength="3000" placeholder="Preferred language, service area, rules for customer replies"></textarea>
+   <label for="instructions">Extra instructions for Emmy</label><textarea id="instructions" maxlength="3000" placeholder="Preferred language, service area, rules for customer replies"></textarea>
    <div class="row"><button type="submit" id="save">Save Business Profile</button><button type="button" id="exportProfile" class="secondary" disabled>Download Profile Backup</button><button type="button" id="importProfile" class="secondary" disabled>Restore Profile Backup</button><input id="profileBackupFile" type="file" accept="application/json,.json" hidden></div>
   </form>
   <p id="status" role="status" aria-live="polite">Loading business profiles…</p>
@@ -513,7 +513,7 @@ function dashboard() {
       document.getElementById("conversationHeading").textContent="Conversation · "+safeDate(data.conversation?.created_at);
       for(const message of (Array.isArray(data.messages)?data.messages:[])){
         const card=document.createElement("div");card.className="panel";
-        const heading=document.createElement("strong");heading.textContent=(message.role==="user"?"Customer":"REMSY")+" · "+safeDate(message.created_at);
+        const heading=document.createElement("strong");heading.textContent=(message.role==="user"?"Customer":"Emmy")+" · "+safeDate(message.created_at);
         const body=document.createElement("p");body.textContent=message.content;body.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;color:#e5eaf0;font-size:13px;line-height:1.6";
         card.append(heading,body);conversationMessages.append(card);
       }
