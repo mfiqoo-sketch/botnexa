@@ -299,3 +299,7 @@ body,.site,.site *{
  .reference-app{min-height:132px!important;padding:14px 12px!important}
  .reference-app .app-glyph{width:31px!important;height:31px!important}
 }
+
+#installStatus:empty{display:none!important}
+#installStatus:not(:empty){display:block!important;margin:9px 0 0!important;color:#aeb0b2!important;font-size:11px!important;line-height:1.4!important}
+@media(max-width:760px){#installStatus:not(:empty){text-align:center!important}}
