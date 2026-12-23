@@ -109,3 +109,12 @@ The PR #229 source change is merged, validated, deployed, and covered by the aut
 - PR validation run #51213590387 completed successfully, including the Admin session test step and all subsequent repository validation steps.
 - Test-only change: no Worker runtime, schema, secrets, account gate, or production data changes.
 - Admin logout's existing CSRF behavior is now regression-tested. This does not add server-side revocation for a copied stateless Admin cookie.
+
+## Admin dashboard HTTP-method guard — PR #231
+
+- PR #231 merged to main as `593e0f8b4c32daee420a3e7314bdeaee3342741a`.
+- Both `/admin` and `/admin/` now explicitly accept GET only; other methods return HTTP 405 before session-page rendering.
+- Regression test covers POST on `/admin` and PATCH on `/admin/`.
+- PR validation run #51213737859 completed successfully.
+- Post-merge Worker deployment, website publishing and full validation workflows were triggered for the merge commit and were queued at the time this audit entry was written. Do not mark the runtime change fully deployed until those post-merge workflows and live Worker/D1 smoke tests pass.
+- No schema, secrets, account gate, or production data changes.
