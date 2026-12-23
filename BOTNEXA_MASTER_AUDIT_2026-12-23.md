@@ -82,3 +82,6 @@ Additional static review performed against the current `main` tree on 2026-12-23
 
 ## Verification boundary
 No live D1 migration was run as part of this audit. No account flag was enabled. No email provider, paid domain, billing provider or external outreach was activated. No physical-device visual test was performed.
+
+
+- **Admin profile-update Origin guard regression coverage merged:** PR #228 was merged as `d6fa276a42ab4c02a2603a9e86adb6f85770bd28`. Tests cover both missing and foreign Origin headers and assert HTTP 403 before any D1 call. GitHub validation run #51212518017 completed successfully. This was test-only; Worker runtime, schema and secrets were unchanged. The merge triggered new validation, website publishing and Pages deployment workflows; these post-merge workflows were queued at the time of this audit update.
