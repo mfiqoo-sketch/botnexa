@@ -2636,4 +2636,16 @@ html body .app #page-overview .bnx-mobile-apps .app-tile .app-icon svg *{
 #page-overview.panel.active{animation:none!important;opacity:1!important;transform:none!important}
 </style>
 <!-- Browser preview QA: isolated module-navigation and hero text checks run from fresh page contexts. -->
+
+<style id="bnx-final-device-card-visibility">
+/* Keep device-specific eight-card sets as the final cascade authority. */
+html body .app .bnx-desktop-frame .bnx-reference-apps > .app-tile[data-go="services"],
+html body .app .bnx-desktop-frame .bnx-reference-apps > .app-tile[data-go="settings"] {
+  display:none!important;
+}
+html body .app .bnx-mobile-frame .bnx-mobile-apps > .app-tile[data-go="inventory"],
+html body .app .bnx-mobile-frame .bnx-mobile-apps > .app-tile[data-go="ai-studio"] {
+  display:none!important;
+}
+</style>
 </html>
