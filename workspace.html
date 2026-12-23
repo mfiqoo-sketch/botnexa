@@ -2656,4 +2656,16 @@ html body .bnx-reference-apps > .app-tile[data-go="settings"] { display:none!imp
 html body .bnx-mobile-apps > .app-tile[data-go="inventory"],
 html body .bnx-mobile-apps > .app-tile[data-go="ai-studio"] { display:none!important; }
 </style>
+
+<style id="bnx-device-card-visibility-specificity-fix">
+/* Outrank the legacy #page-overview nth-child display rule. */
+html body #page-overview .app-launcher.bnx-reference-apps > .app-tile[data-go="services"],
+html body #page-overview .app-launcher.bnx-reference-apps > .app-tile[data-go="settings"] {
+  display:none!important;
+}
+html body .bnx-mobile-frame .bnx-mobile-apps > .app-tile[data-go="inventory"],
+html body .bnx-mobile-frame .bnx-mobile-apps > .app-tile[data-go="ai-studio"] {
+  display:none!important;
+}
+</style>
 </html>
