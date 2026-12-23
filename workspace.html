@@ -2828,51 +2828,7 @@ html,body{background:#080808!important}
  .bnx-mobile-frame{display:flex!important;width:100%!important;margin:0 auto!important}
 }
 </style>
-
-<style id="bnx-reference-qa-cleanup-v3">
-/* Keep the chrome monogram transparent and preserve its restrained red slash. */
-.bnx-reference-brand img,.bnx-reference-emblem img{filter:none!important;background:transparent!important}
-/* The reference has no extra status strip outside the desktop/mobile panels. */
-.app-statusbar{display:none!important}
-/* On a phone, present the mobile workspace itself, not a stacked desktop mockup. */
-@media(max-width:560px){.bnx-desktop-frame{display:none!important}.bnx-reference-stage{display:block!important;max-width:420px!important}.bnx-mobile-frame{width:100%!important;margin:0 auto!important}}
-</style>
-
-<style id="bnx-reference-match-v4">
-html,body{background:#080808!important}
-.main{background:#080808!important;padding:50px 4.7vw!important}
-.bnx-reference-stage{max-width:1392px!important;grid-template-columns:minmax(0,2.65fr) minmax(0,1fr)!important;gap:44px!important}
-.bnx-desktop-frame{background:#080808!important;border:1px solid #222!important;border-radius:15px!important;padding:25px 70px 58px!important}
-.bnx-reference-copy h1{font-family:Arial,Helvetica,sans-serif!important;font-size:clamp(58px,5.45vw,82px)!important;letter-spacing:-2.6px!important;line-height:1.02!important;color:#eee!important}
-.bnx-reference-emblem img{filter:none!important}
-.bnx-reference-apps .app-tile{border:1.5px solid #555!important;border-radius:10px!important;background:#090909!important}
-.bnx-reference-apps .app-icon{width:30px!important;height:30px!important;border:1px solid #777!important;border-radius:3px!important;color:#bfc1c4!important}
-.bnx-reference-apps .app-icon svg{width:23px!important;height:23px!important}
-.bnx-reference-apps .app-tile strong{font-size:15px!important}
-.bnx-mobile-frame{background:#080808!important;border:2px solid #555!important;border-radius:48px!important}
-.bnx-mobile-header .bnx-reference-brand img,.bnx-reference-brand img{filter:none!important}
-.bnx-mobile-apps .app-tile{border:1.5px solid #555!important;border-radius:10px!important;background:#090909!important}
-.bnx-mobile-apps .app-icon{width:30px!important;height:30px!important;border:1px solid #d71936!important;border-radius:4px!important;color:#d71936!important}
-.bnx-mobile-apps .app-icon svg{width:24px!important;height:24px!important}
-.bnx-mobile-apps .app-tile strong{font-size:14px!important}
-.bnx-mobile-apps .bnx-status-dot{width:8px!important;height:8px!important}
-@media(max-width:1180px){.main{padding:28px 20px!important}.bnx-desktop-frame{padding:22px 30px 40px!important}.bnx-reference-copy h1{font-size:clamp(45px,5vw,68px)!important}}
-@media(max-width:900px){.bnx-reference-stage{grid-template-columns:1fr!important;max-width:650px!important}.bnx-mobile-frame{width:min(100%,344px)!important}}
-@media(max-width:560px){
- html,body{background:#080808!important}
- .main{padding:12px!important}
- .bnx-desktop-frame{display:none!important}
- .bnx-reference-stage{display:block!important;width:100%!important;max-width:420px!important;margin:0 auto!important}
- .bnx-mobile-frame{display:flex!important;width:100%!important;height:auto!important;min-height:756px!important;margin:0 auto!important;padding:45px 18px 16px!important;border-radius:48px!important}
- .bnx-mobile-hero{padding:35px 0 28px!important}
- .bnx-mobile-hero h2{font-size:clamp(30px,8vw,39px)!important;line-height:1.06!important;letter-spacing:-.9px!important}
- .bnx-mobile-hero p{font-size:13px!important;line-height:1.35!important}
- .bnx-mobile-apps{gap:10px!important}
- .bnx-mobile-apps .app-tile{min-height:110px!important;padding:12px 13px 10px!important}
- .bnx-mobile-apps .app-tile strong{margin-top:15px!important;font-size:14px!important}
- .bnx-mobile-apps .app-icon{width:30px!important;height:30px!important}
-}
-</style>
+<!-- Single consolidated BotNexa reference stylesheet; previous override layers removed. -->
 </body>
 <!-- Browser preview QA: isolated module-navigation and hero text checks run from fresh page contexts. -->
 </html>
