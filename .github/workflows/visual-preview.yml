@@ -60,6 +60,7 @@ jobs:
           const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
           desktop.on("pageerror", error => errors.push("desktop: " + error.message));
           await desktop.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
+          await desktop.waitForTimeout(450); // Allow the .panel.active entrance animation to finish before visual capture.
           await desktop.screenshot({ path: "visual-preview/desktop.png", fullPage: true });
           const desktopInfo = await desktop.evaluate(() => ({
             title: document.title,
@@ -109,6 +110,7 @@ jobs:
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           mobile.on("pageerror", error => errors.push("mobile: " + error.message));
           await mobile.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
+          await mobile.waitForTimeout(450);
           await mobile.screenshot({ path: "visual-preview/mobile.png", fullPage: true });
           const mobileInfo = await mobile.evaluate(() => ({
             title: document.title,
@@ -139,6 +141,9 @@ jobs:
           }
           if (desktopInfo.moduleNavigation.length !== 10 || desktopInfo.moduleNavigation.some(item => !item.passed)) {
             throw new Error("One or more visible desktop cards failed to open their matching workspace panel.");
+          }
+          if (Number(desktopInfo.visualStyles?.["#page-overview"]?.opacity || 0) < 0.99) {
+            throw new Error("Desktop overview entrance animation did not settle before visual capture.");
           }
           if (desktopInfo.heroHeading !== "Intelligence. Automated." || !desktopInfo.brandVisible || !desktopInfo.headerLinks.includes("About") || !desktopInfo.headerLinks.includes("Contact")) {
             throw new Error("Reference hero, brand logo, or navigation is missing.");
