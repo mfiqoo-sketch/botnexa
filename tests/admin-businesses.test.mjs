@@ -305,3 +305,36 @@ test("admin business creation rejects missing and foreign Origin before any D1 a
 
   assert.equal(databaseCalls, 0);
 });
+
+
+test("admin profile update rejects missing and foreign Origin before any D1 access", async () => {
+  const cookie = await loginCookie();
+  let databaseCalls = 0;
+  const guardedDb = {
+    prepare() {
+      databaseCalls++;
+      throw new Error("Rejected cross-origin profile writes must not query D1.");
+    }
+  };
+
+  for (const origin of [null, "https://attacker.example"]) {
+    const headers = {
+      Cookie: cookie,
+      "Content-Type": "application/json"
+    };
+    if (origin) headers.Origin = origin;
+    const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        businessId: "business-2",
+        name: "Blocked Profile Update"
+      })
+    }), { ...admin, BOTNEXA_DB: guardedDb });
+
+    assert.equal(response.status, 403);
+    assert.deepEqual(await response.json(), { error: "Request origin is not allowed." });
+  }
+
+  assert.equal(databaseCalls, 0);
+});
