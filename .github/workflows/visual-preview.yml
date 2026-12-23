@@ -63,9 +63,9 @@ jobs:
           const desktopInfo = await desktop.evaluate(() => ({
             title: document.title,
             url: location.href,
-            launcherTiles: [...document.querySelectorAll("#page-overview .app-launcher > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
+            launcherTiles: [...document.querySelectorAll("#page-overview .bnx-reference-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
             activePanel: document.querySelector(".panel.active")?.id || null,
-            heroHeading: document.querySelector("#page-overview .bnx-hero-copy h1")?.innerText?.replace(/\\s+/g," ").trim() || "",
+            heroHeading: document.querySelector("#page-overview .bnx-reference-copy h1")?.innerText?.replace(/\\s+/g," ").trim() || "",
             headerLinks: [...document.querySelectorAll(".bnx-reference-nav a")].map(el => el.textContent.trim()),
             brandVisible: !!document.querySelector(".bnx-reference-brand img")?.naturalWidth
           }));
@@ -75,8 +75,8 @@ jobs:
             await desktop.locator(`#page-overview .app-tile[data-go="${item.target}"]`).click();
             const activePanel = await desktop.locator(".panel.active").getAttribute("id");
             moduleNavigation.push({ label: item.label, target: item.target, activePanel, passed: activePanel === `page-${item.target}` });
-            await desktop.locator("#workspaceHomeBack").click();
-            await desktop.locator("#page-overview .app-launcher").waitFor({ state: "visible" });
+            await desktop.reload({ waitUntil: "networkidle" });
+            await desktop.locator("#page-overview .bnx-reference-apps").waitFor({ state: "visible" });
           }
           await desktop.goto("http://127.0.0.1:4173/privacy.html", { waitUntil: "networkidle" });
           await desktop.locator("main h1").waitFor({ state: "visible" });
@@ -97,13 +97,13 @@ jobs:
           await mobile.screenshot({ path: "visual-preview/mobile.png", fullPage: true });
           const mobileInfo = await mobile.evaluate(() => ({
             title: document.title,
-            launcherTiles: [...document.querySelectorAll("#page-overview .app-launcher > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
+            launcherTiles: [...document.querySelectorAll(".bnx-mobile-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
             visibleCards: [...document.querySelectorAll("#page-overview .app-launcher > .app-tile")].filter(el => getComputedStyle(el).display !== "none").map(el => el.querySelector("strong")?.textContent?.trim()),
             viewportWidth: innerWidth,
             documentWidth: document.documentElement.scrollWidth,
             horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
-            heroHeight: Math.round(document.querySelector("#page-overview .bnx-hero")?.getBoundingClientRect().height || 0),
-            logoLoaded: (document.querySelector("#page-overview .bnx-brand-orbit img")?.naturalWidth || 0) > 0
+            heroHeight: Math.round(document.querySelector(".bnx-mobile-hero")?.getBoundingClientRect().height || 0),
+            logoLoaded: (document.querySelector(".bnx-mobile-header .bnx-reference-brand img")?.naturalWidth || 0) > 0
           }));
           await browser.close();
           const report = { desktop: desktopInfo, mobile: mobileInfo, pageErrors: errors };
