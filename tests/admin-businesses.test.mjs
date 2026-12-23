@@ -49,6 +49,10 @@ function database() {
         args: [],
         bind(...args) { this.args = args; return this; },
         async run() {
+          if (query.includes("UPDATE businesses SET status = ?")) {
+            schemaStatements.push(query);
+            return { success: true, meta: { changes: 1 } };
+          }
           schemaStatements.push(query);
           return { success: true };
         },
