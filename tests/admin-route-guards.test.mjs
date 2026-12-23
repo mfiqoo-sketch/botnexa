@@ -64,3 +64,72 @@ test("Admin page and logout routes reject unsupported methods", async () => {
     assert.equal(response.status, 405, path);
   }
 });
+
+
+async function signedAdminCookie(payload) {
+  const encoded = btoa(JSON.stringify(payload));
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(admin.ADMIN_PASSWORD),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signatureBytes = new Uint8Array(await crypto.subtle.sign(
+    "HMAC", key, new TextEncoder().encode(encoded)
+  ));
+  const signature = btoa(String.fromCharCode(...signatureBytes))
+    .replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "");
+  return "bn_admin=" + encoded + "." + signature;
+}
+
+async function requestProtectedAdmin(cookie) {
+  return worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+    headers: { Cookie: cookie }
+  }), admin);
+}
+
+test("Admin rejects a tampered session signature", async () => {
+  const valid = await signedAdminCookie({
+    user: admin.ADMIN_USERNAME,
+    iat: Date.now(),
+    exp: Date.now() + 8 * 60 * 60 * 1000
+  });
+  const [name, value] = valid.split("=");
+  const [payload, signature] = value.split(".");
+  const changed = signature[0] === "A" ? "B" : "A";
+  const response = await requestProtectedAdmin(name + "=" + payload + "." + changed + signature.slice(1));
+  assert.equal(response.status, 401);
+});
+
+test("Admin rejects duplicate session cookies instead of choosing one", async () => {
+  const valid = await signedAdminCookie({
+    user: admin.ADMIN_USERNAME,
+    iat: Date.now(),
+    exp: Date.now() + 8 * 60 * 60 * 1000
+  });
+  const response = await requestProtectedAdmin("bn_admin=invalid; " + valid);
+  assert.equal(response.status, 401);
+});
+
+test("Admin rejects a correctly signed but expired session", async () => {
+  const now = Date.now();
+  const expired = await signedAdminCookie({
+    user: admin.ADMIN_USERNAME,
+    iat: now - 9 * 60 * 60 * 1000,
+    exp: now - 60 * 60 * 1000
+  });
+  const response = await requestProtectedAdmin(expired);
+  assert.equal(response.status, 401);
+});
+
+test("Admin rejects a correctly signed session issued in the future", async () => {
+  const now = Date.now();
+  const future = await signedAdminCookie({
+    user: admin.ADMIN_USERNAME,
+    iat: now + 60 * 1000,
+    exp: now + 9 * 60 * 60 * 1000
+  });
+  const response = await requestProtectedAdmin(future);
+  assert.equal(response.status, 401);
+});
