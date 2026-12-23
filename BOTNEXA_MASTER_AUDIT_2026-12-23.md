@@ -118,3 +118,11 @@ The PR #229 source change is merged, validated, deployed, and covered by the aut
 - PR validation run #51213737859 completed successfully.
 - Post-merge Worker deployment, website publishing and full validation workflows were triggered for the merge commit and were queued at the time this audit entry was written. Do not mark the runtime change fully deployed until those post-merge workflows and live Worker/D1 smoke tests pass.
 - No schema, secrets, account gate, or production data changes.
+
+### PR #231 final release verification addendum
+
+The queued post-merge workflows for PR #231 subsequently completed:
+- Full Validation run #997 passed.
+- Cloudflare Worker deployment run #96 passed, including the live Worker and D1 smoke-test step.
+- The PR #231 website publishing run #531 was cancelled when the newer audit-document commit superseded it; the later audit-document commit's Pages publishing workflow completed separately.
+- The dashboard method guard is therefore verified in source, CI and the deployed Worker. No website asset or UI files changed in PR #231.
