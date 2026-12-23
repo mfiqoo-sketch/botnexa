@@ -35,9 +35,10 @@ jobs:
           node-version: 22
 
       - name: Install Chromium test browser
+        timeout-minutes: 8
         run: |
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          npm install --no-save --prefer-offline playwright
+          npx playwright install chromium
 
       - name: Start local static preview
         run: |
