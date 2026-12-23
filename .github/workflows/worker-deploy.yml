@@ -11,7 +11,6 @@ on:
       - "account-security.js"
       - "wrangler.jsonc"
       - ".github/workflows/worker-deploy.yml"
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,17 +19,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Restrict manual production deployments to main
-        if: github.event_name == 'workflow_dispatch'
-        env:
-          DEPLOY_REF: ${{ github.ref }}
-        run: |
-          if [ "$DEPLOY_REF" != "refs/heads/main" ]; then
-            echo "::error::Manual Production deployment is permitted only from the main branch."
-            exit 1
-          fi
-          echo "Manual deployment branch check passed: main."
-
       - name: Check out repository
         uses: actions/checkout@v4
 
