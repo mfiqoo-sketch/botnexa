@@ -943,6 +943,9 @@ html,body{background:#090909!important;color:#eceef0!important}
  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
  gap:12px!important;
 }
+/* Reference card selection: desktop keeps 1–4 and 6–9 */
+#page-overview .app-launcher>.app-tile:nth-child(5),
+#page-overview .app-launcher>.app-tile:nth-child(n+10){display:none!important}
 #page-overview .app-tile{
  position:relative!important;display:flex!important;flex-direction:column!important;
  align-items:flex-start!important;justify-content:space-between!important;
@@ -1010,6 +1013,11 @@ html,body{background:#090909!important;color:#eceef0!important}
  #page-overview .app-launcher{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
  #page-overview .app-tile{min-height:92px!important;padding:11px!important}
  #page-overview .app-tile[data-go="inventory"],#page-overview .app-tile[data-go="ai-studio"]{display:none!important}
+ #page-overview .app-launcher>.app-tile:nth-child(4),
+ #page-overview .app-launcher>.app-tile:nth-child(6),
+ #page-overview .app-launcher>.app-tile:nth-child(n+11){display:none!important}
+ #page-overview .app-launcher>.app-tile:nth-child(5),
+ #page-overview .app-launcher>.app-tile:nth-child(10){display:flex!important}
  #page-overview .app-tile[data-go="services"],#page-overview .app-tile[data-go="settings"]{display:flex!important}
 }
 @media(max-width:420px){
