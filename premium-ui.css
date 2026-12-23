@@ -1076,3 +1076,71 @@ html,body,body:has(.app){
   .silver-dashboard{padding:0 10px!important}
   .silver-dashboard .sd-main{padding:17px 12px!important}
 }
+
+
+/* Reference layout phase 2 — exact launcher hierarchy */
+#page-overview .bnx-hero{
+ position:relative!important;display:grid!important;
+ grid-template-columns:minmax(0,1fr) minmax(260px,.78fr)!important;
+ align-items:center!important;min-height:300px!important;
+ padding:30px 0!important;overflow:hidden!important;
+}
+#page-overview .bnx-brand-lockup{
+ position:absolute!important;right:2%!important;top:50%!important;
+ transform:translateY(-50%)!important;z-index:1!important;
+ width:min(34%,360px)!important;display:block!important;
+}
+#page-overview .bnx-brand-word{display:none!important}
+#page-overview .bnx-brand-orbit{
+ width:100%!important;aspect-ratio:1!important;max-width:340px!important;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+}
+#page-overview .bnx-brand-orbit img{
+ width:100%!important;height:100%!important;object-fit:contain!important;
+ filter:drop-shadow(0 8px 22px #000)!important;
+}
+#page-overview .bnx-hero-copy{position:relative!important;z-index:2!important;max-width:720px!important}
+#page-overview .bnx-kicker{color:#aaa!important;letter-spacing:.12em!important}
+#page-overview .bnx-live-dot{background:#e3263e!important;box-shadow:0 0 8px #e3263e!important}
+#page-overview .bnx-hero-copy h1{
+ font-size:clamp(42px,6vw,84px)!important;line-height:.98!important;
+ letter-spacing:-.06em!important;max-width:760px!important;
+}
+#page-overview .bnx-hero-copy p{max-width:650px!important;font-size:15px!important}
+#page-overview .bnx-motion-line{display:none!important}
+#page-overview .bnx-app-heading{margin:18px 0 12px!important}
+#page-overview .app-launcher{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:12px!important;
+}
+#page-overview .app-tile{
+ position:relative!important;min-height:112px!important;padding:16px!important;
+ display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+ justify-content:space-between!important;background:#0c0c0c!important;
+ border:1px solid #777!important;border-radius:8px!important;box-shadow:none!important;
+}
+#page-overview .app-tile small,#page-overview .app-tile i{display:none!important}
+#page-overview .app-tile:after{
+ content:"";position:absolute;right:13px;top:13px;width:7px;height:7px;
+ border-radius:50%;background:#e3263e;box-shadow:0 0 8px #e3263e;
+}
+#page-overview .app-tile .app-icon{
+ width:30px!important;height:30px!important;background:transparent!important;
+ border:0!important;color:#d8dadd!important;padding:0!important;
+}
+#page-overview .app-tile .app-icon svg{width:25px!important;height:25px!important;stroke:#d8dadd!important}
+#page-overview .app-tile strong{font-size:15px!important;font-weight:500!important;color:#eee!important}
+#page-overview .app-tile:hover{transform:translateY(-1px)!important;border-color:#e3263e!important;background:#171717!important}
+#page-overview .overview-metrics{display:none!important}
+#page-overview .app-tile[data-go="services"],#page-overview .app-tile[data-go="settings"],
+#page-overview .app-tile[data-go="support"],#page-overview .admin-tile{display:none!important}
+@media(max-width:800px){
+ #page-overview .bnx-hero{display:block!important;min-height:220px!important;padding:18px 0!important}
+ #page-overview .bnx-brand-lockup{right:0!important;top:50%!important;width:34%!important;max-width:150px!important}
+ #page-overview .bnx-hero-copy h1{font-size:clamp(36px,10vw,54px)!important;max-width:68%!important}
+ #page-overview .bnx-hero-copy p{max-width:65%!important;font-size:12px!important}
+ #page-overview .app-launcher{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+ #page-overview .app-tile{min-height:92px!important;padding:12px!important}
+ #page-overview .app-tile[data-go="inventory"],#page-overview .app-tile[data-go="ai-studio"]{display:none!important}
+ #page-overview .app-tile[data-go="services"],#page-overview .app-tile[data-go="settings"]{display:flex!important}
+}
