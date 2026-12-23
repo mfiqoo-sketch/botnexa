@@ -1,0 +1,98 @@
+name: BotNexa visual preview (PR only)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "workspace.html"
+      - "premium-ui.css"
+      - "red-neon-workspace.css"
+      - "icon.svg"
+      - ".github/workflows/visual-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: botnexa-visual-preview-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out PR source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Chromium test browser
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Start local static preview
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/botnexa-preview.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/botnexa-preview.log
+          exit 1
+
+      - name: Capture desktop and mobile previews
+        run: |
+          mkdir -p visual-preview
+          node --input-type=module <<'NODE'
+          import { chromium } from "playwright";
+          const browser = await chromium.launch({ headless: true });
+          const errors = [];
+          const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+          desktop.on("pageerror", error => errors.push("desktop: " + error.message));
+          await desktop.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
+          await desktop.screenshot({ path: "visual-preview/desktop.png", fullPage: true });
+          const desktopInfo = await desktop.evaluate(() => ({
+            title: document.title,
+            url: location.href,
+            launcherTiles: document.querySelectorAll("#page-overview .app-launcher > .app-tile:not([hidden])").length,
+            activePanel: document.querySelector(".panel.active")?.id || null
+          }));
+          const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          mobile.on("pageerror", error => errors.push("mobile: " + error.message));
+          await mobile.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
+          await mobile.screenshot({ path: "visual-preview/mobile.png", fullPage: true });
+          const mobileInfo = await mobile.evaluate(() => ({
+            title: document.title,
+            launcherTiles: document.querySelectorAll("#page-overview .app-launcher > .app-tile:not([hidden])").length,
+            viewportWidth: innerWidth,
+            documentWidth: document.documentElement.scrollWidth,
+            horizontalOverflow: document.documentElement.scrollWidth > innerWidth
+          }));
+          await browser.close();
+          const report = { desktop: desktopInfo, mobile: mobileInfo, pageErrors: errors };
+          await import("node:fs/promises").then(fs => fs.writeFile("visual-preview/report.json", JSON.stringify(report, null, 2)));
+          console.log(JSON.stringify(report, null, 2));
+          if (desktopInfo.launcherTiles !== 12 || mobileInfo.launcherTiles !== 12) {
+            throw new Error("Expected all 12 launcher tiles in both viewports.");
+          }
+          if (mobileInfo.horizontalOverflow) throw new Error("Mobile layout has horizontal overflow.");
+          if (errors.length) throw new Error("Browser runtime errors were detected.");
+          NODE
+
+      - name: Upload visual preview artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: botnexa-visual-preview-${{ github.event.pull_request.number || github.run_number }}
+          path: visual-preview/
+          if-no-files-found: warn
+          retention-days: 7
