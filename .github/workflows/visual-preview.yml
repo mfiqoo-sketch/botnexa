@@ -66,6 +66,16 @@ jobs:
             launcherTiles: document.querySelectorAll("#page-overview .app-launcher > .app-tile:not([hidden])").length,
             activePanel: document.querySelector(".panel.active")?.id || null
           }));
+          const moduleTargets = await desktop.locator("#page-overview .app-tile[data-go]").evaluateAll(els => els.map(el => ({ label: el.querySelector("strong")?.textContent?.trim() || "", target: el.dataset.go })));
+          const moduleNavigation = [];
+          for (const item of moduleTargets) {
+            await desktop.locator(`#page-overview .app-tile[data-go="${item.target}"]`).click();
+            const activePanel = await desktop.locator(".panel.active").getAttribute("id");
+            moduleNavigation.push({ label: item.label, target: item.target, activePanel, passed: activePanel === `page-${item.target}` });
+          }
+          const adminHref = await desktop.locator("#page-overview .admin-tile").getAttribute("href");
+          desktopInfo.moduleNavigation = moduleNavigation;
+          desktopInfo.adminConsoleHref = adminHref;
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           mobile.on("pageerror", error => errors.push("mobile: " + error.message));
           await mobile.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
@@ -85,6 +95,12 @@ jobs:
           console.log(JSON.stringify(report, null, 2));
           if (desktopInfo.launcherTiles !== 12 || mobileInfo.launcherTiles !== 12) {
             throw new Error("Expected all 12 launcher tiles in both viewports.");
+          }
+          if (desktopInfo.moduleNavigation.length !== 11 || desktopInfo.moduleNavigation.some(item => !item.passed)) {
+            throw new Error("One or more launcher tiles failed to open their matching workspace panel.");
+          }
+          if (desktopInfo.adminConsoleHref !== "https://botnexa-api.mfiqoo.workers.dev/admin") {
+            throw new Error("Admin Console launcher destination is missing or incorrect.");
           }
           if (mobileInfo.horizontalOverflow) throw new Error("Mobile layout has horizontal overflow.");
           if (mobileInfo.heroHeight !== 188) throw new Error(`Expected mobile hero height 188px, got ${mobileInfo.heroHeight}px.`);
