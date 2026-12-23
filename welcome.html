@@ -1257,45 +1257,37 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
 }
 </style>
 <link rel="stylesheet" href="./premium-ui.css?v=3">
-</head>
+<link rel="stylesheet" href="./reference-redesign.css?v=1">\n</head>
 <body>
 <div class="site">
  <header class="top">
-  <div class="brand"><div class="brand-icon sd-brand" aria-label="BotNexa logo"><img src="./icon.svg" alt="BotNexa"><i></i></div><div><div class="brand-name">BotNexa</div><div class="brand-sub">Dream · Build · Grow</div></div></div>
-  <nav class="top-nav" aria-label="Main navigation"><a href="./workspace.html">Workspace</a><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#business">Business</a><a href="#faq">Help</a><a class="admin-nav" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login ↗</a></nav>
-  <button class="theme-toggle" id="settingsToggle" type="button" aria-label="Open appearance settings" aria-expanded="false" aria-controls="appearancePanel">⚙ Settings</button>
- </header>
+<div class="brand"><div class="brand-icon sd-brand" aria-label="BotNexa logo"><img src="./icon.svg" alt="BOTNEXA"><i></i></div><div><div class="brand-name">BOTNEXA</div></div></div>
+<nav class="top-nav reference-nav" aria-label="Main navigation"><a class="active" href="#dashboard">Home</a><a href="#features">About</a><a href="#business">Contact</a></nav>
+<div class="top-actions"><button class="reference-button" id="installAppBtn" type="button">Install App</button><button class="reference-button emmy-button" id="openEmmyBtn" type="button">Emmy AI</button></div>
+<button class="drawer-toggle" id="drawerToggle" type="button" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Open navigation">=</button></header>
+<nav class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation" aria-hidden="true"><a href="#dashboard">Home</a><a href="#features">About</a><a href="#business">Contact</a><button id="drawerInstallBtn" type="button">Install App</button><button id="drawerEmmyBtn" type="button">Emmy AI</button></nav>
  <section class="appearance-panel" id="appearancePanel" aria-label="Appearance settings" hidden>
   <h2 class="appearance-title">Quick appearance settings</h2>
   <p class="appearance-copy">Make BotNexa comfortable to use. These preferences are saved on this device.</p>
   <label class="appearance-field" for="themeSelect"><span>Color theme</span><select id="themeSelect"><option value="dark">Dark</option><option value="light">Light</option><option value="system">Use device setting</option></select></label>
   <label class="appearance-field" for="motionToggle"><span>Interface animations</span><input id="motionToggle" type="checkbox"></label>
-  <p class="appearance-hint">Global branding and REMSY defaults are managed by the BotNexa Super Admin. Business-specific details are managed separately in Business Admin.</p>
+  <p class="appearance-hint">Global branding and Emmy defaults are managed by the BotNexa Super Admin. Business-specific details are managed separately in Business Admin.</p>
  </section>
 
- <main class="silver-dashboard" id="dashboard">
- <aside class="sd-side">
-  <a class="sd-side-brand" href="#dashboard"><span class="sd-side-logo"><img src="./icon.svg" alt=""></span><span><b>BotNexa</b><small>DREAM · BUILD · GROW</small></span></a>
-  <div class="sd-label">QUICK ACCESS</div>
-  <a class="sd-link" href="./workspace.html#overview">▦ &nbsp; Workspace launcher</a>
-  <a class="sd-link" href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">▣ &nbsp; Admin console ↗</a>
-  <a class="sd-link" href="./privacy.html">◇ &nbsp; Privacy &amp; security</a>
-  <div class="sd-plan"><b>ONE PLATFORM</b><small>Your business tools stay together in one focused workspace.</small><span class="sd-plan-state">LOCAL WORKSPACE</span></div>
- </aside>
- <div class="sd-main">
-  <div class="sd-topline"><span class="sd-top-title">Your workspace</span><button class="sd-install" id="installAppBtn" type="button">＋ Install App</button><button class="sd-theme" id="settingsToggleDashboard" aria-label="Appearance settings">☼</button></div>
-  <div class="sd-content-grid">
-   <div class="sd-primary-col">
-    <section class="sd-hero"><div class="sd-hero-copy"><div class="sd-kicker">✦ &nbsp; YOUR BUSINESS WORKSPACE</div><h1>Everything<br/><span>in one place.</span></h1><p>Open your tools, manage business information and build your AI assistant.</p></div><div class="sd-orbit"><div class="sd-ring"></div><div class="sd-ring second"></div><div class="sd-platform"></div><div class="sd-b" aria-label="BotNexa animated emblem"><svg viewBox="0 0 100 100" role="img" aria-label="BotNexa"><defs><linearGradient id="bnxHeroMetal" x1="12" y1="8" x2="90" y2="92"><stop stop-color="#fff"/><stop offset=".48" stop-color="#aeb4be"/><stop offset="1" stop-color="#756b83"/></linearGradient></defs><path d="M50 5 88 27v46L50 95 12 73V27L50 5Z" fill="#17191f" stroke="url(#bnxHeroMetal)" stroke-width="3"/><path d="M35 27h23a13 13 0 0 1 6 24 14 14 0 0 1-7 27H35V27Zm0 24h23m-23 0v27" fill="none" stroke="url(#bnxHeroMetal)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="77" cy="22" r="4" fill="#c7a8d9"/></svg></div></div></section>
-    <div class="sd-workspace-row" id="file-library">
-     <section class="sd-files sd-launch-card"><div class="sd-heading"><div><small>BOTNEXA APPLICATIONS</small><h2>Your tools are ready</h2></div><span class="sd-launch-symbol">✦</span></div><p>AI Studio, business tools, customers, orders, finance and more — arranged in one simple app launcher.</p><a class="sd-launch-button" href="./workspace.html#overview"><span>▦</span> Enter Workspace <b>↗</b></a><small class="sd-launch-note">One place · No repeated menus · Desktop and mobile ready</small></section>
-    </div>
-   </div>
-
-  </div>
-  <p id="installStatus" class="install-status" aria-live="polite"></p><div class="sd-foot"><span>BOTNEXA</span><span>BUSINESS WORKSPACE</span></div>
- </div>
-</main>
+ <main class="reference-home" id="dashboard">
+<section class="reference-hero"><div class="reference-copy"><h1>Intelligence<span>.</span><br>Automated<span class="crimson">.</span></h1><p>Your AI assistant workspace — precise, autonomous, and effortlessly orchestrated.</p></div><div class="reference-emblem" aria-label="BOTNEXA metallic BN emblem"><img src="./icon.svg" alt=""></div></section>
+<section class="reference-apps" aria-labelledby="apps-title"><h2 id="apps-title">Workspace apps</h2><div class="reference-app-grid">
+<a class="reference-app" href="./workspace.html#customers" data-module="customers"><span class="app-glyph"><svg viewBox="0 0 24 24"><path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 20v-1.5a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75"/></svg></span><i></i><span class="app-name">Customers</span></a>
+<a class="reference-app" href="./workspace.html#orders" data-module="orders"><span class="app-glyph"><svg viewBox="0 0 24 24"><path d="M3 3h2l2.2 12.2a2 2 0 0 0 2 1.8h8.9a2 2 0 0 0 1.9-1.4L22 8H6M9 21h.01M18 21h.01"/></svg></span><i></i><span class="app-name">Orders</span></a>
+<a class="reference-app" href="./workspace.html#finance" data-module="finance"><span class="app-glyph"><svg viewBox="0 0 24 24"><path d="M14 2H5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9zM14 2v7h7M7 13h10M7 17h10"/></svg></span><i></i><span class="app-name">Accounting</span></a>
+<a class="reference-app desktop-only" href="./workspace.html#inventory" data-module="inventory"><span class="app-glyph"><svg viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5ZM3 7v10l9 5 9-5V7M12 12v10"/></svg></span><i></i><span class="app-name">Inventory</span></a>
+<a class="reference-app desktop-only" href="./workspace.html#ai-studio" data-module="ai-studio"><span class="app-glyph"><svg viewBox="0 0 24 24"><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3ZM19 16l1 2.5 2.5 1-2.5 1L19 23l-1-2.5-2.5-1 2.5-1L19 16Z"/></svg></span><i></i><span class="app-name">AI Studio</span></a>
+<a class="reference-app mobile-only" href="./workspace.html#services" data-module="services"><span class="app-glyph"><svg viewBox="0 0 24 24"><path d="M3 7h18l-1.5 14h-15L3 7ZM8 7a4 4 0 0 1 8 0"/></svg></span><i></i><span class="app-name">Services &amp; pricing</span></a>
+<a class="reference-app" href="./workspace.html#profile" data-module="profile"><span class="app-glyph"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="12" cy="9" r="3"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/></svg></span><i></i><span class="app-name">Business profile</span></a>
+<a class="reference-app" href="./workspace.html#projects" data-module="projects"><span class="app-glyph"><svg viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><i></i><span class="app-name">Projects</span></a>
+<a class="reference-app" href="./workspace.html#file-analysis" data-module="file-analysis"><span class="app-glyph"><svg viewBox="0 0 24 24"><path d="M14 2H5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9zM14 2v7h7"/></svg></span><i></i><span class="app-name">File analysis</span></a>
+<a class="reference-app mobile-only" href="./workspace.html#settings" data-module="settings"><span class="app-glyph"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 13.5a7 7 0 0 0 0-3l2-1.5-2-3-2.3.8a7 7 0 0 0-2.6-1.5L13.7 3h-3.4l-.4 2.3a7 7 0 0 0-2.6 1.5L5 6l-2 3 2 1.5a7 7 0 0 0 0 3L3 15l2 3 2.3-.8a7 7 0 0 0 2.6 1.5l.4 2.3h3.4l.4-2.3a7 7 0 0 0 2.6-1.5L19 18l2-3z"/></svg></span><i></i><span class="app-name">Settings</span></a>
+</div></section></main>
  <section class="content-section" id="features" aria-labelledby="features-title"><div class="section-heading"><div class="section-kicker">BUILT FOR BUSINESS</div><h2 id="features-title">The tools your business needs</h2><p>Manage your business information and prepare a dedicated AI assistant from one workspace.</p></div><div class="feature-grid">
   <article class="feature-card"><div class="feature-icon">✧</div><h3>AI Assistant</h3><p>Prepare an assistant with your business details, services, pricing and frequently asked questions.</p></article>
   <article class="feature-card"><div class="feature-icon">▤</div><h3>Business Workspace</h3><p>Keep your business profile and assistant setup organized in one place.</p></article>
@@ -1303,32 +1295,32 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
   </div></section>
  <section class="content-section" id="how-it-works" aria-labelledby="steps-title"><div class="section-heading"><div class="section-kicker">GETTING STARTED</div><h2 id="steps-title">Start with three simple steps</h2><p>Set up your business information, prepare your assistant and organize your customer experience.</p></div><div class="steps-grid">
   <article class="step-card"><div class="step-number">01 · CONNECT</div><h3>Set up your workspace</h3><p>Prepare the business information and settings needed for a useful assistant.</p></article>
-  <article class="step-card"><div class="step-number">02 · CONFIGURE</div><h3>Make REMSY yours</h3><p>Configure the assistant around your business services, common questions and support needs.</p></article>
+  <article class="step-card"><div class="step-number">02 · CONFIGURE</div><h3>Make Emmy yours</h3><p>Configure the assistant around your business services, common questions and support needs.</p></article>
   <article class="step-card"><div class="step-number">03 · GROW</div><h3>Support your customers</h3><p>Share your chat experience and manage conversations from your workspace.</p></article>
  </div></section>
  <section class="content-section" id="faq" aria-labelledby="faq-title"><div class="section-heading"><div class="section-kicker">Helpful answers</div><h2 id="faq-title">Frequently asked questions</h2><p>What to expect while BotNexa is being developed.</p></div><div class="faq-list">
   <details class="faq-item"><summary>Is the full dashboard ready?</summary><div class="faq-answer">Not yet. The dashboard shown here is a design preview. Features will be connected and tested in stages.</div></details>
-  <details class="faq-item"><summary>Who is REMSY?</summary><div class="faq-answer">REMSY is the AI assistant persona inside the BotNexa platform. BotNexa remains the platform name.</div></details>
+  <details class="faq-item"><summary>Who is Emmy?</summary><div class="faq-answer">Emmy is the AI assistant persona inside the BotNexa platform. BotNexa remains the platform name.</div></details>
   <details class="faq-item"><summary>Can businesses register themselves?</summary><div class="faq-answer">Public self-service registration is not open yet. Business profiles are currently managed through the admin area.</div></details>
  </div></section>
  <section class="business-cta" id="business" aria-labelledby="business-title"><div><div class="section-kicker">YOUR NEXT STEP</div><h2 id="business-title">Bring your business into one workspace.</h2><p>Start with your business profile, organize the information your customers need and prepare your AI assistant.</p></div><a class="hero-action primary" href="./workspace.html#overview">Open Workspace ↗</a></section>
  <footer class="footer">BotNexa · Business tools, together · <a href="./privacy.html">Privacy</a> · <a href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener">Admin Login</a></footer>
 </div>
 
-<button class="launcher" id="launcher" aria-label="Open REMSY AI assistant" aria-expanded="false"><span class="launcher-ai-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="bnxCoreGradient" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#F4FFFF"/><stop offset="1" stop-color="#c9b4d7"/></linearGradient></defs><path class="ai-orbit ai-orbit-two" d="M7 27.5C12 11 31 7 40 17" stroke-linecap="round"/><path class="ai-core" d="m24 5 5.2 13.8L43 24l-13.8 5.2L24 43l-5.2-13.8L5 24l13.8-5.2L24 5Z"/><path d="m35.5 32.5 2.1 5.4 5.4 2.1-5.4 2.1-2.1 5.4-2.1-5.4-5.4-2.1 5.4-2.1 2.1-5.4Z" fill="#a98cff"/><circle class="ai-node" cx="24" cy="24" r="2.7"/></svg></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+<button class="launcher" id="launcher" aria-label="Open Emmy AI assistant" aria-expanded="false"><span class="launcher-ai-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><defs><linearGradient id="bnxCoreGradient" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#F4FFFF"/><stop offset="1" stop-color="#c9b4d7"/></linearGradient></defs><path class="ai-orbit ai-orbit-two" d="M7 27.5C12 11 31 7 40 17" stroke-linecap="round"/><path class="ai-core" d="m24 5 5.2 13.8L43 24l-13.8 5.2L24 43l-5.2-13.8L5 24l13.8-5.2L24 5Z"/><path d="m35.5 32.5 2.1 5.4 5.4 2.1-5.4 2.1-2.1 5.4-2.1-5.4-5.4-2.1 5.4-2.1 2.1-5.4Z" fill="#a98cff"/><circle class="ai-node" cx="24" cy="24" r="2.7"/></svg></span><svg id="launcherIcon" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 
-<section class="window" id="chatWindow" aria-label="REMSY chat" aria-hidden="true">
+<section class="window" id="chatWindow" aria-label="Emmy chat" aria-hidden="true">
  <div class="window-head">
   <div class="head-left">
-   <div class="ai-mark"><img src="./remsy-avatar.svg" alt="REMSY AI" class="remsy-portrait"></div>
-   <div><div class="head-title remsy-wordmark" data-wordmark="REMSY">REMSY</div></div>
+   <div class="ai-mark"><img src="./remsy-avatar.svg" alt="Emmy AI" class="remsy-portrait"></div>
+   <div><div class="head-title remsy-wordmark" data-wordmark="Emmy">Emmy</div></div>
   </div>
-  <button class="close" id="directAssistantClose" type="button" aria-label="Close REMSY AI" title="Back to workspace">×</button>
+  <button class="close" id="directAssistantClose" type="button" aria-label="Close Emmy AI" title="Back to workspace">×</button>
 </div>
  <div class="chat-body" id="chatBody" aria-live="polite">
   <div class="welcome">
    <div class="welcome-top"><img class="mini-avatar" src="./remsy-avatar.svg" alt=""> Assalam-o-alaikum!</div>
-   <p>Main REMSY hoon. Aap ki kya madad kar sakti hoon?</p>
+   <p>Main Emmy hoon. Aap ki kya madad kar sakti hoon?</p>
   </div>
  </div>
  <div class="live-call-screen" id="liveCallScreen" aria-live="polite">
@@ -1348,7 +1340,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
     <span class="voice-live-text" id="voiceLiveText">Listening…</span>
    </div>
    <div class="composer">
-   <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Message REMSY..." aria-label="Message REMSY (maximum 4000 characters)"></textarea>
+   <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Message Emmy..." aria-label="Message Emmy (maximum 4000 characters)"></textarea>
    
    <button class="tool voice-mic" id="micBtn" type="button" aria-label="Start voice input" title="Start voice input" aria-pressed="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
@@ -2024,7 +2016,7 @@ if ("serviceWorker" in navigator) {
  navigator.serviceWorker.register("./service-worker.js", {scope:"./",updateViaCache:"none"}).then(registration=>registration.update()).catch(()=>{});
 }
 </script>
-</body>
+<script>(()=>{const $=id=>document.getElementById(id),t=$("drawerToggle"),d=$("mobileDrawer"),launcher=$("launcher");const close=()=>{d?.classList.remove("open");d?.setAttribute("aria-hidden","true");t?.setAttribute("aria-expanded","false");t?.setAttribute("aria-label","Open navigation")};t?.addEventListener("click",()=>{const opened=d.classList.toggle("open");d.setAttribute("aria-hidden",String(!opened));t.setAttribute("aria-expanded",String(opened));t.setAttribute("aria-label",opened?"Close navigation":"Open navigation")});d?.querySelectorAll("a").forEach(a=>a.addEventListener("click",close));document.addEventListener("click",e=>{if(d?.classList.contains("open")&&!d.contains(e.target)&&!t?.contains(e.target))close()});document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});$("drawerInstallBtn")?.addEventListener("click",()=>{close();$("installAppBtn")?.click()});const emmy=()=>{close();launcher?.click()};$("openEmmyBtn")?.addEventListener("click",emmy);$("drawerEmmyBtn")?.addEventListener("click",emmy);})();</script>\n</body>
 </html>
 
 <style>
