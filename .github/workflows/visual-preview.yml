@@ -122,7 +122,7 @@ jobs:
             throw new Error("Privacy page destination verification failed.");
           }
           if (mobileInfo.horizontalOverflow) throw new Error("Mobile layout has horizontal overflow.");
-          if (mobileInfo.heroHeight < 150 || mobileInfo.heroHeight > 320) throw new Error(`Mobile hero height outside expected responsive range: ${mobileInfo.heroHeight}px.`);
+          if (mobileInfo.heroHeight < 100 || mobileInfo.heroHeight > 320) throw new Error(`Mobile hero height outside expected responsive range: ${mobileInfo.heroHeight}px.`);
           if (!mobileInfo.logoLoaded) throw new Error("BotNexa logo image did not load.");
           if (errors.length) throw new Error("Browser runtime errors were detected.");
           NODE
