@@ -729,17 +729,22 @@ function dashboard() {
 async function adminProfile(request, env, method) {
   if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 500);
   if (method === "GET") {
-    const requestedId = new URL(request.url).searchParams.get("businessId");
-    const business = requestedId
-      ? await env.BOTNEXA_DB.prepare("SELECT id, name FROM businesses WHERE id = ?").bind(requestedId).first()
-      : await env.BOTNEXA_DB.prepare("SELECT id, name FROM businesses ORDER BY created_at LIMIT 1").first();
-    if (!business) return requestedId
-      ? json({ error: "Business not found." }, 404)
-      : json({ business: null, profile: null });
-    const profile = await env.BOTNEXA_DB.prepare(
-      "SELECT description, services, pricing, faq, contact, instructions FROM business_profiles WHERE business_id = ?"
-    ).bind(business.id).first();
-    return json({ business, profile: profile || null });
+    try {
+      const requestedId = new URL(request.url).searchParams.get("businessId");
+      const business = requestedId
+        ? await env.BOTNEXA_DB.prepare("SELECT id, name FROM businesses WHERE id = ?").bind(requestedId).first()
+        : await env.BOTNEXA_DB.prepare("SELECT id, name FROM businesses ORDER BY created_at LIMIT 1").first();
+      if (!business) return requestedId
+        ? json({ error: "Business not found." }, 404)
+        : json({ business: null, profile: null });
+      const profile = await env.BOTNEXA_DB.prepare(
+        "SELECT description, services, pricing, faq, contact, instructions FROM business_profiles WHERE business_id = ?"
+      ).bind(business.id).first();
+      return json({ business, profile: profile || null });
+    } catch (error) {
+      console.error("Admin business profile lookup failed:", error?.message || "DatabaseError");
+      return json({ error: "Business profile could not be loaded. Please try again." }, 503);
+    }
   }
   if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
     return json({ error: "Request origin is not allowed." }, 403);
@@ -764,9 +769,9 @@ async function adminProfile(request, env, method) {
     }
   }
   const values = fields.map(key => typeof body[key] === "string" ? body[key].trim() : "");
-  const existing = await env.BOTNEXA_DB.prepare("SELECT id FROM businesses WHERE id = ?").bind(businessId).first();
-  if (!existing) return json({ error: "Business not found." }, 404);
   try {
+    const existing = await env.BOTNEXA_DB.prepare("SELECT id FROM businesses WHERE id = ?").bind(businessId).first();
+    if (!existing) return json({ error: "Business not found." }, 404);
     const results = await env.BOTNEXA_DB.batch([
       env.BOTNEXA_DB.prepare("UPDATE businesses SET name = ? WHERE id = ?").bind(name, businessId),
       env.BOTNEXA_DB.prepare(
