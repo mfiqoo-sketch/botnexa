@@ -990,7 +990,13 @@ html,body{background:#090909!important;color:#eceef0!important}
  .bnx-reference-header .workspace-topbar-left{gap:0!important;flex:1 1 auto!important}
  .bnx-reference-brand img{width:37px;height:37px}.bnx-reference-brand span{font-size:16px}
  .bnx-reference-nav{display:none!important}
+ .bnx-mobile-menu-toggle{display:flex!important;flex-direction:column;justify-content:center;gap:5px;width:38px;height:36px;padding:8px;border:1px solid #444;border-radius:6px;background:#0c0c0c}
+ .bnx-mobile-menu-toggle span{display:block;width:100%;height:1.5px;background:#d7d9dc}
+ .bnx-reference-nav.is-open{position:absolute!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:0!important;top:calc(100% + 5px)!important;right:12px!important;z-index:100!important;min-width:165px!important;padding:8px 13px!important;border:1px solid #555!important;border-radius:8px!important;background:#0c0c0c!important;box-shadow:0 14px 32px #000b!important}
+ .bnx-reference-nav.is-open a{padding:11px 3px!important;border-bottom:1px solid #333!important}
+ .bnx-reference-nav.is-open a:last-child{border-bottom:0!important}
  .bnx-reference-header .workspace-topbar-right{gap:6px!important}
+ .bnx-reference-header .install-app-action,.bnx-reference-header .remsy-ai-shortcut{display:none!important}
  .bnx-reference-header .topbar-action{min-height:35px!important;padding:0 9px!important;font-size:10px!important}
  #page-overview{padding:0 13px 25px!important}
  #page-overview .bnx-hero{
@@ -1058,6 +1064,7 @@ html,body{background:#090909!important;color:#eceef0!important}
    <a href="./welcome.html#about">About</a>
    <a href="./welcome.html#contact">Contact</a>
   </nav>
+  <button class="bnx-mobile-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="bnxMobileNav"><span></span><span></span><span></span></button>
   <button class="topbar-icon workspace-home-back" id="workspaceHomeBack" type="button" aria-label="Home" title="Home"><svg id="workspaceHomeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><svg id="workspaceBackIcon" viewBox="0 0 24 24" aria-hidden="true" hidden fill="none" stroke="#a7eaff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6M9 12h12"/></svg></button>
  </div>
  <div class="workspace-topbar-right">
@@ -2741,5 +2748,8 @@ body[data-bnx-theme="light"] .panel .record-row,body[data-bnx-theme="light"] .pa
 }
 @media(prefers-reduced-motion:reduce){#page-overview .bnx-brand-lockup,#page-overview .bnx-hero:before,#page-overview .bnx-hero:after{animation:none!important}}
 </style>
+<script id="bnx-reference-mobile-navigation">
+(()=>{const toggle=document.querySelector(".bnx-mobile-menu-toggle");const nav=document.querySelector(".bnx-reference-nav");if(!toggle||!nav)return;toggle.addEventListener("click",()=>{const open=nav.classList.toggle("is-open");toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Close navigation menu":"Open navigation menu");});nav.addEventListener("click",event=>{if(event.target.closest("a")){nav.classList.remove("is-open");toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Open navigation menu");}});document.addEventListener("click",event=>{if(!event.target.closest(".bnx-reference-header")){nav.classList.remove("is-open");toggle.setAttribute("aria-expanded","false");toggle.setAttribute("aria-label","Open navigation menu");}});})();
+</script>
 </body>
 </html>
