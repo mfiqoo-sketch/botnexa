@@ -75,7 +75,9 @@ jobs:
             launcherTiles: document.querySelectorAll("#page-overview .app-launcher > .app-tile:not([hidden])").length,
             viewportWidth: innerWidth,
             documentWidth: document.documentElement.scrollWidth,
-            horizontalOverflow: document.documentElement.scrollWidth > innerWidth
+            horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
+            heroHeight: Math.round(document.querySelector("#page-overview .bnx-hero")?.getBoundingClientRect().height || 0),
+            logoLoaded: (document.querySelector("#page-overview .bnx-brand-orbit img")?.naturalWidth || 0) > 0
           }));
           await browser.close();
           const report = { desktop: desktopInfo, mobile: mobileInfo, pageErrors: errors };
@@ -85,6 +87,8 @@ jobs:
             throw new Error("Expected all 12 launcher tiles in both viewports.");
           }
           if (mobileInfo.horizontalOverflow) throw new Error("Mobile layout has horizontal overflow.");
+          if (mobileInfo.heroHeight !== 188) throw new Error(`Expected mobile hero height 188px, got ${mobileInfo.heroHeight}px.`);
+          if (!mobileInfo.logoLoaded) throw new Error("BotNexa logo image did not load.");
           if (errors.length) throw new Error("Browser runtime errors were detected.");
           NODE
 
