@@ -2550,6 +2550,22 @@ html,body{background:#080808!important}
  .bnx-desktop-frame{display:none!important}
  .bnx-mobile-frame{display:flex!important;width:min(100%,344px)!important;max-width:100%!important;margin:0 auto!important}
 }
+
+/* Pixel-audit pass: remove inherited tile glow and icon containers from the reference cards. */
+.bnx-reference-apps .app-tile::before,
+.bnx-reference-apps .app-tile::after,
+.bnx-mobile-apps .app-tile::before,
+.bnx-mobile-apps .app-tile::after{content:none!important;display:none!important}
+.bnx-reference-apps .app-tile,
+.bnx-mobile-apps .app-tile{background:#090909!important;box-shadow:none!important}
+.bnx-reference-apps .app-icon,
+.bnx-mobile-apps .app-icon{width:29px!important;height:29px!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important}
+.bnx-reference-apps .app-icon svg,
+.bnx-mobile-apps .app-icon svg{width:24px!important;height:24px!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;filter:none!important}
+.bnx-reference-apps .app-tile strong,
+.bnx-mobile-apps .app-tile strong{position:relative;z-index:1}
+.bnx-status-dot{box-shadow:none!important}
+
 /* Final reference pass: restore charcoal outer canvas and hairline app-card outlines. */
 html,body{background:#171717!important}
 .main{background:#171717!important}
