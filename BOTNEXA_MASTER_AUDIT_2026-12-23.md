@@ -99,3 +99,13 @@ No live D1 migration was run as part of this audit. No account flag was enabled.
 
 ## Updated verification boundary
 The PR #229 source change is merged, validated, deployed, and covered by the automated live Worker/D1 smoke-test workflow. The test proves unsupported profile methods are rejected before any D1 access in the regression harness. It does not claim a manual PATCH request was sent against production. Production D1 inventory, optional migration state, Admin session revocation, and physical Android visual acceptance remain unverified.
+
+## Admin logout CSRF regression coverage — PR #230
+
+- PR #230 merged to main as `8929f919103353e37092deed34e642cc21ec5e3b`.
+- Added tests for missing Origin and foreign Origin on Admin logout; both must return 403 and must not emit a cookie-clearing header.
+- Added a same-origin POST test confirming redirect to `/admin/login` and clearing cookie flags: HttpOnly, Secure, SameSite=Strict, Path=/, Max-Age=0.
+- Added a non-POST test confirming HTTP 405.
+- PR validation run #51213590387 completed successfully, including the Admin session test step and all subsequent repository validation steps.
+- Test-only change: no Worker runtime, schema, secrets, account gate, or production data changes.
+- Admin logout's existing CSRF behavior is now regression-tested. This does not add server-side revocation for a copied stateless Admin cookie.
