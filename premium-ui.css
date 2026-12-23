@@ -1133,7 +1133,7 @@ html,body,body:has(.app){
 #page-overview .app-tile:hover{transform:translateY(-1px)!important;border-color:#e3263e!important;background:#171717!important}
 #page-overview .overview-metrics{display:none!important}
 /* Keep every workspace option visible; no launcher destinations are hidden. */
-#page-overview .app-launcher>.app-tile{display:flex!important;visibility:visible!important;opacity:1!important}
+#page-overview .app-launcher>.app-tile:not([hidden]){display:flex!important;visibility:visible!important;opacity:1!important}
 @media(max-width:800px){
  #page-overview .bnx-hero{display:block!important;min-height:220px!important;padding:18px 0!important}
  #page-overview .bnx-brand-lockup{right:0!important;top:50%!important;width:34%!important;max-width:150px!important}
@@ -1141,5 +1141,5 @@ html,body,body:has(.app){
  #page-overview .bnx-hero-copy p{max-width:65%!important;font-size:12px!important}
  #page-overview .app-launcher{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
  #page-overview .app-tile{min-height:92px!important;padding:12px!important}
- #page-overview .app-launcher>.app-tile{display:flex!important;visibility:visible!important;opacity:1!important}
+ #page-overview .app-launcher>.app-tile:not([hidden]){display:flex!important;visibility:visible!important;opacity:1!important}
 }
