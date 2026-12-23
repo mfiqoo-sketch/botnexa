@@ -1240,3 +1240,16 @@ html,body,body:has(.app){
     font-size:11px!important;line-height:1.45!important;
   }
 }
+
+
+/* Desktop viewport correction — keep the workspace shell full-width on large screens. */
+@media(min-width:1001px){
+  body .app{
+    width:calc(100% - 48px)!important;
+    max-width:1540px!important;
+    margin-left:auto!important;
+    margin-right:auto!important;
+    grid-template-columns:248px minmax(0,1fr)!important;
+  }
+  body .app>.main{min-width:0!important;width:100%!important}
+}
