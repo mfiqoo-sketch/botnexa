@@ -2648,4 +2648,12 @@ html body .app .bnx-mobile-frame .bnx-mobile-apps > .app-tile[data-go="ai-studio
   display:none!important;
 }
 </style>
+
+<style id="bnx-device-card-visibility-hard-override">
+/* Device card sets are independent; hide only the two extra destinations in each grid. */
+html body .bnx-reference-apps > .app-tile[data-go="services"],
+html body .bnx-reference-apps > .app-tile[data-go="settings"] { display:none!important; }
+html body .bnx-mobile-apps > .app-tile[data-go="inventory"],
+html body .bnx-mobile-apps > .app-tile[data-go="ai-studio"] { display:none!important; }
+</style>
 </html>
