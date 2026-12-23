@@ -2543,6 +2543,13 @@ html,body{background:#080808!important}
  .bnx-reference-stage{display:block!important;width:100%!important;max-width:420px!important;margin:0 auto!important}
  .bnx-mobile-frame{display:flex!important;width:100%!important;margin:0 auto!important}
 }
+
+/* Tablet and phone: present the mobile reference composition only. */
+@media(max-width:900px){
+ .bnx-reference-stage{display:block!important;width:100%!important;max-width:420px!important;margin:0 auto!important}
+ .bnx-desktop-frame{display:none!important}
+ .bnx-mobile-frame{display:flex!important;width:min(100%,344px)!important;max-width:100%!important;margin:0 auto!important}
+}
 /* Final reference pass: restore charcoal outer canvas and hairline app-card outlines. */
 html,body{background:#171717!important}
 .bnx-desktop-frame,.bnx-mobile-frame{background:#090909!important}
