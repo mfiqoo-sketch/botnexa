@@ -2610,6 +2610,24 @@ html body .app #page-overview .bnx-mobile-apps .app-tile .app-icon svg *{
   box-shadow:none!important;color:#c9cbd0!important;
   stroke:#c9cbd0!important;fill:none!important;filter:none!important;
 }
+
+/* Final layout audit: keep the approved eight-card sets distinct by device. */
+.bnx-desktop-frame .bnx-reference-apps>.app-tile[data-go="services"],
+.bnx-desktop-frame .bnx-reference-apps>.app-tile[data-go="settings"]{display:none!important}
+.bnx-mobile-frame .bnx-mobile-apps>.app-tile[data-go="inventory"],
+.bnx-mobile-frame .bnx-mobile-apps>.app-tile[data-go="ai-studio"]{display:none!important}
+
+/* The mobile mockup is a sibling of #page-overview, so target its own frame. */
+.bnx-mobile-frame .bnx-mobile-apps .app-icon{color:#c9cbd0!important;-webkit-text-fill-color:#c9cbd0!important}
+.bnx-mobile-frame .bnx-mobile-apps .app-icon svg,
+.bnx-mobile-frame .bnx-mobile-apps .app-icon svg *{
+  color:#c9cbd0!important;stroke:#c9cbd0!important;fill:none!important;
+}
+.bnx-desktop-frame .bnx-reference-apps .app-icon,
+.bnx-desktop-frame .bnx-reference-apps .app-icon svg,
+.bnx-desktop-frame .bnx-reference-apps .app-icon svg *{
+  color:#c9cbd0!important;stroke:#c9cbd0!important;fill:none!important;
+}
 </style>
 <!-- Single consolidated BotNexa reference stylesheet; previous override layers removed. -->
 </body>
