@@ -623,3 +623,61 @@ test("authenticated admin pause and resume changes persist after reloading the b
   }
 });
 
+
+
+function statusUpdateDatabase({ failAt = null, changes = 1 } = {}) {
+  return {
+    prepare(query) {
+      return {
+        bind() { return this; },
+        async first() {
+          if (failAt === "select") throw new Error("Synthetic D1 read failure");
+          return { id: "business-2" };
+        },
+        async run() {
+          if (failAt === "update") throw new Error("Synthetic D1 write failure");
+          return { meta: { changes } };
+        }
+      };
+    }
+  };
+}
+
+test("admin status update returns a controlled service error when D1 read or write fails", async () => {
+  const cookie = await loginCookie();
+
+  for (const failAt of ["select", "update"]) {
+    const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+      method: "PUT",
+      headers: {
+        Cookie: cookie,
+        Origin: "https://botnexa.test",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ businessId: "business-2", status: "inactive" })
+    }), { ...admin, BOTNEXA_DB: statusUpdateDatabase({ failAt }) });
+
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {
+      error: "Business status could not be updated. Please try again."
+    });
+  }
+});
+
+test("admin status update rejects a zero-row update instead of reporting success", async () => {
+  const cookie = await loginCookie();
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+    method: "PUT",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "business-2", status: "inactive" })
+  }), { ...admin, BOTNEXA_DB: statusUpdateDatabase({ changes: 0 }) });
+
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), {
+    error: "Business status could not be updated."
+  });
+});
