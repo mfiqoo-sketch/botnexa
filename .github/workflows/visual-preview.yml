@@ -71,6 +71,15 @@ jobs:
             brandVisible: !!document.querySelector(".bnx-reference-brand img")?.naturalWidth
           }));
           const moduleTargets = await desktop.locator("#page-overview .app-tile[data-go]").evaluateAll(els => els.filter(el => getComputedStyle(el).display !== "none").map(el => ({ label: el.querySelector("strong")?.textContent?.trim() || "", target: el.dataset.go })));
+          const desktopVisualStyles = await desktop.evaluate(() => {
+            const selectors = [".bnx-desktop-frame", "#page-overview", ".bnx-reference-copy h1", ".bnx-reference-copy p", ".bnx-reference-section-title", ".bnx-reference-apps .app-tile", ".bnx-reference-apps .app-tile strong"];
+            return Object.fromEntries(selectors.map(selector => {
+              const el = document.querySelector(selector);
+              if (!el) return [selector, null];
+              const cs = getComputedStyle(el);
+              return [selector, { color: cs.color, textFill: cs.webkitTextFillColor, opacity: cs.opacity, filter: cs.filter, visibility: cs.visibility, display: cs.display, background: cs.backgroundColor }];
+            }));
+          });
           const moduleNavigation = [];
           for (const item of moduleTargets) {
             // Use a fresh browser context for each module so the test does not depend on
@@ -93,7 +102,7 @@ jobs:
           const privacyClickPassed = privacyInfo.url.endsWith("/privacy.html")
             && privacyInfo.title.includes("Privacy")
             && privacyInfo.heading.toLowerCase().includes("privacy");
-          desktopInfo.moduleNavigation = moduleNavigation;
+          desktopInfo.moduleNavigation = moduleNavigation;\n          desktopInfo.visualStyles = desktopVisualStyles;
           desktopInfo.privacyInfo = privacyInfo;
           desktopInfo.privacyClickPassed = privacyClickPassed;
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
