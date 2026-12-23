@@ -1,16 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
-<title id="title">BotNexa chrome monogram</title>
+<title id="title">BotNexa silver chrome monogram</title>
 <defs>
- <linearGradient id="chrome" x1="90" y1="65" x2="420" y2="455" gradientUnits="userSpaceOnUse">
-  <stop stop-color="#ffffff"/><stop offset=".22" stop-color="#85898e"/><stop offset=".43" stop-color="#f5f6f7"/><stop offset=".62" stop-color="#55595e"/><stop offset=".82" stop-color="#d9dcdf"/><stop offset="1" stop-color="#777b80"/>
- </linearGradient>
- <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#555"/></linearGradient>
+  <linearGradient id="chrome" x1="86" y1="70" x2="424" y2="448" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#ffffff"/>
+    <stop offset=".2" stop-color="#8c9298"/>
+    <stop offset=".42" stop-color="#f2f4f6"/>
+    <stop offset=".62" stop-color="#656b71"/>
+    <stop offset=".82" stop-color="#e4e7ea"/>
+    <stop offset="1" stop-color="#858b91"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1">
+    <stop stop-color="#ffffff"/><stop offset="1" stop-color="#62686e"/>
+  </linearGradient>
 </defs>
-<rect width="512" height="512" fill="#080808"/>
-<path d="M78 92 245 92 245 145 131 145 131 367 245 367 245 420 78 420Z" fill="url(#chrome)"/>
-<path d="M245 92 365 92 434 161 434 351 365 420 245 420 245 367 342 367 382 327 382 185 342 145 245 145Z" fill="url(#chrome)"/>
-<path d="M131 145 382 367M78 265 245 420M245 92 434 281" fill="none" stroke="#080808" stroke-width="24"/>
-<path d="M70 210 430 210" fill="none" stroke="#080808" stroke-width="14" opacity=".9"/>
-<path d="M90 330 410 105" fill="none" stroke="#e3263e" stroke-width="9"/>
-<path d="M72 92 245 92 245 145 131 145 131 367 245 367 245 420 78 420Z" fill="none" stroke="url(#edge)" stroke-width="5"/>
+<rect width="512" height="512" rx="72" fill="#08090b"/>
+<path d="M78 92h167v54H132v220h113v54H78z" fill="url(#chrome)"/>
+<path d="M245 92h120l69 69v190l-69 69H245v-54h97l38-38V185l-38-39h-97z" fill="url(#chrome)"/>
+<path d="M245 146h54v220h-54z" fill="#08090b" opacity=".92"/>
+<path d="M91 420 421 91" stroke="#e3263e" stroke-width="8" stroke-linecap="round" opacity=".9"/>
+<path d="M78 92h167v54H132v220h113v54H78z" fill="none" stroke="url(#edge)" stroke-width="4"/>
 </svg>
