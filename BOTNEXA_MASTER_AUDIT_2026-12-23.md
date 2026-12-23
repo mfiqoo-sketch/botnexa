@@ -85,3 +85,17 @@ No live D1 migration was run as part of this audit. No account flag was enabled.
 
 
 - **Admin profile-update Origin guard regression coverage merged:** PR #228 was merged as `d6fa276a42ab4c02a2603a9e86adb6f85770bd28`. Tests cover both missing and foreign Origin headers and assert HTTP 403 before any D1 call. GitHub validation run #51212518017 completed successfully. This was test-only; Worker runtime, schema and secrets were unchanged. The merge triggered new validation, website publishing and Pages deployment workflows; these post-merge workflows were queued at the time of this audit update.
+
+## Admin profile unsupported-method guard — PR #229
+
+- PR #229 merged to main as `85d206c34b74a3aab696fa3c870a3b00ae00cd43`.
+- The Worker now explicitly rejects unsupported methods on `/admin/api/profile` with HTTP 405 before invoking the profile handler.
+- Regression test sends an authenticated PATCH request and asserts HTTP 405 plus zero D1 `prepare()` calls.
+- PR validation run #51213184212 passed.
+- Post-merge validation run #51213301082 passed.
+- Cloudflare Worker deployment run #51213301086 passed, including the live Worker and D1 smoke-test step.
+- Website publishing run #51213301080 passed, including the publish step.
+- This change does not alter schema, secrets, account-auth gate, or production data.
+
+## Updated verification boundary
+The PR #229 source change is merged, validated, deployed, and covered by the automated live Worker/D1 smoke-test workflow. The test proves unsupported profile methods are rejected before any D1 access in the regression harness. It does not claim a manual PATCH request was sent against production. Production D1 inventory, optional migration state, Admin session revocation, and physical Android visual acceptance remain unverified.
