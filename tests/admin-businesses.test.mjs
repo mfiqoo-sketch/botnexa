@@ -201,6 +201,8 @@ test("admin saves the profile to the explicitly selected business", async () => 
   assert.deepEqual(await response.json(), { success: true, businessId: "business-2" });
   assert.equal(db.statements.length, 2);
   assert.deepEqual(db.statements[0].args, ["Second Business Updated", "business-2"]);
+  assert.match(db.statements[0].query, /UPDATE businesses SET name = \? WHERE id = \?/);
+  assert.doesNotMatch(db.statements[0].query, /status\s*=/);
   assert.deepEqual(db.statements[1].args, [
     "business-2",
     "A separate profile",
