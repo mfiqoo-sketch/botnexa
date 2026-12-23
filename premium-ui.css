@@ -1323,3 +1323,53 @@ html,body,body:has(.app){
     padding-bottom:24px!important;
   }
 }
+
+
+/* Launcher hierarchy refinement: 8 primary tools + 4 compact utilities. */
+.app #page-overview .bnx-hero{
+  min-height:176px!important;height:176px!important;max-height:176px!important;
+  padding-top:18px!important;padding-bottom:18px!important;
+}
+.app #page-overview .bnx-app-heading h2{
+  font-family:Inter,system-ui,Arial,sans-serif!important;
+  font-size:20px!important;font-weight:600!important;letter-spacing:-.025em!important;
+  color:#e5e7e9!important;
+}
+.app #page-overview .app-launcher>.app-tile:nth-child(n+9){
+  min-height:68px!important;height:68px!important;margin-top:25px!important;
+  flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;
+  gap:12px!important;padding:12px 14px!important;
+  background:#0b0c0e!important;border-color:#50565c!important;
+}
+.app #page-overview .app-launcher>.app-tile:nth-child(n+9) .app-icon{
+  width:26px!important;height:26px!important;flex:0 0 26px!important;
+}
+.app #page-overview .app-launcher>.app-tile:nth-child(n+9) strong{
+  font-size:13px!important;color:#c7cbd0!important;
+}
+.app #page-overview .app-launcher>.app-tile:nth-child(n+9):after{
+  width:5px!important;height:5px!important;right:10px!important;top:10px!important;
+}
+.app #page-overview .app-launcher>.app-tile:nth-child(9){position:relative!important}
+.app #page-overview .app-launcher>.app-tile:nth-child(9):before{
+  content:"QUICK ACCESS";position:absolute;left:0;top:-29px;
+  color:#858c93;font:700 9px/1 Inter,system-ui,Arial,sans-serif;
+  letter-spacing:.16em;white-space:nowrap;
+}
+@media(min-width:801px){
+  .app #page-overview .bnx-hero{gap:clamp(18px,3vw,34px)!important}
+  .app #page-overview .bnx-brand-lockup{flex-basis:43%!important;max-width:43%!important}
+  .app #page-overview .bnx-hero-copy{flex-basis:57%!important}
+}
+@media(max-width:800px){
+  .app #page-overview .bnx-hero{
+    height:auto!important;min-height:0!important;max-height:none!important;
+    padding:18px 16px!important;
+  }
+  .app #page-overview .app-launcher>.app-tile:nth-child(n+9){
+    min-height:62px!important;height:62px!important;margin-top:22px!important;
+    gap:8px!important;padding:10px!important;
+  }
+  .app #page-overview .app-launcher>.app-tile:nth-child(n+9) strong{font-size:12px!important}
+  .app #page-overview .app-launcher>.app-tile:nth-child(9):before{top:-25px!important}
+}
