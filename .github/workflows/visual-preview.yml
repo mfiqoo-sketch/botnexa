@@ -65,7 +65,7 @@ jobs:
             url: location.href,
             launcherTiles: [...document.querySelectorAll("#page-overview .bnx-reference-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
             activePanel: document.querySelector(".panel.active")?.id || null,
-            heroHeading: document.querySelector("#page-overview .bnx-reference-copy h1")?.innerText?.replace(/\\s+/g," ").trim() || "",
+            heroHeading: document.querySelector("#page-overview .bnx-reference-copy h1")?.innerText?.replace(/\s+/g," ").trim() || "",
             headerLinks: [...document.querySelectorAll(".bnx-reference-nav a")].map(el => el.textContent.trim()),
             brandVisible: !!document.querySelector(".bnx-reference-brand img")?.naturalWidth
           }));
