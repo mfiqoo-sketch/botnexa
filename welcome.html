@@ -1455,6 +1455,7 @@ const isAppleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent);
 if(installAppBtn){
  if(isStandalone){
   installAppBtn.hidden=true;
+  if(mobileInstallBtn)mobileInstallBtn.hidden=true;
  }else{
   installAppBtn.hidden=false;
   window.addEventListener("beforeinstallprompt",event=>{
@@ -1465,6 +1466,7 @@ if(installAppBtn){
   window.addEventListener("appinstalled",()=>{
    pendingInstallPrompt=null;
    installAppBtn.hidden=true;
+   if(mobileInstallBtn)mobileInstallBtn.hidden=true;
    if(installStatus)installStatus.textContent="BotNexa is installed on this device.";
   });
   installAppBtn.addEventListener("click",async()=>{
