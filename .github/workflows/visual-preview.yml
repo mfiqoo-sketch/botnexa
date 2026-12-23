@@ -104,6 +104,7 @@ jobs:
             title: document.title,
             launcherTiles: [...document.querySelectorAll(".bnx-mobile-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
             visibleCards: [...document.querySelectorAll(".bnx-mobile-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").map(el => el.querySelector("strong")?.textContent?.trim()),
+            moduleTargets: [...document.querySelectorAll(".bnx-mobile-apps > .app-tile[data-go]")].filter(el => getComputedStyle(el).display !== "none").map(el => el.dataset.go),
             viewportWidth: innerWidth,
             documentWidth: document.documentElement.scrollWidth,
             horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
@@ -114,10 +115,19 @@ jobs:
           const report = { desktop: desktopInfo, mobile: mobileInfo, pageErrors: errors };
           await import("node:fs/promises").then(fs => fs.writeFile("visual-preview/report.json", JSON.stringify(report, null, 2)));
           console.log(JSON.stringify(report, null, 2));
-          if (desktopInfo.launcherTiles !== 8 || mobileInfo.launcherTiles !== 8) {
-            throw new Error("Expected the reference design's 8 visible cards in desktop and mobile.");
+          const expectedModules = ["customers", "orders", "finance", "inventory", "services", "ai-studio", "profile", "projects", "file-analysis", "settings"];
+          const desktopModules = desktopInfo.moduleNavigation.map(item => item.target).sort();
+          const mobileModules = [...mobileInfo.moduleTargets].sort();
+          if (desktopInfo.launcherTiles !== 10 || mobileInfo.launcherTiles !== 10) {
+            throw new Error("Expected exactly 10 visible workspace modules in desktop and mobile.");
           }
-          if (desktopInfo.moduleNavigation.length !== 8 || desktopInfo.moduleNavigation.some(item => !item.passed)) {
+          if (JSON.stringify(desktopModules) !== JSON.stringify([...expectedModules].sort()) || JSON.stringify(mobileModules) !== JSON.stringify([...expectedModules].sort())) {
+            throw new Error("Desktop and mobile must contain the same exact set of 10 workspace modules.");
+          }
+          if (new Set(desktopModules).size !== 10 || new Set(mobileModules).size !== 10) {
+            throw new Error("Duplicate workspace module targets were detected.");
+          }
+          if (desktopInfo.moduleNavigation.length !== 10 || desktopInfo.moduleNavigation.some(item => !item.passed)) {
             throw new Error("One or more visible desktop cards failed to open their matching workspace panel.");
           }
           if (desktopInfo.heroHeading !== "Intelligence. Automated." || !desktopInfo.brandVisible || !desktopInfo.headerLinks.includes("About") || !desktopInfo.headerLinks.includes("Contact")) {
