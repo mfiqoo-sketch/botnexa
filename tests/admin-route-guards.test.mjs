@@ -95,10 +95,10 @@ test("Admin rejects a tampered session signature", async () => {
     iat: Date.now(),
     exp: Date.now() + 8 * 60 * 60 * 1000
   });
-  const [name, value] = valid.split("=");
+  const value = valid.slice("bn_admin=".length);
   const [payload, signature] = value.split(".");
   const changed = signature[0] === "A" ? "B" : "A";
-  const response = await requestProtectedAdmin(name + "=" + payload + "." + changed + signature.slice(1));
+  const response = await requestProtectedAdmin("bn_admin=" + payload + "." + changed + signature.slice(1));
   assert.equal(response.status, 401);
 });
 
