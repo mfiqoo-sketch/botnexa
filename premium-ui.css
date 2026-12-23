@@ -1279,3 +1279,47 @@ html,body,body:has(.app){
   body .app #page-overview .bnx-brand-lockup{max-width:64px!important}
   body .app #page-overview .bnx-brand-orbit{width:58px!important;height:58px!important}
 }
+
+
+/* Reference QA refinement — keep red accents restrained; use silver for controls and module icons. */
+.app .workspace-topbar{
+  border:1px solid #555!important;
+  background:#090909!important;
+  box-shadow:none!important;
+}
+.app .workspace-topbar .topbar-icon,
+.app .workspace-topbar .topbar-action{
+  border-color:#666!important;
+  background:#111!important;
+  color:#d8dadd!important;
+  box-shadow:none!important;
+}
+.app .workspace-topbar .topbar-icon svg,
+.app .workspace-topbar .topbar-action svg{
+  stroke:#d8dadd!important;
+  color:#d8dadd!important;
+  filter:none!important;
+}
+.app .workspace-topbar .remsy-ai-mark{filter:grayscale(1)!important}
+.app #page-overview .app-tile .app-icon{
+  color:#d8dadd!important;
+  border:1px solid #666!important;
+  background:#151515!important;
+  box-shadow:none!important;
+}
+.app #page-overview .app-tile .app-icon svg,
+.app #page-overview .app-tile .app-icon svg path,
+.app #page-overview .app-tile .app-icon svg circle,
+.app #page-overview .app-tile .app-icon svg rect{
+  stroke:#d8dadd!important;
+  color:#d8dadd!important;
+  filter:none!important;
+}
+@media(min-width:801px){
+  .app #page-overview .bnx-hero{
+    min-height:260px!important;
+    height:260px!important;
+    padding-top:24px!important;
+    padding-bottom:24px!important;
+  }
+}
