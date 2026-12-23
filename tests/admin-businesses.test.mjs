@@ -500,3 +500,126 @@ test("business status updates reject unknown businesses and invalid states", asy
   assert.equal(missing.status, 404);
   assert.deepEqual(await missing.json(), { error: "Business not found." });
 });
+
+function persistentBusinessDatabase() {
+  const business = { id: "business-2", name: "Second Business", status: "active", created_at: "2026-01-01" };
+  let profile = null;
+
+  return {
+    prepare(query) {
+      const statement = {
+        query,
+        args: [],
+        bind(...args) { this.args = args; return this; },
+        async first() {
+          if (query.includes("FROM businesses WHERE id = ?")) {
+            return this.args[0] === business.id
+              ? (query.includes("SELECT id, name") ? { id: business.id, name: business.name } : { id: business.id })
+              : null;
+          }
+          if (query.includes("FROM business_profiles WHERE business_id = ?")) {
+            return this.args[0] === business.id && profile ? { ...profile } : null;
+          }
+          return null;
+        },
+        async all() {
+          if (query.includes("FROM businesses ORDER BY created_at")) return { results: [{ ...business }] };
+          return { results: [] };
+        },
+        async run() {
+          if (query.includes("UPDATE businesses SET status = ?")) {
+            if (this.args[1] !== business.id) return { meta: { changes: 0 } };
+            business.status = this.args[0];
+            return { meta: { changes: 1 } };
+          }
+          return { meta: { changes: 1 } };
+        }
+      };
+      return statement;
+    },
+    async batch(statements) {
+      for (const statement of statements) {
+        if (statement.query.includes("UPDATE businesses SET name = ?")) {
+          if (statement.args[1] === business.id) business.name = statement.args[0];
+        } else if (statement.query.includes("INSERT INTO business_profiles")) {
+          const [businessId, description, services, pricing, faq, contact, instructions] = statement.args;
+          if (businessId === business.id) profile = { description, services, pricing, faq, contact, instructions };
+        }
+      }
+      return statements.map(() => ({ meta: { changes: 1 } }));
+    }
+  };
+}
+
+test("authenticated admin profile save persists and reloads the exact selected business data", async () => {
+  const cookie = await loginCookie();
+  const db = persistentBusinessDatabase();
+  const savedProfile = {
+    businessId: "business-2",
+    name: "Round Trip Business",
+    description: "Verified profile description",
+    services: "Repair and maintenance",
+    pricing: "Contact for quote",
+    faq: "Q: Hours? A: Weekdays",
+    contact: "support@example.test",
+    instructions: "Use concise replies"
+  };
+
+  const save = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(savedProfile)
+  }), { ...admin, BOTNEXA_DB: db });
+
+  assert.equal(save.status, 200);
+  assert.deepEqual(await save.json(), { success: true, businessId: "business-2" });
+
+  const reload = await worker.fetch(new Request("https://botnexa.test/admin/api/profile?businessId=business-2", {
+    headers: { Cookie: cookie }
+  }), { ...admin, BOTNEXA_DB: db });
+
+  assert.equal(reload.status, 200);
+  assert.deepEqual(await reload.json(), {
+    business: { id: "business-2", name: "Round Trip Business" },
+    profile: {
+      description: savedProfile.description,
+      services: savedProfile.services,
+      pricing: savedProfile.pricing,
+      faq: savedProfile.faq,
+      contact: savedProfile.contact,
+      instructions: savedProfile.instructions
+    }
+  });
+});
+
+test("authenticated admin pause and resume changes persist after reloading the business list", async () => {
+  const cookie = await loginCookie();
+  const db = persistentBusinessDatabase();
+
+  for (const status of ["inactive", "active"]) {
+    const update = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+      method: "PUT",
+      headers: {
+        Cookie: cookie,
+        Origin: "https://botnexa.test",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ businessId: "business-2", status })
+    }), { ...admin, BOTNEXA_DB: db });
+
+    assert.equal(update.status, 200);
+    assert.deepEqual(await update.json(), { success: true, businessId: "business-2", status });
+
+    const reload = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+      headers: { Cookie: cookie }
+    }), { ...admin, BOTNEXA_DB: db });
+
+    assert.equal(reload.status, 200);
+    assert.equal((await reload.json()).businesses[0].status, status);
+  }
+});
+
