@@ -2424,6 +2424,20 @@ body[data-bnx-theme="light"] .panel .record-row,body[data-bnx-theme="light"] .pa
 :is(html[data-bnx-theme="dark"],body[data-bnx-theme="dark"]) .main .panel.active td {
   border-color:rgba(255,65,78,.4)!important;
 }
+
+/* Reference-layout QA correction: preserve every workspace destination on all screens. */
+.app-launcher{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:16px!important}
+.app-launcher>.app-tile{display:flex!important;visibility:visible!important;opacity:1!important;min-width:0}
+.app-launcher>.app-tile[hidden]{display:flex!important}
+@media(max-width:800px){
+ .app-launcher{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}
+ .app-launcher>.app-tile{display:flex!important}
+}
+@media(max-width:380px){
+ .app-launcher{gap:8px!important}
+ .app-launcher>.app-tile{padding:12px!important}
+}
+
 </style>
 </body>
 </html>
