@@ -102,7 +102,8 @@ jobs:
           const privacyClickPassed = privacyInfo.url.endsWith("/privacy.html")
             && privacyInfo.title.includes("Privacy")
             && privacyInfo.heading.toLowerCase().includes("privacy");
-          desktopInfo.moduleNavigation = moduleNavigation;\n          desktopInfo.visualStyles = desktopVisualStyles;
+          desktopInfo.moduleNavigation = moduleNavigation;
+          desktopInfo.visualStyles = desktopVisualStyles;
           desktopInfo.privacyInfo = privacyInfo;
           desktopInfo.privacyClickPassed = privacyClickPassed;
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
