@@ -829,6 +829,195 @@ body{background-color:var(--bnx-black)!important}
 </style>
  <link rel="stylesheet" href="./red-neon-workspace.css?v=4">
 <link rel="stylesheet" href="./premium-ui.css?v=16">
+
+<style id="bnx-reference-classic-redesign">
+/* BOTNEXA — reference-led classic graphite / chrome / red composition */
+:root{
+ --bnx-ref-bg:#090909;--bnx-ref-panel:#0c0c0c;--bnx-ref-silver:#d8dadd;
+ --bnx-ref-line:#74777b;--bnx-ref-red:#e3263e;
+}
+html,body{background:#090909!important;color:#eceef0!important}
+.app,.main{background:#090909!important}
+.workspace-topbar.bnx-reference-header{
+ display:flex!important;position:relative!important;top:auto!important;
+ min-height:78px!important;height:auto!important;flex:0 0 auto!important;
+ align-items:center!important;justify-content:space-between!important;gap:20px!important;
+ margin:0 0 22px!important;padding:12px clamp(18px,4.5vw,70px)!important;
+ border:0!important;border-bottom:1px solid #333!important;
+ background:#090909!important;box-shadow:none!important;
+}
+.bnx-reference-header .workspace-topbar-left{
+ display:flex!important;align-items:center!important;gap:clamp(18px,4vw,56px)!important;
+ min-width:0!important;flex:1 1 auto!important;
+}
+.bnx-reference-brand{display:flex;align-items:center;gap:11px;flex:0 0 auto;color:#e8e9eb;text-decoration:none}
+.bnx-reference-brand img{width:48px;height:48px;object-fit:contain;filter:drop-shadow(0 2px 5px #fff2)}
+.bnx-reference-brand span{font-size:clamp(16px,1.6vw,21px);font-weight:800;letter-spacing:.04em}
+.bnx-reference-nav{display:flex;align-items:center;gap:clamp(16px,2.6vw,34px)}
+.bnx-reference-nav a{position:relative;color:#aeb1b5;text-decoration:none;font-size:13px;letter-spacing:.01em;padding:12px 0;transition:color .25s ease}
+.bnx-reference-nav a:hover,.bnx-reference-nav a.active{color:#f2f2f3}
+.bnx-reference-nav a.active:after{content:"";position:absolute;left:0;right:0;bottom:2px;height:2px;background:var(--bnx-ref-red);box-shadow:0 0 9px #e3263e66}
+.bnx-reference-header .workspace-home-back{display:none!important}
+.bnx-reference-header .workspace-topbar-right{display:flex!important;align-items:center!important;gap:10px!important;flex:0 0 auto!important}
+.bnx-reference-header .workspace-live,.bnx-reference-header #themeModeToggle{display:none!important}
+.bnx-reference-header .topbar-action{
+ min-height:39px!important;padding:0 15px!important;display:inline-flex!important;
+ align-items:center!important;justify-content:center!important;gap:8px!important;
+ border:1px solid #555!important;border-radius:5px!important;background:#0c0c0c!important;
+ color:#e6e7e9!important;text-decoration:none!important;font-size:12px!important;
+ box-shadow:none!important;transition:border-color .25s,background .25s,transform .25s!important;
+}
+.bnx-reference-header .topbar-action:hover{border-color:#aeb2b7!important;background:#151515!important;transform:translateY(-1px)}
+.bnx-reference-header .remsy-ai-shortcut{border-color:#8d3342!important;color:#f0e8ea!important}
+.bnx-reference-header .remsy-ai-mark{width:17px!important;height:17px!important;filter:grayscale(1)!important}
+.bnx-reference-header .install-app-action svg{width:16px!important;height:16px!important;stroke:#dfe1e3!important;fill:none!important;stroke-width:1.7!important}
+#page-overview{width:min(100%,1500px)!important;max-width:1500px!important;margin:0 auto!important;padding:0 clamp(18px,4.5vw,70px) 35px!important}
+#page-overview .bnx-hero{
+ position:relative!important;display:grid!important;grid-template-columns:minmax(0,1.12fr) minmax(250px,.88fr)!important;
+ align-items:center!important;gap:25px!important;min-height:315px!important;
+ margin:0 0 25px!important;padding:24px 0!important;overflow:hidden!important;
+ border:0!important;border-radius:0!important;background:#090909!important;box-shadow:none!important;
+ text-align:left!important;
+}
+#page-overview .bnx-hero:before{display:none!important}
+#page-overview .bnx-hero:after{
+ content:"";position:absolute;z-index:0;top:-40%;bottom:-40%;left:-55%;width:28%;
+ pointer-events:none;background:linear-gradient(90deg,transparent,#ffffff10,transparent);
+ transform:skewX(-18deg);animation:bnx-reference-sheen 8s ease-in-out infinite;
+}
+#page-overview .bnx-brand-lockup{
+ grid-column:2!important;grid-row:1!important;justify-self:center!important;
+ position:relative!important;right:auto!important;top:auto!important;transform:none!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:min(100%,390px)!important;min-width:0!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ animation:bnx-reference-logo-enter 1.15s cubic-bezier(.2,.7,.2,1) both!important;
+}
+#page-overview .bnx-brand-orbit{
+ position:relative!important;display:block!important;width:100%!important;height:auto!important;
+ max-width:360px!important;aspect-ratio:1!important;flex:0 1 360px!important;padding:0!important;
+ border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden!important;
+}
+#page-overview .bnx-brand-orbit:before{display:none!important}
+#page-overview .bnx-brand-orbit img{
+ display:block!important;position:relative!important;width:100%!important;height:100%!important;
+ object-fit:contain!important;filter:grayscale(1) contrast(1.08) brightness(1.12) drop-shadow(0 12px 18px #000)!important;
+ animation:bnx-reference-logo-glint 7s ease-in-out infinite!important;
+}
+#page-overview .bnx-brand-word{display:none!important}
+#page-overview .bnx-hero-copy{
+ grid-column:1!important;grid-row:1!important;position:relative!important;z-index:2!important;
+ width:100%!important;max-width:690px!important;text-align:left!important;
+ animation:bnx-reference-copy-enter .9s .12s both!important;
+}
+#page-overview .bnx-kicker{display:none!important}
+#page-overview .bnx-hero-copy h1{
+ margin:0 0 17px!important;max-width:700px!important;
+ color:#e9eaec!important;font-size:clamp(48px,6.4vw,91px)!important;
+ line-height:.99!important;letter-spacing:-.055em!important;font-weight:760!important;
+ text-wrap:balance!important;
+}
+#page-overview .bnx-hero-copy h1 em{
+ color:#e9eaec!important;font-style:normal!important;
+ background:linear-gradient(180deg,#fff 0%,#bfc3c8 42%,#f4f5f6 58%,#858b91 100%)!important;
+ -webkit-background-clip:text!important;background-clip:text!important;
+ -webkit-text-fill-color:transparent!important;
+}
+#page-overview .bnx-hero-copy h1 em:after{content:"";display:inline-block;width:9px;height:9px;margin:0 0 5px 7px;border-radius:50%;background:var(--bnx-ref-red);box-shadow:0 0 13px #e3263e66}
+#page-overview .bnx-hero-copy p{
+ margin:0!important;max-width:610px!important;color:#aeb1b5!important;
+ font-size:clamp(13px,1.2vw,16px)!important;line-height:1.7!important;
+}
+#page-overview .bnx-motion-line{display:none!important}
+#page-overview .bnx-app-heading{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;
+ margin:12px 0 13px!important;padding:0!important;
+}
+#page-overview .bnx-app-heading .eyebrow{display:none!important}
+#page-overview .bnx-app-heading h2{
+ margin:0!important;color:#e8e9eb!important;font-size:clamp(19px,2vw,25px)!important;
+ font-weight:650!important;letter-spacing:-.025em!important;
+}
+#page-overview .app-launcher{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:12px!important;
+}
+#page-overview .app-tile{
+ position:relative!important;display:flex!important;flex-direction:column!important;
+ align-items:flex-start!important;justify-content:space-between!important;
+ min-width:0!important;min-height:112px!important;padding:15px!important;
+ border:1px solid #777b80!important;border-radius:8px!important;
+ background:#0b0b0b!important;box-shadow:none!important;overflow:hidden!important;
+ text-align:left!important;transform:translateY(12px);opacity:0;
+ animation:bnx-reference-card-enter .65s cubic-bezier(.2,.7,.2,1) forwards!important;
+ transition:background .25s,border-color .25s,transform .25s!important;
+}
+#page-overview .app-tile:nth-child(1){animation-delay:.08s!important}
+#page-overview .app-tile:nth-child(2){animation-delay:.15s!important}
+#page-overview .app-tile:nth-child(3){animation-delay:.22s!important}
+#page-overview .app-tile:nth-child(4){animation-delay:.29s!important}
+#page-overview .app-tile:nth-child(5){animation-delay:.36s!important}
+#page-overview .app-tile:nth-child(6){animation-delay:.43s!important}
+#page-overview .app-tile:nth-child(7){animation-delay:.50s!important}
+#page-overview .app-tile:nth-child(8){animation-delay:.57s!important}
+#page-overview .app-tile:before{display:none!important}
+#page-overview .app-tile:after{
+ content:"";position:absolute;right:13px;top:13px;width:7px;height:7px;
+ border-radius:50%;background:var(--bnx-ref-red);box-shadow:0 0 8px #e3263e66;
+}
+#page-overview .app-tile .app-icon{
+ width:29px!important;height:29px!important;display:grid!important;place-items:center!important;
+ padding:0!important;margin:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;color:#c7c9cc!important;box-shadow:none!important;
+}
+#page-overview .app-tile .app-icon svg{width:25px!important;height:25px!important;stroke:#c7c9cc!important;fill:none!important;stroke-width:1.35!important}
+#page-overview .app-tile strong{
+ margin-top:auto!important;color:#e6e7e9!important;font-size:14px!important;
+ font-weight:500!important;letter-spacing:-.01em!important;
+}
+#page-overview .app-tile small,#page-overview .app-tile i{display:none!important}
+#page-overview .app-tile:hover{transform:translateY(-3px)!important;background:#151515!important;border-color:#d0d2d5!important;box-shadow:0 12px 26px #0007!important}
+#page-overview .app-tile[data-go="services"],#page-overview .app-tile[data-go="settings"],
+#page-overview .app-tile[data-go="support"],#page-overview .privacy-tile{display:none!important}
+#page-overview .overview-metrics{display:none!important}
+@keyframes bnx-reference-sheen{0%,70%{left:-55%;opacity:0}78%{opacity:.8}100%{left:130%;opacity:0}}
+@keyframes bnx-reference-logo-enter{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes bnx-reference-copy-enter{from{opacity:0;transform:translateY(24px);filter:blur(3px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+@keyframes bnx-reference-logo-glint{0%,100%{filter:grayscale(1) contrast(1.08) brightness(1.08) drop-shadow(0 12px 18px #000)}50%{filter:grayscale(1) contrast(1.18) brightness(1.25) drop-shadow(0 12px 25px #c5c9cf22)}}
+@keyframes bnx-reference-card-enter{to{opacity:1;transform:translateY(0)}}
+@media(max-width:800px){
+ .workspace-topbar.bnx-reference-header{min-height:66px!important;margin-bottom:8px!important;padding:8px 13px!important;gap:8px!important}
+ .bnx-reference-header .workspace-topbar-left{gap:0!important;flex:1 1 auto!important}
+ .bnx-reference-brand img{width:37px;height:37px}.bnx-reference-brand span{font-size:16px}
+ .bnx-reference-nav{display:none!important}
+ .bnx-reference-header .workspace-topbar-right{gap:6px!important}
+ .bnx-reference-header .topbar-action{min-height:35px!important;padding:0 9px!important;font-size:10px!important}
+ #page-overview{padding:0 13px 25px!important}
+ #page-overview .bnx-hero{
+  grid-template-columns:minmax(0,1fr) minmax(110px,.62fr)!important;
+  gap:5px!important;min-height:215px!important;margin-bottom:12px!important;padding:20px 0!important;
+ }
+ #page-overview .bnx-hero-copy h1{font-size:clamp(31px,8.3vw,48px)!important;letter-spacing:-.055em!important;margin-bottom:10px!important}
+ #page-overview .bnx-hero-copy p{font-size:11px!important;line-height:1.5!important}
+ #page-overview .bnx-brand-orbit{max-width:160px!important;flex-basis:160px!important}
+ #page-overview .app-launcher{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ #page-overview .app-tile{min-height:92px!important;padding:11px!important}
+ #page-overview .app-tile[data-go="inventory"],#page-overview .app-tile[data-go="ai-studio"]{display:none!important}
+ #page-overview .app-tile[data-go="services"],#page-overview .app-tile[data-go="settings"]{display:flex!important}
+}
+@media(max-width:420px){
+ .bnx-reference-brand img{width:33px;height:33px}.bnx-reference-brand span{font-size:14px}
+ .bnx-reference-header .topbar-action{padding:0 7px!important;font-size:9px!important}
+ .bnx-reference-header .topbar-action svg{display:none!important}
+ #page-overview .bnx-hero{min-height:205px!important;grid-template-columns:minmax(0,1fr) minmax(95px,.58fr)!important}
+ #page-overview .bnx-hero-copy h1{font-size:clamp(29px,8vw,39px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #page-overview .bnx-hero:after,#page-overview .bnx-brand-lockup,#page-overview .bnx-brand-orbit img,
+ #page-overview .bnx-hero-copy,#page-overview .app-tile{animation:none!important;opacity:1!important;transform:none!important;filter:none!important}
+}
+</style>
+
 </head>
 <body>
 <div class="app">
@@ -861,8 +1050,14 @@ body{background-color:var(--bnx-black)!important}
  <div class="side-bottom privacy-link"><a href="./privacy.html"><b>◇</b><span>Privacy &amp; security</span><i>↗</i></a></div>
 </aside>
 <main class="main">
- <header class="workspace-topbar">
+ <header class="workspace-topbar bnx-reference-header">
  <div class="workspace-topbar-left">
+  <a class="bnx-reference-brand" href="./workspace.html" aria-label="BotNexa Home"><img src="./icon.svg?v=3" alt=""><span>BOTNEXA</span></a>
+  <nav class="bnx-reference-nav" aria-label="Main navigation">
+   <a class="active" href="./workspace.html">Home</a>
+   <a href="./welcome.html#about">About</a>
+   <a href="./welcome.html#contact">Contact</a>
+  </nav>
   <button class="topbar-icon workspace-home-back" id="workspaceHomeBack" type="button" aria-label="Home" title="Home"><svg id="workspaceHomeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><svg id="workspaceBackIcon" viewBox="0 0 24 24" aria-hidden="true" hidden fill="none" stroke="#a7eaff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6M9 12h12"/></svg></button>
  </div>
  <div class="workspace-topbar-right">
