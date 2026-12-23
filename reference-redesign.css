@@ -14,3 +14,137 @@ html,body{max-width:100%;overflow-x:clip;background:#191919!important}body{backg
 @media(max-width:360px){.site .brand-name{font-size:16px}.reference-copy h1{font-size:37px}.app-name{font-size:12px}.reference-app{min-height:88px}}
 @media(prefers-reduced-motion:reduce){.reference-nav a:after,.reference-app,.mobile-drawer,.reference-button{transition:none!important}}
 :where(a,button):focus-visible{outline:2px solid #d0d2d4!important;outline-offset:3px!important}
+
+/* Reference-match finishing layer: one responsive page, never a desktop+phone mockup. */
+:root{
+  --ref-bg:#191919;
+  --ref-panel:#090909;
+  --ref-silver:#c9cacc;
+  --ref-muted:#9b9da0;
+  --ref-crimson:#bd1d36;
+  --ref-ease:cubic-bezier(.22,1,.36,1);
+}
+html,body{
+  width:100%;
+  max-width:100%;
+  overflow-x:clip!important;
+  background:var(--ref-bg)!important;
+}
+body{min-width:320px}
+.site{
+  width:100%;
+  max-width:1536px;
+  min-height:100svh;
+  margin-inline:auto;
+  overflow:clip;
+  background:var(--ref-bg)!important;
+}
+.site>.top,.reference-home{
+  box-shadow:none!important;
+}
+.reference-home{min-height:0}
+.reference-hero,.reference-apps{min-width:0}
+.reference-copy h1{font-weight:780}
+.reference-copy h1>span:first-child{color:inherit}
+.reference-copy h1 .crimson{color:var(--ref-crimson)!important}
+.reference-app-grid{align-items:stretch}
+.reference-app{
+  min-width:0;
+  min-height:112px;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.reference-app:focus-visible,.reference-button:focus-visible,.drawer-toggle:focus-visible,
+.mobile-drawer a:focus-visible,.mobile-drawer button:focus-visible{
+  outline:2px solid #d4d6d8!important;
+  outline-offset:3px!important;
+}
+.reference-app .app-name{max-width:100%}
+.reference-app .app-glyph{flex:0 0 auto}
+.reference-app>i{pointer-events:none}
+.reference-button,.drawer-toggle,.mobile-drawer button{touch-action:manipulation}
+.site .launcher{touch-action:manipulation}
+
+/* Restrained entrance sequence from the reference design. */
+@media(prefers-reduced-motion:no-preference){
+  html[data-motion="off"] .reference-home *,
+  html[data-motion="off"] .site>.top{animation:none!important}
+  .site>.top{animation:refFadeUp .4s var(--ref-ease) both}
+  .reference-copy{animation:refFadeUp .42s var(--ref-ease) .04s both}
+  .reference-emblem{animation:refFadeUp .42s var(--ref-ease) .1s both}
+  .reference-apps h2{animation:refFadeUp .4s var(--ref-ease) .13s both}
+  .reference-app:nth-child(1){animation:refFadeUp .4s var(--ref-ease) .16s both}
+  .reference-app:nth-child(2){animation:refFadeUp .4s var(--ref-ease) .2s both}
+  .reference-app:nth-child(3){animation:refFadeUp .4s var(--ref-ease) .24s both}
+  .reference-app:nth-child(4){animation:refFadeUp .4s var(--ref-ease) .28s both}
+  .reference-app:nth-child(5){animation:refFadeUp .4s var(--ref-ease) .32s both}
+  .reference-app:nth-child(6){animation:refFadeUp .4s var(--ref-ease) .36s both}
+  .reference-app:nth-child(7){animation:refFadeUp .4s var(--ref-ease) .4s both}
+  .reference-app:nth-child(8){animation:refFadeUp .4s var(--ref-ease) .44s both}
+  @keyframes refFadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+}
+@media(max-width:760px){
+  .site>.top{
+    width:calc(100% - 28px);
+    min-height:88px;
+    margin:18px auto 0;
+    padding:0 17px!important;
+    grid-template-columns:minmax(0,1fr) 44px;
+  }
+  .site .brand{min-width:0;gap:10px}
+  .site .brand-name{white-space:nowrap}
+  .drawer-toggle{width:44px;height:44px;min-width:44px;min-height:44px}
+  .mobile-drawer{z-index:100;max-height:calc(100svh - 130px);overflow-y:auto}
+  .mobile-drawer a,.mobile-drawer button{min-height:46px}
+  .reference-home{
+    width:calc(100% - 28px);
+    margin:0 auto 20px;
+    padding:0 17px 24px;
+  }
+  .reference-hero{display:block;padding:34px 0 28px}
+  .reference-emblem{display:none!important}
+  .reference-app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .reference-app{min-height:92px}
+  .desktop-only{display:none!important}
+  .mobile-only{display:flex!important}
+}
+@media(max-width:360px){
+  .site>.top{padding-inline:12px!important}
+  .site .brand{gap:7px}
+  .site .brand-icon{width:42px}
+  .site .brand-icon img{width:41px}
+  .site .brand-name{font-size:15px}
+  .reference-home{padding-inline:12px}
+  .reference-app{min-height:88px;padding:10px 9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .site>.top,.reference-copy,.reference-emblem,.reference-apps h2,.reference-app{animation:none!important}
+  .reference-nav a:after,.reference-app,.mobile-drawer,.reference-button{transition:none!important}
+}
+
+/* Keep Emmy's existing chat composer interactive after the landing-page cleanup. */
+.window.open #sendBtn{
+  position:relative!important;z-index:20!important;pointer-events:auto!important;
+  touch-action:manipulation!important;cursor:pointer;
+}
+body.assistant-direct .window.open .composer-wrap{position:relative!important;z-index:120!important;isolation:isolate}
+body.assistant-direct .window.open .composer{position:relative!important;z-index:121!important}
+body.assistant-direct .window.open #sendBtn{
+  position:relative!important;z-index:122!important;display:grid!important;
+  visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+  touch-action:manipulation!important;-webkit-tap-highlight-color:transparent;
+}
+body.assistant-direct .window.open #sendBtn:disabled{pointer-events:none!important}
+.window{background:linear-gradient(155deg,#171a20 0%,#0d1015 72%,#090b0f 100%)!important;border-color:#788493!important;box-shadow:0 28px 85px #000d!important}
+.window-head{background:linear-gradient(110deg,#262b32,#15191f 68%,#20252c)!important;border-bottom-color:#aab5c333!important}
+.chat-body{background:#101318!important}
+.welcome{background:#1b1f24!important;border-color:#9ba8b833!important;color:#f1f3f6!important}
+.message.bot{background:#20252b!important;border-color:#8995a344!important;color:#f0f2f5!important}
+.message.user{background:#d6dbe1!important;border-color:#f4f6f8!important;color:#10151b!important}
+.composer-wrap{background:#11151a!important;border-top-color:#aab5c32b!important}
+.composer{background:#1b2026!important;border-color:#8995a366!important}
+textarea{color:#f4f6f8!important}
+textarea::placeholder{color:#9ca7b4!important}
+.tool{color:#d6dde5!important}
+.send{background:#d6dbe1!important;color:#10151b!important}
+.close,.new-chat{border-color:#9ba8b844!important;background:#ffffff0a!important;color:#e8edf2!important}
