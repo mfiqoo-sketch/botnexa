@@ -1276,7 +1276,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
  </section>
 
  <main class="reference-home" id="dashboard">
-<section class="reference-hero"><div class="reference-copy"><h1>Intelligence<span>.</span><br>Automated<span class="crimson">.</span></h1><p>Your AI assistant workspace — precise, autonomous, and effortlessly orchestrated.</p></div><div class="reference-emblem" aria-label="BOTNEXA metallic BN emblem"><img src="./icon.svg" alt=""></div></section>
+<section class="reference-hero"><div class="reference-copy"><h1>Intelligence<span>.</span><br>Automated<span class="crimson">.</span></h1><p>Your AI assistant workspace — precise, autonomous, and effortlessly orchestrated.</p><div class="mobile-hero-actions mobile-only"><button class="reference-button" id="mobileInstallBtn" type="button">Install App</button><button class="reference-button emmy-button" id="mobileEmmyBtn" type="button">Emmy AI</button></div></div><div class="reference-emblem" aria-label="BOTNEXA metallic BN emblem"><img src="./icon.svg" alt=""></div></section>
 <section class="reference-apps" aria-labelledby="apps-title"><h2 id="apps-title">Workspace apps</h2><div class="reference-app-grid">
 <a class="reference-app" href="./workspace.html#customers" data-module="customers"><span class="app-glyph"><svg viewBox="0 0 24 24"><path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 20v-1.5a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75"/></svg></span><i></i><span class="app-name">Customers</span></a>
 <a class="reference-app" href="./workspace.html#orders" data-module="orders"><span class="app-glyph"><svg viewBox="0 0 24 24"><path d="M3 3h2l2.2 12.2a2 2 0 0 0 2 1.8h8.9a2 2 0 0 0 1.9-1.4L22 8H6M9 21h.01M18 21h.01"/></svg></span><i></i><span class="app-name">Orders</span></a>
@@ -1446,37 +1446,43 @@ applyGlobalSiteSettings();
 
 // Offer the native install prompt where the browser supports it.
 const installAppBtn=document.getElementById("installAppBtn");
+const mobileInstallBtn=document.getElementById("mobileInstallBtn");
+const mobileEmmyBtn=document.getElementById("mobileEmmyBtn");
 const installStatus=document.getElementById("installStatus");
 let pendingInstallPrompt=null;
 const isStandalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
 const isAppleMobile=/iphone|ipad|ipod/i.test(navigator.userAgent);
-if(isStandalone){
- installAppBtn.hidden=true;
-}else{
- installAppBtn.hidden=false;
- window.addEventListener("beforeinstallprompt",event=>{
-  event.preventDefault();
-  pendingInstallPrompt=event;
-  installAppBtn.textContent="＋ Install App";
- });
- window.addEventListener("appinstalled",()=>{
-  pendingInstallPrompt=null;
+if(installAppBtn){
+ if(isStandalone){
   installAppBtn.hidden=true;
-  if(installStatus)installStatus.textContent="BotNexa is installed on this device.";
- });
- installAppBtn.addEventListener("click",async()=>{
-  if(pendingInstallPrompt){
-   pendingInstallPrompt.prompt();
-   const choice=await pendingInstallPrompt.userChoice;
-   if(installStatus)installStatus.textContent=choice.outcome==="accepted"?"Installation started.":"Installation cancelled.";
+ }else{
+  installAppBtn.hidden=false;
+  window.addEventListener("beforeinstallprompt",event=>{
+   event.preventDefault();
+   pendingInstallPrompt=event;
+   installAppBtn.textContent="＋ Install App";
+  });
+  window.addEventListener("appinstalled",()=>{
    pendingInstallPrompt=null;
-   return;
-  }
-  if(installStatus)installStatus.textContent=isAppleMobile
-   ?"Safari: tap Share, then choose Add to Home Screen."
-   :"Open your browser menu (⋮) and choose Install app or Add to Home screen.";
- });
+   installAppBtn.hidden=true;
+   if(installStatus)installStatus.textContent="BotNexa is installed on this device.";
+  });
+  installAppBtn.addEventListener("click",async()=>{
+   if(pendingInstallPrompt){
+    pendingInstallPrompt.prompt();
+    const choice=await pendingInstallPrompt.userChoice;
+    if(installStatus)installStatus.textContent=choice.outcome==="accepted"?"Installation started.":"Installation cancelled.";
+    pendingInstallPrompt=null;
+    return;
+   }
+   if(installStatus)installStatus.textContent=isAppleMobile
+    ?"Safari: tap Share, then choose Add to Home Screen."
+    :"Open your browser menu (⋮) and choose Install app or Add to Home screen.";
+  });
+ }
 }
+mobileInstallBtn?.addEventListener("click",()=>installAppBtn?.click());
+mobileEmmyBtn?.addEventListener("click",()=>document.getElementById("launcher")?.click());
 const dashboardSearch=document.getElementById("dashboardSearch");
 const searchableModules=[...document.querySelectorAll("[data-search-item]")];
 function filterWorkspace(query){
