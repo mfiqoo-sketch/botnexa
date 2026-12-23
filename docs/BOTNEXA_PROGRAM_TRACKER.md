@@ -41,10 +41,12 @@ Never infer completion from code presence alone. Record tests, deployment run/co
 ## Current active program
 
 ### 01 — Business Management
-- Status: 🔵 BLUE — initial code audit underway; no new implementation is claimed by this tracker entry.
-- Existing evidence observed during audit: worker.js contains Admin business list/create/profile APIs and a Business Workspace UI; tests/admin-businesses.test.mjs covers listing, creation, profile load/save, origin protection, and inbox paths.
-- Important limitation: account-level business services API is behind the default-off ACCOUNT_AUTH_ENABLED release gate. Do not enable the gate or run production migrations without explicit approval and a reviewed production schema, backup, rollback, ownership, email/domain, and rate-limit plan.
-- Remaining work: map the complete Program 01 scope against current UI/API/schema; identify the smallest safe user-visible completion; add focused tests; run CI; deploy and perform live smoke verification where safe.
+- Status: 🔵 BLUE — implementation advanced; final scope and authenticated production verification remain. No percentage is claimed because the full task checklist is not yet measured.
+- Existing Admin capabilities verified in source/tests: business creation and listing; separate business profiles; services/pricing/FAQ/contact/instructions; customer chat links; profile backup/restore; conversations inbox; global platform settings.
+- New implementation: PR #233 adds per-business Active/Inactive controls. Inactive businesses are already rejected by the public chat lookup; the Admin can now pause/reactivate a business without deleting its profile or history.
+- Tests: PR #233 validation run #1002 passed, including the full Node test suite, Worker syntax, workspace checks, and SQL/schema checks.
+- Deployment: merged commit `3c737eb95a5651982ccbab29f0ec08f6f18cd582`; Worker deployment run #97 succeeded, including the live Worker/D1 smoke test. GitHub Pages publish run #535 is tracked separately.
+- Remaining: verify the authenticated Admin status control in production; finish the service catalogue scope. The current profile supports a text-based service list; structured `business_services` storage/API remains behind the default-off `ACCOUNT_AUTH_ENABLED` release gate and its preparation-only migration. Do not enable the gate or run production migrations without explicit approval and a reviewed schema, backup, rollback, ownership, email/domain, and rate-limit plan.
 - Next program: 02 — Customer Management, only after Program 01 is genuinely complete and verified.
 
 ## Separate feature-count tracker
