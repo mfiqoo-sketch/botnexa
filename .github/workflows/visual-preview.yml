@@ -72,11 +72,15 @@ jobs:
           const moduleTargets = await desktop.locator("#page-overview .app-tile[data-go]").evaluateAll(els => els.filter(el => getComputedStyle(el).display !== "none").map(el => ({ label: el.querySelector("strong")?.textContent?.trim() || "", target: el.dataset.go })));
           const moduleNavigation = [];
           for (const item of moduleTargets) {
-            await desktop.locator(`#page-overview .app-tile[data-go="${item.target}"]`).click();
-            const activePanel = await desktop.locator(".panel.active").getAttribute("id");
+            // Use a fresh browser context for each module so the test does not depend on
+            // an undocumented or optional "back to overview" control.
+            const modulePage = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+            modulePage.on("pageerror", error => errors.push("module " + item.target + ": " + error.message));
+            await modulePage.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
+            await modulePage.locator(`#page-overview .app-tile[data-go="${item.target}"]`).click();
+            const activePanel = await modulePage.locator(".panel.active").getAttribute("id");
             moduleNavigation.push({ label: item.label, target: item.target, activePanel, passed: activePanel === `page-${item.target}` });
-            await desktop.locator("#workspaceHomeBack").click();
-            await desktop.locator("#page-overview .bnx-reference-apps").waitFor({ state: "visible" });
+            await modulePage.close();
           }
           await desktop.goto("http://127.0.0.1:4173/privacy.html", { waitUntil: "networkidle" });
           await desktop.locator("main h1").waitFor({ state: "visible" });
