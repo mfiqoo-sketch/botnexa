@@ -2503,6 +2503,47 @@ body[data-bnx-theme="light"] .panel .record-row,body[data-bnx-theme="light"] .pa
  #page-overview .bnx-kicker{justify-content:flex-start!important}
  #page-overview .bnx-motion-line{display:none!important}
 }
+/* Mobile hero QA: stack the brand lockup above the copy to prevent overlap. */
+@media(max-width:600px){
+ #page-overview .bnx-hero.bnx-hero-split{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  justify-content:center!important;gap:14px!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  padding:18px 16px!important;text-align:left!important;
+ }
+ #page-overview .bnx-hero .bnx-brand-lockup{
+  order:0!important;display:flex!important;flex:0 0 auto!important;
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  align-self:stretch!important;justify-content:flex-start!important;
+  gap:11px!important;padding:0!important;margin:0!important;
+ }
+ #page-overview .bnx-hero .bnx-brand-orbit{
+  width:48px!important;height:48px!important;flex:0 0 48px!important;
+ }
+ #page-overview .bnx-hero .bnx-brand-word{
+  display:flex!important;flex:1 1 auto!important;min-width:0!important;
+  flex-direction:column!important;align-items:flex-start!important;
+ }
+ #page-overview .bnx-hero .bnx-brand-word strong{
+  font-size:clamp(19px,5.5vw,24px)!important;letter-spacing:.5px!important;
+ }
+ #page-overview .bnx-hero .bnx-brand-word small{
+  font-size:6px!important;letter-spacing:.5px!important;
+ }
+ #page-overview .bnx-hero-copy{
+  order:1!important;display:block!important;flex:0 0 auto!important;
+  width:100%!important;min-width:0!important;text-align:left!important;
+ }
+ #page-overview .bnx-kicker{justify-content:flex-start!important}
+ #page-overview .bnx-hero-copy h1{
+  font-size:clamp(21px,6vw,26px)!important;line-height:1.08!important;
+  margin:0 0 7px!important;
+ }
+ #page-overview .bnx-hero-copy p{
+  max-width:100%!important;font-size:10px!important;line-height:1.4!important;
+ }
+ #page-overview .bnx-motion-line{display:flex!important;justify-content:flex-start!important}
+}
 @media(prefers-reduced-motion:reduce){#page-overview .bnx-brand-lockup,#page-overview .bnx-hero:before,#page-overview .bnx-hero:after{animation:none!important}}
 </style>
 </body>
