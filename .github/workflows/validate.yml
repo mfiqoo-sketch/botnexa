@@ -142,10 +142,14 @@ jobs:
           if (!worker.includes('url.pathname.includes("/api/")')) {
             throw new Error("Service worker must not intercept API requests.");
           }
-          if (!html.includes('id="installAppBtn"') || !html.includes('"beforeinstallprompt"') || !html.includes('"appinstalled"') || !html.includes('id="installStatus"')) {
-            throw new Error("Homepage install button or native install lifecycle handling is missing.");
+          const landing = fs.readFileSync("welcome.html", "utf8");
+          if (!landing.includes('id="installAppBtn"') || !landing.includes('"beforeinstallprompt"') || !landing.includes('"appinstalled"') || !landing.includes('id="installStatus"')) {
+            throw new Error("Landing page install button or native install lifecycle handling is missing.");
           }
-          console.log("Installable PWA files and API bypass checks passed.");
+          if (!html.includes('window.location.replace(destination)') || !html.includes('const destination = "./welcome.html"')) {
+            throw new Error("Root homepage must forward visitors to the public landing page.");
+          }
+          console.log("Installable PWA files, landing-page install lifecycle, root redirect, and API bypass checks passed.");
           NODE
 
       - name: Validate account foundation schema
