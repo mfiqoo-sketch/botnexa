@@ -1,6 +1,6 @@
 # BotNexa Worker Preview Safety Runbook
 
-Status: preparation only. This document does not deploy a Worker or change Cloudflare resources.
+Status: preparation and deployment-observation only. This document does not authorize a Worker deployment or change Cloudflare resources.
 
 ## Purpose
 
@@ -16,19 +16,19 @@ Provide an isolated Cloudflare Worker Preview for Program 01 Admin verification 
 - Production Admin limiter namespace: `1003`
 - Preview Admin limiter namespace: `1004`
 
-The repository's current Wrangler configuration already separates these D1 and rate-limit bindings. Keep those IDs distinct.
+The repository's current Wrangler configuration separates these D1 and rate-limit bindings. Keep those IDs distinct.
 
-## Hard safety gates — all required before any Preview deployment
+## Hard safety gates — all required before intentionally enabling or using a Preview
 
 1. Confirm the Cloudflare account has Worker Previews enabled for this Worker and that a Preview URL host is intentionally enabled.
-2. Protect Preview URLs with Cloudflare Access before deployment or sharing. Worker Preview URLs are public by default; a noindex header is not access control.
+2. Protect Preview URLs with Cloudflare Access before deployment or sharing. Worker Preview URLs may be public by default; a noindex header is not access control.
 3. Configure Preview-only `ADMIN_USERNAME` and `ADMIN_PASSWORD` in Cloudflare's Preview settings. Do not copy production values. Never place secret values in this repository, workflow YAML, logs, pull request comments, or chat.
 4. Confirm the Preview D1 binding points only to `botnexa-preview-db`. Never run schema migrations against `botnexa-db` as part of Preview setup.
 5. Confirm both Preview rate-limit namespaces are distinct from production namespaces.
 6. Confirm the repository's Wrangler dependency/CLI is at least 4.135.0, the minimum for Worker Previews.
 7. Confirm the deployment identity has only the Cloudflare permissions needed for the Preview operation.
 
-If any gate is unknown or fails, stop. Do not deploy a public Preview and do not fall back to a Version URL: Version URLs use production resources.
+If any gate is unknown or fails, do not use or share the Preview. Do not fall back to a Version URL: Version URLs use production resources.
 
 ## Deployment procedure (only after all gates pass)
 
@@ -54,17 +54,27 @@ After the protected Preview is available:
 7. Confirm the production D1 database was not modified.
 8. Record Preview URL, commit SHA, test outcomes, and sanitized evidence. Never record credentials, session cookies, or personal data.
 
+## Observed automated Preview deployment
+
+Cloudflare's GitHub integration reported an automatic Preview deployment for PR #248, commit `a653b88ca461260955a35de49a0ed3e1f80e33d2`. This was not an intentional deployment initiated under this runbook's gates.
+
+- Treat that Preview as unverified and do not use or share it.
+- Cloudflare Access protection has not been independently confirmed.
+- Preview-only Admin credentials have not been independently confirmed.
+- The Wrangler configuration separates Preview D1 and rate-limit namespaces, but that alone does not establish that the deployed Preview has the expected runtime bindings or secrets.
+- Do not perform Admin/D1 round-trip tests until all gates above are verified.
+
 ## Cleanup
 
-After verification, remove disposable test records from Preview D1 using a reviewed Preview-only procedure. Keep the Preview protected while it exists. Delete the Preview when it is no longer needed.
+After verification, remove disposable test records from Preview D1 using a reviewed Preview-only procedure. Keep the Preview protected while it exists. Delete or disable the Preview when it is no longer needed, using an authorized Cloudflare control.
 
 ## Current blockers
 
-- Cloudflare Preview access protection has not been independently verified.
+- Access protection for the automatically created PR #248 Preview has not been independently verified.
 - Preview-only Admin credentials have not been configured or verified.
-- No Preview deployment has been run from this branch.
+- Runtime Preview bindings have not been independently verified.
 - No live Admin/D1 round-trip has been performed.
 
 ## Release rule
 
-This runbook is documentation only. It does not authorize production deployment, production D1 migration, changing production secrets, merging PRs, or enabling a public Preview.
+This runbook is documentation only. It does not authorize production deployment, production D1 migration, changing production secrets, merging PRs, enabling a public Preview, or using an automatically created Preview before its safety gates are verified.
