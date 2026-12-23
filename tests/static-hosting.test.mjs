@@ -6,10 +6,11 @@ const read = path => fs.readFileSync(path, "utf8");
 
 test("Legacy public homepage redirects to the current BotNexa app and preserves query and hash", () => {
   const html = read("public/index.html");
-  assert.match(html, /<meta http-equiv="refresh" content="0;url=\.\.\/">/);
-  assert.ok(html.includes('const target="../"+window.location.search+window.location.hash;'));
+  assert.match(html, /<meta http-equiv="refresh" content="0;url=https:\/\/mfiqoo-sketch\.github\.io\/botnexa\/">/);
+  assert.ok(html.includes('const target="https://mfiqoo-sketch.github.io/botnexa/"+window.location.search+window.location.hash;'));
   assert.match(html, /window\.location\.replace\(target\);/);
-  assert.ok(html.includes('href="../"'));
+  assert.ok(html.includes('href="https://mfiqoo-sketch.github.io/botnexa/"'));
+  assert.doesNotMatch(html, /url=\.\.\/|const target="\.\.\//);
   assert.doesNotMatch(html, /WORKER_ORIGIN|Sophia|Emmy|Rimsey|Remsi/);
 });
 
