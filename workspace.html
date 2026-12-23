@@ -2668,5 +2668,43 @@ html body .bnx-mobile-frame .bnx-mobile-apps > .app-tile[data-go="ai-studio"] {
   display:none!important;
 }
 </style>
+
+<style id="bnx-final-neutral-surface-audit">
+/* Final cascade correction: remove legacy premium-card tint/glow from the reference surface. */
+html body .app .bnx-desktop-frame .app-launcher.bnx-reference-apps > .app-tile,
+html body .app .bnx-mobile-frame .bnx-mobile-apps > .app-tile {
+  background:#090909!important;color:#e0e0e0!important;border:1px solid #626262!important;
+  box-shadow:none!important;text-shadow:none!important;
+}
+html body .app .bnx-desktop-frame .app-launcher.bnx-reference-apps > .app-tile::before,
+html body .app .bnx-desktop-frame .app-launcher.bnx-reference-apps > .app-tile::after,
+html body .app .bnx-mobile-frame .bnx-mobile-apps > .app-tile::before,
+html body .app .bnx-mobile-frame .bnx-mobile-apps > .app-tile::after {
+  content:none!important;display:none!important;opacity:0!important;background:transparent!important;box-shadow:none!important;
+}
+html body .app .bnx-desktop-frame .bnx-reference-apps > .app-tile strong,
+html body .app .bnx-mobile-frame .bnx-mobile-apps > .app-tile strong {
+  color:#e0e0e0!important;-webkit-text-fill-color:#e0e0e0!important;
+}
+html body .app .bnx-desktop-frame .bnx-reference-apps > .app-tile .bnx-status-dot,
+html body .app .bnx-mobile-frame .bnx-mobile-apps > .app-tile .bnx-status-dot {
+  background:#d71936!important;box-shadow:none!important;
+}
+html body .app .bnx-reference-copy h1,
+html body .app .bnx-mobile-hero h2,
+html body .app .bnx-reference-section-title {
+  color:#e5e5e5!important;-webkit-text-fill-color:#e5e5e5!important;
+}
+html body .app .bnx-reference-copy p,
+html body .app .bnx-mobile-hero p {
+  color:#aaa!important;-webkit-text-fill-color:#aaa!important;
+}
+html body .app .bnx-reference-copy h1 span,
+html body .app .bnx-mobile-hero h2 span {color:#d71936!important;-webkit-text-fill-color:#d71936!important}
+@media(prefers-reduced-motion:reduce) {
+  html body .app .bnx-reference-apps > .app-tile,
+  html body .app .bnx-mobile-apps > .app-tile {animation:none!important;transition:none!important}
+}
+</style>
 </body>
 </html>
