@@ -126,3 +126,29 @@ jobs:
             exit 1
           fi
           echo "PASS: chat API is live, AI key is configured, and invalid input was rejected before any paid AI request."
+
+          # A single short, stateless request verifies a real provider round-trip.
+          # It deliberately omits businessId so no customer conversation is written to D1.
+          live_chat_status=$(curl --silent --show-error --max-time 40 --output "$RUNNER_TEMP/worker-live-chat.json" --write-out "%{http_code}" \\
+            --header "Content-Type: application/json" \\
+            --data '{"messages":[{"role":"user","content":"Reply with exactly BOTNEXA_LIVE_AI_OK"}]}' "$WORKER_URL/api/chat")
+          if [ "$live_chat_status" != "200" ] || ! jq -e '.reply | type == "string" and length > 0' "$RUNNER_TEMP/worker-live-chat.json" >/dev/null; then
+            echo "::error::Live AI response test failed (HTTP $live_chat_status)."
+            jq -c '{error}' "$RUNNER_TEMP/worker-live-chat.json" || true
+            exit 1
+          fi
+          echo "PASS: live OpenRouter request returned a non-empty AI reply."
+
+          admin_page_status=$(curl --silent --show-error --output "$RUNNER_TEMP/worker-admin.html" --write-out "%{http_code}" "$WORKER_URL/admin")
+          if [ "$admin_page_status" != "200" ] || ! grep -q 'name="username"' "$RUNNER_TEMP/worker-admin.html" || ! grep -q 'name="password"' "$RUNNER_TEMP/worker-admin.html"; then
+            echo "::error::Admin login page check failed (HTTP $admin_page_status)."
+            exit 1
+          fi
+          echo "PASS: production admin login page is served."
+
+          protected_status=$(curl --silent --show-error --output "$RUNNER_TEMP/worker-admin-protected.json" --write-out "%{http_code}" "$WORKER_URL/admin/api/site-settings")
+          if [ "$protected_status" != "401" ] || ! jq -e '.error == "Unauthorized."' "$RUNNER_TEMP/worker-admin-protected.json" >/dev/null; then
+            echo "::error::Unauthenticated admin API access was not rejected (HTTP $protected_status)."
+            exit 1
+          fi
+          echo "PASS: admin API permissions reject unauthenticated requests."
