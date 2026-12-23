@@ -860,14 +860,20 @@ async function adminBusinesses(request, env, method) {
     if (!businessId || businessId.length > 80 || !["active", "inactive"].includes(status)) {
       return json({ error: "Select a business and a valid status." }, 400);
     }
-    const existing = await env.BOTNEXA_DB.prepare(
-      "SELECT id FROM businesses WHERE id = ?"
-    ).bind(businessId).first();
-    if (!existing) return json({ error: "Business not found." }, 404);
-    await env.BOTNEXA_DB.prepare(
-      "UPDATE businesses SET status = ? WHERE id = ?"
-    ).bind(status, businessId).run();
-    return json({ success: true, businessId, status });
+    try {
+      const existing = await env.BOTNEXA_DB.prepare(
+        "SELECT id FROM businesses WHERE id = ?"
+      ).bind(businessId).first();
+      if (!existing) return json({ error: "Business not found." }, 404);
+      const result = await env.BOTNEXA_DB.prepare(
+        "UPDATE businesses SET status = ? WHERE id = ?"
+      ).bind(status, businessId).run();
+      if (result?.meta?.changes !== 1) return json({ error: "Business status could not be updated." }, 404);
+      return json({ success: true, businessId, status });
+    } catch (error) {
+      console.error("Admin business status update failed:", error?.message || "DatabaseError");
+      return json({ error: "Business status could not be updated. Please try again." }, 503);
+    }
   }
   const name = body && typeof body.name === "string" ? body.name.trim() : "";
   if (!name || name.length > 160) return json({ error: "Enter a valid business name (maximum 160 characters)." }, 400);
