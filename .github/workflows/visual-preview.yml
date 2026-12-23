@@ -78,7 +78,7 @@ jobs:
               const el = document.querySelector(selector);
               if (!el) return [selector, null];
               const cs = getComputedStyle(el);
-              return [selector, { color: cs.color, textFill: cs.webkitTextFillColor, opacity: cs.opacity, filter: cs.filter, visibility: cs.visibility, display: cs.display, background: cs.backgroundColor, animations: el.getAnimations().map(a => ({ name: a.animationName, playState: a.playState, currentTime: a.currentTime, duration: a.effect?.getTiming()?.duration })) }];
+              return [selector, { color: cs.color, textFill: cs.webkitTextFillColor, opacity: cs.opacity, filter: cs.filter, visibility: cs.visibility, display: cs.display, background: cs.backgroundColor, animations: el.getAnimations().map(a => ({ name: a.animationName, playState: a.playState, currentTime: a.currentTime, duration: a.effect?.getTiming()?.duration })), before: { opacity: getComputedStyle(el, "::before").opacity, background: getComputedStyle(el, "::before").backgroundColor, position: getComputedStyle(el, "::before").position, zIndex: getComputedStyle(el, "::before").zIndex }, after: { opacity: getComputedStyle(el, "::after").opacity, background: getComputedStyle(el, "::after").backgroundColor, position: getComputedStyle(el, "::after").position, zIndex: getComputedStyle(el, "::after").zIndex } }];
             }));
           });
           const moduleNavigation = [];
@@ -110,7 +110,7 @@ jobs:
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           mobile.on("pageerror", error => errors.push("mobile: " + error.message));
           await mobile.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
-          await mobile.waitForFunction(() => { const el = document.querySelector("#page-overview"); return !!el && Number(getComputedStyle(el).opacity) >= 0.99; }, null, { timeout: 5000 });
+          await mobile.waitForFunction(() => { const el = document.querySelector(".bnx-mobile-frame"); return !!el && Number(getComputedStyle(el).opacity) >= 0.99; }, null, { timeout: 5000 });
           await mobile.screenshot({ path: "visual-preview/mobile.png", fullPage: true });
           const mobileInfo = await mobile.evaluate(() => ({
             title: document.title,
