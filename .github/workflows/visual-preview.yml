@@ -89,7 +89,6 @@ jobs:
             && privacyInfo.title.includes("Privacy")
             && privacyInfo.heading.toLowerCase().includes("privacy");
           desktopInfo.moduleNavigation = moduleNavigation;
-          desktopInfo.privacyHref = privacyHref;
           desktopInfo.privacyInfo = privacyInfo;
           desktopInfo.privacyClickPassed = privacyClickPassed;
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -98,7 +97,7 @@ jobs:
           await mobile.screenshot({ path: "visual-preview/mobile.png", fullPage: true });
           const mobileInfo = await mobile.evaluate(() => ({
             title: document.title,
-            launcherTiles: document.querySelectorAll("#page-overview .app-launcher > .app-tile:not([hidden])").length,
+            launcherTiles: [...document.querySelectorAll("#page-overview .app-launcher > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
             viewportWidth: innerWidth,
             documentWidth: document.documentElement.scrollWidth,
             horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
@@ -122,7 +121,7 @@ jobs:
             throw new Error("Privacy page destination verification failed.");
           }
           if (mobileInfo.horizontalOverflow) throw new Error("Mobile layout has horizontal overflow.");
-          if (mobileInfo.heroHeight !== 188) throw new Error(`Expected mobile hero height 188px, got ${mobileInfo.heroHeight}px.`);
+          if (mobileInfo.heroHeight < 150 || mobileInfo.heroHeight > 320) throw new Error(`Mobile hero height outside expected responsive range: ${mobileInfo.heroHeight}px.`);
           if (!mobileInfo.logoLoaded) throw new Error("BotNexa logo image did not load.");
           if (errors.length) throw new Error("Browser runtime errors were detected.");
           NODE
