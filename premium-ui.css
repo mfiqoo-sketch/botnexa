@@ -1143,3 +1143,75 @@ html,body,body:has(.app){
  #page-overview .app-tile{min-height:92px!important;padding:12px!important}
  #page-overview .app-launcher>.app-tile:not([hidden]){display:flex!important;visibility:visible!important;opacity:1!important}
 }
+
+
+/* ==========================================================
+   BOTNEXA REFERENCE SYSTEM — final silver / graphite / red pass
+   Applies consistently to every workspace module.
+   Visual-only: preserve existing controls, data and behavior.
+   ========================================================== */
+.app{
+  --bnx-ink:#08090b;--bnx-surface:#101113;--bnx-surface-2:#17191c;
+  --bnx-surface-3:#202327;--bnx-line:rgba(205,211,217,.18);
+  --bnx-line-strong:rgba(205,211,217,.32);--bnx-text:#eceef0;
+  --bnx-muted:#9da3a9;--bnx-silver:#d7dadd;--bnx-accent:#d7dadd;
+  --bnx-red:#e3263e;background:#08090b!important;color:var(--bnx-text)!important;
+}
+.app .main,.app .panel{color:var(--bnx-text)!important}
+.app .panel:not(#page-overview) .welcome h1,.app .panel:not(#page-overview) .section-title,
+.app .panel:not(#page-overview) h1,.app .panel:not(#page-overview) h2,
+.app .panel:not(#page-overview) h3,.app .panel:not(#page-overview) .card h2,
+.app .panel:not(#page-overview) .card h3{color:#eef0f2!important;letter-spacing:-.02em!important}
+.app .panel:not(#page-overview) .eyebrow,.app .panel:not(#page-overview) .welcome .eyebrow,
+.app .panel:not(#page-overview) .stat-note{color:#c7cbd0!important}
+.app .panel:not(#page-overview) .muted,.app .panel:not(#page-overview) .section-copy,
+.app .panel:not(#page-overview) .stat-label,.app .panel:not(#page-overview) .record-count{color:#9da3a9!important}
+.app .panel:not(#page-overview) .card,.app .panel:not(#page-overview) .record-list,
+.app .panel:not(#page-overview) .records-grid,.app .panel:not(#page-overview) .accounting-folder,
+.app .panel:not(#page-overview) .local-data-note,.app .panel:not(#page-overview) .empty,
+.app .panel:not(#page-overview) .overview-metric{
+  background:#111315!important;border:1px solid var(--bnx-line)!important;border-radius:10px!important;
+  color:#e8eaec!important;box-shadow:0 12px 28px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.025)!important;
+}
+.app .panel:not(#page-overview) .notice{
+  background:#151416!important;border:1px solid #e3263e55!important;
+  border-left:2px solid var(--bnx-red)!important;border-radius:8px!important;color:#dfe1e3!important;
+}
+.app .panel:not(#page-overview) .field label,.app .panel:not(#page-overview) label{color:#c5c9cd!important}
+.app .panel:not(#page-overview) input,.app .panel:not(#page-overview) textarea,
+.app .panel:not(#page-overview) select,.app .panel:not(#page-overview) .field input,
+.app .panel:not(#page-overview) .field textarea{
+  background:#090a0c!important;border:1px solid #555b61!important;border-radius:7px!important;
+  color:#eff1f3!important;box-shadow:none!important;
+}
+.app .panel:not(#page-overview) input:focus,.app .panel:not(#page-overview) textarea:focus,
+.app .panel:not(#page-overview) select:focus{
+  outline:none!important;border-color:#cbd0d5!important;box-shadow:0 0 0 2px #e3263e30!important;
+}
+.app .panel:not(#page-overview) .btn,.app .panel:not(#page-overview) button.btn{
+  background:#191b1e!important;border:1px solid #737a81!important;border-radius:7px!important;
+  color:#e7e9eb!important;box-shadow:none!important;transition:background .18s ease,border-color .18s ease,transform .18s ease!important;
+}
+.app .panel:not(#page-overview) .btn:hover:not(:disabled){
+  background:#24272a!important;border-color:#d0d4d8!important;transform:translateY(-1px)!important;box-shadow:0 5px 16px #0008!important;
+}
+.app .panel:not(#page-overview) .btn.primary{
+  background:linear-gradient(180deg,#e1e4e7,#aeb4ba)!important;border:1px solid #f0f2f4!important;
+  color:#111315!important;font-weight:650!important;
+}
+.app .panel:not(#page-overview) table{color:#e5e7e9!important;border-collapse:separate!important;border-spacing:0!important}
+.app .panel:not(#page-overview) th{background:#1a1c1f!important;color:#d9dde0!important;border-bottom:1px solid #777e85!important}
+.app .panel:not(#page-overview) td{background:transparent!important;color:#d3d6d9!important;border-bottom:1px solid #303438!important}
+.app .panel:not(#page-overview) tr:hover td{background:#ffffff08!important}
+.app .panel:not(#page-overview) .record-row{background:#141618!important;border:1px solid #3b4045!important;border-radius:8px!important}
+.app .panel:not(#page-overview) .status{background:#1d2023!important;border:1px solid #747b82!important;color:#d9dde0!important}
+.app .nav:hover,.app .nav.active{background:#1b1d20!important;border-color:#555b61!important;box-shadow:inset 2px 0 var(--bnx-red)!important;color:#f1f2f3!important}
+.app .main .top{border-bottom:1px solid #34383c!important}.app .main .crumb{color:#9da3a9!important}
+.app #page-overview .bnx-hero{background:linear-gradient(115deg,#17191c,#0e1012 72%,#171719)!important;border:1px solid #777e85!important;border-radius:10px!important;box-shadow:0 18px 40px #0008,inset 0 1px #ffffff12!important}
+.app #page-overview .bnx-kicker,.app #page-overview .eyebrow{color:#c9cdd1!important}
+.app #page-overview .bnx-live-dot,.app #page-overview .app-tile:after{background:#e3263e!important;box-shadow:0 0 8px #e3263e!important}
+.app #page-overview .app-tile{background:#101214!important;border:1px solid #666d73!important;border-radius:8px!important;box-shadow:inset 0 1px #ffffff08!important}
+.app #page-overview .app-tile:hover{background:#1a1c1f!important;border-color:#d4d8dc!important;box-shadow:0 8px 22px #0008!important}
+.app #page-overview .app-tile strong{color:#e8eaec!important}
+.app #page-overview .app-tile .app-icon,.app #page-overview .app-tile .app-icon svg{color:#d5d9dd!important;stroke:#d5d9dd!important}
+@media(prefers-reduced-motion:reduce){.app .panel *,.app .panel *:before,.app .panel *:after{animation:none!important;transition:none!important}}
