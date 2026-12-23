@@ -1352,6 +1352,10 @@ export default {
       }
     }
 
+    if (path === "/admin/api/profile" && method !== "GET" && method !== "POST") {
+      return json({ error: "Method not allowed." }, 405);
+    }
+
     if (path === "/admin/login" && method === "POST") {
       if (!env.ADMIN_USERNAME || !env.ADMIN_PASSWORD) {
         return page(loginPage("Admin login is not configured."));

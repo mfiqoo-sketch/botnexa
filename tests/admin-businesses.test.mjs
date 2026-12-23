@@ -140,6 +140,25 @@ test("admin can load a specific business profile by ID", async () => {
   });
 });
 
+test("admin profile endpoint rejects unsupported methods before database access", async () => {
+  const cookie = await loginCookie();
+  let databaseCalls = 0;
+  const guardedDb = {
+    prepare() {
+      databaseCalls++;
+      throw new Error("Unsupported methods must not access D1.");
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "PATCH",
+    headers: { Cookie: cookie, Origin: "https://botnexa.test" }
+  }), { ...admin, BOTNEXA_DB: guardedDb });
+
+  assert.equal(response.status, 405);
+  assert.deepEqual(await response.json(), { error: "Method not allowed." });
+  assert.equal(databaseCalls, 0);
+});
+
 test("admin profile updates must identify an existing business", async () => {
   const cookie = await loginCookie();
   const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
