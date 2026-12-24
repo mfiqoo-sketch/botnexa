@@ -154,6 +154,28 @@ jobs:
           NODE
 
 
+
+      - name: Verify first-page module cards open their matching workspace modules
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from "playwright";
+          const browser = await chromium.launch({ headless: true });
+          for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
+            const page = await browser.newPage({viewport,isMobile:viewport.width<600,hasTouch:viewport.width<600});
+            await page.goto("http://127.0.0.1:4173/welcome.html?qa=module-links",{waitUntil:"networkidle",timeout:60000});
+            const modules = await page.locator(".reference-app:visible").evaluateAll(nodes=>nodes.map(node=>node.dataset.module));
+            if(modules.length!==8) throw new Error("Landing page must show eight device-appropriate modules: "+modules.join(","));
+            for(const id of modules){
+              await page.locator('.reference-app[data-module="'+id+'"]').click();
+              await page.waitForFunction(id=>location.pathname.endsWith("/workspace.html")&&location.hash==="#"+id&&document.querySelector("#page-"+id)?.classList.contains("active"),id,{timeout:10000});
+              await page.goto("http://127.0.0.1:4173/welcome.html?qa=module-links",{waitUntil:"networkidle",timeout:60000});
+            }
+            console.log(JSON.stringify({viewport:viewport.width+"x"+viewport.height,landingModules:modules,eachOpensMatchingWorkspacePage:true}));
+            await page.close();
+          }
+          await browser.close();
+          NODE
+
       - name: Test all workspace modules and theme on desktop and mobile
         run: |
           node --input-type=module <<'NODE'
