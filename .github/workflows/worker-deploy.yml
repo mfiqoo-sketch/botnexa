@@ -1,6 +1,6 @@
 name: Deploy BotNexa API Worker
 
-# Deployment workflow: runs after Worker configuration/source changes.
+# Deployment workflow: also runs a full production smoke test whenever this workflow is revised.
 
 on:
   push:
