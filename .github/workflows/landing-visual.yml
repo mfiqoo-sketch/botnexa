@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "welcome.html"
+      - "workspace.html"
+      - "service-worker.js"
       - "reference-redesign.css"
       - "premium-ui.css"
       - "icon.svg"
@@ -149,6 +151,42 @@ jobs:
           if (!report.desktop.emmyOpenedFromHeader) throw new Error("Desktop Emmy AI header button did not open chat.");
           if (!report.mobile.drawerOpened || !report.mobile.emmyOpenedFromDrawer) throw new Error("Mobile navigation or Emmy AI drawer action failed.");
           if (errors.length) throw new Error("Browser JavaScript errors: " + errors.join(" | "));
+          NODE
+
+
+      - name: Test all workspace modules and theme on desktop and mobile
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium } from "playwright";
+          const browser = await chromium.launch({ headless: true });
+          const expected = ["customers","orders","finance","inventory","ai-studio","profile","projects","file-analysis","services","settings"];
+          const results = [];
+          for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
+            const page = await browser.newPage({viewport,isMobile:viewport.width<600,hasTouch:viewport.width<600});
+            const errors = [];
+            page.on("pageerror",e=>errors.push(e.message));
+            await page.goto("http://127.0.0.1:4173/workspace.html?qa=modules",{waitUntil:"networkidle",timeout:60000});
+            await page.waitForSelector("#themeModeToggle");
+            const visible = await page.locator("#page-overview .bnx-reference-apps [data-go]:visible").evaluateAll(nodes=>nodes.map(n=>n.dataset.go));
+            if (visible.length!==10 || expected.some(id=>!visible.includes(id))) throw new Error("Expected ten visible modules at "+viewport.width+"px: "+visible.join(","));
+            await page.locator("#themeModeToggle").click();
+            const theme = await page.locator("html").getAttribute("data-bnx-theme");
+            if(theme!=="light") throw new Error("Light theme did not activate at "+viewport.width+"px");
+            await page.locator("#themeModeToggle").click();
+            if(await page.locator("html").getAttribute("data-bnx-theme")!=="dark") throw new Error("Dark theme did not restore");
+            for(const id of expected){
+              await page.locator('#page-overview .bnx-reference-apps [data-go="'+id+'"]').click();
+              await page.waitForFunction(id=>document.querySelectorAll(".panel.active").length===1&&document.querySelector("#page-"+id)?.classList.contains("active"),id,{timeout:5000});
+              if(!(await page.locator("#workspaceHomeBack").isVisible())) throw new Error("Home/back control disappeared on "+id);
+              await page.locator("#workspaceHomeBack").click();
+              await page.waitForFunction(()=>document.querySelector("#page-overview")?.classList.contains("active"),null,{timeout:5000});
+            }
+            if(errors.length) throw new Error("Workspace JS errors: "+errors.join(" | "));
+            results.push({viewport:viewport.width+"x"+viewport.height,visibleModules:visible,allTenModulesOpenAndReturn:true,themeToggle:true,errors});
+            await page.close();
+          }
+          console.log(JSON.stringify(results,null,2));
+          await browser.close();
           NODE
 
       - name: Upload landing page screenshots and report
