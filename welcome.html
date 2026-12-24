@@ -1257,7 +1257,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
 }
 </style>
 <link rel="stylesheet" href="./premium-ui.css?v=3">
-<link rel="stylesheet" href="./reference-redesign.css?v=9">
+<link rel="stylesheet" href="./reference-redesign.css?v=10">
 </head>
 <body>
 <div class="site">
@@ -2026,40 +2026,5 @@ if ("serviceWorker" in navigator) {
  navigator.serviceWorker.register("./service-worker.js", {scope:"./",updateViaCache:"none"}).then(registration=>registration.update()).catch(()=>{});
 }
 </script>
-<script>(()=>{const $=id=>document.getElementById(id),t=$("drawerToggle"),d=$("mobileDrawer"),launcher=$("launcher");const close=()=>{d?.classList.remove("open");d?.setAttribute("aria-hidden","true");t?.setAttribute("aria-expanded","false");t?.setAttribute("aria-label","Open navigation")};t?.addEventListener("click",()=>{const opened=d.classList.toggle("open");d.setAttribute("aria-hidden",String(!opened));t.setAttribute("aria-expanded",String(opened));t.setAttribute("aria-label",opened?"Close navigation":"Open navigation")});d?.querySelectorAll("a").forEach(a=>a.addEventListener("click",close));document.addEventListener("click",e=>{if(d?.classList.contains("open")&&!d.contains(e.target)&&!t?.contains(e.target))close()});document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});$("drawerInstallBtn")?.addEventListener("click",()=>{close();$("installAppBtn")?.click()});const emmy=()=>{close();launcher?.click()};$("openEmmyBtn")?.addEventListener("click",emmy);$("drawerEmmyBtn")?.addEventListener("click",emmy);})();</script>\n<script>
-(()=> {
- const byId=id=>document.getElementById(id);
- const touch=(el,action)=>{
-  if(!el)return;
-  el.addEventListener("pointerup",event=>{
-   if(event.pointerType!=="touch")return;
-   event.preventDefault();
-   action(event);
-  },{passive:false});
- };
- const toggle=byId("drawerToggle"),drawer=byId("mobileDrawer");
- const closeDrawer=()=>{
-  drawer?.classList.remove("open");
-  drawer?.setAttribute("aria-hidden","true");
-  toggle?.setAttribute("aria-expanded","false");
-  toggle?.setAttribute("aria-label","Open navigation");
- };
- touch(toggle,()=>{
-  const open=!drawer?.classList.contains("open");
-  drawer?.classList.toggle("open",open);
-  drawer?.setAttribute("aria-hidden",String(!open));
-  toggle?.setAttribute("aria-expanded",String(open));
-  toggle?.setAttribute("aria-label",open?"Close navigation":"Open navigation");
- });
- drawer?.querySelectorAll("a").forEach(link=>touch(link,()=>window.location.assign(link.href)));
- touch(byId("drawerInstallBtn"),()=>{closeDrawer();byId("installAppBtn")?.click()});
- touch(byId("drawerEmmyBtn"),()=>{closeDrawer();byId("launcher")?.click()});
- touch(byId("mobileInstallBtn"),()=>byId("installAppBtn")?.click());
- touch(byId("mobileEmmyBtn"),()=>byId("launcher")?.click());
- document.querySelectorAll(".reference-app").forEach(card=>{
-  touch(card,()=>window.location.assign(card.href));
- });
-})();
-</script>
-</body>
+<script>(()=>{const $=id=>document.getElementById(id),t=$("drawerToggle"),d=$("mobileDrawer"),launcher=$("launcher");const close=()=>{d?.classList.remove("open");d?.setAttribute("aria-hidden","true");t?.setAttribute("aria-expanded","false");t?.setAttribute("aria-label","Open navigation")};t?.addEventListener("click",()=>{const opened=d.classList.toggle("open");d.setAttribute("aria-hidden",String(!opened));t.setAttribute("aria-expanded",String(opened));t.setAttribute("aria-label",opened?"Close navigation":"Open navigation")});d?.querySelectorAll("a").forEach(a=>a.addEventListener("click",close));document.addEventListener("click",e=>{if(d?.classList.contains("open")&&!d.contains(e.target)&&!t?.contains(e.target))close()});document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});$("drawerInstallBtn")?.addEventListener("click",()=>{close();$("installAppBtn")?.click()});const emmy=()=>{close();launcher?.click()};$("openEmmyBtn")?.addEventListener("click",emmy);$("drawerEmmyBtn")?.addEventListener("click",emmy);})();</script>\n</body>
 </html>
