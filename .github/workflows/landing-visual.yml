@@ -1,0 +1,161 @@
+name: BotNexa landing page browser QA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "welcome.html"
+      - "reference-redesign.css"
+      - "premium-ui.css"
+      - "icon.svg"
+      - "service-worker.js"
+      - ".github/workflows/landing-visual.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: botnexa-landing-visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --prefer-offline playwright
+          npx playwright install --with-deps chromium
+
+      - name: Start local website
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/botnexa-landing.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/welcome.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/botnexa-landing.log
+          exit 1
+
+      - name: Test desktop and Android-sized mobile layout
+        run: |
+          mkdir -p landing-visual
+          node --input-type=module <<'NODE'
+          import { chromium } from "playwright";
+          import fs from "node:fs/promises";
+
+          const browser = await chromium.launch({ headless: true });
+          const errors = [];
+          const report = {};
+
+          async function inspect(viewport, mobile) {
+            const page = await browser.newPage({
+              viewport,
+              deviceScaleFactor: mobile ? 2 : 1,
+              isMobile: mobile,
+              hasTouch: mobile,
+              reducedMotion: "no-preference"
+            });
+            page.on("pageerror", error => errors.push((mobile ? "mobile: " : "desktop: ") + error.message));
+            await page.goto("http://127.0.0.1:4173/welcome.html?qa=1", { waitUntil: "networkidle", timeout: 60000 });
+            await page.waitForSelector(".site > header.top");
+            await page.waitForTimeout(900);
+
+            const data = await page.evaluate(() => {
+              const header = document.querySelector(".site > header.top");
+              const logo = header?.querySelector(".brand-icon img");
+              const cards = [...document.querySelectorAll(".reference-app-grid .reference-app")]
+                .filter(el => getComputedStyle(el).display !== "none");
+              const logoAnimations = logo?.getAnimations().map(a => ({
+                name: a.animationName, state: a.playState, duration: a.effect?.getTiming()?.duration
+              })) || [];
+              const cardAnimations = cards.flatMap(card => card.getAnimations().map(a => ({
+                name: a.animationName, state: a.playState
+              })));
+              const rect = header?.getBoundingClientRect();
+              return {
+                title: document.title,
+                headerVisible: !!header && getComputedStyle(header).display !== "none"
+                  && getComputedStyle(header).visibility === "visible" && rect.height >= 60,
+                logoLoaded: !!logo && logo.complete && logo.naturalWidth > 0,
+                brandText: header?.querySelector(".brand-name")?.textContent?.trim() || "",
+                visibleModules: cards.map(el => el.dataset.module),
+                uniqueModules: new Set(cards.map(el => el.dataset.module)).size,
+                logoAnimations,
+                cardAnimations,
+                viewportWidth: innerWidth,
+                documentWidth: document.documentElement.scrollWidth,
+                horizontalOverflow: document.documentElement.scrollWidth > innerWidth + 1,
+                floatingLauncherVisible: (() => {
+                  const el = document.querySelector("#launcher");
+                  return !!el && getComputedStyle(el).display !== "none"
+                    && getComputedStyle(el).visibility !== "hidden";
+                })()
+              };
+            });
+
+            if (mobile) {
+              await page.screenshot({ path: "landing-visual/mobile.png", fullPage: true });
+              await page.locator("#drawerToggle").click();
+              const drawerOpened = await page.locator("#mobileDrawer.open").count() === 1;
+              await page.locator("#drawerEmmyBtn").click();
+              await page.waitForFunction(() => document.querySelector("#chatWindow")?.classList.contains("open"), null, { timeout: 5000 });
+              data.drawerOpened = drawerOpened;
+              data.emmyOpenedFromDrawer = await page.locator("#chatWindow.open").count() === 1;
+            } else {
+              await page.screenshot({ path: "landing-visual/desktop.png", fullPage: true });
+              await page.locator("#openEmmyBtn").click();
+              await page.waitForFunction(() => document.querySelector("#chatWindow")?.classList.contains("open"), null, { timeout: 5000 });
+              data.emmyOpenedFromHeader = await page.locator("#chatWindow.open").count() === 1;
+            }
+            await page.close();
+            return data;
+          }
+
+          report.desktop = await inspect({ width: 1440, height: 1000 }, false);
+          report.mobile = await inspect({ width: 390, height: 844 }, true);
+          report.pageErrors = errors;
+          await fs.writeFile("landing-visual/report.json", JSON.stringify(report, null, 2));
+          console.log(JSON.stringify(report, null, 2));
+          await browser.close();
+
+          const expectedDesktop = ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "file-analysis"];
+          const expectedMobile = ["customers", "orders", "finance", "services", "profile", "projects", "file-analysis", "settings"];
+          const same = (a, b) => [...a].sort().join("|") === [...b].sort().join("|");
+
+          for (const [label, result, expected] of [
+            ["desktop", report.desktop, expectedDesktop],
+            ["mobile", report.mobile, expectedMobile]
+          ]) {
+            if (!result.headerVisible) throw new Error(label + ": header is missing or hidden.");
+            if (!result.logoLoaded || result.brandText !== "BOTNEXA") throw new Error(label + ": BotNexa logo/brand did not render.");
+            if (result.visibleModules.length !== 8 || result.uniqueModules !== 8 || !same(result.visibleModules, expected)) {
+              throw new Error(label + ": expected exactly the approved eight unique modules.");
+            }
+            if (result.floatingLauncherVisible) throw new Error(label + ": duplicate floating Emmy launcher is visible.");
+            if (!result.logoAnimations.some(a => a.state === "running")) throw new Error(label + ": logo animation is not running.");
+            if (result.horizontalOverflow) throw new Error(label + ": horizontal overflow detected.");
+          }
+          if (!report.desktop.emmyOpenedFromHeader) throw new Error("Desktop Emmy AI header button did not open chat.");
+          if (!report.mobile.drawerOpened || !report.mobile.emmyOpenedFromDrawer) throw new Error("Mobile navigation or Emmy AI drawer action failed.");
+          if (errors.length) throw new Error("Browser JavaScript errors: " + errors.join(" | "));
+          NODE
+
+      - name: Upload landing page screenshots and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: botnexa-landing-browser-qa-${{ github.run_number }}
+          path: landing-visual/
+          if-no-files-found: warn
+          retention-days: 7
