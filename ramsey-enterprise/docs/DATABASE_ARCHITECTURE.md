@@ -26,4 +26,4 @@ The initial schema uses PostgreSQL `DOUBLE PRECISION[]` through Prisma `Float[]`
 5. Run `npx prisma migrate deploy` only after explicit environment verification and backup.
 
 ## Not yet implemented
-Login endpoint, tenant bootstrap/seed command, auth/session integration, production-grade shared rate limiter, domain-bound embed token, pgvector migration, retention jobs, and operational backup/restore. No production migration or deployment has been performed.
+Domain-bound embed token, pgvector migration, retention jobs, operational backup/restore, and end-to-end authentication tests. Login, signed session cookies, workspace authorization, logout, environment-driven tenant bootstrap, and a shared Upstash login rate limiter are implemented in the application branch. Production login is deliberately fail-closed unless Upstash Redis is configured. No production migration or deployment has been performed.
