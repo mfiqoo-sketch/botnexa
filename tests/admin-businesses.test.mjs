@@ -49,6 +49,10 @@ function database() {
         args: [],
         bind(...args) { this.args = args; return this; },
         async run() {
+          if (query.includes("UPDATE businesses SET status = ?")) {
+            schemaStatements.push(query);
+            return { success: true, meta: { changes: 1 } };
+          }
           schemaStatements.push(query);
           return { success: true };
         },
@@ -499,4 +503,270 @@ test("business status updates reject unknown businesses and invalid states", asy
   }), { ...admin, BOTNEXA_DB: database() });
   assert.equal(missing.status, 404);
   assert.deepEqual(await missing.json(), { error: "Business not found." });
+});
+
+
+test("admin profile read returns a controlled service error when D1 lookup fails", async () => {
+  const cookie = await loginCookie();
+  const failingDb = {
+    prepare() {
+      return {
+        bind() { return this; },
+        async first() { throw new Error("Synthetic D1 profile read failure"); }
+      };
+    }
+  };
+
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile?businessId=business-2", {
+    headers: { Cookie: cookie }
+  }), { ...admin, BOTNEXA_DB: failingDb });
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business profile could not be loaded. Please try again."
+  });
+});
+
+test("admin profile save returns a controlled service error when business lookup fails", async () => {
+  const cookie = await loginCookie();
+  const failingDb = {
+    prepare() {
+      return {
+        bind() { return this; },
+        async first() { throw new Error("Synthetic D1 profile preflight failure"); }
+      };
+    }
+  };
+
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      businessId: "business-2",
+      name: "Second Business",
+      description: "Profile read failure test"
+    })
+  }), { ...admin, BOTNEXA_DB: failingDb });
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business profile could not be saved. Please try again."
+  });
+});
+
+test("admin profile save returns a controlled service error when the D1 batch fails", async () => {
+  const cookie = await loginCookie();
+  const failingDb = {
+    prepare(query) {
+      return {
+        bind() { return this; },
+        async first() { return { id: "business-2" }; }
+      };
+    },
+    async batch() { throw new Error("Synthetic D1 batch failure"); }
+  };
+
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      businessId: "business-2",
+      name: "Second Business",
+      description: "Profile batch failure test"
+    })
+  }), { ...admin, BOTNEXA_DB: failingDb });
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business profile could not be saved. Please try again."
+  });
+});
+
+function persistentBusinessDatabase() {
+  const business = { id: "business-2", name: "Second Business", status: "active", created_at: "2026-01-01" };
+  let profile = null;
+
+  return {
+    prepare(query) {
+      const statement = {
+        query,
+        args: [],
+        bind(...args) { this.args = args; return this; },
+        async first() {
+          if (query.includes("FROM businesses WHERE id = ?")) {
+            return this.args[0] === business.id
+              ? (query.includes("SELECT id, name") ? { id: business.id, name: business.name } : { id: business.id })
+              : null;
+          }
+          if (query.includes("FROM business_profiles WHERE business_id = ?")) {
+            return this.args[0] === business.id && profile ? { ...profile } : null;
+          }
+          return null;
+        },
+        async all() {
+          if (query.includes("FROM businesses ORDER BY created_at")) return { results: [{ ...business }] };
+          return { results: [] };
+        },
+        async run() {
+          if (query.includes("UPDATE businesses SET status = ?")) {
+            if (this.args[1] !== business.id) return { meta: { changes: 0 } };
+            business.status = this.args[0];
+            return { meta: { changes: 1 } };
+          }
+          return { meta: { changes: 1 } };
+        }
+      };
+      return statement;
+    },
+    async batch(statements) {
+      for (const statement of statements) {
+        if (statement.query.includes("UPDATE businesses SET name = ?")) {
+          if (statement.args[1] === business.id) business.name = statement.args[0];
+        } else if (statement.query.includes("INSERT INTO business_profiles")) {
+          const [businessId, description, services, pricing, faq, contact, instructions] = statement.args;
+          if (businessId === business.id) profile = { description, services, pricing, faq, contact, instructions };
+        }
+      }
+      return statements.map(() => ({ meta: { changes: 1 } }));
+    }
+  };
+}
+
+test("authenticated admin profile save persists and reloads the exact selected business data", async () => {
+  const cookie = await loginCookie();
+  const db = persistentBusinessDatabase();
+  const savedProfile = {
+    businessId: "business-2",
+    name: "Round Trip Business",
+    description: "Verified profile description",
+    services: "Repair and maintenance",
+    pricing: "Contact for quote",
+    faq: "Q: Hours? A: Weekdays",
+    contact: "support@example.test",
+    instructions: "Use concise replies"
+  };
+
+  const save = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(savedProfile)
+  }), { ...admin, BOTNEXA_DB: db });
+
+  assert.equal(save.status, 200);
+  assert.deepEqual(await save.json(), { success: true, businessId: "business-2" });
+
+  const reload = await worker.fetch(new Request("https://botnexa.test/admin/api/profile?businessId=business-2", {
+    headers: { Cookie: cookie }
+  }), { ...admin, BOTNEXA_DB: db });
+
+  assert.equal(reload.status, 200);
+  assert.deepEqual(await reload.json(), {
+    business: { id: "business-2", name: "Round Trip Business" },
+    profile: {
+      description: savedProfile.description,
+      services: savedProfile.services,
+      pricing: savedProfile.pricing,
+      faq: savedProfile.faq,
+      contact: savedProfile.contact,
+      instructions: savedProfile.instructions
+    }
+  });
+});
+
+test("authenticated admin pause and resume changes persist after reloading the business list", async () => {
+  const cookie = await loginCookie();
+  const db = persistentBusinessDatabase();
+
+  for (const status of ["inactive", "active"]) {
+    const update = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+      method: "PUT",
+      headers: {
+        Cookie: cookie,
+        Origin: "https://botnexa.test",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ businessId: "business-2", status })
+    }), { ...admin, BOTNEXA_DB: db });
+
+    assert.equal(update.status, 200);
+    assert.deepEqual(await update.json(), { success: true, businessId: "business-2", status });
+
+    const reload = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+      headers: { Cookie: cookie }
+    }), { ...admin, BOTNEXA_DB: db });
+
+    assert.equal(reload.status, 200);
+    assert.equal((await reload.json()).businesses[0].status, status);
+  }
+});
+
+
+
+function statusUpdateDatabase({ failAt = null, changes = 1 } = {}) {
+  return {
+    prepare(query) {
+      return {
+        bind() { return this; },
+        async first() {
+          if (failAt === "select") throw new Error("Synthetic D1 read failure");
+          return { id: "business-2" };
+        },
+        async run() {
+          if (failAt === "update") throw new Error("Synthetic D1 write failure");
+          return { meta: { changes } };
+        }
+      };
+    }
+  };
+}
+
+test("admin status update returns a controlled service error when D1 read or write fails", async () => {
+  const cookie = await loginCookie();
+
+  for (const failAt of ["select", "update"]) {
+    const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+      method: "PUT",
+      headers: {
+        Cookie: cookie,
+        Origin: "https://botnexa.test",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ businessId: "business-2", status: "inactive" })
+    }), { ...admin, BOTNEXA_DB: statusUpdateDatabase({ failAt }) });
+
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {
+      error: "Business status could not be updated. Please try again."
+    });
+  }
+});
+
+test("admin status update rejects a zero-row update instead of reporting success", async () => {
+  const cookie = await loginCookie();
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+    method: "PUT",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "business-2", status: "inactive" })
+  }), { ...admin, BOTNEXA_DB: statusUpdateDatabase({ changes: 0 }) });
+
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), {
+    error: "Business status could not be updated."
+  });
 });
