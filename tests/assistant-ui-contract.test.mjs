@@ -97,7 +97,7 @@ test("message audio can switch between replies and toggle the current reply off"
 });
 
 test("PWA shell caches the current REMSY assistant assets", () => {
-  assert.match(serviceWorker, /botnexa-shell-v18/);
+  assert.match(serviceWorker, /botnexa-shell-v19/);
   assert.match(serviceWorker, /new URL\("remsy-avatar\.svg", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("welcome\.html", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
@@ -215,7 +215,7 @@ test("closing embedded REMSY preserves the current page while standalone mode re
 test("REMSY chat has no literal newline marker and uses the silver mobile palette", () => {
   assert.equal(html.includes("</style>\\n<link rel=\"stylesheet\" href=\"./premium-ui.css?v=2\">"), false);
   assert.match(html, /id="chatWindow"/);
-  assert.match(referenceCss, /\.window\{background:linear-gradient\(155deg,#171a20/);
+  assert.match(referenceCss, /\.window\{background:linear-gradient\(155deg,#1b2028/);
 });
 
 test("REMSY direct chat contains no visible escaped newline leakage or subtitle", () => {
