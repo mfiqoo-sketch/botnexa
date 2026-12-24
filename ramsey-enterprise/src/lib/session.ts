@@ -58,7 +58,7 @@ export function verifySessionToken(token: string): SessionClaims | null {
     if (
       typeof claims.sub !== "string" ||
       typeof claims.tenantId !== "string" ||
-      typeof claims.role !== "string" ||
+      !["OWNER", "ADMIN", "SUPPORT_AGENT", "VIEWER"].includes(String(claims.role)) ||
       typeof claims.exp !== "number" ||
       claims.exp <= now ||
       typeof claims.iat !== "number" ||
