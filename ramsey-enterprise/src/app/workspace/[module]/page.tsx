@@ -5,9 +5,9 @@ import { RAMSEY_MODULES } from "@/config/modules";
 export default async function ModulePage({
   params
 }: {
-  params: Promise<{ moduleConfig: string }>;
+  params: Promise<{ module: string }>;
 }) {
-  const { moduleConfig: slug } = await params;
+  const { module: slug } = await params;
   const moduleConfig = RAMSEY_MODULES.find((item) => item.slug === slug);
 
   if (!moduleConfig) notFound();
