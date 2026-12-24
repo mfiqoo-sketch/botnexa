@@ -65,7 +65,9 @@ jobs:
           const desktopInfo = await desktop.evaluate(() => ({
             title: document.title,
             url: location.href,
-            launcherTiles: [...document.querySelectorAll("#page-overview .bnx-reference-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
+            primaryTiles: [...document.querySelectorAll("#page-overview .bnx-reference-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
+            quickAccessTiles: [...document.querySelectorAll("#page-overview .bnx-quick-access-grid > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
+            launcherTiles: [...document.querySelectorAll("#page-overview .bnx-reference-apps > .app-tile, #page-overview .bnx-quick-access-grid > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
             activePanel: document.querySelector(".panel.active")?.id || null,
             heroHeading: document.querySelector("#page-overview .bnx-reference-copy h1")?.innerText?.replace(/\s+/g," ").trim() || "",
             headerLinks: [...document.querySelectorAll(".bnx-reference-nav a")].map(el => el.textContent.trim()),
@@ -93,7 +95,8 @@ jobs:
             moduleNavigation.push({ label: item.label, target: item.target, activePanel, passed: activePanel === `page-${item.target}` });
             await modulePage.close();
           }
-          await desktop.goto("http://127.0.0.1:4173/privacy.html", { waitUntil: "networkidle" });
+          await desktop.locator("#page-overview .privacy-tile").click();
+          await desktop.waitForURL("**/privacy.html", { timeout: 15000 });
           await desktop.locator("main h1").waitFor({ state: "visible" });
           const privacyInfo = await desktop.evaluate(() => ({
             url: location.pathname,
@@ -110,39 +113,45 @@ jobs:
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           mobile.on("pageerror", error => errors.push("mobile: " + error.message));
           await mobile.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
-          await mobile.waitForFunction(() => { const el = document.querySelector(".bnx-mobile-frame"); if (!el) return false; const finite = el.getAnimations({subtree:true}).filter(a => Number.isFinite(a.effect?.getTiming()?.duration) && Number.isFinite(a.effect?.getTiming()?.iterations)); return finite.every(a => a.playState === "finished"); }, null, { timeout: 8000 });
+          await mobile.waitForFunction(() => { const el = document.querySelector("#page-overview"); if (!el?.classList.contains("active")) return false; const nodes = [el, ...el.querySelectorAll("*")]; const finite = nodes.flatMap(node => node.getAnimations()).filter(a => Number.isFinite(a.effect?.getTiming()?.duration) && Number.isFinite(a.effect?.getTiming()?.iterations)); return finite.every(a => a.playState === "finished"); }, null, { timeout: 8000 });
           await mobile.screenshot({ path: "visual-preview/mobile.png", fullPage: true });
           const mobileInfo = await mobile.evaluate(() => ({
             title: document.title,
-            launcherTiles: [...document.querySelectorAll(".bnx-mobile-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
-            visibleCards: [...document.querySelectorAll(".bnx-mobile-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").map(el => el.querySelector("strong")?.textContent?.trim()),
-            moduleTargets: [...document.querySelectorAll(".bnx-mobile-apps > .app-tile[data-go]")].filter(el => getComputedStyle(el).display !== "none").map(el => el.dataset.go),
+            primaryTiles: [...document.querySelectorAll("#page-overview .bnx-reference-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
+            quickAccessTiles: [...document.querySelectorAll("#page-overview .bnx-quick-access-grid > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
+            launcherTiles: [...document.querySelectorAll("#page-overview .bnx-reference-apps > .app-tile, #page-overview .bnx-quick-access-grid > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
+            visibleCards: [...document.querySelectorAll("#page-overview .bnx-reference-apps > .app-tile, #page-overview .bnx-quick-access-grid > .app-tile")].filter(el => getComputedStyle(el).display !== "none").map(el => el.querySelector("strong")?.textContent?.trim()),
+            primaryTargets: [...document.querySelectorAll("#page-overview .bnx-reference-apps > .app-tile[data-go]")].filter(el => getComputedStyle(el).display !== "none").map(el => el.dataset.go),
+            quickTargets: [...document.querySelectorAll("#page-overview .bnx-quick-access-grid > .app-tile[data-go]")].filter(el => getComputedStyle(el).display !== "none").map(el => el.dataset.go),
+            privacyVisible: !!document.querySelector("#page-overview .bnx-quick-access-grid .privacy-tile") && getComputedStyle(document.querySelector("#page-overview .bnx-quick-access-grid .privacy-tile")).display !== "none",
             viewportWidth: innerWidth,
             documentWidth: document.documentElement.scrollWidth,
             horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
-            heroHeight: Math.round(document.querySelector(".bnx-mobile-hero")?.getBoundingClientRect().height || 0),
-            logoLoaded: (document.querySelector(".bnx-mobile-header .bnx-reference-brand img")?.naturalWidth || 0) > 0,
-            iconStroke: getComputedStyle(document.querySelector(".bnx-mobile-apps .app-icon svg path, .bnx-mobile-apps .app-icon svg circle")).stroke
-          }));
+            heroHeight: Math.round(document.querySelector("#page-overview .bnx-reference-hero")?.getBoundingClientRect().height || 0),
+            logoLoaded: (document.querySelector(".bnx-reference-header .bnx-reference-brand img")?.naturalWidth || 0) > 0,
+            iconStroke: getComputedStyle(document.querySelector("#page-overview .bnx-reference-apps .app-icon svg path, #page-overview .bnx-reference-apps .app-icon svg circle")).stroke
+          }));;
           await browser.close();
           const report = { desktop: desktopInfo, mobile: mobileInfo, pageErrors: errors };
           await import("node:fs/promises").then(fs => fs.writeFile("visual-preview/report.json", JSON.stringify(report, null, 2)));
           console.log(JSON.stringify(report, null, 2));
-          const expectedDesktopModules = ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "file-analysis"];
-          const expectedMobileModules = ["customers", "orders", "finance", "services", "profile", "projects", "file-analysis", "settings"];
+          const expectedPrimary = ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "services"];
+          const expectedQuick = ["file-analysis", "settings", "support"];
           const desktopModules = desktopInfo.moduleNavigation.map(item => item.target).sort();
-          const mobileModules = [...mobileInfo.moduleTargets].sort();
-          if (desktopInfo.launcherTiles !== 8 || mobileInfo.launcherTiles !== 8) {
-            throw new Error("Expected exactly 8 visible workspace cards on desktop and mobile.");
+          const mobilePrimary = [...mobileInfo.primaryTargets].sort();
+          const mobileQuick = [...mobileInfo.quickTargets].sort();
+          const same = (a,b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+          if (desktopInfo.primaryTiles !== 8 || mobileInfo.primaryTiles !== 8 || desktopInfo.quickAccessTiles !== 4 || mobileInfo.quickAccessTiles !== 4 || desktopInfo.launcherTiles !== 12 || mobileInfo.launcherTiles !== 12) {
+            throw new Error("Expected 8 primary modules and 4 Quick Access tiles on desktop and mobile.");
           }
-          if (JSON.stringify(desktopModules) !== JSON.stringify([...expectedDesktopModules].sort()) || JSON.stringify(mobileModules) !== JSON.stringify([...expectedMobileModules].sort())) {
-            throw new Error("Desktop or mobile workspace cards do not match the approved device-specific sets.");
+          if (!same(desktopModules, [...expectedPrimary, ...expectedQuick]) || !same(mobilePrimary, expectedPrimary) || !same(mobileQuick, expectedQuick)) {
+            throw new Error("Desktop or mobile launcher hierarchy does not match the approved 8+4 layout.");
           }
-          if (new Set(desktopModules).size !== 8 || new Set(mobileModules).size !== 8) {
-            throw new Error("Duplicate workspace module targets were detected.");
+          if (new Set(desktopModules).size !== 11 || !mobileInfo.privacyVisible) {
+            throw new Error("Duplicate module targets or missing Privacy quick access were detected.");
           }
-          if (desktopInfo.moduleNavigation.length !== 8 || desktopInfo.moduleNavigation.some(item => !item.passed)) {
-            throw new Error("One or more visible desktop cards failed to open their matching workspace panel.");
+          if (desktopInfo.moduleNavigation.length !== 11 || desktopInfo.moduleNavigation.some(item => !item.passed)) {
+            throw new Error("One or more primary/Quick Access module cards failed to open their matching workspace panel.");
           }
           if (mobileInfo.iconStroke !== "rgb(201, 203, 208)") {
             throw new Error("Mobile workspace app icons are not silver.");
