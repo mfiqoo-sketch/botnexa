@@ -64,6 +64,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid sign-in details." }, { status: 401 });
     }
 
+    await prisma.auditLog.create({
+      data: {
+        tenantId: user.tenantId,
+        actorId: user.id,
+        action: "AUTH_LOGIN",
+        target: user.id
+      }
+    });
+
     const token = createSessionToken({
       userId: user.id,
       tenantId: user.tenantId,
