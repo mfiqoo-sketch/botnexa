@@ -13,8 +13,6 @@ on:
       - "public/**"
       - "account-security.js"
       - "wrangler.jsonc"
-      - ".github/workflows/worker-deploy.yml"
-  workflow_dispatch:
 
 permissions:
   contents: read
