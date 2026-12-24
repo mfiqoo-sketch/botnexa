@@ -875,6 +875,9 @@ body{background-color:var(--bnx-black)!important}
     <a class="active" href="./workspace.html">Home</a><a href="./welcome.html#about">About</a><a href="./welcome.html#contact">Contact</a>
    </nav>
    <div class="workspace-topbar-right">
+    <button class="topbar-action workspace-home-back" id="workspaceHomeBack" type="button" aria-label="Home" title="Home"><svg id="workspaceHomeIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><svg id="workspaceBackIcon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="m15 18-6-6 6-6M9 12h12"/></svg><span id="workspaceHomeBackLabel">Home</span></button>
+    <button class="topbar-action theme-toggle" id="themeModeToggle" type="button" aria-label="Switch to light mode" aria-pressed="false" title="Switch to light mode"><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.7 8.7 0 1 0 20.5 14.2Z"/></svg><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><span class="theme-toggle-label">Theme</span></button>
+    
     <button class="topbar-action install-app-action" id="installAppBtn" type="button" aria-label="Install BotNexa app"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg><span>Install App</span></button><span id="installStatus" class="install-status" role="status" aria-live="polite"></span>
     <a class="topbar-action remsy-ai-shortcut" href="./welcome.html?assistant=open&standalone=1" aria-label="Open REMSY AI assistant"><span>REMSY AI</span></a>
    </div>
@@ -992,6 +995,7 @@ function syncWorkspaceNav(){
  if(homeIcon){homeIcon.hidden=!home;homeIcon.setAttribute("aria-hidden",String(!home));homeIcon.style.setProperty("display",home?"block":"none","important");}
  if(backIcon){backIcon.hidden=home;backIcon.setAttribute("aria-hidden",String(home));backIcon.style.setProperty("display",home?"none":"block","important");}
  if(navButton){navButton.classList.toggle("is-back",!home);navButton.setAttribute("aria-label",home?"Home":"Back");navButton.title=home?"Home":"Back";navButton.dataset.currentPage=currentWorkspacePage;}
+ const navLabel=document.getElementById("workspaceHomeBackLabel");if(navLabel)navLabel.textContent=home?"Home":"Back";
 }
 function renderWorkspacePage(name){
  if(!labels[name])name="overview";
@@ -2706,5 +2710,90 @@ html body .app .bnx-mobile-hero h2 span {color:#d71936!important;-webkit-text-fi
   html body .app .bnx-mobile-apps > .app-tile {animation:none!important;transition:none!important}
 }
 </style>
+
+<style id="botnexa-single-workspace-final">
+/* One responsive workspace surface: no separate mobile preview or duplicate second screen. */
+html body .bnx-reference-stage{display:block!important;width:100%!important;max-width:1440px!important;margin:0 auto!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}
+html body .bnx-desktop-frame{display:flex!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;padding:clamp(14px,2.2vw,30px)!important;overflow:visible!important}
+html body .bnx-mobile-frame{display:none!important}
+html body .bnx-reference-header{min-height:58px!important;height:auto!important;margin:0 0 clamp(20px,3vw,36px)!important;padding:0 0 14px!important;flex-wrap:wrap!important}
+html body .bnx-reference-header .workspace-topbar-right{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important}
+html body .bnx-reference-header .topbar-action{min-height:38px!important}
+html body .bnx-reference-header .workspace-home-back svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html body .bnx-reference-header .theme-toggle{display:inline-flex!important;gap:7px!important;align-items:center!important;justify-content:center!important;min-width:72px!important}
+html body .bnx-reference-header .theme-toggle .theme-icon{width:17px!important;height:17px!important;display:none!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+html[data-bnx-theme="dark"] .bnx-reference-header .theme-icon-moon,html:not([data-bnx-theme="light"]) .bnx-reference-header .theme-icon-moon{display:block!important}
+html[data-bnx-theme="light"] .bnx-reference-header .theme-icon-sun{display:block!important}
+html body #page-overview .app-launcher.bnx-reference-apps{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+html body .app .bnx-desktop-frame #page-overview .app-launcher.bnx-reference-apps>.app-tile[data-go]{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+html body .bnx-reference-stage:has(#page-overview:not(.active)) #page-overview{display:none!important}
+html body .bnx-reference-stage:has(#page-overview:not(.active)) .bnx-desktop-frame{min-height:0!important}
+html body .bnx-reference-copy h1{font-size:clamp(42px,5vw,76px)!important}
+html body .bnx-reference-apps .app-tile{min-height:118px!important;cursor:pointer!important;touch-action:manipulation!important}
+html body .bnx-reference-header .workspace-home-back{border-color:#7d2933!important}
+html body .bnx-reference-header .workspace-home-back:hover{border-color:#d71936!important}
+html body .bnx-reference-header .remsy-ai-shortcut{border-color:#8d2839!important}
+html body .panel:not(#page-overview){width:100%!important;max-width:1440px!important;margin:22px auto 0!important;padding:clamp(14px,2.2vw,30px)!important;box-sizing:border-box!important}
+html body .panel:not(#page-overview).active{display:block!important;min-height:50vh!important;overflow:visible!important}
+html body .panel:not(#page-overview) .grid{align-items:start!important}
+html body .panel:not(#page-overview) .card{min-width:0!important}
+html body .panel:not(#page-overview) input,html body .panel:not(#page-overview) textarea,html body .panel:not(#page-overview) select{max-width:100%!important}
+html[data-bnx-theme="light"] body{background:#eef0f3!important;color:#20242a!important}
+html[data-bnx-theme="light"] body .app,html[data-bnx-theme="light"] body .main{background:#eef0f3!important;color:#20242a!important}
+html[data-bnx-theme="light"] body .bnx-desktop-frame{background:#fff!important;border-color:#d4d8de!important;box-shadow:0 18px 45px #26303b12!important}
+html[data-bnx-theme="light"] body .bnx-reference-header{border-bottom-color:#dce0e5!important}
+html[data-bnx-theme="light"] body .bnx-reference-brand,html[data-bnx-theme="light"] body .bnx-reference-brand span{color:#20242a!important}
+html[data-bnx-theme="light"] body .bnx-reference-nav a{color:#59616c!important}
+html[data-bnx-theme="light"] body .bnx-reference-nav a.active{color:#20242a!important}
+html[data-bnx-theme="light"] body .bnx-reference-copy h1,html[data-bnx-theme="light"] body .bnx-reference-section-title{color:#20242a!important;-webkit-text-fill-color:#20242a!important}
+html[data-bnx-theme="light"] body .bnx-reference-copy p{color:#66707c!important;-webkit-text-fill-color:#66707c!important}
+html[data-bnx-theme="light"] body .bnx-reference-copy h1 span{color:#c21f35!important;-webkit-text-fill-color:#c21f35!important}
+html[data-bnx-theme="light"] body .app .bnx-desktop-frame #page-overview .app-launcher.bnx-reference-apps>.app-tile[data-go]{background:linear-gradient(145deg,#fff,#f2f4f6)!important;border:1px solid #cbd1d8!important;color:#252a31!important;box-shadow:0 8px 20px #1b273414!important}
+html[data-bnx-theme="light"] body .app .bnx-desktop-frame #page-overview .app-launcher.bnx-reference-apps>.app-tile[data-go] strong{color:#252a31!important;-webkit-text-fill-color:#252a31!important}
+html[data-bnx-theme="light"] body .bnx-reference-apps .app-icon,html[data-bnx-theme="light"] body .bnx-reference-apps .app-icon svg{color:#5b6674!important;stroke:#5b6674!important}
+html[data-bnx-theme="light"] body .panel:not(#page-overview){background:#eef0f3!important;color:#252a31!important}
+html[data-bnx-theme="light"] body .panel:not(#page-overview) h1,html[data-bnx-theme="light"] body .panel:not(#page-overview) h2,html[data-bnx-theme="light"] body .panel:not(#page-overview) h3,html[data-bnx-theme="light"] body .panel:not(#page-overview) strong,html[data-bnx-theme="light"] body .panel:not(#page-overview) label{color:#252a31!important}
+html[data-bnx-theme="light"] body .panel:not(#page-overview) p,html[data-bnx-theme="light"] body .panel:not(#page-overview) small,html[data-bnx-theme="light"] body .panel:not(#page-overview) .muted{color:#65707c!important}
+html[data-bnx-theme="light"] body .panel:not(#page-overview) .card,html[data-bnx-theme="light"] body .panel:not(#page-overview) .notice,html[data-bnx-theme="light"] body .panel:not(#page-overview) .empty,html[data-bnx-theme="light"] body .panel:not(#page-overview) .record-row{background:#fff!important;border-color:#d6dbe1!important;color:#252a31!important}
+html[data-bnx-theme="light"] body .panel:not(#page-overview) input,html[data-bnx-theme="light"] body .panel:not(#page-overview) textarea,html[data-bnx-theme="light"] body .panel:not(#page-overview) select{background:#fff!important;color:#252a31!important;border-color:#cbd2da!important}
+@media(max-width:900px){
+ html body .main{padding:12px 12px 34px!important}
+ html body .bnx-desktop-frame{padding:14px!important;border-radius:12px!important}
+ html body .bnx-reference-header{gap:12px!important;align-items:center!important;margin-bottom:22px!important;padding-bottom:12px!important}
+ html body .bnx-reference-brand{gap:8px!important}
+ html body .bnx-reference-brand img{width:42px!important;height:34px!important}
+ html body .bnx-reference-brand span{font-size:17px!important}
+ html body .bnx-reference-nav{order:3!important;display:flex!important;flex:1 0 100%!important;justify-content:flex-start!important;gap:20px!important;height:auto!important;padding-top:10px!important;border-top:1px solid #ffffff18!important}
+ html body .bnx-reference-header .workspace-topbar-right{order:2!important;margin-left:auto!important;gap:6px!important}
+ html body .bnx-reference-header .topbar-action{min-height:34px!important;padding:0 9px!important;font-size:10px!important}
+ html body .bnx-reference-header .theme-toggle{min-width:38px!important;width:38px!important;padding:0!important}
+ html body .bnx-reference-header .theme-toggle-label{display:none!important}
+ html body .bnx-reference-header .workspace-home-back span{display:none!important}
+ html body .bnx-reference-header .workspace-home-back{min-width:36px!important;width:36px!important;padding:0!important}
+ html body #page-overview .bnx-reference-hero{display:block!important;min-height:0!important;margin:0 0 22px!important;padding:12px 2px!important}
+ html body .bnx-reference-emblem{display:none!important}
+ html body .bnx-reference-copy h1{font-size:clamp(36px,10vw,54px)!important;letter-spacing:-1.5px!important}
+ html body .bnx-reference-copy p{font-size:13px!important;line-height:1.5!important;margin-top:10px!important}
+ html body #page-overview .bnx-reference-section-title{font-size:21px!important;margin:0 0 12px!important}
+ html body #page-overview .app-launcher.bnx-reference-apps{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ html body .bnx-reference-apps .app-tile{min-height:104px!important;padding:12px!important;border-radius:12px!important}
+ html body .bnx-reference-apps .app-tile strong{font-size:13px!important;margin-top:12px!important}
+ html body .bnx-reference-apps .app-icon{width:27px!important;height:27px!important}
+ html body .bnx-reference-apps .app-icon svg{width:23px!important;height:23px!important}
+ html body .panel:not(#page-overview){margin-top:16px!important;padding:14px!important}
+ html body .panel:not(#page-overview).active{min-height:55vh!important}
+}
+@media(max-width:420px){
+ html body .bnx-reference-header .workspace-topbar-right{gap:5px!important}
+ html body .bnx-reference-header .topbar-action{padding:0 7px!important}
+ html body .bnx-reference-brand span{font-size:15px!important}
+ html body .bnx-reference-copy h1{font-size:36px!important}
+ html body .bnx-reference-apps .app-tile{min-height:98px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ html body .bnx-reference-apps .app-tile,html body .bnx-reference-copy h1{animation:none!important;transition:none!important}
+}
+</style>
+
 </body>
 </html>
