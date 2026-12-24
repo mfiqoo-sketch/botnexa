@@ -2069,5 +2069,52 @@ if ("serviceWorker" in navigator) {
  navigator.serviceWorker.register("./service-worker.js", {scope:"./",updateViaCache:"none"}).then(registration=>registration.update()).catch(()=>{});
 }
 </script>
-<script>(()=>{const $=id=>document.getElementById(id),t=$("drawerToggle"),d=$("mobileDrawer"),launcher=$("launcher");const close=()=>{d?.classList.remove("open");d?.setAttribute("aria-hidden","true");t?.setAttribute("aria-expanded","false");t?.setAttribute("aria-label","Open navigation")};t?.addEventListener("click",()=>{const opened=d.classList.toggle("open");d.setAttribute("aria-hidden",String(!opened));t.setAttribute("aria-expanded",String(opened));t.setAttribute("aria-label",opened?"Close navigation":"Open navigation")});d?.querySelectorAll("a").forEach(a=>a.addEventListener("click",close));document.addEventListener("click",e=>{if(d?.classList.contains("open")&&!d.contains(e.target)&&!t?.contains(e.target))close()});document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});$("drawerInstallBtn")?.addEventListener("click",()=>{close();$("installAppBtn")?.click()});const emmy=()=>{close();launcher?.click()};$("openEmmyBtn")?.addEventListener("click",emmy);$("drawerEmmyBtn")?.addEventListener("click",emmy);})();</script>\n</body>
+<script>(()=>{const $=id=>document.getElementById(id),t=$("drawerToggle"),d=$("mobileDrawer"),launcher=$("launcher");const close=()=>{d?.classList.remove("open");d?.setAttribute("aria-hidden","true");t?.setAttribute("aria-expanded","false");t?.setAttribute("aria-label","Open navigation")};t?.addEventListener("click",()=>{const opened=d.classList.toggle("open");d.setAttribute("aria-hidden",String(!opened));t.setAttribute("aria-expanded",String(opened));t.setAttribute("aria-label",opened?"Close navigation":"Open navigation")});d?.querySelectorAll("a").forEach(a=>a.addEventListener("click",close));document.addEventListener("click",e=>{if(d?.classList.contains("open")&&!d.contains(e.target)&&!t?.contains(e.target))close()});document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});$("drawerInstallBtn")?.addEventListener("click",()=>{close();$("installAppBtn")?.click()});const emmy=()=>{close();launcher?.click()};$("openEmmyBtn")?.addEventListener("click",emmy);$("drawerEmmyBtn")?.addEventListener("click",emmy);})();</script>\n
+<style id="botnexa-final-mobile-override">
+/* Last-in-document override: supersedes legacy dashboard rules hiding the header. */
+@media screen and (max-width: 760px) {
+  html body .site > header.top,
+  html body .site > header.top[hidden] {
+    display:grid!important;visibility:visible!important;opacity:1!important;
+    position:sticky!important;inset-block-start:0!important;z-index:99999!important;
+    width:100%!important;height:76px!important;min-height:76px!important;
+    padding:0 16px!important;margin:0!important;
+    grid-template-columns:minmax(0,1fr) 48px!important;align-items:center!important;
+    background:#090909!important;border:0!important;border-bottom:1px solid #383838!important;
+    overflow:visible!important;transform:none!important;
+  }
+  html body .site > header.top .brand,
+  html body .site > header.top .brand-icon,
+  html body .site > header.top .brand-name,
+  html body .site > header.top .brand-icon img {
+    display:flex!important;visibility:visible!important;opacity:1!important;
+  }
+  html body .site > header.top .brand-icon {display:grid!important;position:relative!important;width:46px!important;height:46px!important;min-width:46px!important;flex:0 0 46px!important;background:transparent!important;border:0!important;box-shadow:none!important}
+  html body .site > header.top .brand-icon img {display:block!important;width:46px!important;height:46px!important;object-fit:contain!important}
+  html body .site > header.top .brand-name {display:block!important;color:#dce1e7!important;font-size:19px!important;line-height:1!important;white-space:nowrap!important}
+  html body .site > header.top .reference-nav,
+  html body .site > header.top .top-actions {display:none!important}
+  html body .site > header.top .drawer-toggle {display:grid!important;visibility:visible!important;opacity:1!important;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important}
+}
+html body button#launcher {display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;position:fixed!important;left:-10000px!important;bottom:auto!important;width:1px!important;height:1px!important;min-width:1px!important;min-height:1px!important}
+@keyframes bnFinalReveal {from{opacity:0;transform:translate3d(0,18px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes bnFinalLogoFloat {0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes bnFinalDotPulse {0%,100%{opacity:.72;transform:scale(.94)}50%{opacity:1;transform:scale(1.12)}}
+html[data-motion="on"] body .site > header.top .brand-icon img {animation:bnFinalLogoFloat 4.5s ease-in-out infinite!important}
+html[data-motion="on"] body .reference-copy h1 {animation:bnFinalReveal .72s ease-out both!important}
+html[data-motion="on"] body .reference-copy p {animation:bnFinalReveal .65s ease-out .12s both!important}
+html[data-motion="on"] body .mobile-hero-actions .reference-button {animation:bnFinalReveal .58s ease-out .2s both!important}
+html[data-motion="on"] body .reference-app {animation:bnFinalReveal .62s ease-out both!important}
+html[data-motion="on"] body .reference-app:nth-child(1){animation-delay:.10s!important}
+html[data-motion="on"] body .reference-app:nth-child(2){animation-delay:.17s!important}
+html[data-motion="on"] body .reference-app:nth-child(3){animation-delay:.24s!important}
+html[data-motion="on"] body .reference-app:nth-child(4){animation-delay:.31s!important}
+html[data-motion="on"] body .reference-app:nth-child(5){animation-delay:.38s!important}
+html[data-motion="on"] body .reference-app:nth-child(6){animation-delay:.45s!important}
+html[data-motion="on"] body .reference-app:nth-child(7){animation-delay:.52s!important}
+html[data-motion="on"] body .reference-app:nth-child(8){animation-delay:.59s!important}
+html[data-motion="on"] body .reference-app > i {animation:bnFinalDotPulse 2.1s ease-in-out infinite!important}
+</style>
+
+</body>
 </html>
