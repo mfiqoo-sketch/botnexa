@@ -156,7 +156,7 @@ model AuditLog {
   metadata  Json?
   createdAt DateTime @default(now())
   tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actor     User?    @relation(fields: [tenantId, actorId], references: [tenantId, id], onDelete: Restrict)
 
   @@index([tenantId, createdAt])
   @@index([tenantId, actorId])
