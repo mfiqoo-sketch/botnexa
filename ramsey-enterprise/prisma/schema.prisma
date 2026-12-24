@@ -1,0 +1,163 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum UserRole {
+  OWNER
+  ADMIN
+  SUPPORT_AGENT
+  VIEWER
+}
+
+enum KnowledgeStatus {
+  PENDING
+  INDEXED
+  FAILED
+  ARCHIVED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+model Tenant {
+  id             String            @id @default(cuid())
+  name           String
+  slug           String            @unique
+  status         TenantStatus      @default(ACTIVE)
+  allowedDomains String[]          @default([])
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  users          User[]
+  assistant      AssistantConfig?
+  knowledge      KnowledgeItem[]
+  sessions       ChatSession[]
+  messages       ChatMessage[]
+  versions       PublishVersion[]
+  auditLogs      AuditLog[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  tenantId     String
+  email        String
+  passwordHash String
+  name         String
+  role         UserRole @default(VIEWER)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  auditLogs    AuditLog[]
+
+  @@unique([tenantId, id])
+  @@unique([tenantId, email])
+  @@index([tenantId, role])
+}
+
+model AssistantConfig {
+  id                    String   @id @default(cuid())
+  tenantId              String   @unique
+  assistantName         String   @default("RAMSEY")
+  welcomeMessage        String   @default("Assalam-o-Alaikum! I am RAMSEY on BOTNEXA.")
+  tone                  String   @default("professional")
+  responseLength        String   @default("concise")
+  primaryLanguage       String   @default("auto")
+  languageLocked        Boolean  @default(false)
+  customInstructions    String   @default("")
+  restrictedTopics      String[] @default([])
+  neverInventPricing    Boolean  @default(true)
+  neverInventStock      Boolean  @default(true)
+  requireHumanHandover  Boolean  @default(true)
+  isPaused              Boolean  @default(false)
+  activeVersion         Int      @default(1)
+  updatedAt             DateTime @updatedAt
+  tenant                Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+model KnowledgeItem {
+  id          String          @id @default(cuid())
+  tenantId    String
+  title       String
+  sourceType  String
+  content     String
+  sourceUrl   String?
+  status      KnowledgeStatus @default(PENDING)
+  embedding   Float[]         @default([])
+  metadata    Json?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  tenant      Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, id])
+  @@index([tenantId, status, createdAt])
+  @@index([tenantId, sourceType])
+}
+
+model ChatSession {
+  id        String        @id @default(cuid())
+  tenantId  String
+  visitorId String?
+  status    String        @default("OPEN")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  tenant    Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  messages  ChatMessage[]
+
+  @@unique([tenantId, id])
+  @@index([tenantId, createdAt])
+}
+
+model ChatMessage {
+  id        String      @id @default(cuid())
+  tenantId  String
+  sessionId String
+  role      MessageRole
+  content   String
+  citations Json?
+  createdAt DateTime    @default(now())
+  tenant    Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  session   ChatSession @relation(fields: [tenantId, sessionId], references: [tenantId, id], onDelete: Cascade)
+
+  @@index([tenantId, sessionId, createdAt])
+}
+
+model PublishVersion {
+  id          String   @id @default(cuid())
+  tenantId    String
+  version     Int
+  snapshot    Json
+  publishedBy String?
+  createdAt   DateTime @default(now())
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, version])
+  @@index([tenantId, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  actorId   String?
+  action    String
+  target    String?
+  metadata  Json?
+  createdAt DateTime @default(now())
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, createdAt])
+  @@index([tenantId, actorId])
+}
