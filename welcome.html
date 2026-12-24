@@ -2116,5 +2116,40 @@ html[data-motion="on"] body .reference-app:nth-child(8){animation-delay:.59s!imp
 html[data-motion="on"] body .reference-app > i {animation:bnFinalDotPulse 2.1s ease-in-out infinite!important}
 </style>
 
+
+<script id="botnexa-mobile-runtime-guard">
+(function(){
+  function enforceMobileBrand(){
+    var root=document.documentElement;
+    root.dataset.motion="on";
+    var header=document.querySelector(".site > header.top");
+    if(header && window.matchMedia("(max-width: 760px)").matches){
+      header.hidden=false;
+      header.style.setProperty("display","grid","important");
+      header.style.setProperty("visibility","visible","important");
+      header.style.setProperty("opacity","1","important");
+      header.style.setProperty("position","sticky","important");
+      header.style.setProperty("top","0","important");
+      header.style.setProperty("z-index","99999","important");
+      var brand=header.querySelector(".brand");
+      if(brand){brand.style.setProperty("display","flex","important");brand.style.setProperty("visibility","visible","important");}
+      var logo=header.querySelector(".brand-icon img");
+      if(logo){logo.style.setProperty("display","block","important");logo.style.setProperty("visibility","visible","important");}
+      var name=header.querySelector(".brand-name");
+      if(name){name.style.setProperty("display","block","important");name.style.setProperty("visibility","visible","important");}
+    }
+    var floating=document.getElementById("launcher");
+    if(floating){
+      floating.style.setProperty("display","none","important");
+      floating.style.setProperty("visibility","hidden","important");
+      floating.style.setProperty("pointer-events","none","important");
+    }
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enforceMobileBrand,{once:true});
+  else enforceMobileBrand();
+  window.addEventListener("pageshow",enforceMobileBrand);
+})();
+</script>
+
 </body>
 </html>
