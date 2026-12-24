@@ -2119,35 +2119,46 @@ html[data-motion="on"] body .reference-app > i {animation:bnFinalDotPulse 2.1s e
 
 <script id="botnexa-mobile-runtime-guard">
 (function(){
-  function enforceMobileBrand(){
+  function forceStyle(el, styles){
+    if(!el)return;
+    Object.keys(styles).forEach(function(k){el.style.setProperty(k,styles[k],"important");});
+  }
+  function enforce(){
     var root=document.documentElement;
     root.dataset.motion="on";
+    try{localStorage.setItem("botnexa-motion","on");}catch(e){}
+    var mobile=window.matchMedia("(max-width:760px)").matches;
     var header=document.querySelector(".site > header.top");
-    if(header && window.matchMedia("(max-width: 760px)").matches){
+    if(header&&mobile){
       header.hidden=false;
-      header.style.setProperty("display","grid","important");
-      header.style.setProperty("visibility","visible","important");
-      header.style.setProperty("opacity","1","important");
-      header.style.setProperty("position","sticky","important");
-      header.style.setProperty("top","0","important");
-      header.style.setProperty("z-index","99999","important");
-      var brand=header.querySelector(".brand");
-      if(brand){brand.style.setProperty("display","flex","important");brand.style.setProperty("visibility","visible","important");}
-      var logo=header.querySelector(".brand-icon img");
-      if(logo){logo.style.setProperty("display","block","important");logo.style.setProperty("visibility","visible","important");}
-      var name=header.querySelector(".brand-name");
-      if(name){name.style.setProperty("display","block","important");name.style.setProperty("visibility","visible","important");}
+      forceStyle(header,{display:"grid",visibility:"visible",opacity:"1",position:"sticky",top:"0", "z-index":"99999"});
+      forceStyle(header.querySelector(".brand"),{display:"flex",visibility:"visible",opacity:"1"});
+      forceStyle(header.querySelector(".brand-icon"),{display:"grid",visibility:"visible",opacity:"1"});
+      forceStyle(header.querySelector(".brand-icon img"),{display:"block",visibility:"visible",opacity:"1",width:"46px",height:"46px",animation:"bnFinalLogoFloat 4.5s ease-in-out infinite"});
+      forceStyle(header.querySelector(".brand-name"),{display:"block",visibility:"visible",opacity:"1"});
     }
-    var floating=document.getElementById("launcher");
-    if(floating){
-      floating.style.setProperty("display","none","important");
-      floating.style.setProperty("visibility","hidden","important");
-      floating.style.setProperty("pointer-events","none","important");
-    }
+    forceStyle(document.getElementById("launcher"),{display:"none",visibility:"hidden",opacity:"0","pointer-events":"none"});
+    var targets=[
+      [document.querySelector(".reference-copy h1"),"bnFinalReveal .72s ease-out 0s 1 normal both"],
+      [document.querySelector(".reference-copy p"),"bnFinalReveal .65s ease-out .12s 1 normal both"],
+      [document.querySelector(".mobile-hero-actions .reference-button"),"bnFinalReveal .58s ease-out .2s 1 normal both"]
+    ];
+    document.querySelectorAll(".reference-app").forEach(function(el,i){
+      targets.push([el,"bnFinalReveal .62s ease-out "+(.1+i*.07)+"s 1 normal both"]);
+    });
+    targets.forEach(function(pair){
+      if(!pair[0])return;
+      pair[0].style.setProperty("animation","none","important");
+      void pair[0].offsetWidth;
+      pair[0].style.setProperty("animation",pair[1],"important");
+    });
+    document.querySelectorAll(".reference-app > i").forEach(function(el){
+      forceStyle(el,{animation:"bnFinalDotPulse 2.1s ease-in-out infinite"});
+    });
   }
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enforceMobileBrand,{once:true});
-  else enforceMobileBrand();
-  window.addEventListener("pageshow",enforceMobileBrand);
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",enforce,{once:true});
+  else enforce();
+  window.addEventListener("pageshow",enforce);
 })();
 </script>
 
