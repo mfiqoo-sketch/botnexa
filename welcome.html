@@ -1258,6 +1258,47 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
 </style>
 <link rel="stylesheet" href="./premium-ui.css?v=3">
 <link rel="stylesheet" href="./reference-redesign.css?v=11">
+
+<style id="botnexa-mobile-header-fix">
+/* Inline release guard: these rules intentionally follow all linked stylesheets. */
+@media(max-width:760px){
+ html body .site>header.top{
+  display:grid!important;visibility:visible!important;opacity:1!important;
+  position:sticky!important;top:0!important;z-index:9999!important;
+  width:100%!important;max-width:none!important;height:76px!important;min-height:76px!important;
+  margin:0!important;padding:0 16px!important;
+  grid-template-columns:minmax(0,1fr) 48px!important;align-items:center!important;
+  background:#090909!important;border:0!important;border-bottom:1px solid #343434!important;
+  border-radius:0!important;overflow:visible!important;
+ }
+ html body .site>header.top .brand{display:flex!important;visibility:visible!important;opacity:1!important;align-items:center!important;gap:10px!important;min-width:0!important}
+ html body .site>header.top .brand-icon{display:grid!important;visibility:visible!important;opacity:1!important;width:46px!important;height:46px!important;min-width:46px!important;flex:0 0 46px!important;overflow:visible!important;background:transparent!important;border:0!important}
+ html body .site>header.top .brand-icon img{display:block!important;visibility:visible!important;opacity:1!important;width:46px!important;height:46px!important;max-width:none!important;max-height:none!important;object-fit:contain!important}
+ html body .site>header.top .brand-icon:after{content:""!important;display:block!important;position:absolute!important;left:0!important;bottom:-7px!important;width:46px!important;height:3px!important;background:#bd1d36!important}
+ html body .site>header.top .brand-name{display:block!important;visibility:visible!important;opacity:1!important;color:#d2d2d3!important;font-size:19px!important;line-height:1!important;letter-spacing:.5px!important;white-space:nowrap!important}
+ html body .site>header.top .reference-nav,html body .site>header.top .top-actions{display:none!important}
+ html body .site>header.top .drawer-toggle{display:grid!important;visibility:visible!important;opacity:1!important;place-items:center!important;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important}
+}
+html body button#launcher{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;width:0!important;height:0!important;min-width:0!important;min-height:0!important;position:absolute!important;left:-9999px!important;bottom:auto!important}
+@keyframes bnHardEnter{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes bnHardFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes bnHardPulse{0%,100%{box-shadow:0 0 0 0 #bd1d3600}50%{box-shadow:0 0 0 5px #bd1d3628}}
+html[data-motion="on"] body .site>header.top .brand-icon img{animation:bnHardFloat 4.8s ease-in-out infinite!important}
+html[data-motion="on"] body .reference-copy h1{animation:bnHardEnter .75s cubic-bezier(.2,.8,.2,1) both!important}
+html[data-motion="on"] body .reference-copy p{animation:bnHardEnter .65s ease .12s both!important}
+html[data-motion="on"] body .mobile-hero-actions .reference-button{animation:bnHardEnter .55s ease .2s both!important}
+html[data-motion="on"] body .reference-app{animation:bnHardEnter .62s cubic-bezier(.2,.8,.2,1) both!important}
+html[data-motion="on"] body .reference-app:nth-child(1){animation-delay:.12s!important}
+html[data-motion="on"] body .reference-app:nth-child(2){animation-delay:.18s!important}
+html[data-motion="on"] body .reference-app:nth-child(3){animation-delay:.24s!important}
+html[data-motion="on"] body .reference-app:nth-child(4){animation-delay:.30s!important}
+html[data-motion="on"] body .reference-app:nth-child(5){animation-delay:.36s!important}
+html[data-motion="on"] body .reference-app:nth-child(6){animation-delay:.42s!important}
+html[data-motion="on"] body .reference-app:nth-child(7){animation-delay:.48s!important}
+html[data-motion="on"] body .reference-app:nth-child(8){animation-delay:.54s!important}
+html[data-motion="on"] body .reference-app>i{animation:bnHardPulse 2.2s ease-in-out infinite!important}
+</style>
+
 </head>
 <body>
 <div class="site">
