@@ -1257,7 +1257,7 @@ body.assistant-direct .close{width:30px;height:30px;display:grid;place-items:cen
 }
 </style>
 <link rel="stylesheet" href="./premium-ui.css?v=3">
-<link rel="stylesheet" href="./reference-redesign.css?v=10">
+<link rel="stylesheet" href="./reference-redesign.css?v=11">
 </head>
 <body>
 <div class="site">
@@ -1401,10 +1401,12 @@ function applyMotion(enabled,save=true){
  motionToggle.checked=enabled;
  if(save){try{localStorage.setItem("botnexa-motion",enabled?"on":"off");}catch(e){}}
 }
-let savedTheme="dark",savedMotion="off";
-try{savedTheme=localStorage.getItem("botnexa-theme")||"dark";savedMotion=localStorage.getItem("botnexa-motion")||"on";}catch(e){}
+let savedTheme="dark";
+try{savedTheme=localStorage.getItem("botnexa-theme")||"dark";}catch(e){}
 applyTheme(savedTheme,false);
-applyMotion(savedMotion!=="off",false);
+// Re-enable the requested entrance and interaction animations on this release.
+applyMotion(true,false);
+try{localStorage.setItem("botnexa-motion","on");}catch(e){}
 themeSelect.addEventListener("change",()=>applyTheme(themeSelect.value));
 motionToggle.addEventListener("change",()=>applyMotion(motionToggle.checked));
 function setAppearanceOpen(open){
