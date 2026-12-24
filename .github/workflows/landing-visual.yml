@@ -10,7 +10,6 @@ on:
       - "reference-redesign.css"
       - "premium-ui.css"
       - "icon.svg"
-      - "service-worker.js"
       - ".github/workflows/landing-visual.yml"
   pull_request:
     branches: [main]
