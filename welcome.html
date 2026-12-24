@@ -2070,6 +2070,27 @@ if ("serviceWorker" in navigator) {
 }
 </script>
 <script>(()=>{const $=id=>document.getElementById(id),t=$("drawerToggle"),d=$("mobileDrawer"),launcher=$("launcher");const close=()=>{d?.classList.remove("open");d?.setAttribute("aria-hidden","true");t?.setAttribute("aria-expanded","false");t?.setAttribute("aria-label","Open navigation")};t?.addEventListener("click",()=>{const opened=d.classList.toggle("open");d.setAttribute("aria-hidden",String(!opened));t.setAttribute("aria-expanded",String(opened));t.setAttribute("aria-label",opened?"Close navigation":"Open navigation")});d?.querySelectorAll("a").forEach(a=>a.addEventListener("click",close));document.addEventListener("click",e=>{if(d?.classList.contains("open")&&!d.contains(e.target)&&!t?.contains(e.target))close()});document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});$("drawerInstallBtn")?.addEventListener("click",()=>{close();$("installAppBtn")?.click()});const emmy=()=>{close();launcher?.click()};$("openEmmyBtn")?.addEventListener("click",emmy);$("drawerEmmyBtn")?.addEventListener("click",emmy);})();</script>\n
+<style id="botnexa-desktop-header-restore">
+/* Restore the real landing-page header on desktop too; legacy dashboard CSS hid it globally. */
+@media screen and (min-width:761px){
+ html body .site>header.top{
+  display:flex!important;visibility:visible!important;opacity:1!important;
+  position:sticky!important;top:0!important;z-index:100!important;
+  width:100%!important;min-height:76px!important;height:76px!important;
+  padding:0 clamp(20px,4vw,64px)!important;margin:0!important;
+  align-items:center!important;justify-content:space-between!important;
+  gap:24px!important;background:#090a0d!important;
+  border-bottom:1px solid #383b43!important;overflow:visible!important;
+ }
+ html body .site>header.top .brand{display:flex!important;align-items:center!important;gap:12px!important;visibility:visible!important;opacity:1!important}
+ html body .site>header.top .brand-icon{display:grid!important;place-items:center!important;flex:0 0 46px!important;width:46px!important;height:46px!important;visibility:visible!important;opacity:1!important}
+ html body .site>header.top .brand-icon img{display:block!important;width:46px!important;height:46px!important;object-fit:contain!important;visibility:visible!important;opacity:1!important}
+ html body .site>header.top .brand-name{display:block!important;color:#e2e5ea!important;font-size:20px!important;font-weight:800!important;letter-spacing:1.8px!important;white-space:nowrap!important}
+ html body .site>header.top .reference-nav{display:flex!important;align-items:center!important;gap:clamp(18px,3vw,42px)!important;visibility:visible!important;opacity:1!important}
+ html body .site>header.top .top-actions{display:flex!important;align-items:center!important;gap:10px!important;visibility:visible!important;opacity:1!important}
+ html body .site>header.top .drawer-toggle{display:none!important}
+}
+</style>
 <style id="botnexa-final-mobile-override">
 /* Last-in-document override: supersedes legacy dashboard rules hiding the header. */
 @media screen and (max-width: 760px) {
