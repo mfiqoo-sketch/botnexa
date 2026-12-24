@@ -3,6 +3,7 @@ import { compare } from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createSessionToken, SESSION_COOKIE, SESSION_MAX_AGE } from "@/lib/session";
+import { checkLoginRateLimit } from "@/lib/login-rate-limit";
 
 export const runtime = "nodejs";
 
@@ -25,7 +26,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Enter a valid workspace, email, and password." }, { status: 400 });
   }
 
+  const email = parsed.data.email.toLowerCase();
+  const forwardedAddress = request.headers.get("x-real-ip")?.trim();
+  const clientAddress = forwardedAddress && forwardedAddress.length <= 128 ? forwardedAddress : "unknown-client";
+
   try {
+    const limit = await checkLoginRateLimit([
+      `ip:${clientAddress}`,
+      `account:${parsed.data.tenantSlug}:${email}`
+    ]);
+    if (!limit.allowed) {
+      return NextResponse.json(
+        { error: "Too many sign-in attempts. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+      );
+    }
+
     const tenant = await prisma.tenant.findUnique({
       where: { slug: parsed.data.tenantSlug },
       select: { id: true, status: true }
@@ -35,7 +51,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid sign-in details." }, { status: 401 });
     }
 
-    const email = parsed.data.email.toLowerCase();
     const user = await prisma.user.findUnique({
       where: { tenantId_email: { tenantId: tenant.id, email } },
       select: { id: true, tenantId: true, passwordHash: true, role: true, isActive: true }
