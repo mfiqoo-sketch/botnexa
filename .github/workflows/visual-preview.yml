@@ -44,7 +44,7 @@ jobs:
         run: |
           python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/botnexa-preview.log 2>&1 &
           for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            if curl --fail --silent http://127.0.0.1:4173/workspace.html >/dev/null; then exit 0; fi
             sleep 1
           done
           cat /tmp/botnexa-preview.log
@@ -59,7 +59,7 @@ jobs:
           const errors = [];
           const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
           desktop.on("pageerror", error => errors.push("desktop: " + error.message));
-          await desktop.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
+          await desktop.goto("http://127.0.0.1:4173/workspace.html", { waitUntil: "networkidle", timeout: 60000 });
           await desktop.locator("#page-overview").waitFor({ state: "visible" });
           await desktop.waitForTimeout(700);
           await desktop.screenshot({ path: "visual-preview/desktop.png", fullPage: true });
@@ -90,7 +90,7 @@ jobs:
             // an undocumented or optional "back to overview" control.
             const modulePage = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
             modulePage.on("pageerror", error => errors.push("module " + item.target + ": " + error.message));
-            await modulePage.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
+            await modulePage.goto("http://127.0.0.1:4173/workspace.html", { waitUntil: "networkidle", timeout: 60000 });
             await modulePage.locator(`#page-overview .app-tile[data-go="${item.target}"]`).click();
             const activePanel = await modulePage.locator(".panel.active").getAttribute("id");
             moduleNavigation.push({ label: item.label, target: item.target, activePanel, passed: activePanel === `page-${item.target}` });
@@ -113,7 +113,7 @@ jobs:
           desktopInfo.privacyClickPassed = privacyClickPassed;
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           mobile.on("pageerror", error => errors.push("mobile: " + error.message));
-          await mobile.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
+          await mobile.goto("http://127.0.0.1:4173/workspace.html", { waitUntil: "networkidle", timeout: 60000 });
           await mobile.locator("#page-overview").waitFor({ state: "visible" });
           await mobile.waitForTimeout(700);
           await mobile.screenshot({ path: "visual-preview/mobile.png", fullPage: true });
