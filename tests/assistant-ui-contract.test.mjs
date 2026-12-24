@@ -215,7 +215,7 @@ test("closing embedded REMSY preserves the current page while standalone mode re
 test("REMSY chat has no literal newline marker and uses the silver mobile palette", () => {
   assert.equal(html.includes("</style>\\n<link rel=\"stylesheet\" href=\"./premium-ui.css?v=2\">"), false);
   assert.match(html, /id="chatWindow"/);
-  assert.match(referenceCss, /\.window\{background:linear-gradient\(155deg,#1b2028/);
+  assert.match(referenceCss, /\.window\{border-color:#777;background:#0c0c0c/);
 });
 
 test("REMSY direct chat contains no visible escaped newline leakage or subtitle", () => {
