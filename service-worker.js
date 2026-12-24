@@ -1,4 +1,4 @@
-const CACHE_NAME = "botnexa-shell-v20";
+const CACHE_NAME = "botnexa-shell-v21";
 const APP_BASE = new URL("./", self.registration.scope);
 const SHELL_URLS = [
   APP_BASE.href,
@@ -6,7 +6,7 @@ const SHELL_URLS = [
   new URL("icon.svg", APP_BASE).href,
   new URL("welcome.html", APP_BASE).href,
   new URL("premium-ui.css?v=3", APP_BASE).href,
-  new URL("reference-redesign.css?v=10", APP_BASE).href,
+  new URL("reference-redesign.css?v=11", APP_BASE).href,
   new URL("piper-urdu.js", APP_BASE).href,
   new URL("remsy-avatar.svg", APP_BASE).href
 ];
