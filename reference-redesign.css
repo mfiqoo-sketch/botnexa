@@ -335,3 +335,47 @@ textarea::placeholder{color:#9ca7b4!important}
     animation:none!important;transition:none!important;
   }
 }
+
+
+/* Mobile header recovery, visible brand lockup, motion polish and single Emmy entry point. */
+.site>.top{
+  display:grid!important;
+  visibility:visible!important;
+  opacity:1!important;
+  position:sticky!important;
+  top:0!important;
+  z-index:110!important;
+  background:#090909!important;
+}
+.site>.top .brand{display:flex!important;visibility:visible!important;opacity:1!important}
+.site>.top .brand-icon{display:grid!important;visibility:visible!important;opacity:1!important}
+.site>.top .brand-icon img{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:100%!important;height:100%!important;object-fit:contain!important;
+}
+.site>.top .brand-name{display:block!important;visibility:visible!important;opacity:1!important}
+#launcher{display:none!important;visibility:hidden!important;pointer-events:none!important}
+@media(prefers-reduced-motion:no-preference){
+  .site>.top .brand-icon img{animation:bnLogoFloat 4.8s ease-in-out infinite}
+  .reference-copy h1{animation:bnTitleReveal .7s cubic-bezier(.2,.8,.2,1) both}
+  .reference-copy p{animation:bnFadeUp .65s ease .12s both}
+  .mobile-hero-actions .reference-button{animation:bnFadeUp .55s ease .2s both}
+  .reference-app{animation:bnFadeUp .62s cubic-bezier(.2,.8,.2,1) both}
+  .reference-app:nth-child(1){animation-delay:.12s}
+  .reference-app:nth-child(2){animation-delay:.18s}
+  .reference-app:nth-child(3){animation-delay:.24s}
+  .reference-app:nth-child(4){animation-delay:.30s}
+  .reference-app:nth-child(5){animation-delay:.36s}
+  .reference-app:nth-child(6){animation-delay:.42s}
+  .reference-app:nth-child(7){animation-delay:.48s}
+  .reference-app:nth-child(8){animation-delay:.54s}
+  .reference-app>i{animation:bnDotPulse 2.2s ease-in-out infinite}
+  .reference-nav a:after{transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+  @keyframes bnLogoFloat{0%,100%{transform:translateY(0);filter:drop-shadow(0 0 0 #d8dde333)}50%{transform:translateY(-3px);filter:drop-shadow(0 0 7px #d8dde355)}}
+  @keyframes bnTitleReveal{from{opacity:0;transform:translateY(18px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+  @keyframes bnFadeUp{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes bnDotPulse{0%,100%{box-shadow:0 0 0 0 #bd1d3600}50%{box-shadow:0 0 0 5px #bd1d3628}}
+}
+@media(prefers-reduced-motion:reduce){
+  .site>.top .brand-icon img{animation:none!important}
+}
