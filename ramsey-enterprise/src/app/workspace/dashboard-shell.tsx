@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { REMSY_MODULES } from "@/config/modules";
+import { Remsy_MODULES } from "@/config/modules";
 
 const icons: Record<string, string> = {
   identity: "ID", chat: "CH", multimodal: "MM", knowledge: "KN",
@@ -17,14 +17,14 @@ const futureItems = [
 
 export default function WorkspaceDashboard() {
   const [collapsed, setCollapsed] = useState(false);
-  const liveModules = REMSY_MODULES.filter((module) => module.status === "LIVE");
+  const liveModules = Remsy_MODULES.filter((module) => module.status === "LIVE");
 
   return (
     <main className="min-h-screen bg-[#0F1216] text-[#F5F7FA] lg:flex">
       <aside className={`hidden shrink-0 border-r border-white/[0.09] bg-[#12161B] transition-[width] duration-200 lg:flex lg:flex-col ${collapsed ? "w-[76px]" : "w-[240px]"}`}>
         <div className="flex h-[76px] items-center gap-3 border-b border-white/[0.09] px-5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-white/20 text-xs font-semibold tracking-wider text-white">RA</div>
-          {!collapsed && <div><p className="text-xs font-semibold tracking-[0.16em]">REMSY AI</p><p className="mt-1 text-[9px] tracking-[0.15em] text-[#9AA5B4]">BOTNEXA</p></div>}
+          {!collapsed && <div><p className="text-xs font-semibold tracking-[0.16em]">Remsy AI</p><p className="mt-1 text-[9px] tracking-[0.15em] text-[#9AA5B4]">BOTNEXA</p></div>}
         </div>
         <nav className="flex-1 space-y-1 px-3 py-5">
           <p className={`mb-3 px-3 text-[9px] tracking-[0.18em] text-[#9AA5B4] ${collapsed ? "sr-only" : ""}`}>WORKSPACE</p>
@@ -47,11 +47,11 @@ export default function WorkspaceDashboard() {
         <header className="flex min-h-[76px] items-center justify-between border-b border-white/[0.09] px-5 sm:px-8">
           <div>
             <p className="text-[10px] tracking-[0.16em] text-[#9AA5B4]">BOTNEXA / WORKSPACE</p>
-            <h1 className="mt-1 text-lg font-semibold tracking-wide sm:text-xl">REMSY AI Dashboard</h1>
+            <h1 className="mt-1 text-lg font-semibold tracking-wide sm:text-xl">Remsy AI Dashboard</h1>
           </div>
           <div className="flex items-center gap-3">
             <span className="hidden items-center gap-2 sm:flex"><span className="h-2 w-2 rounded-full bg-[#D91E46]" /><span className="text-[10px] tracking-wider text-[#9AA5B4]">WORKSPACE</span></span>
-            <Link href="/workspace/chat" className="rounded-lg bg-[#D91E46] px-4 py-2.5 text-[10px] font-semibold tracking-[0.12em] text-white transition-opacity hover:opacity-90">OPEN REMSY AI</Link>
+            <Link href="/workspace/chat" className="rounded-lg bg-[#D91E46] px-4 py-2.5 text-[10px] font-semibold tracking-[0.12em] text-white transition-opacity hover:opacity-90">OPEN Remsy AI</Link>
           </div>
         </header>
 
