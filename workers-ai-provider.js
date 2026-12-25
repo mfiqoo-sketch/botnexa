@@ -20,7 +20,6 @@ export function normalizeWorkersAiStream(source) {
   return new ReadableStream({
     async start(controller) {
       let buffer = "";
-      let finished = false;
       const emit = (text) => {
         if (text) controller.enqueue(encoder.encode("data: " + JSON.stringify({
           choices: [{ delta: { content: text } }]
@@ -54,7 +53,6 @@ export function normalizeWorkersAiStream(source) {
         buffer += decoder.decode();
         if (buffer.trim()) processLine(buffer);
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-        finished = true;
         controller.close();
       } catch (error) {
         controller.error(error);
