@@ -61,9 +61,11 @@ jobs:
         run: |
           npx prisma migrate deploy
           npm run db:seed
-      - name: Start local Enterprise application
+      - name: Build production Enterprise application
+        run: npm run build
+      - name: Start production Enterprise application
         run: |
-          npm run dev -- --hostname 127.0.0.1 > /tmp/remsy-enterprise.log 2>&1 &
+          npm run start -- --hostname 127.0.0.1 > /tmp/remsy-enterprise.log 2>&1 &
           for attempt in $(seq 1 60); do
             if curl --fail --silent http://127.0.0.1:3000/login > /dev/null; then exit 0; fi
             sleep 2
