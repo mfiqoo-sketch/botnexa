@@ -61,7 +61,7 @@ test("Wrangler serves static pages directly and runs only API/admin/account path
 
 test("PWA shell cache includes the staged landing, workspace, and both stylesheet versions", () => {
   const worker = read("public/service-worker.js");
-  assert.match(worker, /botnexa-shell-v24/);
+  assert.match(worker, /botnexa-shell-v25/);
   for (const path of [
     'new URL("welcome.html", APP_BASE).href',
     'new URL("workspace.html", APP_BASE).href',
@@ -110,7 +110,7 @@ test("Worker-hosted frontend stays synchronized with canonical source files", ()
   assert.equal(read("public/workspace.html"), workspace, "Worker workspace has drifted from workspace.html");
 
   const serviceWorker = read("service-worker.js")
-    .replace('const CACHE_NAME = "botnexa-shell-v23";', 'const CACHE_NAME = "botnexa-shell-v25";')
+    .replace('const CACHE_NAME = "botnexa-shell-v25";', 'const CACHE_NAME = "botnexa-shell-v25";')
     .replace('  new URL("premium-ui.css?v=3", APP_BASE).href,', '  new URL("premium-ui.css?v=3", APP_BASE).href,\n  new URL("premium-ui.css?v=16", APP_BASE).href,\n  new URL("red-neon-workspace.css?v=4", APP_BASE).href,')
     .replace('  new URL("welcome.html", APP_BASE).href,', '  new URL("welcome.html", APP_BASE).href,\n  new URL("privacy.html", APP_BASE).href,');
   assert.equal(read("public/service-worker.js"), serviceWorker, "Worker service worker has drifted from service-worker.js");
