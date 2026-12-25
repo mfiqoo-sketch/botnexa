@@ -299,3 +299,9 @@ test("Roman Urdu detection avoids the common English word main and requires stro
   assert.equal(detect("This is a useful feature."), false);
   assert.match(html, /utterance\.rate=romanUrdu\?0\.92:1/);
 });
+
+
+test("assistant chat stream rejects malformed and unsupported event packets", () => {
+  assert.match(source, /catch\(e\)\{throw new Error\("The assistant stream returned malformed data\. Please try again\."\);\}/);
+  assert.match(source, /else throw new Error\("The assistant stream returned an unsupported event\."\);/);
+});
