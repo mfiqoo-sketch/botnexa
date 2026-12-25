@@ -63,7 +63,7 @@ test("AI Studio item routes do not disclose whether a foreign clone exists", asy
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "Business access denied." });
 });
-async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = [], failBatch = false } = {}) {
+async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = [], failBatch = false, failReads = false, failRun = false } = {}) {
   const token = createSessionToken();
   const tokenHash = await hashSessionToken(token);
   const state = { clones: cloneRows, sources: sourceRows, batches: 0, statements: [], runs: [] };
@@ -236,4 +236,85 @@ test("AI Studio create returns service unavailable when the atomic D1 batch fail
   });
   assert.equal(state.batches, 1);
   assert.equal(state.clones.length, 0);
+});
+
+
+test("AI Studio list returns only assistants belonging to the authenticated business", async () => {
+  const rows = [
+    { id: "clone-a", business_id: "business-a", name: "Tenant A" },
+    { id: "clone-b", business_id: "business-b", name: "Tenant B" }
+  ];
+  const { db, cookie } = await authenticatedDb({ cloneRows: rows });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones", {
+    headers: { Cookie: cookie }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { assistants: [rows[0]] });
+});
+
+test("AI Studio item GET scopes both assistant and knowledge sources to the business", async () => {
+  const clone = { id: "clone-a", business_id: "business-a", name: "Tenant A" };
+  const sources = [
+    { id: "source-a", business_id: "business-a", clone_id: "clone-a", content: "Allowed" },
+    { id: "source-b", business_id: "business-b", clone_id: "clone-a", content: "Private" }
+  ];
+  const { db, cookie } = await authenticatedDb({ cloneRows: [clone], sourceRows: sources });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    headers: { Cookie: cookie }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.assistant.id, "clone-a");
+  assert.deepEqual(result.knowledgeSources, [sources[0]]);
+});
+
+test("AI Studio list and item GET return controlled 503 responses on D1 read failures", async () => {
+  for (const path of [
+    "/account/businesses/business-a/ai-clones",
+    "/account/businesses/business-a/ai-clones/clone-a"
+  ]) {
+    const { db, cookie } = await authenticatedDb({ failReads: true });
+    const response = await worker.fetch(new Request(base + path, { headers: { Cookie: cookie } }), {
+      ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db
+    });
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {
+      error: "AI Studio cloud service is temporarily unavailable."
+    });
+  }
+});
+
+test("AI Studio update returns controlled 503 when the atomic D1 batch fails", async () => {
+  const { db, state, cookie } = await authenticatedDb({ failBatch: true });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    method: "PUT", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Updated", knowledgeSources: [] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "AI Studio cloud service is temporarily unavailable."
+  });
+  assert.equal(state.batches, 1);
+});
+
+test("AI Studio update returns not found when its tenant-scoped update changes no row", async () => {
+  const { db, cookie } = await authenticatedDb();
+  db.batch = async () => [{ meta: { changes: 0 } }];
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/missing", {
+    method: "PUT", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Missing", knowledgeSources: [] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Assistant not found." });
+});
+
+test("AI Studio delete returns controlled 503 when D1 delete fails", async () => {
+  const { db, cookie } = await authenticatedDb({ failRun: true });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "AI Studio cloud service is temporarily unavailable."
+  });
 });
