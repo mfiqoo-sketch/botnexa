@@ -6,8 +6,11 @@ const SHELL_URLS = [
   new URL("manifest.webmanifest", APP_BASE).href,
   new URL("icon.svg", APP_BASE).href,
   new URL("welcome.html", APP_BASE).href,
+  new URL("privacy.html", APP_BASE).href,
   new URL("workspace.html", APP_BASE).href,
   new URL("premium-ui.css?v=3", APP_BASE).href,
+  new URL("premium-ui.css?v=16", APP_BASE).href,
+  new URL("red-neon-workspace.css?v=4", APP_BASE).href,
   new URL("reference-redesign.css?v=11", APP_BASE).href,
   new URL("piper-urdu.js", APP_BASE).href,
   new URL("remsy-avatar.svg", APP_BASE).href
