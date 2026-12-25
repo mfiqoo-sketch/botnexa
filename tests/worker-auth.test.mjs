@@ -1152,3 +1152,38 @@ test("admin business profile reports database read failures as unavailable", asy
     error: "The profile could not be processed. Please try again."
   });
 });
+
+
+test("admin business profile GET returns 404 for an unknown requested business without reading its profile", async () => {
+  const cookie = await loginCookie();
+  const queries = [];
+  const db = {
+    prepare(query) {
+      queries.push(query);
+      return { bind() { return this; }, async first() { return null; } };
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/profile?businessId=missing-business",
+    { headers: { Cookie: cookie } }
+  ), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Business not found." });
+  assert.equal(queries.length, 1);
+  assert.match(queries[0], /FROM businesses WHERE id = \?/);
+});
+
+test("admin business profile GET returns an empty result when no default business exists", async () => {
+  const cookie = await loginCookie();
+  const db = {
+    prepare() {
+      return { async first() { return null; } };
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/profile",
+    { headers: { Cookie: cookie } }
+  ), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { business: null, profile: null });
+});
