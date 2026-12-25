@@ -41,7 +41,7 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin || url.pathname.includes("/api/")) return;
 
   // Never cache authenticated Admin or Account navigations, including offline fallbacks.
-  if (/^\/(?:admin|account)(?:\/|$)/.test(url.pathname)) {
+  if (PRIVATE_ROUTE_PREFIXES.some(prefix => url.pathname === prefix || url.pathname.startsWith(prefix + "/"))) {
     if (request.mode === "navigate") {
       event.respondWith(fetch(new Request(request, { cache: "no-store" })));
     }
