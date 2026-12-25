@@ -161,7 +161,7 @@ test("Service workers never cache authenticated Admin or Account navigations", (
     const source = read(path);
     assert.ok(source.includes('const CACHE_NAME = "botnexa-shell-v25";'));
     assert.ok(source.includes('const PRIVATE_ROUTE_PREFIXES = ["admin", "account"].map(route => new URL(route, APP_BASE).pathname.replace(/\\/$/, ""));'));
-    assert.ok(source.includes("PRIVATE_ROUTE_PREFIXES.some(prefix => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`))"));
+    assert.ok(source.includes("PRIVATE_ROUTE_PREFIXES.some(prefix => url.pathname === prefix || url.pathname.startsWith(prefix + "/"))"));
     assert.ok(source.includes('fetch(new Request(request, { cache: "no-store" }))'));
     assert.ok(source.indexOf("Never cache authenticated Admin or Account navigations") < source.indexOf('if (request.mode === "navigate")'));
   }
@@ -171,7 +171,7 @@ test("Service worker private routes are scoped to the app base path", () => {
   for (const path of ["service-worker.js", "public/service-worker.js"]) {
     const source = read(path);
     assert.ok(source.includes('new URL(route, APP_BASE).pathname.replace(/\\/$/, "")'));
-    assert.ok(source.includes("url.pathname.startsWith(`${prefix}/`)"));
+    assert.ok(source.includes("url.pathname.startsWith(prefix + "/")"));
   }
 });
 
