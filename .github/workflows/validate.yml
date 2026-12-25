@@ -341,7 +341,7 @@ jobs:
             requireText(source, input + ":", label);
             requireText(source, "github.ref == 'refs/heads/main'", label);
             requireText(source, jobCondition, label);
-            forbidText(source, "\\n  push:", label);
+            forbidText(source, "\n  push:", label);
           }
           requireText(pages, "needs: build", "Production Pages deployment dependency");
           console.log("Production Worker and Pages deployments are manual-only, explicitly confirmed, and main-branch restricted.");
