@@ -64,9 +64,24 @@ try {
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, ignoreHTTPSErrors: true });
   await check("Mobile login and dashboard layout", async () => {
     await signIn(mobile);
-    await mobile.screenshot({ path: "artifacts/enterprise-dashboard-mobile.png", fullPage: true });
+    await mobile.screenshot({ path: "artifacts/enterprise-dashboard-mobile.png" });
     const overflow = await mobile.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     if (overflow) throw new Error("Mobile dashboard has horizontal overflow.");
+    const mobileGeometry = await mobile.evaluate(() => {
+      const scroller = document.querySelector("main > div");
+      const bottomNav = document.querySelector("main > nav");
+      if (!scroller || !bottomNav) return null;
+      const content = scroller.getBoundingClientRect();
+      const nav = bottomNav.getBoundingClientRect();
+      return { contentBottom: content.bottom, navTop: nav.top, navVisible: nav.top < window.innerHeight && nav.bottom >= window.innerHeight - 1 };
+    });
+    if (!mobileGeometry || mobileGeometry.contentBottom > mobileGeometry.navTop + 1 || !mobileGeometry.navVisible) {
+      throw new Error(`Mobile bottom navigation overlaps the content viewport: ${JSON.stringify(mobileGeometry)}`);
+    }
+    const scroller = mobile.locator("main > div");
+    await scroller.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+    await mobile.waitForTimeout(150);
+    await mobile.screenshot({ path: "artifacts/enterprise-dashboard-mobile-bottom.png" });
     await mobile.getByRole("link", { name: /Chat/ }).first().click();
     await mobile.getByRole("heading", { name: "How can Remsy help?" }).waitFor();
     await mobile.screenshot({ path: "artifacts/enterprise-chat-mobile.png", fullPage: true });
