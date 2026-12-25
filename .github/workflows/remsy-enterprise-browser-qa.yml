@@ -77,5 +77,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: remsy-enterprise-browser-qa
-          path: artifacts/
+          path: ramsey-enterprise/artifacts/
           if-no-files-found: warn
