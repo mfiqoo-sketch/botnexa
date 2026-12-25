@@ -66,7 +66,7 @@ test("AI Studio item routes do not disclose whether a foreign clone exists", asy
 async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = [] } = {}) {
   const token = createSessionToken();
   const tokenHash = await hashSessionToken(token);
-  const state = { clones: cloneRows, sources: sourceRows, batches: 0, statements: [] };
+  const state = { clones: cloneRows, sources: sourceRows, batches: 0, statements: [], runs: [] };
   const db = {
     prepare(sql) {
       let values = [];
@@ -102,6 +102,7 @@ async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = []
           return { results: [] };
         },
         async run() {
+          state.runs.push({ sql, values });
           if (sql.startsWith("DELETE FROM ai_clones")) {
             const before = state.clones.length;
             state.clones = state.clones.filter(row => !(row.business_id === values[0] && row.id === values[1]));
@@ -202,8 +203,9 @@ test("AI Studio delete is tenant-scoped and returns not found for a clone outsid
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), { error: "Assistant not found." });
   assert.equal(state.clones.length, 1);
-  const deleteStatement = state.statements[0];
-  assert.equal(deleteStatement, undefined); // DELETE uses a single tenant-scoped D1 run, not a batch.
+  assert.equal(state.runs.length, 1);
+  assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ?");
+  assert.deepEqual(state.runs[0].values, ["business-a", "clone-secret"]);
 });
 
 test("AI Studio successful delete binds both business and clone identifiers", async () => {
@@ -214,4 +216,6 @@ test("AI Studio successful delete binds both business and clone identifiers", as
   }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 200);
   assert.equal(state.clones.length, 0);
+  assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ?");
+  assert.deepEqual(state.runs[0].values, ["business-a", "clone-a"]);
 });
