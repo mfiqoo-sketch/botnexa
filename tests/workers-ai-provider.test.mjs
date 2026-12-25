@@ -120,3 +120,29 @@ test("native Workers AI response stream is normalized to the existing OpenAI SSE
   assert.match(output, /"content":"there"/);
   assert.match(output, /data: \[DONE\]/);
 });
+
+test("native Workers AI SSE packets split across transport chunks are reassembled", async () => {
+  const encoder = new TextEncoder();
+  const source = new ReadableStream({
+    start(controller) {
+      controller.enqueue(encoder.encode('data: {"response":"split '));
+      controller.enqueue(encoder.encode('packet"}\r\n\r\ndata: [DONE]\r\n\r\n'));
+      controller.close();
+    }
+  });
+  const output = await new Response(normalizeWorkersAiStream(source)).text();
+  assert.match(output, /"content":"split packet"/);
+  assert.match(output, /data: \[DONE\]/);
+});
+
+test("Workers AI stream errors propagate instead of being reported as a completed stream", async () => {
+  const source = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('data: {"response":"partial"}\n\n'));
+      controller.enqueue(new TextEncoder().encode('data: {"error":{"message":"upstream failed"}}\n\n'));
+      controller.close();
+    }
+  });
+  const normalized = normalizeWorkersAiStream(source);
+  await assert.rejects(new Response(normalized).text(), /Workers AI stream reported an error/);
+});
