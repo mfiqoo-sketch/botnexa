@@ -72,7 +72,18 @@ jobs:
           done
           cat /tmp/remsy-enterprise.log
           exit 1
+      - name: Start local HTTPS proxy
+        run: |
+          node tests/https-proxy.mjs > /tmp/remsy-proxy.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl --insecure --fail --silent https://localhost:3443/login > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/remsy-proxy.log
+          exit 1
       - name: Test Enterprise login, dashboard, modules and mobile layout
+        env:
+          BASE_URL: https://localhost:3443
         run: node tests/browser-qa.mjs
       - name: Upload Enterprise browser screenshots
         if: always()
