@@ -63,7 +63,7 @@ test("AI Studio item routes do not disclose whether a foreign clone exists", asy
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "Business access denied." });
 });
-async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = [] } = {}) {
+async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = [], failBatch = false } = {}) {
   const token = createSessionToken();
   const tokenHash = await hashSessionToken(token);
   const state = { clones: cloneRows, sources: sourceRows, batches: 0, statements: [], runs: [] };
@@ -117,6 +117,7 @@ async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = []
     },
     async batch(statements) {
       state.batches++;
+      if (failBatch) throw new Error("simulated D1 batch failure");
       state.statements = statements.map(item => ({ sql: item.sql, values: item.values() }));
       return statements.map(() => ({ meta: { changes: 1 } }));
     }
@@ -218,4 +219,21 @@ test("AI Studio successful delete binds both business and clone identifiers", as
   assert.equal(state.clones.length, 0);
   assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ?");
   assert.deepEqual(state.runs[0].values, ["business-a", "clone-a"]);
+});
+
+
+test("AI Studio create returns service unavailable when the atomic D1 batch fails", async () => {
+  const { db, state, cookie } = await authenticatedDb({ failBatch: true });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Remsy Assistant", knowledgeSources: [
+      { sourceType: "manual", title: "About", content: "Business facts." }
+    ] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "AI Studio cloud service is temporarily unavailable."
+  });
+  assert.equal(state.batches, 1);
+  assert.equal(state.clones.length, 0);
 });
