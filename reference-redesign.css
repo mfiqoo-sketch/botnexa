@@ -1,6 +1,6 @@
 /* BOTNEXA reference-matched responsive landing page
    Desktop: one wide workspace panel. Mobile: one full-screen stacked layout.
-   Existing links, module routes, PWA hooks and Emmy chat are left intact. */
+   Existing links, module routes, PWA hooks and Remsy chat are left intact. */
 :root{
   --bn-bg:#191919;
   --bn-panel:#090909;
@@ -74,7 +74,7 @@ body{min-height:100vh}
 }
 .reference-button:hover{border-color:#b5b7ba}
 .reference-button:active{transform:scale(.98)}
-.reference-button.emmy-button{border-color:#812436;color:#e0d2d5}
+.reference-button.remsy-button{border-color:#812436;color:#e0d2d5}
 .drawer-toggle,.mobile-drawer{display:none}
 .reference-home{
   min-height:650px;margin-top:0;margin-bottom:50px;
@@ -138,7 +138,7 @@ body{min-height:100vh}
 #installStatus:not(:empty){display:block!important;margin:9px 0 0!important;color:#aeb0b2!important;font-size:11px!important;line-height:1.4!important}
 .content-section,.business-cta,.site>.footer{display:none!important}
 
-/* Existing Emmy widget remains part of the same page and keeps its real controls. */
+/* Existing Remsy widget remains part of the same page and keeps its real controls. */
 .site .launcher{background:transparent!important;border:0!important;box-shadow:none!important;color:#c8cacc!important;touch-action:manipulation}
 .site .window{border-color:#777;background:#0c0c0c}
 .site .window-head,.site .composer-wrap{background:#111}
@@ -270,7 +270,7 @@ textarea::placeholder{color:#9ca7b4!important}
     background:linear-gradient(110deg,#242424,#090909)!important;color:#ededed!important;
     font-size:clamp(14px,3.5vw,22px)!important;
   }
-  .mobile-hero-actions .emmy-button{border-color:var(--bn-red)!important;box-shadow:0 0 13px #bd1d3622!important}
+  .mobile-hero-actions .remsy-button{border-color:var(--bn-red)!important;box-shadow:0 0 13px #bd1d3622!important}
   .reference-apps{padding-top:0!important}
   .reference-apps h2{display:none!important}
   .reference-app-grid{
@@ -337,7 +337,7 @@ textarea::placeholder{color:#9ca7b4!important}
 }
 
 
-/* Mobile header recovery, visible brand lockup, motion polish and single Emmy entry point. */
+/* Mobile header recovery, visible brand lockup, motion polish and single Remsy entry point. */
 .site>.top{
   display:grid!important;
   visibility:visible!important;
@@ -381,7 +381,7 @@ textarea::placeholder{color:#9ca7b4!important}
 }
 
 
-/* Release 11: restore the mobile brand header and keep Emmy accessible only from the header button. */
+/* Release 11: restore the mobile brand header and keep Remsy accessible only from the header button. */
 @media(max-width:760px){
   .site>.top{
     display:grid!important;visibility:visible!important;opacity:1!important;
