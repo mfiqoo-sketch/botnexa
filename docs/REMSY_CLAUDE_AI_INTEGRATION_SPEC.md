@@ -127,3 +127,28 @@ Do not store API keys in HTML, browser JavaScript, public configuration, Git his
 ---
 
 **Implementation state:** Requirements documented and current Worker architecture reviewed. No Anthropic API key has been configured, no live Claude request has been made, and no production provider switch or deployment has occurred.
+
+## Zero-budget Cloud AI implementation update (2026-12-25)
+
+The first implementation candidate is Cloudflare Workers AI, using the native Worker binding rather than a separate paid API key.
+
+- Provider adapter: `workers-ai-provider.js`.
+- Default candidate model: `@cf/zai-org/glm-4.7-flash`.
+- Worker binding: `AI`, configured in `wrangler.jsonc`.
+- Provider selection: `AI_PROVIDER=workers-ai` in the deployment configuration.
+- The adapter sends the validated system prompt and complete selected conversation history to Workers AI.
+- Streaming uses the Workers AI text-generation SSE response and is passed through the existing Worker stream contract adapter.
+- OpenRouter remains available as a separately selectable provider; it is not the default in the updated deployment configuration.
+- No Claude API key or other paid-provider secret is required for this route.
+
+Cost and quota guardrails:
+- Cloudflare documents a Free-plan allowance of 10,000 Neurons per day. On the Free plan, requests stop when the daily allocation is exceeded; they do not automatically become paid usage.
+- The model is currently listed among models available on Workers Free. Re-check model eligibility and quota before each production change.
+- This is a limited free allowance, not unlimited free inference. Production usage must be monitored and tested against the daily quota.
+
+Validation still required before merge/deployment:
+- Run the repository's complete GitHub Actions suite on the latest PR head.
+- Test the live Workers AI binding in a non-production preview.
+- Confirm real streaming packet compatibility, response quality in English and Pakistani Roman Urdu, and D1 persistence.
+- Verify the account's Workers AI quota and model access from the Cloudflare dashboard.
+- Do not merge or deploy without the user's explicit authorization.
