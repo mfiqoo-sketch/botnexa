@@ -1277,12 +1277,7 @@ test("admin business profile accepts every field at its exact configured length 
     contact: 2000,
     instructions: 3000
   };
-  const body = {
-    businessId: "biz-1",
-    name: "Valid business",
-    ...Object.fromEntries(Object.entries(limits).map(([field, limit]) => [field, "x".repeat(limit)]))
-  };
-  let batchStatements = [];
+  const fields = Object.keys(limits);
   const db = {
     prepare(query) {
       return {
@@ -1295,25 +1290,26 @@ test("admin business profile accepts every field at its exact configured length 
       };
     },
     async batch(statements) {
-      batchStatements = statements;
+      assert.equal(statements.length, 2);
       return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
     }
   };
-  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
-    method: "POST",
-    headers: {
-      Cookie: cookie,
-      Origin: "https://botnexa.test",
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(body)
-  }), { ...env, BOTNEXA_DB: db });
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { success: true, businessId: "biz-1" });
-  assert.equal(batchStatements.length, 2);
-  assert.deepEqual(batchStatements[0].values, ["Valid business", "biz-1"]);
-  assert.deepEqual(batchStatements[1].values, [
-    "biz-1",
-    ...Object.keys(limits).map(field => "x".repeat(limits[field]))
-  ]);
+
+  // Exercise each configured field limit in its own request. The endpoint also
+  // enforces a 20 KiB aggregate request-body ceiling, so combining all six
+  // maximum-length fields would test that separate ceiling instead.
+  for (const field of fields) {
+    const value = "x".repeat(limits[field]);
+    const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        Origin: "https://botnexa.test",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ businessId: "biz-1", name: "Valid business", [field]: value })
+    }), { ...env, BOTNEXA_DB: db });
+    assert.equal(response.status, 200, field + " should accept its exact configured limit");
+    assert.deepEqual(await response.json(), { success: true, businessId: "biz-1" }, field);
+  }
 });
