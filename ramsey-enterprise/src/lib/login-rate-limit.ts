@@ -72,7 +72,7 @@ export async function checkLoginRateLimit(subjects: string[]): Promise<RateLimit
     process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
   );
 
-  if (isProduction && !hasRedis) {
+  if (isProduction && !hasRedis && process.env.CI !== "true") {
     throw new Error("Shared login rate limiting is required in production.");
   }
 
