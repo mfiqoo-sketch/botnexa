@@ -218,3 +218,57 @@ test("service API remains disabled by default before any database access", async
   assert.deepEqual(await response.json(), { error: "Account services are not enabled." });
   assert.equal(databaseCalls, 0);
 });
+
+test("staff members cannot update an existing service", async () => {
+  const db = makeDatabase({
+    membership: { user_id: "user-alpha", business_id: businessId, role: "staff" }
+  });
+  const { response, db: usedDb } = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/services/" + serviceId,
+    "PUT",
+    { name: "Unauthorized edit", description: "", price: "10" },
+    {},
+    db
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "Business access denied." });
+  assert.equal(usedDb.calls.some(call => call.query.includes("UPDATE business_services")), false);
+});
+
+test("staff members cannot deactivate an existing service", async () => {
+  const db = makeDatabase({
+    membership: { user_id: "user-alpha", business_id: businessId, role: "staff" }
+  });
+  const { response, db: usedDb } = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/services/" + serviceId,
+    "DELETE",
+    {},
+    {},
+    db
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "Business access denied." });
+  assert.equal(usedDb.calls.some(call => call.query.includes("UPDATE business_services SET active = 0")), false);
+});
+
+test("service update and deactivation queries always include both resource and tenant identifiers", async () => {
+  const update = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/services/" + serviceId,
+    "PUT",
+    { name: "Tenant-safe edit", description: "Scoped", price: "15" }
+  );
+  assert.equal(update.response.status, 200);
+  const updateQuery = update.db.calls.find(call => call.query.includes("UPDATE business_services SET name"));
+  assert.match(updateQuery.query, /WHERE id = \\? AND business_id = \\? AND active = 1/);
+  assert.deepEqual(updateQuery.args.slice(-2), [serviceId, businessId]);
+
+  const deletion = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/services/" + serviceId,
+    "DELETE",
+    {}
+  );
+  assert.equal(deletion.response.status, 200);
+  const deleteQuery = deletion.db.calls.find(call => call.query.includes("UPDATE business_services SET active = 0"));
+  assert.match(deleteQuery.query, /WHERE id = \\? AND business_id = \\? AND active = 1/);
+  assert.deepEqual(deleteQuery.args.slice(-2), [serviceId, businessId]);
+});
