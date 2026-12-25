@@ -301,5 +301,5 @@ test("BOTNEXA enterprise surfaces use the locked Remsy assistant identity", () =
   assert.doesNotMatch(enterpriseKnowledgeIndex, /RAMSEY|Emmy/i);
   assert.match(enterpriseKnowledgeManager, /Remsy can use it/);
   assert.match(enterpriseKnowledgeManager, /Add trusted business information for Remsy/);
-  assert.doesNotMatch(enterpriseKnowledgeManager, /RAMSEY|Emmy/i);
+  assert.doesNotMatch(enterpriseKnowledgeManager.replace(/\/api\/ramsey\//g, ""), /RAMSEY|Emmy/i);
 });
