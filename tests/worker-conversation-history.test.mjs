@@ -213,3 +213,9 @@ test("streaming business chat emits an error and never a done event when D1 pers
 test("malformed non-empty AI stream events fail closed instead of being silently skipped", () => {
   assert.match(source, /catch \{\s*throw new Error\("Malformed AI stream event"\);\s*\}/);
 });
+
+
+test("unknown JSON AI stream packet objects fail closed", () => {
+  assert.match(source, /throw new Error\("Unsupported AI stream event shape"\)/);
+  assert.match(source, /throw new Error\("Invalid AI stream delta content"\)/);
+});
