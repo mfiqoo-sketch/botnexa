@@ -345,5 +345,9 @@ jobs:
             forbidText(source, "\n  push:", label);
           }
           requireText(pages, "needs: build", "Production Pages deployment dependency");
-          console.log("Production Worker and Pages deployments are manual-only, explicitly confirmed, and main-branch restricted.");
+          requireText(worker, "Require Cloudflare deployment credentials", "Production Worker credential guard");
+          requireText(worker, 'test -n "$CF_API_TOKEN"', "Production Worker API token requirement");
+          requireText(worker, 'test -n "$CF_ACCOUNT_ID"', "Production Worker Account ID requirement");
+          forbidText(worker, "steps.credentials.outputs.ready", "Production Worker credential handling");
+          console.log("Production Worker and Pages deployments are manual-only, explicitly confirmed, main-branch restricted, and fail closed when deployment credentials are missing.");
           NODE
