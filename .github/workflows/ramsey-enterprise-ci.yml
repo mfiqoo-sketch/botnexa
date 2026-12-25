@@ -8,6 +8,14 @@ on:
       - "ramsey-enterprise/**"
       - ".github/workflows/ramsey-enterprise-ci.yml"
       - "tests/assistant-ui-contract.test.mjs"
+      - "welcome.html"
+      - "worker.js"
+      - "piper-urdu.js"
+      - "service-worker.js"
+      - "public/service-worker.js"
+      - "remsy-avatar.svg"
+      - "public/remsy-avatar.svg"
+      - "reference-redesign.css"
   pull_request:
     branches:
       - main
@@ -15,6 +23,14 @@ on:
       - "ramsey-enterprise/**"
       - ".github/workflows/ramsey-enterprise-ci.yml"
       - "tests/assistant-ui-contract.test.mjs"
+      - "welcome.html"
+      - "worker.js"
+      - "piper-urdu.js"
+      - "service-worker.js"
+      - "public/service-worker.js"
+      - "remsy-avatar.svg"
+      - "public/remsy-avatar.svg"
+      - "reference-redesign.css"
 
 jobs:
   validate:
