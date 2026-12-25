@@ -140,3 +140,12 @@ test("Preview smoke test checks isolated D1 health before exercising AI", () => 
   assert.ok(workflow.includes('.status == "online" and .database == "connected"'));
   assert.ok(workflow.indexOf('"$PREVIEW_URL/api/health"') < workflow.indexOf('"$PREVIEW_URL/api/chat"'));
 });
+
+test("Preview smoke test checks HTML root and protected admin login routes", () => {
+  const workflow = read(".github/workflows/worker-preview-deploy.yml");
+  assert.ok(workflow.includes("home_type"));
+  assert.ok(workflow.includes("'text/html'"));
+  assert.ok(workflow.includes("for route in admin admin/customization"));
+  assert.ok(workflow.includes("'BotNexa Admin'"));
+  assert.ok(workflow.includes('action="/admin/login"'));
+});
