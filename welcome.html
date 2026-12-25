@@ -1882,13 +1882,15 @@ async function submitREMSYMessage(e){
     const clean=line.endsWith("\r")?line.slice(0,-1):line;
     if(!clean.startsWith("data:"))return;
     const payload=clean.slice(5).trim();if(!payload)return;
-    let event;try{event=JSON.parse(payload);}catch(e){return;}
+    let event;try{event=JSON.parse(payload);}catch(e){throw new Error("The assistant stream returned malformed data. Please try again.");}
+    if(!event||typeof event!=="object"||Array.isArray(event))throw new Error("The assistant stream returned an unsupported event.");
     if(event.type==="delta"&&typeof event.text==="string"){
      answer+=event.text;
      if(streamElement){streamElement.classList.remove("typing");const textNode=streamElement.querySelector(".message-text");if(textNode)textNode.textContent=normalizeAssistantText(answer);chatBody.scrollTop=chatBody.scrollHeight;}
     }else if(event.type==="done"){
      streamDone=true;if(event.conversationId)conversationId=event.conversationId;
     }else if(event.type==="error")streamFailure=event.error||"The reply could not be completed. Please try again.";
+    else throw new Error("The assistant stream returned an unsupported event.");
    };
    try{
     while(true){
