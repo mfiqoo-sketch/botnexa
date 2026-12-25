@@ -20,7 +20,7 @@ export default function WorkspaceDashboard() {
   const liveModules = REMSY_MODULES.filter((module) => module.status === "LIVE");
 
   return (
-    <main className="min-h-screen bg-[#0F1216] text-[#F5F7FA] lg:flex">
+    <main className="h-dvh overflow-hidden bg-[#0F1216] text-[#F5F7FA] lg:flex lg:h-auto lg:min-h-screen lg:overflow-visible">
       <aside className={`hidden shrink-0 border-r border-white/[0.09] bg-[#12161B] transition-[width] duration-200 lg:flex lg:flex-col ${collapsed ? "w-[76px]" : "w-[240px]"}`}>
         <div className="flex h-[76px] items-center gap-3 border-b border-white/[0.09] px-5">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center border border-white/20 text-xs font-semibold tracking-wider text-white">RA</div>
@@ -43,7 +43,7 @@ export default function WorkspaceDashboard() {
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1 pb-24 lg:pb-8">
+      <div className="h-[calc(100dvh-62px)] min-w-0 flex-1 overflow-y-auto pb-6 lg:h-auto lg:overflow-visible lg:pb-8">
         <header className="flex min-h-[76px] items-center justify-between border-b border-white/[0.09] px-5 sm:px-8">
           <div>
             <p className="text-[10px] tracking-[0.16em] text-[#9AA5B4]">BOTNEXA / WORKSPACE</p>
