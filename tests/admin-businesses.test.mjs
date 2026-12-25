@@ -364,6 +364,49 @@ test("admin profile update rejects missing and foreign Origin before any D1 acce
   assert.equal(databaseCalls, 0);
 });
 
+test("admin profile writes require JSON content type before database access", async () => {
+  const cookie = await loginCookie();
+  let databaseCalls = 0;
+  const guardedDb = {
+    prepare() {
+      databaseCalls++;
+      throw new Error("Invalid content types must be rejected before D1 access.");
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "text/plain"
+    },
+    body: JSON.stringify({ businessId: "business-2", name: "Blocked" })
+  }), { ...admin, BOTNEXA_DB: guardedDb });
+
+  assert.equal(response.status, 415);
+  assert.deepEqual(await response.json(), { error: "Content-Type must be application/json." });
+  assert.equal(databaseCalls, 0);
+});
+
+test("admin profile writes reject malformed JSON and array payloads", async () => {
+  const cookie = await loginCookie();
+  for (const body of ["{invalid", "[]"]) {
+    const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        Origin: "https://botnexa.test",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      body
+    }), { ...admin, BOTNEXA_DB: database() });
+    assert.equal(response.status, body === "[]" ? 400 : 400);
+    assert.deepEqual(await response.json(), {
+      error: body === "[]" ? "Invalid profile format." : "Invalid JSON."
+    });
+  }
+});
+
 test("admin logout rejects missing and foreign Origin without clearing the session cookie", async () => {
   const cookie = await loginCookie();
 
