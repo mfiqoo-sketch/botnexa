@@ -27,6 +27,9 @@ jobs:
       - name: Test admin session authentication
         run: node --test tests/*.test.mjs
 
+      - name: Test Cloudflare Workers AI provider adapter
+        run: node --test tests/workers-ai-provider.test.mjs
+
       - name: Check website JavaScript syntax
         run: |
           node --input-type=module <<'NODE'
