@@ -1,6 +1,6 @@
 name: Deploy BotNexa API Worker
 
-# Deployment workflow: also runs a full production smoke test whenever this workflow is revised.
+# Production deployment is manual-only, explicitly confirmed, and restricted to the main branch.
 
 on:
   workflow_dispatch:
