@@ -27,6 +27,12 @@
     }
   ],
   "previews": {
+    "ai": {
+      "binding": "AI"
+    },
+    "vars": {
+      "AI_PROVIDER": "workers-ai"
+    },
     "d1_databases": [
       {
         "binding": "BOTNEXA_DB",
