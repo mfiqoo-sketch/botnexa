@@ -198,7 +198,7 @@ test("streaming business chat emits an error and never a done event when D1 pers
     messages: [{ role: "user", content: "Please help" }]
   }), baseEnv(db, async () => providerStream));
 
-  assert.equal(response.status, 200);
+  assert.equal(response.status, 502);
   const events = (await response.text()).split("\n\n")
     .filter(Boolean)
     .map(block => JSON.parse(block.replace(/^data:\\s*/, "")));
