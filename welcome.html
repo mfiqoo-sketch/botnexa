@@ -1797,6 +1797,8 @@ function normalizeAssistantText(value){
 }
 function regenerateLastResponse(replyElement){
  if(sendBtn.disabled||liveTalkMode)return;
+ const visibleReplies=[...chatBody.querySelectorAll(".message.bot")].filter(node=>!node.classList.contains("error")&&!node.classList.contains("typing"));
+ if(visibleReplies[visibleReplies.length-1]!==replyElement)return;
  const last=chatHistory[chatHistory.length-1];
  if(last?.role!=="assistant")return;
  chatHistory.pop();
