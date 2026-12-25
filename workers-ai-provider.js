@@ -37,10 +37,33 @@ export function normalizeWorkersAiStream(source) {
           throw new Error("Workers AI stream returned an unsupported event shape.");
         }
         if (packet.error) throw new Error("Workers AI stream reported an error.");
-        const openAiText = packet.choices?.[0]?.delta?.content;
-        const nativeText = packet.response;
-        if (typeof openAiText === "string") emit(openAiText);
-        else if (typeof nativeText === "string") emit(nativeText);
+        if (Object.prototype.hasOwnProperty.call(packet, "response")) {
+          if (typeof packet.response !== "string") {
+            throw new Error("Workers AI stream returned an invalid native response field.");
+          }
+          emit(packet.response);
+          return;
+        }
+        if (Array.isArray(packet.choices)) {
+          for (const choice of packet.choices) {
+            if (!choice || typeof choice !== "object" || Array.isArray(choice)) {
+              throw new Error("Workers AI stream returned an invalid choice.");
+            }
+            if (choice.delta === undefined) continue;
+            if (!choice.delta || typeof choice.delta !== "object" || Array.isArray(choice.delta)) {
+              throw new Error("Workers AI stream returned an invalid delta.");
+            }
+            if (choice.delta.content !== undefined) {
+              if (typeof choice.delta.content !== "string") {
+                throw new Error("Workers AI stream returned invalid delta content.");
+              }
+              emit(choice.delta.content);
+            }
+          }
+          return;
+        }
+        if (packet.usage && typeof packet.usage === "object" && !Array.isArray(packet.usage)) return;
+        throw new Error("Workers AI stream returned an unsupported event shape.");
       };
       try {
         while (true) {
