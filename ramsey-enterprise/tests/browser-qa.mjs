@@ -28,7 +28,7 @@ async function signIn(page) {
 }
 
 try {
-  const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+  const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1, ignoreHTTPSErrors: true });
   await check("Desktop login and dashboard", async () => {
     await signIn(desktop);
     await desktop.screenshot({ path: "artifacts/enterprise-dashboard-desktop.png", fullPage: true });
@@ -48,7 +48,7 @@ try {
     }
   });
 
-  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, ignoreHTTPSErrors: true });
   await check("Mobile login and dashboard layout", async () => {
     await signIn(mobile);
     await mobile.screenshot({ path: "artifacts/enterprise-dashboard-mobile.png", fullPage: true });
@@ -60,7 +60,7 @@ try {
   });
 
   await check("Unauthenticated workspace protection", async () => {
-    const guest = await browser.newPage();
+    const guest = await browser.newPage({ ignoreHTTPSErrors: true });
     await guest.goto(`${baseURL}/workspace`, { waitUntil: "domcontentloaded" });
     await guest.waitForURL("**/login");
     await guest.close();
