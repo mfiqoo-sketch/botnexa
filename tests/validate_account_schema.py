@@ -16,6 +16,52 @@ for filename in (
 
 db.execute("INSERT INTO businesses (id, name) VALUES (?, ?)", ("biz-a", "Business A"))
 db.execute("INSERT INTO businesses (id, name) VALUES (?, ?)", ("biz-b", "Business B"))
+
+# Conversation and message records must remain bound to the same tenant.
+db.execute(
+    "INSERT INTO conversations (id, business_id) VALUES (?, ?)",
+    ("conversation-a", "biz-a"),
+)
+db.execute(
+    "INSERT INTO conversations (id, business_id) VALUES (?, ?)",
+    ("conversation-b", "biz-b"),
+)
+db.execute(
+    """INSERT INTO messages (id, business_id, conversation_id, role, content)
+       VALUES (?, ?, ?, ?, ?)""",
+    ("message-a", "biz-a", "conversation-a", "user", "Tenant A message"),
+)
+
+must_reject(
+    "Message cannot be inserted into another business conversation",
+    lambda: db.execute(
+        """INSERT INTO messages (id, business_id, conversation_id, role, content)
+           VALUES (?, ?, ?, ?, ?)""",
+        ("message-cross", "biz-b", "conversation-a", "user", "Cross-tenant"),
+    ),
+)
+must_reject(
+    "Message tenant cannot be changed to a different business",
+    lambda: db.execute(
+        "UPDATE messages SET business_id = ? WHERE id = ?",
+        ("biz-b", "message-a"),
+    ),
+)
+must_reject(
+    "Conversation tenant cannot change while retaining another tenant's messages",
+    lambda: db.execute(
+        "UPDATE conversations SET business_id = ? WHERE id = ?",
+        ("biz-b", "conversation-a"),
+    ),
+)
+must_reject(
+    "Conversation identity cannot be changed away from existing message references",
+    lambda: db.execute(
+        "UPDATE conversations SET id = ? WHERE id = ?",
+        ("conversation-renamed", "conversation-a"),
+    ),
+)
+print("Conversation and message tenant-integrity triggers passed.")
 db.execute(
     """INSERT INTO users
        (id, email, email_normalized, password_hash, status, email_verified_at)
