@@ -1,0 +1,415 @@
+/* BOTNEXA reference-matched responsive landing page
+   Desktop: one wide workspace panel. Mobile: one full-screen stacked layout.
+   Existing links, module routes, PWA hooks and Remsy chat are left intact. */
+:root{
+  --bn-bg:#191919;
+  --bn-panel:#090909;
+  --bn-card:#090909;
+  --bn-silver:#c9cacc;
+  --bn-muted:#a1a3a6;
+  --bn-line:#77797c;
+  --bn-red:#bd1d36;
+  --bn-ease:cubic-bezier(.22,1,.36,1);
+}
+*{box-sizing:border-box}
+html,body{
+  width:100%;min-width:320px;max-width:100%;min-height:100%;
+  margin:0;padding:0;overflow-x:clip;background:var(--bn-bg)!important;
+  font-family:Inter,"Segoe UI",Arial,Helvetica,sans-serif!important;
+}
+body{min-height:100vh}
+.site{
+  width:100%;max-width:1536px;min-height:100vh;margin:0 auto;
+  overflow:visible;background:var(--bn-bg)!important;
+  border:0!important;border-radius:0!important;
+}
+.site,.site *{font-family:Inter,"Segoe UI",Arial,Helvetica,sans-serif!important}
+.site>.top,.reference-home{
+  width:93.6%;max-width:1438px;margin-left:auto;margin-right:auto;
+  background:var(--bn-panel)!important;box-shadow:none!important;
+}
+.site>.top{
+  min-height:90px;height:90px;margin-top:50px;margin-bottom:0;
+  padding:0 4.5%!important;
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;gap:24px;
+  border:1px solid #262626!important;border-bottom:1px solid #303030!important;
+  border-radius:13px 13px 0 0!important;
+}
+.site .brand{display:flex;align-items:center;gap:12px;min-width:0}
+.site .brand-icon{
+  width:56px;height:48px;position:relative;flex:0 0 auto;
+  display:grid;place-items:center;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;overflow:visible;
+}
+.site .brand-icon img{width:52px;height:46px;object-fit:contain}
+.site .brand-icon:after{
+  content:"";position:absolute;left:0;bottom:-16px;width:56px;height:3px;
+  background:var(--bn-red);
+}
+.site .brand-icon i{display:none}
+.site .brand-name{font-size:21px;font-weight:760;letter-spacing:.02em;color:#d2d2d3!important;white-space:nowrap}
+.site .brand-sub{display:none}
+.reference-nav{
+  height:100%;display:flex;align-items:center;justify-content:center;gap:26px;
+}
+.reference-nav a{
+  height:100%;min-width:40px;position:relative;display:flex;align-items:center;
+  justify-content:center;padding:0 2px!important;border-radius:0!important;
+  background:transparent!important;color:#aeb0b2!important;font-size:14px!important;
+  text-decoration:none;
+}
+.reference-nav a:after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:var(--bn-red);transform:scaleX(0);transform-origin:left;
+  transition:transform .24s var(--bn-ease);
+}
+.reference-nav a.active:after,.reference-nav a:hover:after{transform:scaleX(1)}
+.top-actions{display:flex;justify-content:flex-end;gap:9px}
+.reference-button{
+  min-height:42px;padding:0 16px;border:1px solid #393b3d;border-radius:6px;
+  background:#101112;color:#d0d1d2;font:inherit;font-size:14px;
+  cursor:pointer;touch-action:manipulation;
+  transition:border-color .2s,transform .18s var(--bn-ease),background .2s;
+}
+.reference-button:hover{border-color:#b5b7ba}
+.reference-button:active{transform:scale(.98)}
+.reference-button.remsy-button{border-color:#812436;color:#e0d2d5}
+.drawer-toggle,.mobile-drawer{display:none}
+.reference-home{
+  min-height:650px;margin-top:0;margin-bottom:50px;
+  padding:0 4.5% 58px;border:1px solid #262626!important;
+  border-top:0!important;border-radius:0 0 13px 13px!important;
+}
+.reference-hero{
+  display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.8fr);
+  align-items:center;gap:42px;padding:54px 0;
+}
+.reference-copy{min-width:0}
+.reference-copy h1{
+  margin:0;color:#d9dadd;font-size:clamp(56px,6vw,90px);
+  font-weight:780;line-height:.99;letter-spacing:-.055em;
+}
+.reference-copy h1>span:first-child{color:inherit}
+.reference-copy h1 .crimson{color:var(--bn-red)!important}
+.reference-copy p{
+  max-width:690px;margin:20px 0 0;color:var(--bn-muted);
+  font-size:15px;line-height:1.6;
+}
+.reference-emblem{width:min(100%,360px);justify-self:center}
+.reference-emblem img{
+  display:block;width:100%;max-height:230px;object-fit:contain;
+  filter:drop-shadow(0 9px 12px #000);
+}
+.mobile-hero-actions{display:none}
+.reference-apps{padding-top:4px}
+.reference-apps h2{margin:0 0 16px;color:#d2d3d4;font-size:27px;line-height:1.2}
+.reference-app-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-auto-flow:row;gap:12px;align-items:stretch;
+}
+.reference-app{
+  min-width:0;min-height:112px;position:relative;display:flex;
+  flex-direction:column;justify-content:space-between;padding:14px;
+  border:2px solid #737579;border-radius:12px;background:var(--bn-card);
+  color:#d4d5d6;text-decoration:none;
+  box-shadow:inset 0 1px #ffffff0a,0 3px 9px #0008;
+  transition:transform .22s var(--bn-ease),border-color .22s,box-shadow .22s;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.reference-app:hover{
+  transform:translateY(-2px);border-color:#c7c9cb;
+  box-shadow:inset 0 0 0 1px #ffffff17,0 8px 18px #000b;
+}
+.reference-app:active{transform:scale(.985)}
+.reference-app>i{
+  position:absolute;right:12px;top:12px;width:8px;height:8px;
+  border-radius:50%;background:var(--bn-red);pointer-events:none;
+}
+.app-glyph{width:27px;height:27px;color:#aeb0b2;flex:0 0 auto}
+.app-glyph svg{
+  display:block;width:100%;height:100%;fill:none;stroke:currentColor;
+  stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round;
+}
+.app-name{max-width:100%;font-size:16px;line-height:1.2;color:#d0d1d2;overflow-wrap:anywhere}
+.mobile-only{display:none!important}
+.desktop-only{display:flex}
+#installStatus:empty{display:none!important}
+#installStatus:not(:empty){display:block!important;margin:9px 0 0!important;color:#aeb0b2!important;font-size:11px!important;line-height:1.4!important}
+.content-section,.business-cta,.site>.footer{display:none!important}
+
+/* Existing Remsy widget remains part of the same page and keeps its real controls. */
+.site .launcher{background:transparent!important;border:0!important;box-shadow:none!important;color:#c8cacc!important;touch-action:manipulation}
+.site .window{border-color:#777;background:#0c0c0c}
+.site .window-head,.site .composer-wrap{background:#111}
+.site .composer{background:#151515;border-color:#484848}
+.site .message.bot{background:#1a1a1a;border-color:#3d3d3d}
+.window.open #sendBtn{
+  position:relative!important;z-index:20!important;pointer-events:auto!important;
+  touch-action:manipulation!important;cursor:pointer;
+}
+body.assistant-direct .window.open .composer-wrap{position:relative!important;z-index:120!important;isolation:isolate}
+body.assistant-direct .window.open .composer{position:relative!important;z-index:121!important}
+body.assistant-direct .window.open #sendBtn{
+  position:relative!important;z-index:122!important;display:grid!important;
+  visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+  touch-action:manipulation!important;-webkit-tap-highlight-color:transparent;
+}
+body.assistant-direct .window.open #sendBtn:disabled{pointer-events:none!important}
+.window{background:#101216!important;border-color:#78818b!important;box-shadow:0 28px 85px #000d!important}
+.window-head{background:#171b20!important;border-bottom-color:#aab5c333!important}
+.chat-body{background:#101318!important}
+.welcome{background:#1b1f24!important;border-color:#9ba8b833!important;color:#f1f3f6!important}
+.message.bot{background:#20252b!important;border-color:#8995a344!important;color:#f0f2f5!important}
+.message.user{background:#d6dbe1!important;border-color:#f4f6f8!important;color:#10151b!important}
+.composer-wrap{background:#11151a!important;border-top-color:#aab5c32b!important}
+.composer{background:#1b2026!important;border-color:#8995a366!important}
+textarea{color:#f4f6f8!important}
+textarea::placeholder{color:#9ca7b4!important}
+.tool{color:#d6dde5!important}
+.send{background:#d6dbe1!important;color:#10151b!important}
+.close,.new-chat{border-color:#9ba8b844!important;background:#ffffff0a!important;color:#e8edf2!important}
+
+/* Entrance and focus states */
+@media(prefers-reduced-motion:no-preference){
+  html[data-motion="off"] .site>.top,
+  html[data-motion="off"] .reference-home *{animation:none!important}
+  .site>.top{animation:bnEnter .4s var(--bn-ease) both}
+  .reference-copy{animation:bnEnter .42s var(--bn-ease) .04s both}
+  .reference-emblem{animation:bnEnter .42s var(--bn-ease) .1s both}
+  .reference-apps h2{animation:bnEnter .4s var(--bn-ease) .13s both}
+  .reference-app:nth-child(1){animation:bnEnter .4s var(--bn-ease) .16s both}
+  .reference-app:nth-child(2){animation:bnEnter .4s var(--bn-ease) .2s both}
+  .reference-app:nth-child(3){animation:bnEnter .4s var(--bn-ease) .24s both}
+  .reference-app:nth-child(4){animation:bnEnter .4s var(--bn-ease) .28s both}
+  .reference-app:nth-child(5){animation:bnEnter .4s var(--bn-ease) .32s both}
+  .reference-app:nth-child(6){animation:bnEnter .4s var(--bn-ease) .36s both}
+  .reference-app:nth-child(7){animation:bnEnter .4s var(--bn-ease) .4s both}
+  .reference-app:nth-child(8){animation:bnEnter .4s var(--bn-ease) .44s both}
+  @keyframes bnEnter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+}
+:where(a,button):focus-visible{outline:2px solid #d0d2d4!important;outline-offset:3px!important}
+
+@media(min-width:761px){
+  .reference-app-grid .desktop-only{display:flex!important}
+  .reference-app-grid .mobile-only{display:none!important}
+  .mobile-hero-actions{display:none!important}
+}
+@media(max-width:760px){
+  html,body{background:#090909!important}
+  .site{
+    width:100%!important;max-width:none!important;min-height:100svh!important;
+    margin:0!important;background:#090909!important;overflow:visible!important;
+  }
+  .site>.top{
+    width:100%!important;max-width:none!important;
+    height:clamp(112px,19.5vw,166px)!important;
+    min-height:clamp(112px,19.5vw,166px)!important;
+    margin:0!important;padding:0 9.1%!important;
+    grid-template-columns:minmax(0,1fr) 52px!important;
+    border:0!important;border-bottom:1px solid #343434!important;
+    border-radius:0!important;background:#090909!important;
+  }
+  .site .brand{min-width:0!important;gap:13px!important}
+  .site .brand-icon{
+    width:clamp(66px,16vw,112px)!important;height:clamp(62px,16vw,112px)!important;
+    flex:0 0 auto!important;
+  }
+  .site .brand-icon img{width:100%!important;height:100%!important;object-fit:contain!important}
+  .site .brand-icon:after{bottom:-10px!important;width:100%!important;height:4px!important}
+  .site .brand-name{font-size:clamp(19px,5vw,34px)!important;white-space:nowrap!important;letter-spacing:0!important}
+  .reference-nav,.top-actions{display:none!important}
+  .drawer-toggle{
+    display:grid!important;place-items:center!important;width:52px!important;height:52px!important;
+    min-width:52px!important;min-height:52px!important;border:1px solid #3b3d40!important;
+    border-radius:8px!important;background:#0d0d0d!important;color:#d6d7d8!important;
+    font-size:29px!important;cursor:pointer;touch-action:manipulation;
+  }
+  .mobile-drawer{
+    position:absolute!important;z-index:100!important;
+    top:calc(clamp(112px,19.5vw,166px) + 8px)!important;
+    left:14px!important;right:14px!important;max-height:calc(100svh - 140px)!important;
+    overflow-y:auto!important;padding:12px!important;display:flex!important;
+    flex-direction:column!important;gap:5px!important;background:#101010!important;
+    border:1px solid #555!important;border-radius:12px!important;
+    opacity:0;visibility:hidden;transform:translateY(-8px);
+    transition:opacity .24s var(--bn-ease),transform .24s var(--bn-ease),visibility .24s;
+  }
+  .mobile-drawer.open{opacity:1;visibility:visible;transform:none}
+  .mobile-drawer a,.mobile-drawer button{
+    display:flex!important;align-items:center!important;min-height:46px!important;
+    padding:0 13px!important;border:1px solid transparent!important;border-radius:7px!important;
+    background:transparent!important;color:#ddd!important;text-decoration:none!important;
+    text-align:left!important;font:inherit!important;font-size:14px!important;
+    touch-action:manipulation;
+  }
+  .mobile-drawer button{cursor:pointer}
+  .reference-home{
+    width:100%!important;max-width:none!important;min-height:0!important;
+    margin:0!important;padding:0 9.1% 30px!important;
+    border:0!important;border-radius:0!important;background:#090909!important;
+  }
+  .reference-hero{display:block!important;padding:clamp(34px,5vw,48px) 0 26px!important}
+  .reference-emblem{display:none!important}
+  .reference-copy h1{
+    display:block!important;margin:0!important;
+    font-size:clamp(48px,13.2vw,112px)!important;
+    line-height:.99!important;letter-spacing:-.055em!important;font-weight:780!important;
+  }
+  .reference-copy p{
+    max-width:100%!important;margin:16px 0 0!important;
+    font-size:clamp(14px,2.8vw,22px)!important;line-height:1.42!important;
+  }
+  .mobile-hero-actions{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:12px!important;margin-top:24px!important;
+  }
+  .mobile-hero-actions .reference-button{
+    display:block!important;width:100%!important;min-height:54px!important;
+    border:2px solid #929497!important;border-radius:28px!important;
+    background:linear-gradient(110deg,#242424,#090909)!important;color:#ededed!important;
+    font-size:clamp(14px,3.5vw,22px)!important;
+  }
+  .mobile-hero-actions .remsy-button{border-color:var(--bn-red)!important;box-shadow:0 0 13px #bd1d3622!important}
+  .reference-apps{padding-top:0!important}
+  .reference-apps h2{display:none!important}
+  .reference-app-grid{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(clamp(132px,21.6vw,184px),auto)!important;
+    gap:clamp(10px,1.65vw,14px)!important;
+  }
+  .reference-app{
+    display:flex!important;min-width:0!important;
+    min-height:clamp(132px,21.6vw,184px)!important;
+    padding:clamp(13px,2vw,18px)!important;
+    border:2px solid #77797c!important;border-radius:16px!important;
+    background:linear-gradient(145deg,#191a1b 0%,#090909 54%)!important;
+    box-shadow:inset 0 1px #ffffff0c,0 2px 6px #0008!important;
+  }
+  .reference-app[data-module="inventory"],
+  .reference-app[data-module="ai-studio"]{display:none!important}
+  .reference-app[data-module="services"],
+  .reference-app[data-module="settings"]{display:flex!important}
+  .reference-app .app-glyph{width:clamp(28px,4.5vw,38px)!important;height:clamp(28px,4.5vw,38px)!important;color:#b9bbbe!important}
+  .reference-app>i{right:clamp(12px,1.9vw,17px)!important;top:clamp(13px,2vw,18px)!important;width:11px!important;height:11px!important}
+  .reference-app .app-name{font-size:clamp(15px,3.8vw,23px)!important;line-height:1.2!important;color:#e0e0e1!important}
+  .desktop-only{display:none!important}
+  .mobile-only{display:flex!important}
+  .mobile-hero-actions.mobile-only{display:grid!important}
+  #installStatus:not(:empty){text-align:center!important}
+}
+@media(max-width:430px){
+  .site>.top{grid-template-columns:minmax(0,1fr) 48px!important}
+  .drawer-toggle{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important}
+  .reference-app{border-radius:14px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
+
+
+/* Interaction hardening for Android Chrome and touch screens */
+.site,.site>.top,.reference-home,.reference-hero,.reference-app-grid{position:relative}
+.site>.top{z-index:30}
+.reference-home{z-index:1;isolation:isolate}
+.reference-app-grid{z-index:2}
+.reference-app,.reference-button,.drawer-toggle,.mobile-drawer a,.mobile-drawer button{
+  position:relative!important;z-index:3!important;
+  pointer-events:auto!important;touch-action:manipulation!important;
+  -webkit-tap-highlight-color:rgba(189,29,54,.18);
+  user-select:none;-webkit-user-select:none;
+}
+.reference-app{cursor:pointer}
+.reference-app>*{pointer-events:none}
+.mobile-drawer{z-index:80!important;pointer-events:auto!important}
+.mobile-drawer:not(.open){pointer-events:none!important}
+.mobile-hero-actions{position:relative!important;z-index:5!important}
+.mobile-hero-actions button{pointer-events:auto!important;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){
+  .reference-app:active,.reference-button:active,.drawer-toggle:active{
+    transform:scale(.975)!important;transition:transform .12s ease!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .site>.top,.reference-copy,.reference-emblem,.reference-apps h2,.reference-app{
+    animation:none!important;transition:none!important;
+  }
+}
+
+
+/* Mobile header recovery, visible brand lockup, motion polish and single Remsy entry point. */
+.site>.top{
+  display:grid!important;
+  visibility:visible!important;
+  opacity:1!important;
+  position:sticky!important;
+  top:0!important;
+  z-index:110!important;
+  background:#090909!important;
+}
+.site>.top .brand{display:flex!important;visibility:visible!important;opacity:1!important}
+.site>.top .brand-icon{display:grid!important;visibility:visible!important;opacity:1!important}
+.site>.top .brand-icon img{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  width:100%!important;height:100%!important;object-fit:contain!important;
+}
+.site>.top .brand-name{display:block!important;visibility:visible!important;opacity:1!important}
+#launcher{display:none!important;visibility:hidden!important;pointer-events:none!important}
+@media(prefers-reduced-motion:no-preference){
+  .site>.top .brand-icon img{animation:bnLogoFloat 4.8s ease-in-out infinite}
+  .reference-copy h1{animation:bnTitleReveal .7s cubic-bezier(.2,.8,.2,1) both}
+  .reference-copy p{animation:bnFadeUp .65s ease .12s both}
+  .mobile-hero-actions .reference-button{animation:bnFadeUp .55s ease .2s both}
+  .reference-app{animation:bnFadeUp .62s cubic-bezier(.2,.8,.2,1) both}
+  .reference-app:nth-child(1){animation-delay:.12s}
+  .reference-app:nth-child(2){animation-delay:.18s}
+  .reference-app:nth-child(3){animation-delay:.24s}
+  .reference-app:nth-child(4){animation-delay:.30s}
+  .reference-app:nth-child(5){animation-delay:.36s}
+  .reference-app:nth-child(6){animation-delay:.42s}
+  .reference-app:nth-child(7){animation-delay:.48s}
+  .reference-app:nth-child(8){animation-delay:.54s}
+  .reference-app>i{animation:bnDotPulse 2.2s ease-in-out infinite}
+  .reference-nav a:after{transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+  @keyframes bnLogoFloat{0%,100%{transform:translateY(0);filter:drop-shadow(0 0 0 #d8dde333)}50%{transform:translateY(-3px);filter:drop-shadow(0 0 7px #d8dde355)}}
+  @keyframes bnTitleReveal{from{opacity:0;transform:translateY(18px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+  @keyframes bnFadeUp{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes bnDotPulse{0%,100%{box-shadow:0 0 0 0 #bd1d3600}50%{box-shadow:0 0 0 5px #bd1d3628}}
+}
+@media(prefers-reduced-motion:reduce){
+  .site>.top .brand-icon img{animation:none!important}
+}
+
+
+/* Release 11: restore the mobile brand header and keep Remsy accessible only from the header button. */
+@media(max-width:760px){
+  .site>.top{
+    display:grid!important;visibility:visible!important;opacity:1!important;
+    position:sticky!important;top:0!important;z-index:150!important;
+    width:100%!important;height:76px!important;min-height:76px!important;
+    margin:0!important;padding:0 18px!important;
+    grid-template-columns:minmax(0,1fr) 48px!important;
+    align-items:center!important;background:#090909!important;
+    border:0!important;border-bottom:1px solid #343434!important;
+  }
+  .site>.top .brand{display:flex!important;visibility:visible!important;opacity:1!important;gap:10px!important}
+  .site>.top .brand-icon{display:grid!important;visibility:visible!important;opacity:1!important;width:46px!important;height:46px!important;min-width:46px!important;overflow:visible!important}
+  .site>.top .brand-icon img{display:block!important;visibility:visible!important;opacity:1!important;width:46px!important;height:46px!important;object-fit:contain!important}
+  .site>.top .brand-icon:after{bottom:-7px!important;height:3px!important;width:46px!important}
+  .site>.top .brand-name{display:block!important;visibility:visible!important;opacity:1!important;font-size:19px!important;letter-spacing:.5px!important}
+  .site>.top .reference-nav,.site>.top .top-actions{display:none!important}
+  .site>.top .drawer-toggle{display:grid!important;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important}
+}
+#launcher{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
+@media(prefers-reduced-motion:no-preference){
+  .site>.top .brand-icon img{animation:bnLogoFloat 4.8s ease-in-out infinite!important}
+  .reference-copy h1{animation:bnTitleReveal .7s cubic-bezier(.2,.8,.2,1) both!important}
+  .reference-copy p{animation:bnFadeUp .65s ease .12s both!important}
+  .mobile-hero-actions .reference-button{animation:bnFadeUp .55s ease .2s both!important}
+  .reference-app{animation:bnFadeUp .62s cubic-bezier(.2,.8,.2,1) both!important}
+  .reference-app:nth-child(1){animation-delay:.12s!important}.reference-app:nth-child(2){animation-delay:.18s!important}
+  .reference-app:nth-child(3){animation-delay:.24s!important}.reference-app:nth-child(4){animation-delay:.30s!important}
+  .reference-app:nth-child(5){animation-delay:.36s!important}.reference-app:nth-child(6){animation-delay:.42s!important}
+  .reference-app:nth-child(7){animation-delay:.48s!important}.reference-app:nth-child(8){animation-delay:.54s!important}
+  .reference-app>i{animation:bnDotPulse 2.2s ease-in-out infinite!important}
+}
