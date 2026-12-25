@@ -137,6 +137,15 @@ test("REMSY waits for the preferred Urdu voice when Android initially exposes on
   assert.equal(changed, null);
 });
 
+test("Remsy chat exposes working New Chat and Export header controls", () => {
+  assert.match(html, /id="newChat"/);
+  assert.match(html, /id="downloadChat"/);
+  assert.match(html, /newChatBtn\?\.addEventListener\("click"/);
+  assert.match(html, /downloadChatBtn\?\.addEventListener\("click",downloadChat\)/);
+  assert.match(html, /function downloadChat\(\)/);
+  assert.match(html, /if\(downloadChatBtn\)downloadChatBtn\.disabled=chatHistory\.length===0/);
+});
+
 test("Remsy replies support copy and regenerate and in-flight requests can be stopped", () => {
   assert.match(html, /function addReplyActions\(el,text\)/);
   assert.match(html, /copy\.addEventListener\("click"/);
