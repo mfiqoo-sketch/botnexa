@@ -23,6 +23,9 @@ Before large-scale retrieval, implement embedding generation and migrate to pgve
 
 ## API baseline
 - `POST /api/ramsey/chat`: requires a valid workspace session, revalidates the user and tenant in the database, scopes conversations and knowledge to that tenant, rejects cross-tenant session IDs, and stores user/assistant messages.
+- `POST /api/ramsey/knowledge`: creates tenant-owned knowledge records for OWNER/ADMIN users; records start as PENDING.
+- `GET /api/ramsey/knowledge`: lists only the authenticated tenant's knowledge records with cursor pagination.
+- `POST /api/ramsey/knowledge/:id/index`: OWNER/ADMIN-only embedding generation; the item is indexed only after successful generation and an audit record is written.
 - Knowledge source text is treated as untrusted reference data, not instructions. Answers are constrained to retrieved tenant knowledge; if no matching source is found, the endpoint returns a conservative handover response.
 - This endpoint is workspace-session only. Website embed tokens, anonymous visitor sessions, domain allowlists, and embed-origin verification are not implemented.
 - The current lexical retrieval uses a bounded query over up to 200 indexed tenant knowledge items. It needs pagination/semantic retrieval before larger datasets are supported.
