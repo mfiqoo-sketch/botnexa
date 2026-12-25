@@ -189,7 +189,7 @@ test("streaming business chat emits an error and never a done event when D1 pers
     }
   };
   const providerStream = new Response(
-    'data: {"choices":[{"delta":{"content":"A useful answer"}}]}\\n\\ndata: [DONE]\\n\\n',
+    'data: {"choices":[{"delta":{"content":"A useful answer"}}]}\n\ndata: [DONE]\n\n',
     { headers: { "Content-Type": "text/event-stream" } }
   );
   const response = await worker.fetch(request({
@@ -199,7 +199,7 @@ test("streaming business chat emits an error and never a done event when D1 pers
   }), baseEnv(db, async () => providerStream));
 
   assert.equal(response.status, 200);
-  const events = (await response.text()).split("\\n\\n")
+  const events = (await response.text()).split("\n\n")
     .filter(Boolean)
     .map(block => JSON.parse(block.replace(/^data:\\s*/, "")));
   assert.equal(batchCalls, 1);
