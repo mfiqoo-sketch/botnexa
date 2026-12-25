@@ -1282,7 +1282,8 @@ test("admin business profile accepts every field at its exact configured length 
     prepare(query) {
       return {
         bind(...values) {
-          return { query, values };
+          this.values = values;
+          return this;
         },
         async first() {
           return { id: "biz-1" };
