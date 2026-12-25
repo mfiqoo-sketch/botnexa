@@ -1001,6 +1001,7 @@ async function chat(request, env) {
   if (body.businessId && !env.BOTNEXA_DB) {
     return json({ error: "Business chat database is unavailable." }, 503);
   }
+  try {
   if (body.businessId && env.BOTNEXA_DB) {
     const business = await env.BOTNEXA_DB.prepare(
       "SELECT id, name FROM businesses WHERE id = ? AND status = 'active'"
@@ -1085,6 +1086,10 @@ async function chat(request, env) {
       conversationId = crypto.randomUUID();
       modelMessages = messages;
     }
+  }
+  } catch (error) {
+    console.error("Business conversation context lookup failed:", error?.message || "DatabaseError");
+    return json({ error: "Business chat history is temporarily unavailable. Please try again." }, 503);
   }
 
   let response;
