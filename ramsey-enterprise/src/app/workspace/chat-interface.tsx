@@ -130,7 +130,7 @@ export default function RemsyChat() {
       <header className="flex min-h-[72px] items-center justify-between border-b border-white/[0.09] px-4 sm:px-8">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 text-[10px] font-semibold tracking-wider">RA</div>
-          <div><p className="text-xs font-semibold tracking-[0.14em]">Remsy AI</p><p className="mt-1 text-[9px] tracking-[0.12em] text-[#9AA5B4]">BOTNEXA · BUSINESS ASSISTANT</p></div>
+          <div><p className="text-xs font-semibold tracking-[0.14em]">Remsy AI</p><p className="mt-1 hidden text-[9px] tracking-[0.12em] text-[#9AA5B4] sm:block">BOTNEXA · BUSINESS ASSISTANT</p></div>
         </div>
         <div className="flex items-center gap-3">
           <button onClick={() => void loadHistory()} disabled={busy || historyBusy} className="rounded-lg border border-white/15 px-3 py-2 text-[9px] tracking-wider text-[#C6CDD7] hover:border-[#D91E46] disabled:opacity-40">{historyBusy ? "LOADING…" : "HISTORY"}</button>
