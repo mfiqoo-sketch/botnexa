@@ -84,8 +84,8 @@ test("Workers AI rejects a missing system prompt or empty history", () => {
 test("native Workers AI response stream is normalized to the existing OpenAI SSE packet shape", async () => {
   const source = new ReadableStream({
     start(controller) {
-      controller.enqueue(new TextEncoder().encode('data: {"response":"Hello "}\\n\\n'));
-      controller.enqueue(new TextEncoder().encode('data: {"response":"there"}\\n\\n'));
+      controller.enqueue(new TextEncoder().encode('data: {"response":"Hello "}\n\n'));
+      controller.enqueue(new TextEncoder().encode('data: {"response":"there"}\n\n'));
       controller.close();
     }
   });
