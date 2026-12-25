@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { FEATURE_FLAGS } from "@/config/featureFlags";
 import { RAMSEY_MODULES } from "@/config/modules";
+import KnowledgeManager from "../knowledge-manager";
 
 export default async function ModulePage({
   params
@@ -11,6 +12,8 @@ export default async function ModulePage({
   const moduleConfig = RAMSEY_MODULES.find((item) => item.slug === slug);
 
   if (!moduleConfig) notFound();
+
+  if (slug === "knowledge") return <KnowledgeManager />;
 
   if (moduleConfig.status === "SCHEDULED" && !FEATURE_FLAGS.FUTURE_ROADMAP_ENABLED) {
     return (
