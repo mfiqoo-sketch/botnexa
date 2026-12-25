@@ -150,7 +150,7 @@ test("Workers AI stream errors propagate instead of being reported as a complete
 test("malformed Workers AI stream event data fails instead of emitting a false completion", async () => {
   const source = new ReadableStream({
     start(controller) {
-      controller.enqueue(new TextEncoder().encode("data: {not-json}\\n\\n"));
+      controller.enqueue(new TextEncoder().encode("data: {not-json}\n\n"));
       controller.close();
     }
   });
@@ -163,7 +163,7 @@ test("malformed Workers AI stream event data fails instead of emitting a false c
 test("unsupported Workers AI stream event shapes fail closed", async () => {
   const source = new ReadableStream({
     start(controller) {
-      controller.enqueue(new TextEncoder().encode('data: "unexpected"\\n\\n'));
+      controller.enqueue(new TextEncoder().encode('data: "unexpected"\n\n'));
       controller.close();
     }
   });
