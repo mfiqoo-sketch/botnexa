@@ -93,5 +93,5 @@ test("native Workers AI response stream is normalized to the existing OpenAI SSE
   const output = await new Response(normalized).text();
   assert.match(output, /"content":"Hello "/);
   assert.match(output, /"content":"there"/);
-  assert.match(output, /data: \\[DONE\\]/);
+  assert.match(output, /data: \[DONE\]/);
 });
