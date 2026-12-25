@@ -83,3 +83,15 @@ jobs:
           fi
           echo "PASS: isolated Preview Worker served the site and returned an AI reply."
           echo "Preview smoke test is stateless and does not create a business conversation in D1."
+
+          stream_status=$(curl --silent --show-error --no-buffer --max-time 60 --output "$RUNNER_TEMP/preview-stream.txt" --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --data '{"stream":true,"messages":[{"role":"user","content":"Reply briefly with PREVIEW_STREAM_OK"}]}' "$PREVIEW_URL/api/chat")
+          if [ "$stream_status" != "200" ] ||
+             ! grep -q '"type":"delta"' "$RUNNER_TEMP/preview-stream.txt" ||
+             ! grep -q '"type":"done"' "$RUNNER_TEMP/preview-stream.txt"; then
+            echo "::error::Preview streaming contract check failed (HTTP $stream_status)."
+            head -c 1200 "$RUNNER_TEMP/preview-stream.txt" || true
+            exit 1
+          fi
+          echo "PASS: Preview streaming emitted delta and done events."
