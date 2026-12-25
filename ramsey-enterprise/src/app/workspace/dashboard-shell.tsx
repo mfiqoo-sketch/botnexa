@@ -49,9 +49,9 @@ export default function WorkspaceDashboard() {
             <p className="text-[10px] tracking-[0.16em] text-[#9AA5B4]">BOTNEXA / WORKSPACE</p>
             <h1 className="mt-1 text-lg font-semibold tracking-wide sm:text-xl">RAMSEY AI Dashboard</h1>
           </div>
-          <div className="hidden items-center gap-2 sm:flex">
-            <span className="h-2 w-2 rounded-full bg-[#D91E46]" />
-            <span className="text-[10px] tracking-wider text-[#9AA5B4]">WORKSPACE</span>
+          <div className="flex items-center gap-3">
+            <span className="hidden items-center gap-2 sm:flex"><span className="h-2 w-2 rounded-full bg-[#D91E46]" /><span className="text-[10px] tracking-wider text-[#9AA5B4]">WORKSPACE</span></span>
+            <Link href="/workspace/chat" className="rounded-lg bg-[#D91E46] px-4 py-2.5 text-[10px] font-semibold tracking-[0.12em] text-white transition-opacity hover:opacity-90">OPEN RAMSEY AI</Link>
           </div>
         </header>
 
@@ -63,8 +63,8 @@ export default function WorkspaceDashboard() {
               ["Customers", "—", "Tenant customer records"],
               ["Average", "—", "Response time"],
               ["Performance rate", "—", "Measured performance"]
-            ].map(([label, value, detail]) => (
-              <article key={label} className="rounded-xl border border-white/[0.09] bg-[#171B21] p-4">
+            ].map(([label, value, detail], index) => (
+              <article key={label} className={`rounded-xl border border-white/[0.09] bg-[#171B21] p-4 ${index > 1 ? "hidden xl:block" : ""}`}>
                 <p className="text-[9px] tracking-[0.15em] text-[#9AA5B4]">{label.toUpperCase()}</p>
                 <p className="mt-3 text-2xl font-semibold tabular-nums">{value}</p>
                 <p className="mt-1 text-[10px] text-[#9AA5B4]">{detail}</p>
