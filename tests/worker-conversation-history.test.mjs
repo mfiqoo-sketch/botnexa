@@ -190,7 +190,7 @@ test("streaming business chat emits an error and never a done event when D1 pers
   };
   const providerStream = new ReadableStream({
     start(controller) {
-      controller.enqueue(new TextEncoder().encode('data: {"response":"A useful answer"}\\n\\ndata: [DONE]\\n\\n'));
+      controller.enqueue(new TextEncoder().encode('data: {"response":"A useful answer"}\n\ndata: [DONE]\n\n'));
       controller.close();
     }
   });
