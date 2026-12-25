@@ -36,7 +36,7 @@ export default function LoginPage() {
   return (
     <main className="arch-grid flex min-h-screen items-center justify-center px-5 py-10">
       <section className="arch-panel w-full max-w-md p-7 sm:p-9">
-        <Link href="/" className="text-xs tracking-[0.2em] text-slateMuted">RAMSEY AI · BOTNEXA</Link>
+        <Link href="/" className="text-xs tracking-[0.2em] text-slateMuted">Remsy AI · BOTNEXA</Link>
         <h1 className="mt-5 text-2xl font-semibold text-crisp">Workspace sign in</h1>
         <p className="mt-2 text-sm text-slateMuted">Sign in with your organization workspace credentials.</p>
         <form className="mt-7 space-y-4" onSubmit={handleSubmit}>
