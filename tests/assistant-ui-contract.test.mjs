@@ -296,4 +296,6 @@ test("BOTNEXA enterprise surfaces use the locked Remsy assistant identity", () =
   assert.doesNotMatch(enterpriseEmbedChat, /RAMSEY|Emmy/i);
   assert.match(enterpriseModules, /export interface RemsyModule/);
   assert.match(enterpriseModules, /export const REMSY_MODULES: RemsyModule\[\]/);
+  assert.match(enterpriseKnowledgeIndex, /unavailable to Remsy until indexing succeeds/);
+  assert.doesNotMatch(enterpriseKnowledgeIndex, /RAMSEY|Emmy/i);
 });
