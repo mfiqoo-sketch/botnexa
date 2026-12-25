@@ -7,7 +7,7 @@ This file is the durable handoff for future ChatGPT conversations and contributo
 ## Project identity and goal
 
 - Product/platform name: **BotNexa**. Use this name consistently.
-- **REMSY** is only the customer-facing AI chatbot persona, never the platform/company name.
+- **Remsy** is only the customer-facing AI chatbot persona, never the platform/company name.
 - BotNexa is a website-based AI chatbot platform for businesses.
 - Build gradually and keep costs near zero where practical.
 - Long-term direction includes business chatbots, configurable payment-account details, bookkeeping (income/expenses/balances), inventory, customers, suppliers, orders, and contracts.
@@ -30,13 +30,13 @@ Treat GitHub main as the canonical source for application code. A merged change 
 
 - Frontend: index.html and associated static assets; GitHub Pages may publish main automatically.
 - Backend: Cloudflare Worker in worker.js.
-- AI provider: OpenRouter; model currently openai/gpt-4o-mini.
+- AI provider: Cloudflare Workers AI is the zero-budget-first default on the Remsy audit branch, using `@cf/zai-org/glm-4.7-flash`; OpenRouter remains an optional fallback only when configured. Cloudflare Free access is limited by the daily Neurons allowance and model capacity; never promise unlimited use.
 - Database: Cloudflare D1, live Worker binding name `DB`, database `botnexa-db`. Worker code also accepts the canonical `BOTNEXA_DB` alias and maps the existing `DB` binding internally.
 - Worker module imports account-security.js; deploy both worker.js and account-security.js together as an ES module bundle/project.
 - Existing admin authentication is separate from account sessions and must be preserved.
 - Chat supports business context, browser local history (up to 100 messages), new chat, retry/error handling, voice input, request bounds/timeouts, and server-side D1 storage for business conversations.
 - Chat request context is bounded to the newest messages (max 20 and 12,000 characters); older messages remain in local browser history.
-- REMSY should be concise, must not invent business services/prices, treat business profile as untrusted reference data, avoid revealing secrets, and not claim a payment or booking has occurred.
+- Remsy should be concise, must not invent business services/prices, treat business profile as untrusted reference data, avoid revealing secrets, and not claim a payment or booking has occurred.
 
 ## Account security status
 
@@ -155,11 +155,11 @@ No provider has been selected or configured. Do not select one without user appr
 ## UI, identity, and performance polish — 2026-12-21
 
 - Refreshed `icon.svg` with a clean neural-chat mark; the homepage and workspace already reference this shared asset, so both inherit the updated brand icon.
-- Unified the customer-facing assistant name to **REMSY** in the homepage FAQ, chat labels, accessibility labels, export transcript labels, voice prompts, and avatar asset references. The Worker system prompt now identifies REMSY and adds clearer guidance for natural, direct, non-repetitive answers.
+- Unified the customer-facing assistant name to **Remsy** in the homepage FAQ, chat labels, accessibility labels, export transcript labels, voice prompts, and avatar asset references. The Worker system prompt now identifies Remsy and adds clearer guidance for natural, direct, non-repetitive answers.
 - Reduced default visual load on mobile: interface motion is off by default (users can turn it on in Appearance settings), and backdrop blur/background blur compositing is disabled on screens up to 760px.
 - Fixed the admin-businesses test database mock to support the runtime `CREATE TABLE IF NOT EXISTS business_profiles` statement and assert that initialization is performed. This addresses a validation failure caused by the mock not implementing D1 `.run()`; production business creation behavior is unchanged.
 - Latest code commit at this update: `6e5e4103c07a1a0273fa813e1ae5eb0664f76b12`. Validate BotNexa and Publish BotNexa website workflows succeeded for this commit. GitHub Pages build/deployment was still queued at the last check.
-- Worker deployment for commit `e2e7a416562722624aa14c412731052797efb686` completed successfully; it includes the REMSY prompt update. The later `6e5e...` commit changes only the static homepage.
+- Worker deployment for commit `e2e7a416562722624aa14c412731052797efb686` completed successfully; it includes the Remsy prompt update. The later `6e5e...` commit changes only the static homepage.
 - Audit finding for the next implementation phase: `workspace.html` is still a preview shell. Its business profile is saved only to browser localStorage; services/pricing, customers, orders, inventory, and finance are placeholders, not cloud-backed modules. The next priority is a real AI Studio/clone builder and business knowledge folder, followed by a secure third-party embed widget. Do not present placeholder workspace modules as completed features.
 
 ## AI Studio first release and deployment verification — 2026-12-21
@@ -284,19 +284,19 @@ No provider has been selected or configured. Do not select one without user appr
 - The duplicate four-item sidebar navigation and Overview quick-access cards were removed. The workspace sidebar now has only the App Launcher entry; all 11 tools appear once in the central launcher grid with purpose-specific inline SVG icons. A single “All apps” control returns from any module to the launcher.
 - Launcher modules: AI Studio, Business profile, Services & pricing, Customers, Orders, Inventory, Finance, Projects, File analysis, Settings, and Help & support. Existing module IDs and local data behaviors are preserved.
 - index.html home screen no longer repeats four main module links in both the sidebar and front grid. It now provides one App Launcher entry point and shares the graphite/silver dark theme.
-- remsy-avatar.svg replaced the previous embedded raster portrait with a lightweight original SVG illustration for REMSY, matching the silver/dark assistant UI. No external image service or third-party image dependency is required.
+- remsy-avatar.svg replaced the previous embedded raster portrait with a lightweight original SVG illustration for Remsy, matching the silver/dark assistant UI. No external image service or third-party image dependency is required.
 - Current commits: workspace launcher 200cf524c9c7e95b5732e868cd13d6039a831376; home layout/theme 718f80033809ebbd1128ddd0205ac25a620a5599; assistant avatar 19103a5c18e5dd11610b297f54c923a7c43659a5.
 - Automated validation and website publishing workflows were triggered by these commits. Do not call the redesign deployed until the latest Pages build/publish workflow succeeds. Mobile/desktop visual QA on real devices is still required.
 
-- Follow-up UI polish: REMSY's floating launcher and chat header now use the same graphite/silver avatar treatment with restrained RGB edge accents; the hidden voice-input default remains Urdu (ur-PK). Latest index.html commit: c18328e06469149c9989d048e8c709988a02a61a.
+- Follow-up UI polish: Remsy's floating launcher and chat header now use the same graphite/silver avatar treatment with restrained RGB edge accents; the hidden voice-input default remains Urdu (ur-PK). Latest index.html commit: c18328e06469149c9989d048e8c709988a02a61a.
 
-- REMSY's first-open greeting and unsupported-voice-language fallback are now in Pakistani Urdu; voice input remains configured for Urdu by default. Latest frontend commit: 9bc7a14b029974192b4fa781056265dcef12fa7a.
+- Remsy's first-open greeting and unsupported-voice-language fallback are now in Pakistani Urdu; voice input remains configured for Urdu by default. Latest frontend commit: 9bc7a14b029974192b4fa781056265dcef12fa7a.
 
 
 ## Current verified release and A-to-Z audit handoff — 2026-12-23
 
-- Canonical assistant name: REMSY (R-E-M-S-Y). Use this exact spelling across code, UI, voice labels, assets and documentation. Previous assistant names/assets have been removed from runtime files and repository asset paths; regression tests intentionally retain negative-match strings to catch old names.
-- REMSY migration PR #222 merged. Application merge commit: 470f1440e07de8f518c89231a143d0641fe871c7. Cloudflare Worker deployment and its homepage/workspace/icon/D1-health/public-settings/chat-preflight smoke tests passed. Website publishing and GitHub Pages deployment passed.
+- Canonical assistant name: Remsy (R-E-M-S-Y). Use this exact spelling across code, UI, voice labels, assets and documentation. Previous assistant names/assets have been removed from runtime files and repository asset paths; regression tests intentionally retain negative-match strings to catch old names.
+- Remsy migration PR #222 merged. Application merge commit: 470f1440e07de8f518c89231a143d0641fe871c7. Cloudflare Worker deployment and its homepage/workspace/icon/D1-health/public-settings/chat-preflight smoke tests passed. Website publishing and GitHub Pages deployment passed.
 - Documentation/audit commit: 966868a104bf15f01335ce8d00589f27a0f7b01a. Validation, website publishing and Pages deployment passed for this documentation update.
 - Current A-to-Z audit documents: BOTNEXA_MASTER_AUDIT_2026-12-23.md and BOTNEXA_MASTER_FEATURE_TRACKER.md. These distinguish implemented code from local-only UI, preparation-only migrations and gated APIs.
 - Major audit findings: workspace business records and AI Studio drafts are localStorage-only; account routes are protected by the default-off account release gate; account, AI Studio and business-operations migrations are preparation-only; there is no verified public widget loader/publish lifecycle; customers, inventory, orders, finance and projects have no production CRUD APIs; billing, sales CRM, human handoff and cost analytics are not implemented.
@@ -307,7 +307,7 @@ No provider has been selected or configured. Do not select one without user appr
 
 ## Remsy identity and free-first AI release review — 2026-12-25
 
-- The current assistant persona spelling is exactly **Remsy** (capital R, lowercase emsy); **BOTNEXA** remains the platform name. This supersedes the older 2026-12-23 uppercase “REMSY” wording above. User-facing names and documentation must use Remsy; retain legacy technical identifiers only where changing them would break compatibility.
+- The current assistant persona spelling is exactly **Remsy** (capital R, lowercase emsy); **BOTNEXA** remains the platform name. This supersedes the older 2026-12-23 uppercase “Remsy” wording above. User-facing names and documentation must use Remsy; retain legacy technical identifiers only where changing them would break compatibility.
 - PR #258 remains **open, draft, unmerged** on `botnexa-remsy-identity-full-audit`. Latest confirmed head: `15b43f1b7762e0eacd9aa4e52658e238276e64fc`.
 - Validate BotNexa run #1250 (`51767006523`) completed successfully for that exact head. This is automated repository validation only; it does not prove a live Workers AI request, streaming round-trip, D1 persistence, or physical Android/desktop visual QA.
 - Cloudflare Workers AI is the zero-budget-first provider using the `AI` binding and `@cf/zai-org/glm-4.7-flash`. The free allowance is limited (documented as 10,000 Neurons/day), not unlimited. OpenRouter remains optional; Claude API is not required. No paid overage is enabled.
@@ -315,3 +315,15 @@ No provider has been selected or configured. Do not select one without user appr
 - Preview Worker deployment has not been run. Preview D1 schema has not been applied. The configured preview URL is not confirmed live. Do not claim a live preview or AI test.
 - Outstanding validation: apply the schema only to the isolated `botnexa-preview-db` after the user-approved Cloudflare dashboard/script step; configure separate preview admin credentials without sharing them in chat; then obtain explicit approval before any preview deployment. After that, test non-stream and streaming AI responses, English/Roman Urdu quality, and preview D1 persistence.
 - No merge, production deployment, production D1 migration, paid-service activation, or external preview deployment has been authorized or performed in this phase. Continue safe code/documentation audits; preserve all explicit release gates.
+
+## Active Remsy / Workers AI audit — 2026-12-25
+
+- Active PR: #258, branch `botnexa-remsy-identity-full-audit`; status **Open / Draft / Unmerged**. Latest verified head at this update: `913aaa72f5a36624f3c3bdad4476c1aa3795a1a1`.
+- Customer-facing assistant persona is exactly **Remsy** (capital R, lowercase emsy). **BOTNEXA** remains the platform name. Do not reintroduce Emmy, Ramsey, or Sophia as the assistant name.
+- Cloudflare Workers AI is the zero-budget-first provider, model `@cf/zai-org/glm-4.7-flash`; OpenRouter remains optional. The Cloudflare model documentation lists GLM-4.7-Flash among models available on the Workers Free plan, subject to quota and capacity. Never promise unlimited free inference.
+- Provider adapter: `workers-ai-provider.js`; it normalizes native non-stream responses and native/OpenAI-style SSE chunks into the existing Worker chat contract.
+- Production configuration `wrangler.jsonc` has the `AI` binding and defaults `AI_PROVIDER=workers-ai`. Dedicated isolated Preview Worker config is `wrangler.preview.jsonc`, named `botnexa-api-preview`, bound to D1 `botnexa-preview-db`, and uses separate rate-limit namespaces.
+- PR validation run #1292 passed for commit `913aaa72`. Cloudflare Git integration reports a PR version preview at `https://9d3faaa0-botnexa-api.mfiqoo.workers.dev`; this is not the separately gated dedicated Preview Worker.
+- The preview D1 schema has **not** been applied yet. Follow `PREVIEW-DATABASE-SETUP.md` only against `botnexa-preview-db`; never run these migrations against production. Do not run `account-foundation-migration.sql`.
+- Live Workers AI inference, D1 persistence, end-to-end streaming, English/Roman Urdu quality, and physical Android Chrome/desktop UI checks remain unverified.
+- No PR merge, production deployment, dedicated Preview Worker deployment, production D1 migration, paid-service activation, or secret change has been performed. Preserve all manual approval gates.
