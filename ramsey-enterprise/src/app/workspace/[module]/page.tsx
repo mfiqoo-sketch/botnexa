@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { FEATURE_FLAGS } from "@/config/featureFlags";
 import { RAMSEY_MODULES } from "@/config/modules";
 import KnowledgeManager from "../knowledge-manager";
+import RamseyChat from "../chat-interface";
 
 export default async function ModulePage({
   params
@@ -14,6 +15,7 @@ export default async function ModulePage({
   if (!moduleConfig) notFound();
 
   if (slug === "knowledge") return <KnowledgeManager />;
+  if (slug === "chat") return <RamseyChat />;
 
   if (moduleConfig.status === "SCHEDULED" && !FEATURE_FLAGS.FUTURE_ROADMAP_ENABLED) {
     return (
