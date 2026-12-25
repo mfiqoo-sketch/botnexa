@@ -1187,3 +1187,14 @@ test("admin business profile GET returns an empty result when no default busines
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { business: null, profile: null });
 });
+
+
+test("admin business profile returns 503 when the database binding is unavailable", async () => {
+  const cookie = await loginCookie();
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/profile",
+    { headers: { Cookie: cookie } }
+  ), { ...env, BOTNEXA_DB: undefined });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "Database binding is missing." });
+});
