@@ -149,7 +149,7 @@ jobs:
             if (result.horizontalOverflow) throw new Error(label + ": horizontal overflow detected.");
           }
           if (!report.desktop.remsyOpenedFromHeader) throw new Error("Desktop Remsy AI header button did not open chat.");
-          if (!report.mobile.drawerOpened || !report.mobile.remsyOpenedFromDrawer) throw new Error("Mobile navigation or Emmy AI drawer action failed.");
+          if (!report.mobile.drawerOpened || !report.mobile.remsyOpenedFromDrawer) throw new Error("Mobile navigation or Remsy AI drawer action failed.");
           if (errors.length) throw new Error("Browser JavaScript errors: " + errors.join(" | "));
           NODE
 
