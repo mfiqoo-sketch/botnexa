@@ -1554,6 +1554,14 @@ const chatBody=document.getElementById("chatBody"),chatForm=document.getElementB
 // Prevent browser navigation even if a later assistant script handler fails.
 chatForm?.addEventListener("submit",event=>event.preventDefault(),{capture:true});
 const messageInput=document.getElementById("messageInput"),sendBtn=document.getElementById("sendBtn"),micBtn=document.getElementById("micBtn"),charCount=document.getElementById("charCount"),liveTalkBtn=document.getElementById("liveTalkBtn");
+const stopBtn=document.createElement("button");
+stopBtn.type="button";stopBtn.className="tool stop-generation";stopBtn.textContent="■";
+stopBtn.title="Stop response";stopBtn.setAttribute("aria-label","Stop response");stopBtn.hidden=true;
+sendBtn.parentElement.insertBefore(stopBtn,sendBtn);
+const replyActionStyles=document.createElement("style");
+replyActionStyles.textContent=".reply-actions{display:flex;gap:7px;margin:7px 0 1px}.reply-action{border:1px solid #ffffff20;border-radius:8px;padding:5px 9px;background:#ffffff08;color:#cbd5df;font:inherit;font-size:10px;cursor:pointer}.reply-action:hover{background:#ffffff18;color:#fff}.stop-generation{color:#ffb8bd!important;border:1px solid #ff8b963d!important;border-radius:10px!important}.stop-generation[hidden]{display:none!important}.send[hidden]{display:none!important}";
+document.head.appendChild(replyActionStyles);
+
 // Keep the chat composer visible when Android's on-screen keyboard changes the visual viewport.
 (function syncChatVisualViewport(){
  const viewport=window.visualViewport;
@@ -1655,6 +1663,7 @@ chatWindow.inert=true;
 let conversationId=null;
 let chatSessionVersion=0;
 let activeChatRequestController=null;
+let userStoppedRequest=false;
 const businessId=new URLSearchParams(window.location.search).get("businessId");
 document.querySelector(".composer-note").textContent=businessId
  ? "Business messages may be processed by AI services and retained as business records. This chat window starts a fresh session when reopened. Avoid sharing sensitive information."
@@ -1687,6 +1696,7 @@ function restoreChat(){
  if(downloadChatBtn)downloadChatBtn.disabled=true;
 }
 function resetChatSession(){
+ userStoppedRequest=false;stopBtn.disabled=false;stopBtn.textContent="■";
  chatSessionVersion++;
  if(liveTalkMode)finishLiveTalk(false);
  stopVoiceInputGlobal();
@@ -1760,6 +1770,7 @@ document.addEventListener("keydown",e=>{
 });
 newChatBtn?.addEventListener("click",()=>{
  if(sendBtn.disabled)return;
+ userStoppedRequest=false;stopBtn.disabled=false;stopBtn.textContent="■";
  if(!chatHistory.length&&!conversationId)return;
  if(liveTalkMode)finishLiveTalk(false);
  stopVoiceInputGlobal();
@@ -1770,17 +1781,46 @@ newChatBtn?.addEventListener("click",()=>{
 });
 function normalizeAssistantText(value){
  return String(value??"").replace(/\\r\\n/g,"\n").replace(/\\n/g,"\n").replace(/\\r/g,"\n").replace(/(^|[\s.,;:!?])\/n(?=$|[\s.,;:!?]|[A-Z])/g,"$1\n").replace(/\/n(?=[A-Z])/g,"\n").replace(/[ \t]+\n/g,"\n").trim();
-}function addMessage(text,role,extra=""){
+}function addReplyActions(el,text){
+ const actions=document.createElement("div");actions.className="reply-actions";
+ const copy=document.createElement("button");copy.type="button";copy.className="reply-action";copy.textContent="Copy";
+ copy.addEventListener("click",async()=>{
+  try{
+   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(text);
+   else{const field=document.createElement("textarea");field.value=text;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();const ok=document.execCommand("copy");field.remove();if(!ok)throw new Error("Copy unavailable");}
+   copy.textContent="Copied";setTimeout(()=>{copy.textContent="Copy";},1400);
+  }catch(e){copy.textContent="Copy unavailable";setTimeout(()=>{copy.textContent="Copy";},1600);}
+ });
+ const regenerate=document.createElement("button");regenerate.type="button";regenerate.className="reply-action";regenerate.textContent="Regenerate";
+ regenerate.addEventListener("click",()=>regenerateLastResponse(el));
+ actions.append(copy,regenerate);el.appendChild(actions);
+}
+function regenerateLastResponse(replyElement){
+ if(sendBtn.disabled||liveTalkMode)return;
+ const last=chatHistory[chatHistory.length-1];
+ if(last?.role!=="assistant")return;
+ chatHistory.pop();
+ const lastUser=chatHistory[chatHistory.length-1];
+ if(lastUser?.role!=="user")return;
+ chatHistory.pop();
+ const userNodes=chatBody.querySelectorAll(".message.user");
+ userNodes[userNodes.length-1]?.remove();
+ replyElement.remove();
+ saveChat();
+ messageInput.value=lastUser.content;messageInput.dispatchEvent(new Event("input"));
+ chatForm.requestSubmit();
+}
+function addMessage(text,role,extra=""){
  const el=document.createElement("div");el.className=`message ${role} ${extra}`.trim();
  const body=document.createElement("span");body.className="message-text";body.textContent=text;el.appendChild(body);
  if(role==="bot"&&!extra.includes("error")&&!extra.includes("typing")){
   const speak=document.createElement("button");speak.type="button";speak.className="message-speak";speak.textContent="🔊";speak.title="Listen to Remsy";speak.setAttribute("aria-label","Listen to Remsy");
   speak.addEventListener("click",()=>{if(activeSpeechRun){const sameButton=activeSpeechRun.button===speak;activeSpeechRun.cancel();if(sameButton)return;}playReplyAudio(text,speak);});
-  el.appendChild(speak);
+  el.appendChild(speak);addReplyActions(el,text);
  }
  chatBody.appendChild(el);chatBody.scrollTop=chatBody.scrollHeight;return el;
 }
-function setBusy(v){sendBtn.disabled=v;micBtn.disabled=v;messageInput.disabled=v;if(newChatBtn)newChatBtn.disabled=v;chatForm.setAttribute("aria-busy",String(v));}
+function setBusy(v){sendBtn.disabled=v;sendBtn.hidden=v;stopBtn.hidden=!v;micBtn.disabled=v;messageInput.disabled=v;if(newChatBtn)newChatBtn.disabled=v;chatForm.setAttribute("aria-busy",String(v));}
 function getRequestMessages(){
  const selected=[];let total=0;
  for(let i=chatHistory.length-1;i>=0&&selected.length<10;i--){
@@ -1869,9 +1909,24 @@ async function submitREMSYMessage(e){
   }
   chatHistory.push({role:"assistant",content:answer});saveChat();
   if(liveTalkMode){const liveStatus=document.getElementById("voiceLive");liveStatus.hidden=true;const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Remsy jawab de rahi hai...";playReplyAudio(answer,null,()=>{if(liveTalkMode){if(callStatus)callStatus.textContent="Aap ki baat sun rahi hoon...";restartLiveListening();}});}
- }catch(err){typing.remove();streamElement?.remove();if(requestSessionVersion!==chatSessionVersion)return;if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}if(userMessageElement?.isConnected)userMessageElement.remove();messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=requestTimedOut||err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");if(liveTalkMode){liveCallTranscript.push({role:"bot",text:errorMessage});const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Connection mein masla hai — dobara bolain.";setTimeout(()=>{if(liveTalkMode)restartLiveListening();},250);}else addMessage(errorMessage,"bot","error");}
+ }catch(err){
+ if(userStoppedRequest&&requestSessionVersion===chatSessionVersion){
+  userStoppedRequest=false;typing.remove();
+  const partial=streamElement?.querySelector(".message-text")?.textContent?.trim()||"";
+  if(partial&&streamElement){streamElement.classList.remove("typing");addReplyActions(streamElement,partial);chatHistory.push({role:"assistant",content:partial});saveChat();}
+  else streamElement?.remove();
+  return;
+ }
+ typing.remove();streamElement?.remove();if(requestSessionVersion!==chatSessionVersion)return;if(chatHistory[chatHistory.length-1]?.role==="user"&&chatHistory[chatHistory.length-1].content===message){chatHistory.pop();saveChat();}if(userMessageElement?.isConnected)userMessageElement.remove();messageInput.value=message;messageInput.dispatchEvent(new Event("input"));const errorMessage=requestTimedOut||err?.name==="TimeoutError"||err?.name==="AbortError"?"The request took too long. Your message is back in the box; check your connection and send it again.":err instanceof TypeError?"Connection problem. Your message is back in the box; check your internet connection and send it again.":(err.message||"Unable to connect. Your message is back in the box; review it and send again.");if(liveTalkMode){liveCallTranscript.push({role:"bot",text:errorMessage});const callStatus=document.getElementById("liveCallStatus");if(callStatus)callStatus.textContent="Connection mein masla hai — dobara bolain.";setTimeout(()=>{if(liveTalkMode)restartLiveListening();},250);}else addMessage(errorMessage,"bot","error");}
  finally{clearTimeout(requestTimeout);if(activeChatRequestController===requestController){activeChatRequestController=null;setBusy(false);if(!liveTalkMode&&chatWindow.classList.contains("open"))messageInput.focus();}}
 }
+stopBtn.addEventListener("click",()=>{
+ if(!activeChatRequestController)return;
+ userStoppedRequest=true;
+ activeChatRequestController.abort();
+ stopBtn.disabled=true;
+ stopBtn.textContent="…";
+});
 chatForm.addEventListener("submit",submitREMSYMessage);
 function activateREMSYSend(e){e.preventDefault();if(sendBtn.disabled)return;submitREMSYMessage(e);}
 // Android touch: handle the physical tap before synthetic click dispatch.
