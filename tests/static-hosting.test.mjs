@@ -149,3 +149,9 @@ test("Preview smoke test checks HTML root and protected admin login routes", () 
   assert.ok(workflow.includes("'BotNexa Admin'"));
   assert.ok(workflow.includes('action="/admin/login"'));
 });
+
+test("Preview root content-type check strips only carriage returns", () => {
+  const workflow = read(".github/workflows/worker-preview-deploy.yml");
+  assert.ok(workflow.includes(String.raw`tr -d '\r'`));
+  assert.ok(!workflow.includes(String.raw`tr -d '\\r'`));
+});
