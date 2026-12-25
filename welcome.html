@@ -757,6 +757,7 @@ body{background:radial-gradient(ellipse at 75% 6%,#183b6755,transparent 40%),rad
 .head-sub{color:#bdcce0}
 .new-chat{border-color:#d8e9fa44;background:linear-gradient(145deg,#ffffff18,#ffffff06);color:#e8f2ff}
 .new-chat:hover{border-color:#83caff;background:#168bff24}
+.new-chat:disabled{opacity:.38;cursor:not-allowed}.head-actions .new-chat{font-size:9px;padding:6px 7px}.head-actions{gap:5px}
 .close{border-color:#d8e9fa55;background:#ffffff12;color:#f7fbff}
 .close:hover{background:#e6325d33;border-color:#ff8da5}
 .chat-body{background:radial-gradient(ellipse at 10% 0,#168bff12,transparent 44%),radial-gradient(ellipse at 100% 100%,#e6325d0b,transparent 38%)}
@@ -1357,7 +1358,11 @@ html[data-motion="on"] body .reference-app>i{animation:bnHardPulse 2.2s ease-in-
    <div class="ai-mark"><img src="./remsy-avatar.svg" alt="Remsy AI" class="remsy-portrait"></div>
    <div><div class="head-title remsy-wordmark" data-wordmark="Remsy">Remsy</div></div>
   </div>
-  <button class="close" id="directAssistantClose" type="button" aria-label="Close Remsy AI" title="Back to workspace">×</button>
+  <div class="head-actions" aria-label="Chat actions">
+   <button class="new-chat" id="newChat" type="button" title="Start a new chat">New chat</button>
+   <button class="new-chat" id="downloadChat" type="button" title="Export this chat" disabled>Export</button>
+   <button class="close" id="directAssistantClose" type="button" aria-label="Close Remsy AI" title="Back to workspace">×</button>
+  </div>
 </div>
  <div class="chat-body" id="chatBody" aria-live="polite">
   <div class="welcome">
