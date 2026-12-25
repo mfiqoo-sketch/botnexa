@@ -22,8 +22,21 @@ async function signIn(page) {
   await page.getByLabel("Workspace ID").fill(tenantSlug);
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password").fill(password);
+  const loginResponsePromise = page.waitForResponse((response) =>
+    response.url().includes("/api/auth/login") && response.request().method() === "POST"
+  );
   await page.getByRole("button", { name: "SIGN IN" }).click();
-  await page.waitForURL("**/workspace", { timeout: 15000 });
+  const loginResponse = await loginResponsePromise;
+  const loginBody = await loginResponse.json().catch(() => ({}));
+  const cookies = await page.context().cookies(baseURL);
+  console.log("Login API:", loginResponse.status(), JSON.stringify(loginBody), "Session cookie:", cookies.some((cookie) => cookie.name === "botnexa_session"));
+  if (!loginResponse.ok()) throw new Error(`Login API failed (${loginResponse.status()}): ${JSON.stringify(loginBody)}`);
+  try {
+    await page.waitForURL("**/workspace", { timeout: 15000 });
+  } catch {
+    const alert = await page.locator('[role="alert"]').allTextContents();
+    throw new Error(`Workspace redirect failed; current URL: ${page.url()}; alerts: ${alert.join(" | ")}; cookies: ${cookies.map((cookie) => cookie.name).join(",")}`);
+  }
   await page.getByRole("heading", { name: "Remsy AI Dashboard" }).waitFor();
 }
 
