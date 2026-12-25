@@ -1,6 +1,6 @@
 export type ModuleStatus = "LIVE" | "SCHEDULED";
 
-export interface RamseyModule {
+export interface RemsyModule {
   id: number;
   slug: string;
   name: string;
@@ -8,7 +8,7 @@ export interface RamseyModule {
   status: ModuleStatus;
 }
 
-export const REMSY_MODULES: RamseyModule[] = [
+export const REMSY_MODULES: RemsyModule[] = [
   { id: 1, slug: "identity", name: "Identity", shortDesc: "Assistant identity and welcome experience.", status: "LIVE" },
   { id: 2, slug: "chat", name: "Chat", shortDesc: "Conversation workspace and controls.", status: "LIVE" },
   { id: 3, slug: "multimodal", name: "Multimodal", shortDesc: "Text, voice, files, and image understanding.", status: "LIVE" },
