@@ -92,7 +92,7 @@ No production account user has been seeded and no existing business owner has be
 
 - Current main commit at audit: `359d110f09ca1aca888a3521daba4a655f1a3e39` (documents that PR #100 is superseded by tests already present on main).
 - For this commit, GitHub Actions reported **Validate BotNexa: success**, **Publish BotNexa website: success**, and **Pages build and deployment: success**. This confirms the repository checks and Pages deployment workflow completed; it does not prove that the site was manually opened/tested on a device, and it says nothing about Cloudflare Worker deployment.
-- Recent main-branch changes include a refreshed premium BotNexa monogram/app icon, unified app branding, and corrected asset cache URLs. Keep the floating launcher icon distinct from the Sophia portrait used inside the chat unless the owner requests otherwise.
+- Recent main-branch changes include a refreshed premium BotNexa monogram/app icon, unified app branding, and corrected asset cache URLs. Keep the floating launcher icon distinct from the Remsy portrait used inside the chat unless the owner requests otherwise.
 - Voice input currently offers a manual **English** or **Roman Urdu** choice. This is not automatic language detection; Roman Urdu conversion is a basic transliteration and still needs real Android testing. The separate Live Talk/call interface remains disabled on production as requested.
 - Open PR #168 proposes a redesigned Live Talk interface and in-call text composer. It is not merged; do not merge or reactivate Live Talk without explicit user approval and device testing.
 - Open PR #167 proposes a Cloudflare Workers AI multilingual voice pipeline. It is not merged or deployed; do not enable it without user approval, cost/limit review, privacy review, and real Android testing.
@@ -187,7 +187,7 @@ No provider has been selected or configured. Do not select one without user appr
 - Replaced placeholder metric tiles and generic preview/early-access cards with a direct eight-module launcher and useful quick links. The module tiles link to the actual workspace sections; they do not imply that unfinished modules are cloud-backed.
 - Replaced the decorative Search anything label with a working workspace-module search. It filters the module launcher and supports Ctrl/Cmd+K plus Escape to clear.
 - Moved the app-install action next to search. It uses the native install prompt when available and otherwise displays browser-specific Add to Home Screen guidance; it is hidden when already installed.
-- Added a Help & Support panel in the workspace linking to the FAQ and authorized admin entry point. Corrected stale Sophia text and removed repeated early-access-preview filler from the workspace overview.
+- Added a Help & Support panel in the workspace linking to the FAQ and authorized admin entry point. Corrected stale assistant-name text and removed repeated early-access-preview filler from the workspace overview.
 - Commits: dashboard cleanup e2b0645899a291fe1c69e7227ecf5c362ebce5e7, dashboard controls styling 2d3165f7dd1a50896f43db83c5ae7c3649d98622, workspace overview/support 34ce3502885a7f66e0e268670dfed1839ed6047f.
 - Validation and Pages publish workflows for the latest workspace commit were queued at the last check. Do not claim publication or live device verification until they complete. The business modules (customers, orders, inventory, finance) remain informational/placeholder panels until secure account ownership and cloud-backed APIs are implemented.
 
