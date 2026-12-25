@@ -278,6 +278,38 @@ must_reject(
         ("clone-empty", "biz-a", "user-a", ""),
     ),
 )
+must_reject(
+    "Clone business cannot be reassigned away from its creator membership",
+    lambda: db.execute(
+        "UPDATE ai_clones SET business_id = ? WHERE id = ?",
+        ("biz-b", "clone-a"),
+    ),
+)
+db.execute(
+    "INSERT INTO ai_clones (id, business_id, created_by_user_id, name) VALUES (?, ?, ?, ?)",
+    ("clone-b", "biz-b", "user-b", "Assistant B"),
+)
+must_reject(
+    "Knowledge source business cannot be reassigned away from its clone",
+    lambda: db.execute(
+        "UPDATE ai_knowledge_sources SET business_id = ? WHERE id = ?",
+        ("biz-b", "knowledge-a"),
+    ),
+)
+must_reject(
+    "Knowledge source cannot be moved to another business clone",
+    lambda: db.execute(
+        "UPDATE ai_knowledge_sources SET clone_id = ? WHERE id = ?",
+        ("clone-b", "knowledge-a"),
+    ),
+)
+must_reject(
+    "Creator membership cannot be deleted while its AI clone exists",
+    lambda: db.execute(
+        "DELETE FROM business_memberships WHERE user_id = ? AND business_id = ?",
+        ("user-a", "biz-a"),
+    ),
+)
 print("AI Studio schema tenant-isolation constraints passed.")
 
 
