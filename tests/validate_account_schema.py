@@ -488,4 +488,32 @@ must_reject(
         ("project-invalid", "biz-a", "user-a", "Invalid status", "started"),
     ),
 )
+must_reject(
+    "Customer cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_customers SET business_id = ? WHERE id = ?",
+        ("biz-b", "customer-a"),
+    ),
+)
+must_reject(
+    "Order cannot be reassigned to a business that does not own its customer",
+    lambda: db.execute(
+        "UPDATE business_orders SET customer_id = ? WHERE id = ?",
+        ("customer-b", "order-a"),
+    ),
+)
+must_reject(
+    "Order item cannot be reassigned to another business inventory item",
+    lambda: db.execute(
+        "UPDATE business_order_items SET inventory_id = ? WHERE id = ?",
+        ("stock-biz-b", "order-item-a"),
+    ),
+)
+must_reject(
+    "Creator membership cannot be deleted while business records depend on it",
+    lambda: db.execute(
+        "DELETE FROM business_memberships WHERE user_id = ? AND business_id = ?",
+        ("user-a", "biz-a"),
+    ),
+)
 print("Business operations schema and tenant-isolation constraints passed.")
