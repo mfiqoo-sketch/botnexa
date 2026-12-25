@@ -70,8 +70,8 @@ model User {
 model AssistantConfig {
   id                    String   @id @default(cuid())
   tenantId              String   @unique
-  assistantName         String   @default("RAMSEY")
-  welcomeMessage        String   @default("Assalam-o-Alaikum! I am RAMSEY on BOTNEXA.")
+  assistantName         String   @default("Remsy")
+  welcomeMessage        String   @default("Assalam-o-Alaikum! I am Remsy on BOTNEXA.")
   tone                  String   @default("professional")
   responseLength        String   @default("concise")
   primaryLanguage       String   @default("auto")
