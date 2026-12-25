@@ -31,12 +31,16 @@ export function normalizeWorkersAiStream(source) {
         const payload = trimmed.slice(5).trim();
         if (!payload || payload === "[DONE]") return;
         let packet;
-        try { packet = JSON.parse(payload); } catch { return; }
+        try { packet = JSON.parse(payload); }
+        catch { throw new Error("Workers AI stream returned malformed event data."); }
+        if (!packet || typeof packet !== "object" || Array.isArray(packet)) {
+          throw new Error("Workers AI stream returned an unsupported event shape.");
+        }
+        if (packet.error) throw new Error("Workers AI stream reported an error.");
         const openAiText = packet.choices?.[0]?.delta?.content;
         const nativeText = packet.response;
         if (typeof openAiText === "string") emit(openAiText);
         else if (typeof nativeText === "string") emit(nativeText);
-        if (packet.error) throw new Error("Workers AI stream reported an error.");
       };
       try {
         while (true) {
