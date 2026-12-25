@@ -7,6 +7,16 @@ type Citation = { reference: string; knowledgeItemId: string; title: string; sou
 type Message = { role: "USER" | "ASSISTANT"; content: string; citations?: Citation[]; handover?: boolean; createdAt?: string };
 type Conversation = { id: string; updatedAt: string; messageCount: number; lastMessage: { content: string; role: string; createdAt: string } | null };
 
+function safeSourceUrl(value?: string | null): string | undefined {
+  if (!value) return undefined;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function RemsyChat() {
   const [messages, setMessages] = useState<Message[]>([
     { role: "ASSISTANT", content: "Hello, I’m Remsy. Ask me about the verified information available in this business workspace." }
@@ -172,9 +182,14 @@ export default function RemsyChat() {
                   <div className="mt-3 border-t border-white/10 pt-2">
                     <p className="mb-2 text-[9px] tracking-wider text-[#9AA5B4]">SOURCES</p>
                     <div className="flex flex-wrap gap-2">
-                      {message.citations.map((citation) => (
-                        <span key={citation.reference} className="rounded-md border border-white/10 px-2 py-1 text-[9px] text-[#C6CDD7]">{citation.reference} · {citation.title}</span>
-                      ))}
+                      {message.citations.map((citation) => {
+                        const sourceUrl = safeSourceUrl(citation.sourceUrl);
+                        return sourceUrl ? (
+                          <a key={citation.reference} href={sourceUrl} target="_blank" rel="noopener noreferrer" className="rounded-md border border-white/10 px-2 py-1 text-[9px] text-[#C6CDD7] hover:border-[#D91E46]/60 hover:text-white">{citation.reference} · {citation.title}</a>
+                        ) : (
+                          <span key={citation.reference} className="rounded-md border border-white/10 px-2 py-1 text-[9px] text-[#C6CDD7]">{citation.reference} · {citation.title}</span>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
