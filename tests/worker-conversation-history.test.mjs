@@ -129,3 +129,82 @@ test("business chat rebuilds model history from tenant-scoped D1 and persists th
   ]);
   assert.equal(batchStatements.length, 2);
 });
+
+test("non-stream business chat returns 503 when the atomic D1 turn batch fails", async () => {
+  let batchCalls = 0;
+  const db = {
+    prepare(sql) {
+      return {
+        bind() {
+          return {
+            async first() {
+              if (sql.includes("FROM businesses")) return { id: "business-1", name: "Example Business" };
+              if (sql.includes("FROM business_profiles")) return null;
+              return null;
+            },
+            async all() { return { results: [] }; }
+          };
+        },
+        async first() { return null; },
+        async all() { return { results: [] }; }
+      };
+    },
+    async batch() {
+      batchCalls++;
+      throw new Error("simulated atomic D1 batch failure");
+    }
+  };
+  const response = await worker.fetch(request({
+    businessId: "business-1",
+    messages: [{ role: "user", content: "Please help" }]
+  }), baseEnv(db, async () => ({ response: "This answer must not be reported as saved." })));
+
+  assert.equal(response.status, 503);
+  assert.match((await response.json()).error, /could not be saved/i);
+  assert.equal(batchCalls, 1);
+});
+
+test("streaming business chat emits an error and never a done event when D1 persistence fails", async () => {
+  let batchCalls = 0;
+  const db = {
+    prepare(sql) {
+      return {
+        bind() {
+          return {
+            async first() {
+              if (sql.includes("FROM businesses")) return { id: "business-1", name: "Example Business" };
+              if (sql.includes("FROM business_profiles")) return null;
+              return null;
+            },
+            async all() { return { results: [] }; }
+          };
+        },
+        async first() { return null; },
+        async all() { return { results: [] }; }
+      };
+    },
+    async batch() {
+      batchCalls++;
+      throw new Error("simulated atomic D1 batch failure");
+    }
+  };
+  const providerStream = new Response(
+    'data: {"choices":[{"delta":{"content":"A useful answer"}}]}\\n\\ndata: [DONE]\\n\\n',
+    { headers: { "Content-Type": "text/event-stream" } }
+  );
+  const response = await worker.fetch(request({
+    businessId: "business-1",
+    stream: true,
+    messages: [{ role: "user", content: "Please help" }]
+  }), baseEnv(db, async () => providerStream));
+
+  assert.equal(response.status, 200);
+  const events = (await response.text()).split("\\n\\n")
+    .filter(Boolean)
+    .map(block => JSON.parse(block.replace(/^data:\\s*/, "")));
+  assert.equal(batchCalls, 1);
+  assert.ok(events.some(event => event.type === "delta"));
+  assert.ok(events.some(event => event.type === "error"));
+  assert.equal(events.some(event => event.type === "done"), false);
+});
+
