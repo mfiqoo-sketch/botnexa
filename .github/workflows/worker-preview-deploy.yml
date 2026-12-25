@@ -82,7 +82,7 @@ jobs:
 
           headers=$(curl --silent --show-error --head "$PREVIEW_URL/welcome.html")
           for header in "x-content-type-options: nosniff" "x-frame-options: DENY" "referrer-policy: no-referrer" "cross-origin-resource-policy: same-origin"; do
-            printf '%s\\n' "$headers" | grep -Fqi "$header" || {
+            printf '%s\n' "$headers" | grep -Fqi "$header" || {
               echo "::error::Preview static response is missing security header: $header"
               exit 1
             }
