@@ -1,4 +1,4 @@
-const CACHE_NAME = "botnexa-shell-v24";
+const CACHE_NAME = "botnexa-shell-v25";
 const APP_BASE = new URL("./", self.registration.scope);
 const SHELL_URLS = [
   APP_BASE.href,
@@ -38,6 +38,14 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   // Leave all APIs and third-party services untouched.
   if (url.origin !== self.location.origin || url.pathname.includes("/api/")) return;
+
+  // Never cache authenticated Admin or Account navigations, including offline fallbacks.
+  if (/^\/(?:admin|account)(?:\/|$)/.test(url.pathname)) {
+    if (request.mode === "navigate") {
+      event.respondWith(fetch(new Request(request, { cache: "no-store" })));
+    }
+    return;
+  }
 
   if (request.mode === "navigate") {
     event.respondWith(
