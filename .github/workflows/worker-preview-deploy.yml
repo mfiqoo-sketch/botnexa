@@ -69,6 +69,23 @@ jobs:
           set -euo pipefail
           curl --location --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 3 "$PREVIEW_URL/" -o "$RUNNER_TEMP/preview-home.html"
           grep -qi '<html' "$RUNNER_TEMP/preview-home.html"
+          home_type=$(curl --silent --show-error --head "$PREVIEW_URL/" | tr -d '\\r' | awk 'BEGIN{IGNORECASE=1} /^content-type:/{print tolower($0)}')
+          echo "$home_type" | grep -Fq 'text/html' || { echo "::error::Preview root did not serve HTML."; exit 1; }
+
+          # Verify Worker-first admin routes return the login page without exposing credentials.
+          for route in admin admin/customization; do
+            curl --location --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+              "$PREVIEW_URL/$route" -o "$RUNNER_TEMP/preview-$route.html"
+            grep -Fq 'BotNexa Admin' "$RUNNER_TEMP/preview-$route.html" || {
+              echo "::error::Preview admin route did not return the expected login page: /$route"
+              exit 1
+            }
+            grep -Fq 'action="/admin/login"' "$RUNNER_TEMP/preview-$route.html" || {
+              echo "::error::Preview admin login form action is incorrect: /$route"
+              exit 1
+            }
+          done
+          echo "PASS: unauthenticated admin and customization routes safely return the login page."
 
           # Verify the actual same-origin app pages and their required static assets.
           for asset in welcome.html workspace.html privacy.html manifest.webmanifest service-worker.js icon.svg premium-ui.css red-neon-workspace.css reference-redesign.css piper-urdu.js remsy-avatar.svg; do
