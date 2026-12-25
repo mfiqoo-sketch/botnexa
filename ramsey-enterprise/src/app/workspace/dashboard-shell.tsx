@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Remsy_MODULES } from "@/config/modules";
+import { REMSY_MODULES } from "@/config/modules";
 
 const icons: Record<string, string> = {
   identity: "ID", chat: "CH", multimodal: "MM", knowledge: "KN",
@@ -17,7 +17,7 @@ const futureItems = [
 
 export default function WorkspaceDashboard() {
   const [collapsed, setCollapsed] = useState(false);
-  const liveModules = Remsy_MODULES.filter((module) => module.status === "LIVE");
+  const liveModules = REMSY_MODULES.filter((module) => module.status === "LIVE");
 
   return (
     <main className="min-h-screen bg-[#0F1216] text-[#F5F7FA] lg:flex">
