@@ -133,3 +133,10 @@ test("Manual isolated preview deployment smoke-tests same-origin pages, assets, 
   assert.ok(workflow.includes('grep -Fq \'const API_BASE="";\''));
   assert.ok(workflow.includes('grep -Fq \'href="/admin/customization"\''));
 });
+
+test("Preview smoke test checks isolated D1 health before exercising AI", () => {
+  const workflow = read(".github/workflows/worker-preview-deploy.yml");
+  assert.ok(workflow.includes('"$PREVIEW_URL/api/health"'));
+  assert.ok(workflow.includes('.status == "online" and .database == "connected"'));
+  assert.ok(workflow.indexOf('"$PREVIEW_URL/api/health"') < workflow.indexOf('"$PREVIEW_URL/api/chat"'));
+});
