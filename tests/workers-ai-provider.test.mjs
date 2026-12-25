@@ -172,3 +172,30 @@ test("unsupported Workers AI stream event shapes fail closed", async () => {
     /unsupported event shape/
   );
 });
+
+
+test("Workers AI rejects unknown JSON object packets instead of silently skipping them", async () => {
+  const source = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('data: {"unexpected":"shape"}\\n\\n'));
+      controller.close();
+    }
+  });
+  await assert.rejects(
+    new Response(normalizeWorkersAiStream(source)).text(),
+    /unsupported event shape/
+  );
+});
+
+test("Workers AI accepts valid metadata-only OpenAI stream chunks", async () => {
+  const source = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"role":"assistant"}}]}\\n\\n'));
+      controller.enqueue(new TextEncoder().encode('data: {"choices":[],"usage":{"total_tokens":2}}\\n\\n'));
+      controller.close();
+    }
+  });
+  const output = await new Response(normalizeWorkersAiStream(source)).text();
+  assert.match(output, /data: \\[DONE\\]/);
+  assert.doesNotMatch(output, /"content"/);
+});
