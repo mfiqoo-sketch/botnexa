@@ -32,6 +32,20 @@ function scoreKnowledge(queryTerms: string[], title: string, content: string): n
   );
 }
 
+function cosineSimilarity(left: number[], right: number[]): number {
+  if (left.length === 0 || left.length !== right.length) return -1;
+  let dot = 0;
+  let leftMagnitude = 0;
+  let rightMagnitude = 0;
+  for (let index = 0; index < left.length; index += 1) {
+    dot += left[index] * right[index];
+    leftMagnitude += left[index] * left[index];
+    rightMagnitude += right[index] * right[index];
+  }
+  if (leftMagnitude === 0 || rightMagnitude === 0) return -1;
+  return dot / (Math.sqrt(leftMagnitude) * Math.sqrt(rightMagnitude));
+}
+
 function originAllowed(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
@@ -112,12 +126,39 @@ export async function POST(request: NextRequest) {
     const queryTerms = terms(parsed.data.message);
     const knowledge = await prisma.knowledgeItem.findMany({
       where: { tenantId: user.tenantId, status: "INDEXED" },
-      select: { id: true, title: true, content: true, sourceUrl: true },
+      select: { id: true, title: true, content: true, sourceUrl: true, embedding: true },
       take: 200
     });
+
+    let queryEmbedding: number[] = [];
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (apiKey && knowledge.some((item) => item.embedding.length > 0)) {
+      try {
+        const embeddingClient = new OpenAI({ apiKey });
+        const embedded = await embeddingClient.embeddings.create({
+          model: process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small",
+          input: parsed.data.message,
+          encoding_format: "float"
+        });
+        queryEmbedding = embedded.data[0]?.embedding ?? [];
+      } catch (error) {
+        console.error("RAMSEY query embedding failed; using lexical retrieval:", error);
+      }
+    }
+
     const selected = knowledge
-      .map((item) => ({ ...item, score: scoreKnowledge(queryTerms, item.title, item.content) }))
-      .filter((item) => item.score > 0)
+      .map((item) => {
+        const semanticScore = queryEmbedding.length > 0
+          ? cosineSimilarity(queryEmbedding, item.embedding)
+          : -1;
+        const lexicalScore = scoreKnowledge(queryTerms, item.title, item.content);
+        return {
+          ...item,
+          score: semanticScore >= 0 ? semanticScore : lexicalScore,
+          semantic: semanticScore >= 0
+        };
+      })
+      .filter((item) => item.score > (item.semantic ? 0.15 : 0))
       .sort((a, b) => b.score - a.score)
       .slice(0, 5);
 
@@ -140,7 +181,6 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const apiKey = process.env.OPENAI_API_KEY;
     if (!apiKey) {
       return NextResponse.json({ error: "AI service is not configured." }, { status: 503 });
     }
