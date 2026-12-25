@@ -1820,7 +1820,7 @@ function addMessage(text,role,extra=""){
  }
  chatBody.appendChild(el);chatBody.scrollTop=chatBody.scrollHeight;return el;
 }
-function setBusy(v){sendBtn.disabled=v;sendBtn.hidden=v;stopBtn.hidden=!v;micBtn.disabled=v;messageInput.disabled=v;if(newChatBtn)newChatBtn.disabled=v;chatForm.setAttribute("aria-busy",String(v));}
+function setBusy(v){sendBtn.disabled=v;sendBtn.hidden=v;stopBtn.hidden=!v;stopBtn.disabled=false;stopBtn.textContent="■";micBtn.disabled=v;messageInput.disabled=v;if(newChatBtn)newChatBtn.disabled=v;chatForm.setAttribute("aria-busy",String(v));}
 function getRequestMessages(){
  const selected=[];let total=0;
  for(let i=chatHistory.length-1;i>=0&&selected.length<10;i--){
