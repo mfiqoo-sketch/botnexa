@@ -21,8 +21,8 @@ CREATE TABLE "User" (
   CONSTRAINT "User_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 CREATE TABLE "AssistantConfig" (
-  "id" TEXT NOT NULL, "tenantId" TEXT NOT NULL, "assistantName" TEXT NOT NULL DEFAULT 'RAMSEY',
-  "welcomeMessage" TEXT NOT NULL DEFAULT 'Assalam-o-Alaikum! I am RAMSEY on BOTNEXA.',
+  "id" TEXT NOT NULL, "tenantId" TEXT NOT NULL, "assistantName" TEXT NOT NULL DEFAULT 'Remsy',
+  "welcomeMessage" TEXT NOT NULL DEFAULT 'Assalam-o-Alaikum! I am Remsy on BOTNEXA.',
   "tone" TEXT NOT NULL DEFAULT 'professional', "responseLength" TEXT NOT NULL DEFAULT 'concise',
   "primaryLanguage" TEXT NOT NULL DEFAULT 'auto', "languageLocked" BOOLEAN NOT NULL DEFAULT false,
   "customInstructions" TEXT NOT NULL DEFAULT '', "restrictedTopics" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[],
