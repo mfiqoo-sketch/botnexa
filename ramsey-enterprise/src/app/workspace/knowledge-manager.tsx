@@ -51,7 +51,7 @@ export default function KnowledgeManager() {
       setItems((current) => [data.item!, ...current]);
       setTitle("");
       setContent("");
-      setNotice("Knowledge saved. Index it before RAMSEY can use it.");
+      setNotice("Knowledge saved. Index it before Remsy can use it.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Knowledge could not be saved.");
     } finally {
@@ -82,7 +82,7 @@ export default function KnowledgeManager() {
         <header className="mt-5 border-b border-white/[0.09] pb-5">
           <p className="text-[10px] tracking-[0.18em] text-[#9AA5B4]">MODULE 04 / VERIFIED SOURCES</p>
           <h1 className="mt-2 text-2xl font-semibold">Business Knowledge</h1>
-          <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[#9AA5B4]">Add trusted business information for RAMSEY. New records remain pending until embedding indexing succeeds.</p>
+          <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[#9AA5B4]">Add trusted business information for Remsy. New records remain pending until embedding indexing succeeds.</p>
         </header>
 
         <section className="mt-6 rounded-xl border border-white/[0.09] bg-[#171B21] p-4 sm:p-6">
