@@ -185,6 +185,14 @@ test("Remsy launcher uses a compact silver icon without a decorative ring or blu
 });
 
 
+test("Workspace keeps Admin access out of the quick-navigation list", () => {
+  for (const path of ["workspace.html", "public/workspace.html"]) {
+    const html = read(path);
+    assert.doesNotMatch(html, /class="nav admin-nav"/);
+    assert.doesNotMatch(html, /<span>Admin console<\\/span>/i);
+  }
+});
+
 test("Worker-hosted HTML pages do not reference missing same-origin files", () => {
   const pages = ["index.html", "welcome.html", "workspace.html", "privacy.html"];
   const workerRoutes = new Set(["/admin", "/admin/", "/admin/customization"]);
