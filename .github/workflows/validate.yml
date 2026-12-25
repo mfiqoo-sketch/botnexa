@@ -283,3 +283,36 @@ jobs:
               raise SystemExit("Preview setup must never target production D1.")
           print("Guarded preview D1 setup script checks passed.")
           PY
+
+      - name: Validate isolated preview Worker deployment guard
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const preview = JSON.parse(fs.readFileSync("wrangler.preview.jsonc", "utf8"));
+          const production = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8"));
+          const previewDb = preview.d1_databases?.find(item => item.binding === "BOTNEXA_DB");
+          const productionDb = production.d1_databases?.find(item => item.binding === "BOTNEXA_DB");
+          const previewNamespaces = preview.ratelimits?.map(item => item.namespace_id) ?? [];
+          if (preview.name !== "botnexa-api-preview" || preview.workers_dev !== true || preview.preview_urls !== false) {
+            throw new Error("Preview Worker must have a distinct name and its own workers.dev endpoint.");
+          }
+          if (previewDb?.database_name !== "botnexa-preview-db" || previewDb.database_id === productionDb?.database_id) {
+            throw new Error("Preview Worker must never use production D1.");
+          }
+          if (preview.ai?.binding !== "AI" || preview.vars?.AI_PROVIDER !== "workers-ai") {
+            throw new Error("Preview Worker must use the Cloudflare AI binding and provider.");
+          }
+          if (previewNamespaces.length !== 2 || new Set(previewNamespaces).size !== 2 ||
+              previewNamespaces.some(id => !["1002", "1004"].includes(id))) {
+            throw new Error("Preview Worker must use only its dedicated rate-limit namespaces.");
+          }
+          const workflow = fs.readFileSync(".github/workflows/worker-preview-deploy.yml", "utf8");
+          if (!workflow.includes("type: boolean") ||
+              !workflow.includes("default: false") ||
+              !workflow.includes("github.event.inputs.confirm_preview_deploy == 'true'") ||
+              !workflow.includes("deploy --config wrangler.preview.jsonc") ||
+              workflow.includes("deploy --config wrangler.jsonc")) {
+            throw new Error("Preview deployment must be manually gated and must never deploy the production config.");
+          }
+          console.log("Isolated preview Worker configuration and manual deployment guard passed.");
+          NODE
