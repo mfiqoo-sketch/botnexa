@@ -49,6 +49,31 @@ test("Workers AI uses the configured model and sends the full conversation", asy
   assert.match((await response.json()).choices[0].message.content, /Hello back/);
 });
 
+test("Workers AI native non-stream response is normalized to the chat completion shape", async () => {
+  const env = { AI: { async run() { return { response: "Native Workers AI reply" }; } } };
+  const response = await runWorkersAi(env, {
+    system: "System rules",
+    messages: [{ role: "user", content: "Hello" }],
+    stream: false
+  });
+  const payload = await response.json();
+  assert.equal(payload.choices[0].message.role, "assistant");
+  assert.equal(payload.choices[0].message.content, "Native Workers AI reply");
+});
+
+test("Workers AI rejects an upstream error or unsupported non-stream shape", async () => {
+  const errorEnv = { AI: { async run() { return { error: "quota exceeded" }; } } };
+  await assert.rejects(
+    runWorkersAi(errorEnv, { system: "System", messages: [{ role: "user", content: "Hi" }] }),
+    /invalid response/
+  );
+  const unsupportedEnv = { AI: { async run() { return { result: "not a chat response" }; } } };
+  await assert.rejects(
+    runWorkersAi(unsupportedEnv, { system: "System", messages: [{ role: "user", content: "Hi" }] }),
+    /unsupported response shape/
+  );
+});
+
 test("Workers AI streaming response remains an SSE response", async () => {
   const source = new ReadableStream({
     start(controller) {
