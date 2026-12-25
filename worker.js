@@ -746,7 +746,7 @@ async function adminProfile(request, env, method) {
   if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
     return json({ error: "Request origin is not allowed." }, 403);
   }
-  if (!(request.headers.get("Content-Type") || "").toLowerCase().split(";")[0].trim().includes("application/json")) {
+  if ((request.headers.get("Content-Type") || "").toLowerCase().split(";")[0].trim() !== "application/json") {
     return json({ error: "Content-Type must be application/json." }, 415);
   }
   const contentLength = Number(request.headers.get("Content-Length") || 0);
