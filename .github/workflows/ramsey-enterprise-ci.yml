@@ -1,4 +1,4 @@
-name: RAMSEY Enterprise Foundation CI
+name: Remsy Enterprise Foundation CI
 
 on:
   push:
