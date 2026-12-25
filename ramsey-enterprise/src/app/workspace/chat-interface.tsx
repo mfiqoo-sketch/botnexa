@@ -4,7 +4,8 @@ import { FormEvent, useRef, useState } from "react";
 import Link from "next/link";
 
 type Citation = { reference: string; knowledgeItemId: string; title: string; sourceUrl?: string | null };
-type Message = { role: "USER" | "ASSISTANT"; content: string; citations?: Citation[]; handover?: boolean };
+type Message = { role: "USER" | "ASSISTANT"; content: string; citations?: Citation[]; handover?: boolean; createdAt?: string };
+type Conversation = { id: string; updatedAt: string; messageCount: number; lastMessage: { content: string; role: string; createdAt: string } | null };
 
 export default function RemsyChat() {
   const [messages, setMessages] = useState<Message[]>([
@@ -14,7 +15,53 @@ export default function RemsyChat() {
   const [sessionId, setSessionId] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [history, setHistory] = useState<Conversation[]>([]);
+  const [historyBusy, setHistoryBusy] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  async function loadHistory() {
+    setHistoryBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/ramsey/conversations");
+      const data = await response.json() as { items?: Conversation[]; error?: string };
+      if (!response.ok) throw new Error(data.error || "Conversation history could not be loaded.");
+      setHistory(data.items || []);
+      setHistoryOpen(true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Conversation history could not be loaded.");
+    } finally {
+      setHistoryBusy(false);
+    }
+  }
+
+  async function openConversation(id: string) {
+    setHistoryBusy(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/ramsey/conversations/${encodeURIComponent(id)}`);
+      const data = await response.json() as {
+        item?: { id: string; messages: Array<{ role: string; content: string; citations: unknown; createdAt: string }> };
+        error?: string;
+      };
+      if (!response.ok || !data.item) throw new Error(data.error || "Conversation could not be loaded.");
+      setSessionId(data.item.id);
+      setMessages(data.item.messages
+        .filter((message) => message.role === "USER" || message.role === "ASSISTANT")
+        .map((message) => ({
+          role: message.role as "USER" | "ASSISTANT",
+          content: message.content,
+          citations: Array.isArray(message.citations) ? message.citations as Citation[] : [],
+          createdAt: message.createdAt
+        })));
+      setHistoryOpen(false);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Conversation could not be loaded.");
+    } finally {
+      setHistoryBusy(false);
+    }
+  }
 
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -22,7 +69,7 @@ export default function RemsyChat() {
     if (!message || busy) return;
     setDraft("");
     setError("");
-    setMessages((current) => [...current, { role: "USER", content: message }]);
+    setMessages((current) => [...current, { role: "USER", content: message, createdAt: new Date().toISOString() }]);
     setBusy(true);
     try {
       const response = await fetch("/api/ramsey/chat", {
@@ -39,7 +86,8 @@ export default function RemsyChat() {
         role: "ASSISTANT",
         content: data.answer || "I could not prepare a response.",
         citations: data.citations || [],
-        handover: data.handover
+        handover: data.handover,
+        createdAt: new Date().toISOString()
       }]);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Message could not be sent.");
@@ -64,12 +112,34 @@ export default function RemsyChat() {
           <div><p className="text-xs font-semibold tracking-[0.14em]">REMSY AI</p><p className="mt-1 text-[9px] tracking-[0.12em] text-[#9AA5B4]">BOTNEXA · BUSINESS ASSISTANT</p></div>
         </div>
         <div className="flex items-center gap-3">
+          <button onClick={() => void loadHistory()} disabled={busy || historyBusy} className="rounded-lg border border-white/15 px-3 py-2 text-[9px] tracking-wider text-[#C6CDD7] hover:border-[#D91E46] disabled:opacity-40">{historyBusy ? "LOADING…" : "HISTORY"}</button>
           <button onClick={newConversation} disabled={busy} className="rounded-lg border border-white/15 px-3 py-2 text-[9px] tracking-wider text-[#C6CDD7] hover:border-[#D91E46] disabled:opacity-40">NEW CHAT</button>
           <Link href="/workspace" className="text-[10px] tracking-wider text-[#9AA5B4] hover:text-white">DASHBOARD</Link>
         </div>
       </header>
 
       <section className="mx-auto flex w-full max-w-4xl flex-1 flex-col px-4">
+        {historyOpen && (
+          <aside className="mt-5 rounded-xl border border-white/10 bg-[#171B21] p-3">
+            <div className="mb-3 flex items-center justify-between">
+              <p className="text-[10px] font-semibold tracking-[0.16em] text-[#C6CDD7]">CONVERSATION HISTORY</p>
+              <button onClick={() => setHistoryOpen(false)} className="text-[10px] text-[#9AA5B4] hover:text-white">CLOSE</button>
+            </div>
+            {history.length === 0 ? (
+              <p className="py-4 text-xs text-[#9AA5B4]">No saved conversations yet.</p>
+            ) : (
+              <div className="max-h-64 space-y-2 overflow-y-auto">
+                {history.map((conversation) => (
+                  <button key={conversation.id} onClick={() => void openConversation(conversation.id)} disabled={historyBusy}
+                    className="block w-full rounded-lg border border-white/[0.07] px-3 py-3 text-left hover:border-[#D91E46]/60 disabled:opacity-50">
+                    <span className="block truncate text-xs text-[#E8ECF2]">{conversation.lastMessage?.content || "Empty conversation"}</span>
+                    <span className="mt-1 block text-[9px] text-[#8994A3]">{new Date(conversation.updatedAt).toLocaleString()} · {conversation.messageCount} messages</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </aside>
+        )}
         <div className="flex-1 space-y-5 py-6 sm:py-9">
           <div className="mb-7 text-center">
             <p className="text-[9px] tracking-[0.2em] text-[#9AA5B4]">VERIFIED BUSINESS KNOWLEDGE</p>
@@ -81,6 +151,7 @@ export default function RemsyChat() {
               <div className={`max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[80%] ${message.role === "USER" ? "bg-[#252B34]" : "border border-white/[0.09] bg-[#171B21]"}`}>
                 <p className="mb-2 text-[9px] font-semibold tracking-[0.14em] text-[#9AA5B4]">{message.role === "USER" ? "YOU" : "REMSY"}</p>
                 <p className="whitespace-pre-wrap text-sm leading-6 text-[#E8ECF2]">{message.content}</p>
+                {message.createdAt && <p className="mt-2 text-right text-[9px] text-[#778291]">{new Date(message.createdAt).toLocaleTimeString()}</p>}
                 {message.citations && message.citations.length > 0 && (
                   <div className="mt-3 border-t border-white/10 pt-2">
                     <p className="mb-2 text-[9px] tracking-wider text-[#9AA5B4]">SOURCES</p>
