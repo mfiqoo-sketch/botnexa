@@ -88,10 +88,21 @@ export async function runWorkersAi(env, { system, messages, stream = false, maxT
     });
   }
 
-  if (!result || typeof result !== "object") {
+  if (!result || typeof result !== "object" || result.error) {
     throw new Error("Cloudflare Workers AI returned an invalid response.");
   }
-  return new Response(JSON.stringify(result), {
+  // Workers AI text-generation models commonly return { response: "..." },
+  // while OpenAI-compatible models may already return choices[]. Normalize
+  // both shapes because the existing Worker chat contract reads choices[0].
+  const normalized = result.choices?.[0]?.message?.content
+    ? result
+    : typeof result.response === "string"
+      ? { choices: [{ message: { role: "assistant", content: result.response } }] }
+      : null;
+  if (!normalized) {
+    throw new Error("Cloudflare Workers AI returned an unsupported response shape.");
+  }
+  return new Response(JSON.stringify(normalized), {
     headers: { "Content-Type": "application/json; charset=utf-8" }
   });
 }
