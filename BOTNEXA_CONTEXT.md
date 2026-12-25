@@ -349,3 +349,12 @@ No provider has been selected or configured. Do not select one without user appr
 - Replaced redirect-only tests in `tests/static-hosting.test.mjs` with assertions for the same-origin page package, relative API/admin routes, required assets, PWA cache, and Wrangler route split.
 - Updated `AUTH_CLOUD_WORKSPACE_DEPLOYMENT_PLAN.md` with implementation status and release constraints.
 - This is branch-only code. CI for the new head must pass; static asset runtime, preview app, chat, admin, and physical Android/desktop checks are not yet verified. Keep GitHub Pages as public fallback until preview validation is complete. Keep `SameSite=Strict`, keep `ACCOUNT_AUTH_ENABLED` default-off, and do not apply account migrations, merge, or deploy without explicit approval.
+
+
+
+## Same-origin hosting CI result — 2026-12-26
+
+- Current PR #258 head: `3cf0b3b1d66aecc49bd434adb26f9e5ce829f8bc`.
+- GitHub Actions validation run **#1319** (`51834900477`) completed successfully for that exact head: 21 successful steps, no failed steps. This includes the new `tests/static-hosting.test.mjs` assertions and the existing full Node test suite, syntax, PWA, SQL, and deployment-guard checks.
+- CI #1318 had failed because the first static-hosting test incorrectly rejected the canonical GitHub Pages URL retained in the staged homepage metadata. Corrected the test to check that the actual navigation target is relative while allowing the existing canonical fallback URL. CI #1319 then passed.
+- Same-origin hosting is code- and CI-validated only. No preview deployment or runtime test has been performed. Keep GitHub Pages as fallback, account cookie SameSite=Strict, account routes default-off, and all deployment/database/merge approval gates unchanged.
