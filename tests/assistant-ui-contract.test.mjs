@@ -11,6 +11,10 @@ const serviceWorker = fs.readFileSync("service-worker.js", "utf8");
 const publicServiceWorker = fs.readFileSync("public/service-worker.js", "utf8");
 const publicAvatar = fs.readFileSync("public/remsy-avatar.svg", "utf8");
 
+const enterpriseLogin = fs.readFileSync("ramsey-enterprise/src/app/login/page.tsx", "utf8");
+const enterpriseEmbedChat = fs.readFileSync("ramsey-enterprise/src/app/api/ramsey/embed/chat/route.ts", "utf8");
+const enterpriseModules = fs.readFileSync("ramsey-enterprise/src/config/modules.ts", "utf8");
+
 test("Remsy identity is consistent across the customer-facing assistant UI", () => {
   assert.match(html, /Remsy AI/);
   assert.match(html, /Message Remsy|I’m Remsy/);
@@ -279,4 +283,16 @@ test("Roman Urdu detection avoids the common English word main and requires stro
   assert.equal(detect("Aap kya kar rahe hain?"), true);
   assert.equal(detect("This is a useful feature."), false);
   assert.match(html, /utterance\.rate=romanUrdu\?0\.92:1/);
+});
+
+
+test("BOTNEXA enterprise surfaces use the locked Remsy assistant identity", () => {
+  assert.match(enterpriseLogin, /Remsy AI · BOTNEXA/);
+  assert.doesNotMatch(enterpriseLogin, /RAMSEY|Emmy/i);
+  assert.match(enterpriseEmbedChat, /"Remsy"/);
+  assert.match(enterpriseEmbedChat, /Remsy is temporarily paused/);
+  assert.match(enterpriseEmbedChat, /Remsy could not produce a response/);
+  assert.doesNotMatch(enterpriseEmbedChat, /RAMSEY|Emmy/i);
+  assert.match(enterpriseModules, /export interface RemsyModule/);
+  assert.match(enterpriseModules, /export const REMSY_MODULES: RemsyModule\[\]/);
 });
