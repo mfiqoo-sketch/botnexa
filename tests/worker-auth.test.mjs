@@ -645,6 +645,49 @@ test("account business profile owner can update only the authorized active busin
 });
 
 
+test("admin business profile reports a safe 503 when its atomic D1 batch fails", async () => {
+  const cookie = await loginCookie();
+  const statements = [];
+  const db = {
+    prepare(query) {
+      const statement = {
+        query,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (query === "SELECT id FROM businesses WHERE id = ?") {
+            assert.deepEqual(this.values, ["biz-1"]);
+            return { id: "biz-1" };
+          }
+          throw new Error("Unexpected profile query: " + query);
+        }
+      };
+      statements.push(statement);
+      return statement;
+    },
+    async batch(items) {
+      assert.equal(items.length, 2);
+      throw new Error("simulated profile D1 batch failure");
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "biz-1", name: "Workshop", description: "Repairs" })
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business profile could not be saved. Please try again."
+  });
+  assert.equal(statements.length, 3);
+  assert.match(statements[1].query, /UPDATE businesses SET name/);
+  assert.match(statements[2].query, /INSERT INTO business_profiles/);
+});
+
 test("account business profile writes reject missing origin, wrong content type, malformed JSON and oversized bodies", async () => {
   const { createSessionToken, hashSessionToken } = await import("../account-security.js");
   const token = createSessionToken();
