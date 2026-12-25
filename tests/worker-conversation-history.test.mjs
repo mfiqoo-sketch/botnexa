@@ -188,10 +188,12 @@ test("streaming business chat emits an error and never a done event when D1 pers
       throw new Error("simulated atomic D1 batch failure");
     }
   };
-  const providerStream = new Response(
-    'data: {"response":"A useful answer"}\n\ndata: [DONE]\n\n',
-    { headers: { "Content-Type": "text/event-stream" } }
-  );
+  const providerStream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('data: {"response":"A useful answer"}\\n\\ndata: [DONE]\\n\\n'));
+      controller.close();
+    }
+  });
   const response = await worker.fetch(request({
     businessId: "business-1",
     stream: true,
