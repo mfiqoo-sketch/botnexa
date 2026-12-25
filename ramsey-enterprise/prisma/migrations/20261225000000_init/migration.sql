@@ -18,6 +18,7 @@ CREATE TABLE "User" (
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
   "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "User_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "User_tenantId_id_key" UNIQUE ("tenantId", "id"),
   CONSTRAINT "User_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 CREATE TABLE "AssistantConfig" (
@@ -44,6 +45,7 @@ CREATE TABLE "ChatSession" (
   "id" TEXT NOT NULL, "tenantId" TEXT NOT NULL, "visitorId" TEXT, "status" TEXT NOT NULL DEFAULT 'OPEN',
   "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP, "updatedAt" TIMESTAMP(3) NOT NULL,
   CONSTRAINT "ChatSession_pkey" PRIMARY KEY ("id"),
+  CONSTRAINT "ChatSession_tenantId_id_key" UNIQUE ("tenantId", "id"),
   CONSTRAINT "ChatSession_tenantId_fkey" FOREIGN KEY ("tenantId") REFERENCES "Tenant"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 CREATE TABLE "ChatMessage" (
@@ -69,13 +71,11 @@ CREATE TABLE "AuditLog" (
   CONSTRAINT "AuditLog_tenantId_actorId_fkey" FOREIGN KEY ("tenantId", "actorId") REFERENCES "User"("tenantId", "id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 CREATE UNIQUE INDEX "Tenant_slug_key" ON "Tenant"("slug");
-CREATE UNIQUE INDEX "User_tenantId_id_key" ON "User"("tenantId", "id");
 CREATE UNIQUE INDEX "User_tenantId_email_key" ON "User"("tenantId", "email");
 CREATE INDEX "User_tenantId_role_idx" ON "User"("tenantId", "role");
 CREATE UNIQUE INDEX "AssistantConfig_tenantId_key" ON "AssistantConfig"("tenantId");
 CREATE INDEX "KnowledgeItem_tenantId_status_createdAt_idx" ON "KnowledgeItem"("tenantId", "status", "createdAt");
 CREATE INDEX "KnowledgeItem_tenantId_sourceType_idx" ON "KnowledgeItem"("tenantId", "sourceType");
-CREATE UNIQUE INDEX "ChatSession_tenantId_id_key" ON "ChatSession"("tenantId", "id");
 CREATE INDEX "ChatSession_tenantId_createdAt_idx" ON "ChatSession"("tenantId", "createdAt");
 CREATE INDEX "ChatMessage_tenantId_sessionId_createdAt_idx" ON "ChatMessage"("tenantId", "sessionId", "createdAt");
 CREATE UNIQUE INDEX "PublishVersion_tenantId_version_key" ON "PublishVersion"("tenantId", "version");
