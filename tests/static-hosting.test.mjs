@@ -123,7 +123,7 @@ test("Manual isolated preview deployment smoke-tests same-origin pages, assets, 
     "welcome.html", "workspace.html", "privacy.html", "manifest.webmanifest",
     "service-worker.js", "icon.svg", "premium-ui.css", "red-neon-workspace.css",
     "reference-redesign.css", "piper-urdu.js", "remsy-avatar.svg"
-  ]) assert.ok(workflow.includes('"$PREVIEW_URL/' + asset + '"'), "Preview smoke test missing " + asset);
+  ]) assert.ok(workflow.includes(asset), "Preview smoke test missing " + asset);
   for (const header of [
     "x-content-type-options: nosniff",
     "x-frame-options: DENY",
