@@ -1235,3 +1235,33 @@ test("admin business profile rejects non-string and oversized profile fields bef
     }
   }
 });
+
+
+test("admin business profile GET reports profile-row database failures as unavailable", async () => {
+  const cookie = await loginCookie();
+  let reads = 0;
+  const db = {
+    prepare(query) {
+      return {
+        bind() { return this; },
+        async first() {
+          reads++;
+          if (query.includes("FROM businesses")) return { id: "biz-1", name: "Test business" };
+          if (query.includes("FROM business_profiles")) {
+            throw new Error("simulated business profile row read failure");
+          }
+          throw new Error("Unexpected profile query: " + query);
+        }
+      };
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/profile?businessId=biz-1",
+    { headers: { Cookie: cookie } }
+  ), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "The profile could not be processed. Please try again."
+  });
+  assert.equal(reads, 2);
+});
