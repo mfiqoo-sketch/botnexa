@@ -115,3 +115,21 @@ test("Worker-hosted frontend stays synchronized with canonical source files", ()
     .replace('  new URL("welcome.html", APP_BASE).href,', '  new URL("welcome.html", APP_BASE).href,\n  new URL("privacy.html", APP_BASE).href,');
   assert.equal(read("public/service-worker.js"), serviceWorker, "Worker service worker has drifted from service-worker.js");
 });
+
+
+test("Manual isolated preview deployment smoke-tests same-origin pages, assets, and headers", () => {
+  const workflow = read(".github/workflows/worker-preview-deploy.yml");
+  for (const asset of [
+    "welcome.html", "workspace.html", "privacy.html", "manifest.webmanifest",
+    "service-worker.js", "icon.svg", "premium-ui.css", "red-neon-workspace.css",
+    "reference-redesign.css", "piper-urdu.js", "remsy-avatar.svg"
+  ]) assert.ok(workflow.includes('"$PREVIEW_URL/' + asset + '"'), "Preview smoke test missing " + asset);
+  for (const header of [
+    "x-content-type-options: nosniff",
+    "x-frame-options: DENY",
+    "referrer-policy: no-referrer",
+    "cross-origin-resource-policy: same-origin"
+  ]) assert.ok(workflow.includes('"' + header + '"'), "Preview smoke test missing header " + header);
+  assert.ok(workflow.includes('grep -Fq \'const API_BASE="";\''));
+  assert.ok(workflow.includes('grep -Fq \'href="/admin/customization"\''));
+});
