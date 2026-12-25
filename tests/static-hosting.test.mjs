@@ -171,7 +171,10 @@ test("Remsy launcher uses a compact silver icon without a decorative ring or blu
     const html = read(path);
     assert.ok(html.includes("color:#dce3eb;background:transparent;box-shadow:none"));
     assert.ok(html.includes(".launcher-ring{display:none}"));
-    assert.ok(html.includes("filter:drop-shadow(0 0 7px #cbd2dc55)"));
+    assert.ok(html.includes("filter:drop-shadow(0 0 7px #d5dce655)"));
+    assert.ok(html.includes("display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important"));
+    assert.doesNotMatch(html, /button#launcher \{display:none!important/);
+    assert.doesNotMatch(html, /forceStyle\(document\.getElementById\("launcher"\),\{display:"none"/);
     assert.doesNotMatch(html, /background:#0b1428;border:1px solid #45638f/);
   }
 });
