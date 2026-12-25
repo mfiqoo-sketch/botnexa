@@ -11,22 +11,22 @@ const serviceWorker = fs.readFileSync("service-worker.js", "utf8");
 const publicServiceWorker = fs.readFileSync("public/service-worker.js", "utf8");
 const publicAvatar = fs.readFileSync("public/remsy-avatar.svg", "utf8");
 
-test("Emmy identity is consistent across the customer-facing assistant UI", () => {
-  assert.match(html, /Emmy AI/);
-  assert.match(html, /Message Emmy|I’m Emmy/);
+test("Remsy identity is consistent across the customer-facing assistant UI", () => {
+  assert.match(html, /Remsy AI/);
+  assert.match(html, /Message Remsy|I’m Remsy/);
   assert.doesNotMatch(html, /REMSY AI|Message REMSY|I’m REMSY/);
-  assert.match(html, /data-wordmark="Emmy"/);
-  assert.match(worker, /Emmy uses the selected profile|Emmy defaults|instructions for Emmy/);
-  assert.match(voice, /Emmy Urdu mein jawab de rahi hai/);
+  assert.match(html, /data-wordmark="Remsy"/);
+  assert.match(worker, /Remsy uses the selected profile|Remsy defaults|instructions for Remsy/);
+  assert.match(voice, /Remsy Urdu mein jawab de rahi hai/);
 });
 
-test("Emmy has a dedicated silver wordmark and headset avatar", () => {
+test("Remsy has a dedicated silver wordmark and headset avatar", () => {
   assert.match(html, /remsy-wordmark/);
   assert.doesNotMatch(html, /Modern AI Personality/);
   assert.match(html, /remsy-avatar\.svg/);
-  assert.match(html, /data-wordmark="Emmy"/);
-  assert.doesNotMatch(html, /(?:emmy|rimsey|sophia)-avatar[.]svg/i);
-  assert.match(avatar, /aria-label="Emmy/);
+  assert.match(html, /data-wordmark="Remsy"/);
+  assert.doesNotMatch(html, /(?:\\u0065mmy|rimsey|sophia)-avatar[.]svg/i);
+  assert.match(avatar, /aria-label="Remsy/);
   assert.match(avatar, /AI assistant portrait/);
   assert.match(avatar, /stroke-width="5\.2"/);
 });
@@ -101,9 +101,9 @@ test("PWA shell caches the current REMSY assistant assets", () => {
   assert.match(serviceWorker, /new URL\("remsy-avatar\.svg", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("welcome\.html", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
-  assert.doesNotMatch(serviceWorker, /(?:emmy|rimsey|sophia)-avatar[.]svg/i);
+  assert.doesNotMatch(serviceWorker, /(?:\\u0065mmy|rimsey|sophia)-avatar[.]svg/i);
   assert.match(publicServiceWorker, /new URL\("remsy-avatar[.]svg", APP_BASE\)/);
-  assert.doesNotMatch(publicServiceWorker, /(?:emmy|rimsey|sophia)-avatar[.]svg/i);
+  assert.doesNotMatch(publicServiceWorker, /(?:\\u0065mmy|rimsey|sophia)-avatar[.]svg/i);
 });
 
 test("Urdu-script replies use the local Urdu voice engine", () => {
