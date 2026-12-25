@@ -337,3 +337,15 @@ No provider has been selected or configured. Do not select one without user appr
 - The `/account/*` release gate remains default-off unless `ACCOUNT_AUTH_ENABLED === "true"`; account D1 migration, registration/login/email flows, and production enablement remain gated. Preserve `SameSite=Strict` and the default-off release gate.
 - Safe next implementation phase: design and test a deliberate same-origin frontend serving path (correct app entry and asset paths, Worker routing/fallback, cache and security headers, SPA fallback only where appropriate, and preview smoke coverage) before any account activation. Keep GitHub Pages as fallback until the same-origin app is verified end-to-end.
 - No production configuration, secret, D1 schema, deployment, merge, or account-auth enablement was changed during this audit.
+
+
+
+## Same-origin static frontend staged in PR branch — 2026-12-26
+
+- Implemented a complete same-origin static asset package under `public/` on `botnexa-remsy-identity-full-audit`: real `index.html`, `welcome.html`, `workspace.html`, `privacy.html`, landing/workspace stylesheets, PWA manifest/service worker, voice helper, Remsy avatar, and icon.
+- The staged landing page now uses `const API_BASE=""`; API calls therefore target the current Worker origin. Admin links in the staged landing/workspace pages use relative `/admin` and `/admin/customization` routes.
+- Wrangler already serves `./public` as static assets. Its Worker-first route list remains limited to `/api/*`, `/admin*`, and `/account/*`; ordinary pages/assets are served by the static asset layer, so no broad Worker-first catch-all or custom `ASSETS.fetch` fallback was added.
+- Updated the staged PWA shell cache to v24 and included the privacy page and workspace stylesheet variants.
+- Replaced redirect-only tests in `tests/static-hosting.test.mjs` with assertions for the same-origin page package, relative API/admin routes, required assets, PWA cache, and Wrangler route split.
+- Updated `AUTH_CLOUD_WORKSPACE_DEPLOYMENT_PLAN.md` with implementation status and release constraints.
+- This is branch-only code. CI for the new head must pass; static asset runtime, preview app, chat, admin, and physical Android/desktop checks are not yet verified. Keep GitHub Pages as public fallback until preview validation is complete. Keep `SameSite=Strict`, keep `ACCOUNT_AUTH_ENABLED` default-off, and do not apply account migrations, merge, or deploy without explicit approval.
