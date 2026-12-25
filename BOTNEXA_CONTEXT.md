@@ -358,3 +358,13 @@ No provider has been selected or configured. Do not select one without user appr
 - GitHub Actions validation run **#1319** (`51834900477`) completed successfully for that exact head: 21 successful steps, no failed steps. This includes the new `tests/static-hosting.test.mjs` assertions and the existing full Node test suite, syntax, PWA, SQL, and deployment-guard checks.
 - CI #1318 had failed because the first static-hosting test incorrectly rejected the canonical GitHub Pages URL retained in the staged homepage metadata. Corrected the test to check that the actual navigation target is relative while allowing the existing canonical fallback URL. CI #1319 then passed.
 - Same-origin hosting is code- and CI-validated only. No preview deployment or runtime test has been performed. Keep GitHub Pages as fallback, account cookie SameSite=Strict, account routes default-off, and all deployment/database/merge approval gates unchanged.
+
+
+
+## Canonical-to-Worker frontend parity checks — 2026-12-26
+
+- Added a regression test to compare the staged Worker static assets against their canonical root source files, including privacy page, stylesheets, voice helper, manifest, landing page, workspace page, and service worker.
+- The landing/workspace/service-worker comparisons account only for the deliberate same-origin changes: relative API/admin routes and the staged PWA cache version/asset list. All other compared source assets must remain byte-identical.
+- The first parity-test run (#1324) correctly exposed a test-fixture escaping mistake: newline markers in the test were double-escaped, so the canonical landing-page preconnect lines were not normalized. Corrected the test fixture; no application asset change was needed for that failure.
+- GitHub Actions validation **#1325** passed for exact head `dbbc0d387bb69a10cc6e7947557a6480048d07c4`: 21 successful steps, zero failures. This validates the new parity regression test alongside the full existing suite.
+- Same-origin hosting remains branch-only and not runtime-tested. Dedicated Preview Worker deployment still requires explicit user approval. No D1 migration, account-auth enablement, merge, production deployment, or public URL switch was performed.
