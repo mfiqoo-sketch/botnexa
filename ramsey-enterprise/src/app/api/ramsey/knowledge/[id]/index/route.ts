@@ -63,23 +63,26 @@ export async function POST(request: NextRequest, context: RouteContext) {
       throw new Error("Embedding provider returned an invalid vector.");
     }
 
-    const updated = await prisma.knowledgeItem.updateMany({
-      where: { id: item.id, tenantId: user.tenantId },
-      data: { embedding, status: "INDEXED" }
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.knowledgeItem.updateMany({
+        where: { id: item.id, tenantId: user.tenantId },
+        data: { embedding, status: "INDEXED" }
+      });
+      if (result.count !== 1) return false;
+      await tx.auditLog.create({
+        data: {
+          tenantId: user.tenantId,
+          actorId: user.id,
+          action: "KNOWLEDGE_INDEX",
+          target: item.id,
+          metadata: { model: process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small", dimensions: embedding.length }
+        }
+      });
+      return true;
     });
-    if (updated.count !== 1) {
+    if (!updated) {
       return NextResponse.json({ error: "Knowledge item changed during indexing." }, { status: 409 });
     }
-
-    await prisma.auditLog.create({
-      data: {
-        tenantId: user.tenantId,
-        actorId: user.id,
-        action: "KNOWLEDGE_INDEX",
-        target: item.id,
-        metadata: { model: process.env.OPENAI_EMBEDDING_MODEL || "text-embedding-3-small", dimensions: embedding.length }
-      }
-    });
 
     return NextResponse.json({
       success: true,
