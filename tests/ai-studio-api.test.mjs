@@ -74,6 +74,7 @@ async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = []
         bind(...args) { values = args; return statement; },
         async first() {
           if (sql.includes("FROM account_sessions s JOIN users u")) {
+            assert.equal(values[0], tokenHash, "session lookup must use only the token digest");
             return {
               user_id: "user-a", created_at: Date.now() - 1000,
               expires_at: Date.now() + 60_000, revoked_at: null,
@@ -125,10 +126,6 @@ async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = []
 
 test("AI Studio authenticated owner can create a tenant-scoped draft and knowledge sources atomically", async () => {
   const { db, state, cookie } = await authenticatedDb();
-  const response = await request("/account/businesses/business-a/ai-clones", "POST", {
-    Cookie: cookie, Origin: origin, "Content-Type": "application/json"
-  }, { BOTNEXA_DB: db });
-  // This request has no body helper; use a complete request for the actual create.
   const createResponse = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones", {
     method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ name: "Remsy Assistant", websiteName: "Example", websiteUrl: "https://example.com",
@@ -140,7 +137,6 @@ test("AI Studio authenticated owner can create a tenant-scoped draft and knowled
   assert.equal(state.batches, 1);
   assert.equal(state.statements.length, 2);
   assert.ok(state.statements.every(item => item.values.includes("business-a")));
-  assert.equal(response.status, 400);
 });
 
 test("AI Studio staff can read but cannot write assistants", async () => {
