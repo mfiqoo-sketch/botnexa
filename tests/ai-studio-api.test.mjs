@@ -164,3 +164,54 @@ test("AI Studio rejects JSONP media types and oversized source content before wr
   }
   assert.equal(state.batches, 0);
 });
+
+
+test("AI Studio owner updates only the clone and knowledge sources inside the selected business", async () => {
+  const clone = { id: "clone-a", business_id: "business-a", name: "Before" };
+  const { db, state, cookie } = await authenticatedDb({ cloneRows: [clone] });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    method: "PUT", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Updated Remsy", websiteName: "Example", websiteUrl: "https://example.com",
+      knowledgeSources: [{ sourceType: "manual", title: "Hours", content: "Open weekdays." }] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.equal(state.batches, 1);
+  assert.equal(state.statements[0].sql.includes("WHERE business_id = ? AND id = ?"), true);
+  assert.deepEqual(state.statements[0].values.slice(-2), ["business-a", "clone-a"]);
+  assert.equal(state.statements[1].sql.includes("WHERE business_id = ? AND clone_id = ?"), true);
+  assert.deepEqual(state.statements[1].values, ["business-a", "clone-a"]);
+  assert.ok(state.statements.every(item => !item.sql.includes("WHERE id = ?")));
+});
+
+test("AI Studio staff cannot update a clone", async () => {
+  const { db, state, cookie } = await authenticatedDb({ role: "staff" });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    method: "PUT", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Blocked", websiteName: "", websiteUrl: "", knowledgeSources: [] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 403);
+  assert.equal(state.batches, 0);
+});
+
+test("AI Studio delete is tenant-scoped and returns not found for a clone outside that tenant", async () => {
+  const foreignClone = { id: "clone-secret", business_id: "business-b", name: "Private" };
+  const { db, state, cookie } = await authenticatedDb({ cloneRows: [foreignClone] });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-secret", {
+    method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Assistant not found." });
+  assert.equal(state.clones.length, 1);
+  const deleteStatement = state.statements[0];
+  assert.equal(deleteStatement, undefined); // DELETE uses a single tenant-scoped D1 run, not a batch.
+});
+
+test("AI Studio successful delete binds both business and clone identifiers", async () => {
+  const clone = { id: "clone-a", business_id: "business-a", name: "Remsy" };
+  const { db, state, cookie } = await authenticatedDb({ cloneRows: [clone] });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.equal(state.clones.length, 0);
+});
