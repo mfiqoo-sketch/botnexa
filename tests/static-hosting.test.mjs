@@ -189,7 +189,7 @@ test("Workspace keeps Admin access out of the quick-navigation list", () => {
   for (const path of ["workspace.html", "public/workspace.html"]) {
     const html = read(path);
     assert.doesNotMatch(html, /class="nav admin-nav"/);
-    assert.doesNotMatch(html, /<span>Admin console<\\/span>/i);
+    assert.doesNotMatch(html, /<span>Admin console<\/span>/i);
   }
 });
 
