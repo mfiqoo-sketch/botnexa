@@ -1176,10 +1176,26 @@ async function chat(request, env) {
                 ? packet.error.message.slice(0, 300) : "Provider stream error";
               throw new Error(providerMessage);
             }
-            const delta = packet.choices?.[0]?.delta?.content;
-            if (typeof delta === "string" && delta) {
-              reply += delta;
-              send({ type: "delta", text: delta });
+            if (!Array.isArray(packet.choices)) {
+              if (packet.usage && typeof packet.usage === "object" && !Array.isArray(packet.usage)) return;
+              throw new Error("Unsupported AI stream event shape");
+            }
+            for (const choice of packet.choices) {
+              if (!choice || typeof choice !== "object" || Array.isArray(choice)) {
+                throw new Error("Invalid AI stream choice");
+              }
+              if (choice.delta === undefined) continue;
+              if (!choice.delta || typeof choice.delta !== "object" || Array.isArray(choice.delta)) {
+                throw new Error("Invalid AI stream delta");
+              }
+              if (choice.delta.content === undefined) continue;
+              if (typeof choice.delta.content !== "string") {
+                throw new Error("Invalid AI stream delta content");
+              }
+              if (choice.delta.content) {
+                reply += choice.delta.content;
+                send({ type: "delta", text: choice.delta.content });
+              }
             }
           };
           try {
