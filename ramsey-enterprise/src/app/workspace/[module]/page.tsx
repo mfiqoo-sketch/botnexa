@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
 import { FEATURE_FLAGS } from "@/config/featureFlags";
-import { RAMSEY_MODULES } from "@/config/modules";
+import { REMSY_MODULES } from "@/config/modules";
 import KnowledgeManager from "../knowledge-manager";
-import RamseyChat from "../chat-interface";
+import RemsyChat from "../chat-interface";
 
 export default async function ModulePage({
   params
@@ -10,12 +10,12 @@ export default async function ModulePage({
   params: Promise<{ module: string }>;
 }) {
   const { module: slug } = await params;
-  const moduleConfig = RAMSEY_MODULES.find((item) => item.slug === slug);
+  const moduleConfig = REMSY_MODULES.find((item) => item.slug === slug);
 
   if (!moduleConfig) notFound();
 
   if (slug === "knowledge") return <KnowledgeManager />;
-  if (slug === "chat") return <RamseyChat />;
+  if (slug === "chat") return <RemsyChat />;
 
   if (moduleConfig.status === "SCHEDULED" && !FEATURE_FLAGS.FUTURE_ROADMAP_ENABLED) {
     return (
