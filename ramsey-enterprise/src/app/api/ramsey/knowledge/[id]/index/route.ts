@@ -90,6 +90,6 @@ export async function POST(request: NextRequest, context: RouteContext) {
     });
   } catch (error) {
     console.error("Knowledge indexing failed:", error);
-    return NextResponse.json({ error: "Knowledge indexing failed. The item remains unavailable to RAMSEY until indexing succeeds." }, { status: 503 });
+    return NextResponse.json({ error: "Knowledge indexing failed. The item remains unavailable to Remsy until indexing succeeds." }, { status: 503 });
   }
 }
