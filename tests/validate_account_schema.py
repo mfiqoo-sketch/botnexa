@@ -510,6 +510,55 @@ must_reject(
     ),
 )
 must_reject(
+    "Service cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_services SET business_id = ? WHERE id = ?",
+        ("biz-b", "service-a"),
+    ),
+)
+must_reject(
+    "Inventory cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_inventory SET business_id = ? WHERE id = ?",
+        ("biz-b", "stock-a"),
+    ),
+)
+must_reject(
+    "Order cannot be reassigned away from its customer tenant",
+    lambda: db.execute(
+        "UPDATE business_orders SET business_id = ? WHERE id = ?",
+        ("biz-b", "order-a"),
+    ),
+)
+must_reject(
+    "Order item cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_order_items SET business_id = ? WHERE id = ?",
+        ("biz-b", "order-item-a"),
+    ),
+)
+must_reject(
+    "Order item cannot be moved to another business order",
+    lambda: db.execute(
+        "UPDATE business_order_items SET order_id = ? WHERE id = ?",
+        ("order-b", "order-item-a"),
+    ),
+)
+must_reject(
+    "Finance entry cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_finance_entries SET business_id = ? WHERE id = ?",
+        ("biz-b", "finance-a"),
+    ),
+)
+must_reject(
+    "Project cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_projects SET business_id = ? WHERE id = ?",
+        ("biz-b", "project-a"),
+    ),
+)
+must_reject(
     "Creator membership cannot be deleted while business records depend on it",
     lambda: db.execute(
         "DELETE FROM business_memberships WHERE user_id = ? AND business_id = ?",
