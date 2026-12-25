@@ -1169,7 +1169,8 @@ async function chat(request, env) {
             if (!payload) return;
             if (payload === "[DONE]") { providerStreamComplete = true; return; }
             let packet;
-            try { packet = JSON.parse(payload); } catch { return; }
+            try { packet = JSON.parse(payload); }
+            catch { throw new Error("Malformed AI stream event"); }
             if (packet.error) {
               const providerMessage = typeof packet.error.message === "string"
                 ? packet.error.message.slice(0, 300) : "Provider stream error";
