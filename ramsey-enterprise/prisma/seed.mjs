@@ -53,7 +53,7 @@ async function main() {
     });
   });
 
-  process.stdout.write("Workspace owner and RAMSEY configuration seeded successfully.\n");
+  process.stdout.write("Workspace owner and Remsy configuration seeded successfully.\n");
 }
 
 main()
