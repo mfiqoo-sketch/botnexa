@@ -73,3 +73,5 @@ The no-purchase staging path is now implemented in the PR branch as a static-ass
 - `tests/static-hosting.test.mjs` now checks the same-origin package, required files, relative API/admin paths, and Wrangler route split.
 
 Release constraints remain unchanged: GitHub Pages remains the existing public fallback; do not switch the primary public URL until preview browser testing is complete. Keep `bn_account` as `Secure; HttpOnly; SameSite=Strict`, keep `ACCOUNT_AUTH_ENABLED` default-off, and do not apply account migrations or enable account routes. No deployment, D1 migration, merge, or production change has been performed.
+
+- Static asset security headers are now defined in `public/_headers` and covered by `tests/static-hosting.test.mjs`: MIME sniffing protection, frame denial, no-referrer, a restrictive Permissions Policy that still permits same-origin microphone use, same-origin resource policy, and noindex on Workers version URLs. Worker-generated API/admin responses continue to use their own response security headers.
