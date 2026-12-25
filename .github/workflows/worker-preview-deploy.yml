@@ -70,6 +70,25 @@ jobs:
           curl --location --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 3 "$PREVIEW_URL/" -o "$RUNNER_TEMP/preview-home.html"
           grep -qi '<html' "$RUNNER_TEMP/preview-home.html"
 
+          # Verify the actual same-origin app pages and their required static assets.
+          for asset in welcome.html workspace.html privacy.html manifest.webmanifest service-worker.js icon.svg premium-ui.css red-neon-workspace.css reference-redesign.css piper-urdu.js remsy-avatar.svg; do
+            curl --location --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+              "$PREVIEW_URL/$asset" -o "$RUNNER_TEMP/preview-$asset"
+            test -s "$RUNNER_TEMP/preview-$asset" || { echo "::error::Preview asset is empty: $asset"; exit 1; }
+          done
+          grep -Fq 'const API_BASE="";' "$RUNNER_TEMP/preview-welcome.html"
+          grep -Fq 'href="/admin"' "$RUNNER_TEMP/preview-welcome.html"
+          grep -Fq 'href="/admin/customization"' "$RUNNER_TEMP/preview-workspace.html"
+
+          headers=$(curl --silent --show-error --head "$PREVIEW_URL/welcome.html")
+          for header in "x-content-type-options: nosniff" "x-frame-options: DENY" "referrer-policy: no-referrer" "cross-origin-resource-policy: same-origin"; do
+            printf '%s\\n' "$headers" | grep -Fqi "$header" || {
+              echo "::error::Preview static response is missing security header: $header"
+              exit 1
+            }
+          done
+          echo "PASS: same-origin landing/workspace/privacy pages, assets, and static security headers."
+
           status=$(curl --silent --show-error --output "$RUNNER_TEMP/preview-invalid.json" --write-out "%{http_code}" \
             --header "Content-Type: application/json" --data '{}' "$PREVIEW_URL/api/chat")
           test "$status" = "400" || { echo "::error::Preview chat validation preflight failed (HTTP $status)."; exit 1; }
