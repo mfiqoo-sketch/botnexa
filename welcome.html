@@ -2181,7 +2181,7 @@ if ("serviceWorker" in navigator) {
   html body .site > header.top .top-actions {display:none!important}
   html body .site > header.top .drawer-toggle {display:grid!important;visibility:visible!important;opacity:1!important;width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important}
 }
-html body button#launcher {display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;position:fixed!important;left:-10000px!important;bottom:auto!important;width:1px!important;height:1px!important;min-width:1px!important;min-height:1px!important}
+/* Remsy assistant launcher remains visible as the single compact silver AI control. */
 @keyframes bnFinalReveal {from{opacity:0;transform:translate3d(0,18px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 @keyframes bnFinalLogoFloat {0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 @keyframes bnFinalDotPulse {0%,100%{opacity:.72;transform:scale(.94)}50%{opacity:1;transform:scale(1.12)}}
@@ -2199,6 +2199,27 @@ html[data-motion="on"] body .reference-app:nth-child(6){animation-delay:.45s!imp
 html[data-motion="on"] body .reference-app:nth-child(7){animation-delay:.52s!important}
 html[data-motion="on"] body .reference-app:nth-child(8){animation-delay:.59s!important}
 html[data-motion="on"] body .reference-app > i {animation:bnFinalDotPulse 2.1s ease-in-out infinite!important}
+
+/* Final Remsy launcher contract: visible silver AI mark, no tile, ring, or duplicate button. */
+html body button#launcher{
+ display:grid!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+ position:fixed!important;left:auto!important;right:16px!important;bottom:16px!important;
+ width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;
+ padding:0!important;border:0!important;border-radius:50%!important;
+ color:#dce3eb!important;background:transparent!important;box-shadow:none!important;
+ overflow:visible!important;animation:remsySilverPulse 3.2s ease-in-out infinite!important;
+}
+html body button#launcher .launcher-ai-mark{
+ display:grid!important;visibility:visible!important;opacity:1!important;
+ width:42px!important;height:42px!important;border:0!important;border-radius:50%!important;
+ color:#e7edf4!important;background:radial-gradient(circle at 50% 35%,#515b67 0%,#252d37 58%,#11161d 100%)!important;
+ box-shadow:0 0 16px #cbd2dc38!important;
+}
+html body button#launcher .launcher-ai-mark svg{width:34px!important;height:34px!important;filter:drop-shadow(0 0 7px #d5dce655)!important}
+html body button#launcher .launcher-ring{display:none!important}
+html body .site > header.top .brand-icon{background:linear-gradient(145deg,#252b33,#11161c)!important;border-color:#aeb9c544!important;box-shadow:0 8px 24px #0007,0 0 18px #cbd2dc18!important}
+@keyframes remsySilverPulse{0%,100%{filter:drop-shadow(0 0 3px #cbd2dc35);transform:scale(1)}50%{filter:drop-shadow(0 0 10px #cbd2dc88);transform:scale(1.035)}}
+@media(max-width:520px){html body button#launcher{right:14px!important;bottom:14px!important;width:46px!important;height:46px!important}}
 </style>
 
 
@@ -2222,7 +2243,7 @@ html[data-motion="on"] body .reference-app > i {animation:bnFinalDotPulse 2.1s e
       forceStyle(header.querySelector(".brand-icon img"),{display:"block",visibility:"visible",opacity:"1",width:"46px",height:"46px",animation:"bnFinalLogoFloat 4.5s ease-in-out infinite"});
       forceStyle(header.querySelector(".brand-name"),{display:"block",visibility:"visible",opacity:"1"});
     }
-    forceStyle(document.getElementById("launcher"),{display:"none",visibility:"hidden",opacity:"0","pointer-events":"none"});
+
     var targets=[
       [document.querySelector(".reference-copy h1"),"bnFinalReveal .72s ease-out 0s 1 normal both"],
       [document.querySelector(".reference-copy p"),"bnFinalReveal .65s ease-out .12s 1 normal both"],
