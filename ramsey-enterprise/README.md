@@ -1,6 +1,6 @@
-# RAMSEY AI — BOTNEXA Enterprise Platform
+# Remsy AI — BOTNEXA Enterprise Platform
 
-This is the isolated Next.js application foundation for the RAMSEY AI enterprise platform.
+This is the isolated Next.js application foundation for the Remsy AI enterprise platform.
 
 ## Requirements
 
