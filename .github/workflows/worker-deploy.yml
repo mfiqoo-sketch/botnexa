@@ -3,25 +3,21 @@ name: Deploy BotNexa API Worker
 # Deployment workflow: also runs a full production smoke test whenever this workflow is revised.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "worker.js"
-      - "workers-ai-provider.js"
-      - "*.html"
-      - "*.css"
-      - "service-worker.js"
-      - "public/**"
-      - "account-security.js"
-      - "wrangler.jsonc"
-      - ".github/workflows/worker-deploy.yml"
   workflow_dispatch:
+    inputs:
+      confirm_production_deploy:
+        description: "Deploy the production botnexa-api Worker and run live smoke tests"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   deploy:
+    # Production deploys require an explicit confirmation and must run from main.
+    if: github.ref == 'refs/heads/main' && github.event.inputs.confirm_production_deploy == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
