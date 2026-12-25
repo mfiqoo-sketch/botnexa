@@ -1421,7 +1421,7 @@ export default {
       try { return await adminProfile(request, env, method); }
       catch (e) {
         console.error("Admin profile request failed:", e);
-        return json({ error: "The profile could not be processed. Please try again." }, 500);
+        return json({ error: "The profile could not be processed. Please try again." }, 503);
       }
     }
 
