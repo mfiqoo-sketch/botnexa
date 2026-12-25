@@ -1,6 +1,8 @@
 import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness } from "./account-security.js";
 import { handleAiStudioRequest } from "./ai-studio-api.js";
 
+import { runWorkersAi } from "./workers-ai-provider.js";
+
 const MODEL = "openai/gpt-4o-mini";
 const COOKIE = "bn_admin";
 const HOURS = 8;
@@ -900,7 +902,11 @@ async function adminBusinesses(request, env, method) {
 }
 
 async function chat(request, env) {
-  if (!env.OPENROUTER_API_KEY) return json({ error: "AI key is not configured." }, 500);
+  const useWorkersAi = env.AI_PROVIDER === "workers-ai";
+  if (!useWorkersAi && !env.OPENROUTER_API_KEY) return json({ error: "AI provider is not configured." }, 500);
+  if (useWorkersAi && (!env.AI || typeof env.AI.run !== "function")) {
+    return json({ error: "The free Cloud AI service is not configured yet." }, 503);
+  }
 
   // Bound request size before parsing untrusted JSON.
   const contentLength = Number(request.headers.get("Content-Length") || 0);
@@ -1083,31 +1089,41 @@ async function chat(request, env) {
 
   let response;
   try {
-    response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://mfiqoo-sketch.github.io/botnexa/",
-        "X-Title": "BotNexa"
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 420,
+    const systemPrompt = SYSTEM +
+      (globalSettings.aiLanguage === "ur" ? "\n\nReply in natural Pakistani Roman Urdu using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
+       globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
+       globalSettings.aiLanguage === "ur-en" ? "\n\nReply in a natural mix of Pakistani Roman Urdu and English, using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
+       "\n\nRespond in the language used by the customer; prefer Pakistani Urdu when the customer writes in Urdu.") +
+      (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
+      (businessContext ? "\n\n" + businessContext : "") +
+      (body.languageMode === "roman-ur" ? "\n\nRESPONSE LANGUAGE OVERRIDE: Reply in natural Pakistani Roman Urdu using Latin/English letters only. Do not use Urdu/Arabic script or Hindi/Devanagari. Keep technical terms, model numbers, and names exactly as written. Continue in Roman Urdu unless the customer explicitly requests another language." : "");
+    if (useWorkersAi) {
+      response = await runWorkersAi(env, {
+        system: systemPrompt,
+        messages: modelMessages,
         stream: body.stream === true,
-        messages: [{ role: "system", content: SYSTEM +
-          (globalSettings.aiLanguage === "ur" ? "\n\nReply in natural Pakistani Roman Urdu using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
-           globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
-           globalSettings.aiLanguage === "ur-en" ? "\n\nReply in a natural mix of Pakistani Roman Urdu and English, using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
-           "\n\nRespond in the language used by the customer; prefer Pakistani Urdu when the customer writes in Urdu.") +
-          (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
-          (businessContext ? "\n\n" + businessContext : "") +
-          (body.languageMode === "roman-ur" ? "\n\nRESPONSE LANGUAGE OVERRIDE: Reply in natural Pakistani Roman Urdu using Latin/English letters only. Do not use Urdu/Arabic script or Hindi/Devanagari. Keep technical terms, model numbers, and names exactly as written. Continue in Roman Urdu unless the customer explicitly requests another language." : "") }, ...modelMessages]
-      }),
-      signal: AbortSignal.timeout(30000)
-    });
+        maxTokens: 420
+      });
+    } else {
+      response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://mfiqoo-sketch.github.io/botnexa/",
+          "X-Title": "BotNexa"
+        },
+        body: JSON.stringify({
+          model: MODEL,
+          max_tokens: 420,
+          stream: body.stream === true,
+          messages: [{ role: "system", content: systemPrompt }, ...modelMessages]
+        }),
+        signal: AbortSignal.timeout(30000)
+      });
+    }
   } catch (error) {
-    console.error("OpenRouter connection failed:", error?.name || "NetworkError");
+    console.error((useWorkersAi ? "Workers AI" : "OpenRouter") + " connection failed:", error?.name || "NetworkError");
     const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
     return json({
       error: timedOut
@@ -1119,7 +1135,7 @@ async function chat(request, env) {
   if (!response.ok) {
     let upstreamError = {};
     try { upstreamError = await response.json(); } catch {}
-    console.error("OpenRouter request failed:", response.status, upstreamError.error?.message || "Unknown upstream error");
+    console.error((useWorkersAi ? "Workers AI" : "OpenRouter") + " request failed:", response.status, upstreamError.error?.message || "Unknown upstream error");
     return json({ error: "The AI service is temporarily unavailable. Please try again." }, 502);
   }
 
@@ -1227,11 +1243,11 @@ async function chat(request, env) {
   try {
     result = await response.json();
   } catch (error) {
-    console.error("OpenRouter returned an invalid response:", response.status);
+    console.error((useWorkersAi ? "Workers AI" : "OpenRouter") + " returned an invalid response:", response.status);
     return json({ error: "The AI service returned an unexpected response. Please try again." }, 502);
   }
   if (!response.ok) {
-    console.error("OpenRouter request failed:", response.status, result.error?.message || "Unknown upstream error");
+    console.error((useWorkersAi ? "Workers AI" : "OpenRouter") + " request failed:", response.status, result.error?.message || "Unknown upstream error");
     return json({ error: "The AI service is temporarily unavailable. Please try again." }, 502);
   }
 
