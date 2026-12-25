@@ -1056,3 +1056,42 @@ test("Worker root status reports OpenRouter only when it is configured as the pr
     ai: "OpenRouter"
   });
 });
+
+
+test("admin business profile does not report success when D1 confirms no rows were saved", async () => {
+  const cookie = await loginCookie();
+  const statements = [];
+  const db = {
+    prepare(query) {
+      const statement = {
+        query,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (query === "SELECT id FROM businesses WHERE id = ?") return { id: "biz-1" };
+          throw new Error("Unexpected profile query: " + query);
+        }
+      };
+      statements.push(statement);
+      return statement;
+    },
+    async batch(items) {
+      assert.equal(items.length, 2);
+      return [{ meta: { changes: 0 } }, { meta: { changes: 1 } }];
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "biz-1", name: "Workshop", description: "Repairs" })
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business profile could not be saved."
+  });
+  assert.equal(statements.length, 3);
+});
