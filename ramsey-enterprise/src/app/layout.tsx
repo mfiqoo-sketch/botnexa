@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RAMSEY AI — BOTNEXA Enterprise Platform",
+  title: "Remsy AI — BOTNEXA Enterprise Platform",
   description: "A secure, tenant-isolated AI assistant platform by BOTNEXA."
 };
 
