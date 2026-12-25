@@ -1198,3 +1198,40 @@ test("admin business profile returns 503 when the database binding is unavailabl
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { error: "Database binding is missing." });
 });
+
+
+test("admin business profile rejects non-string and oversized profile fields before database access", async () => {
+  const cookie = await loginCookie();
+  const limits = {
+    description: 3000,
+    services: 5000,
+    pricing: 3000,
+    faq: 5000,
+    contact: 2000,
+    instructions: 3000
+  };
+  for (const [field, limit] of Object.entries(limits)) {
+    for (const invalidValue of [42, "x".repeat(limit + 1)]) {
+      let dbCalls = 0;
+      const db = {
+        prepare() {
+          dbCalls++;
+          throw new Error("Database must not be accessed for invalid profile fields");
+        }
+      };
+      const body = { businessId: "biz-1", name: "Valid business", [field]: invalidValue };
+      const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+        method: "POST",
+        headers: {
+          Cookie: cookie,
+          Origin: "https://botnexa.test",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      }), { ...env, BOTNEXA_DB: db });
+      assert.equal(response.status, 400, field + " should reject invalid value");
+      assert.equal(dbCalls, 0, field + " should be validated before database access");
+      assert.deepEqual(await response.json(), { error: "Invalid or oversized field: " + field });
+    }
+  }
+});
