@@ -1265,3 +1265,55 @@ test("admin business profile GET reports profile-row database failures as unavai
   });
   assert.equal(reads, 2);
 });
+
+
+test("admin business profile accepts every field at its exact configured length limit", async () => {
+  const cookie = await loginCookie();
+  const limits = {
+    description: 3000,
+    services: 5000,
+    pricing: 3000,
+    faq: 5000,
+    contact: 2000,
+    instructions: 3000
+  };
+  const body = {
+    businessId: "biz-1",
+    name: "Valid business",
+    ...Object.fromEntries(Object.entries(limits).map(([field, limit]) => [field, "x".repeat(limit)]))
+  };
+  let batchStatements = [];
+  const db = {
+    prepare(query) {
+      return {
+        bind(...values) {
+          return { query, values };
+        },
+        async first() {
+          return { id: "biz-1" };
+        }
+      };
+    },
+    async batch(statements) {
+      batchStatements = statements;
+      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(body)
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { success: true, businessId: "biz-1" });
+  assert.equal(batchStatements.length, 2);
+  assert.deepEqual(batchStatements[0].values, ["Valid business", "biz-1"]);
+  assert.deepEqual(batchStatements[1].values, [
+    "biz-1",
+    ...Object.keys(limits).map(field => "x".repeat(limits[field]))
+  ]);
+});
