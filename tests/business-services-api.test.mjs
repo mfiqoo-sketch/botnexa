@@ -259,7 +259,7 @@ test("service update and deactivation queries always include both resource and t
   );
   assert.equal(update.response.status, 200);
   const updateQuery = update.db.calls.find(call => call.query.includes("UPDATE business_services SET name"));
-  assert.match(updateQuery.query, /WHERE id = \\? AND business_id = \\? AND active = 1/);
+  assert.match(updateQuery.query, /WHERE id = \? AND business_id = \? AND active = 1/);
   assert.deepEqual(updateQuery.args.slice(-2), [serviceId, businessId]);
 
   const deletion = await authenticatedRequest(
@@ -269,6 +269,6 @@ test("service update and deactivation queries always include both resource and t
   );
   assert.equal(deletion.response.status, 200);
   const deleteQuery = deletion.db.calls.find(call => call.query.includes("UPDATE business_services SET active = 0"));
-  assert.match(deleteQuery.query, /WHERE id = \\? AND business_id = \\? AND active = 1/);
+  assert.match(deleteQuery.query, /WHERE id = \? AND business_id = \? AND active = 1/);
   assert.deepEqual(deleteQuery.args.slice(-2), [serviceId, businessId]);
 });
