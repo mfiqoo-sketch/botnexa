@@ -110,15 +110,15 @@ jobs:
               await page.screenshot({ path: "landing-visual/mobile.png", fullPage: true });
               await page.locator("#drawerToggle").click();
               const drawerOpened = await page.locator("#mobileDrawer.open").count() === 1;
-              await page.locator("#drawerEmmyBtn").click();
+              await page.locator("#drawerremsyBtn").click();
               await page.waitForFunction(() => document.querySelector("#chatWindow")?.classList.contains("open"), null, { timeout: 5000 });
               data.drawerOpened = drawerOpened;
-              data.emmyOpenedFromDrawer = await page.locator("#chatWindow.open").count() === 1;
+              data.remsyOpenedFromDrawer = await page.locator("#chatWindow.open").count() === 1;
             } else {
               await page.screenshot({ path: "landing-visual/desktop.png", fullPage: true });
-              await page.locator("#openEmmyBtn").click();
+              await page.locator("#openremsyBtn").click();
               await page.waitForFunction(() => document.querySelector("#chatWindow")?.classList.contains("open"), null, { timeout: 5000 });
-              data.emmyOpenedFromHeader = await page.locator("#chatWindow.open").count() === 1;
+              data.remsyOpenedFromHeader = await page.locator("#chatWindow.open").count() === 1;
             }
             await page.close();
             return data;
@@ -144,12 +144,12 @@ jobs:
             if (result.visibleModules.length !== 8 || result.uniqueModules !== 8 || !same(result.visibleModules, expected)) {
               throw new Error(label + ": expected exactly the approved eight unique modules.");
             }
-            if (result.floatingLauncherVisible) throw new Error(label + ": duplicate floating Emmy launcher is visible.");
+            if (result.floatingLauncherVisible) throw new Error(label + ": duplicate floating Remsy launcher is visible.");
             if (!result.logoAnimations.some(a => a.state === "running")) throw new Error(label + ": logo animation is not running.");
             if (result.horizontalOverflow) throw new Error(label + ": horizontal overflow detected.");
           }
-          if (!report.desktop.emmyOpenedFromHeader) throw new Error("Desktop Emmy AI header button did not open chat.");
-          if (!report.mobile.drawerOpened || !report.mobile.emmyOpenedFromDrawer) throw new Error("Mobile navigation or Emmy AI drawer action failed.");
+          if (!report.desktop.remsyOpenedFromHeader) throw new Error("Desktop Remsy AI header button did not open chat.");
+          if (!report.mobile.drawerOpened || !report.mobile.remsyOpenedFromDrawer) throw new Error("Mobile navigation or Emmy AI drawer action failed.");
           if (errors.length) throw new Error("Browser JavaScript errors: " + errors.join(" | "));
           NODE
 
