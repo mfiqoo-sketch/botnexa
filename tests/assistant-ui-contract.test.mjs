@@ -21,6 +21,7 @@ test("Remsy identity is consistent across the customer-facing assistant UI", () 
   assert.match(html, /Remsy AI/);
   assert.match(html, /Message Remsy|I’m Remsy/);
   assert.doesNotMatch(html, /REMSY AI|Message REMSY|I’m REMSY/);
+  assert.doesNotMatch(referenceCss, /Emmy/i);
   assert.match(html, /data-wordmark="Remsy"/);
   assert.match(worker, /Remsy uses the selected profile|Remsy defaults|instructions for Remsy/);
   assert.match(voice, /Remsy Urdu mein jawab de rahi hai/);
