@@ -25,7 +25,7 @@ test("Remsy has a dedicated silver wordmark and headset avatar", () => {
   assert.doesNotMatch(html, /Modern AI Personality/);
   assert.match(html, /remsy-avatar\.svg/);
   assert.match(html, /data-wordmark="Remsy"/);
-  assert.doesNotMatch(html, /(?:remsy|rimsey|sophia)-avatar[.]svg/i);
+  assert.doesNotMatch(html, /(?:emmy|ramsey|rimsey|sophia)-avatar[.]svg/i);
   assert.match(avatar, /aria-label="Remsy/);
   assert.match(avatar, /AI assistant portrait/);
   assert.match(avatar, /stroke-width="5\.2"/);
@@ -101,9 +101,9 @@ test("PWA shell caches the current REMSY assistant assets", () => {
   assert.match(serviceWorker, /new URL\("remsy-avatar\.svg", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("welcome\.html", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
-  assert.doesNotMatch(serviceWorker, /(?:remsy|rimsey|sophia)-avatar[.]svg/i);
+  assert.doesNotMatch(serviceWorker, /(?:emmy|ramsey|rimsey|sophia)-avatar[.]svg/i);
   assert.match(publicServiceWorker, /new URL\("remsy-avatar[.]svg", APP_BASE\)/);
-  assert.doesNotMatch(publicServiceWorker, /(?:remsy|rimsey|sophia)-avatar[.]svg/i);
+  assert.doesNotMatch(publicServiceWorker, /(?:emmy|ramsey|rimsey|sophia)-avatar[.]svg/i);
 });
 
 test("Urdu-script replies use the local Urdu voice engine", () => {
