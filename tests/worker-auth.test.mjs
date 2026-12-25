@@ -1135,3 +1135,20 @@ test("admin business profile returns 404 and skips writes when the business does
   assert.equal(statements.length, 1);
   assert.equal(batchCalls, 0);
 });
+
+
+test("admin business profile reports database read failures as unavailable", async () => {
+  const cookie = await loginCookie();
+  const db = {
+    prepare() {
+      return { async first() { throw new Error("simulated profile read failure"); } };
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    headers: { Cookie: cookie }
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "The profile could not be processed. Please try again."
+  });
+});
