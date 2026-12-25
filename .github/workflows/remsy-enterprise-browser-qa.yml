@@ -1,0 +1,81 @@
+name: Remsy Enterprise browser QA
+
+on:
+  push:
+    branches:
+      - ramsey-ai-foundation
+    paths:
+      - "ramsey-enterprise/**"
+      - ".github/workflows/remsy-enterprise-browser-qa.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "ramsey-enterprise/**"
+      - ".github/workflows/remsy-enterprise-browser-qa.yml"
+
+jobs:
+  enterprise-browser-qa:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: remsy_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d remsy_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: ramsey-enterprise
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/remsy_ci?schema=public
+      AUTH_SECRET: ci-only-auth-secret-with-more-than-32-bytes
+      SEED_TENANT_SLUG: remsy-ci
+      SEED_TENANT_NAME: Remsy Browser QA
+      SEED_ADMIN_EMAIL: owner@remsy-ci.example
+      SEED_ADMIN_PASSWORD: ci-only-password-12345
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: ramsey-enterprise/package.json
+      - name: Install application dependencies
+        run: npm install
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Prepare isolated CI database
+        run: |
+          npx prisma migrate deploy
+          npm run db:seed
+      - name: Start local Enterprise application
+        run: |
+          npm run dev -- --hostname 127.0.0.1 > /tmp/remsy-enterprise.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:3000/login > /dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/remsy-enterprise.log
+          exit 1
+      - name: Test Enterprise login, dashboard, modules and mobile layout
+        run: node tests/browser-qa.mjs
+      - name: Upload Enterprise browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: remsy-enterprise-browser-qa
+          path: artifacts/
+          if-no-files-found: warn
