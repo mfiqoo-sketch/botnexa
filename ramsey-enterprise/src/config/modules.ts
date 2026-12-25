@@ -16,7 +16,7 @@ export const RAMSEY_MODULES: RamseyModule[] = [
   { id: 5, slug: "support", name: "Support Intelligence", shortDesc: "Inquiry triage and human handover.", status: "LIVE" },
   { id: 6, slug: "language", name: "Language", shortDesc: "English and Roman Urdu language behavior.", status: "LIVE" },
   { id: 7, slug: "personality", name: "Personality", shortDesc: "Tone, response length, and instructions.", status: "LIVE" },
-  { id: 8, slug: "studio", name: "RAMSEY AI Studio", shortDesc: "Assistant configuration and publishing.", status: "LIVE" },
+  { id: 8, slug: "studio", name: "REMSY AI Studio", shortDesc: "Assistant configuration and publishing.", status: "LIVE" },
   { id: 9, slug: "security", name: "Security", shortDesc: "Tenant isolation, access, and audit controls.", status: "LIVE" },
   { id: 10, slug: "analytics", name: "Analytics", shortDesc: "Conversation insights and performance.", status: "LIVE" },
   { id: 11, slug: "embed", name: "Website Integration", shortDesc: "Website widget and domain configuration.", status: "LIVE" },
