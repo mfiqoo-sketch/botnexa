@@ -327,3 +327,13 @@ No provider has been selected or configured. Do not select one without user appr
 - The preview D1 schema has **not** been applied yet. Follow `PREVIEW-DATABASE-SETUP.md` only against `botnexa-preview-db`; never run these migrations against production. Do not run `account-foundation-migration.sql`.
 - Live Workers AI inference, D1 persistence, end-to-end streaming, English/Roman Urdu quality, and physical Android Chrome/desktop UI checks remain unverified.
 - No PR merge, production deployment, dedicated Preview Worker deployment, production D1 migration, paid-service activation, or secret change has been performed. Preserve all manual approval gates.
+
+
+## Same-origin account hosting audit — 2026-12-26
+
+- Rechecked `AUTH_CLOUD_WORKSPACE_DEPLOYMENT_PLAN.md`, `ACCOUNT_AUTH_RELEASE_CONTRACT.md`, `worker.js`, `wrangler.jsonc`, `wrangler.preview.jsonc`, and the deployed-asset source tree.
+- The cross-site account-cookie concern is a known release blocker, not a newly discovered runtime failure: the public GitHub Pages site and the `workers.dev` API are different sites; `bn_account` is intentionally `Secure; HttpOnly; SameSite=Strict`; credentialed cross-site access is not enabled. Do not weaken the cookie or enable credentialed wildcard CORS.
+- Important correction to the proposed no-purchase same-origin staging path: Wrangler already declares an `ASSETS` binding for `./public`, but this alone does not make the actual BotNexa app same-origin. `public/index.html` currently redirects to GitHub Pages, the main Worker `GET /` handler returns JSON, and the Worker fetch handler has no `env.ASSETS.fetch(request)` fallback. Therefore the documented static-asset staging path is **not implemented end-to-end** and must not be described as ready.
+- The `/account/*` release gate remains default-off unless `ACCOUNT_AUTH_ENABLED === "true"`; account D1 migration, registration/login/email flows, and production enablement remain gated. Preserve `SameSite=Strict` and the default-off release gate.
+- Safe next implementation phase: design and test a deliberate same-origin frontend serving path (correct app entry and asset paths, Worker routing/fallback, cache and security headers, SPA fallback only where appropriate, and preview smoke coverage) before any account activation. Keep GitHub Pages as fallback until the same-origin app is verified end-to-end.
+- No production configuration, secret, D1 schema, deployment, merge, or account-auth enablement was changed during this audit.
