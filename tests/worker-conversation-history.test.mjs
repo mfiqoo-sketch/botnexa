@@ -247,7 +247,7 @@ test("unknown JSON provider packets emit an error and are never persisted as a c
   };
   const providerStream = new ReadableStream({
     start(controller) {
-      controller.enqueue(new TextEncoder().encode('data: {"unexpected":"shape"}\\n\\ndata: [DONE]\\n\\n'));
+      controller.enqueue(new TextEncoder().encode('data: {"unexpected":"shape"}\n\ndata: [DONE]\n\n'));
       controller.close();
     }
   });
@@ -257,9 +257,9 @@ test("unknown JSON provider packets emit an error and are never persisted as a c
     messages: [{ role: "user", content: "Please help" }]
   }), baseEnv(db, async () => providerStream));
 
-  const events = (await response.text()).split("\\n\\n")
+  const events = (await response.text()).split("\n\n")
     .filter(Boolean)
-    .map(block => JSON.parse(block.replace(/^data:\\s*/, "")));
+    .map(block => JSON.parse(block.replace(/^data:\s*/, "")));
   assert.equal(batchCalls, 0);
   assert.ok(events.some(event => event.type === "error"));
   assert.equal(events.some(event => event.type === "done"), false);
