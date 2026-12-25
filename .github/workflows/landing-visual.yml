@@ -2,7 +2,7 @@ name: BotNexa landing page browser QA
 
 on:
   push:
-    branches: [main]
+    branches: [main, ramsey-ai-foundation]
     paths:
       - "welcome.html"
       - "workspace.html"
