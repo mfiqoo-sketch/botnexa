@@ -39,3 +39,13 @@ Before large-scale retrieval, implement embedding generation and migrate to pgve
 
 ## Not yet implemented
 Domain-bound embed tokens, anonymous embed sessions, pgvector migration, semantic retrieval, knowledge ingestion and indexing pipeline, retention jobs, operational backup/restore, and end-to-end authentication/chat tests. Login, signed session cookies, workspace authorization, logout, environment-driven tenant bootstrap, a shared Upstash login rate limiter, and the initial authenticated tenant-scoped chat API are implemented in the application branch. Production login is deliberately fail-closed unless Upstash Redis is configured. No production migration or deployment has been performed.
+
+
+## Website embed security baseline
+
+- `POST /api/ramsey/embed/token` requires an authenticated OWNER/ADMIN session and issues a ten-minute HMAC-signed token bound to the requested website hostname.
+- The requested hostname must already exist in the tenant's `allowedDomains` list. Store hostnames in normalized form (for example, `shop.example.com`), without paths or wildcard entries.
+- `POST /api/ramsey/embed/chat` requires the signed token in the Bearer authorization header and an exact matching browser Origin. It rechecks token expiry, domain binding, current tenant status, and the live tenant domain allowlist on every request.
+- Tenant identity is read only from the verified token, never from an untrusted request body. Website embed chat cannot access workspace-only future modules.
+- The current embed endpoint creates a new conversation for each message. Visitor continuity, per-visitor rate limits, abuse controls, and a browser-ready embed loader remain follow-up work.
+- Tokens are short-lived bearer credentials: serve them only over HTTPS, do not expose them in URLs, logs, or public source code, and refresh them from a trusted integration.
