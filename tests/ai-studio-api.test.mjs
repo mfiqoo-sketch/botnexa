@@ -73,6 +73,9 @@ async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = []
       const statement = {
         bind(...args) { values = args; return statement; },
         async first() {
+          if (failReads && (sql.includes("FROM ai_clones") || sql.includes("FROM ai_knowledge_sources"))) {
+            throw new Error("simulated D1 read failure");
+          }
           if (sql.includes("FROM account_sessions s JOIN users u")) {
             assert.equal(values[0], tokenHash, "session lookup must use only the token digest");
             return {
@@ -93,6 +96,9 @@ async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = []
           return null;
         },
         async all() {
+          if (failReads && (sql.includes("FROM ai_clones") || sql.includes("FROM ai_knowledge_sources"))) {
+            throw new Error("simulated D1 read failure");
+          }
           if (sql.includes("FROM ai_clones WHERE business_id = ? ORDER BY")) {
             return { results: state.clones.filter(row => row.business_id === values[0]) };
           }
@@ -103,6 +109,7 @@ async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = []
         },
         async run() {
           state.runs.push({ sql, values });
+          if (failRun) throw new Error("simulated D1 run failure");
           if (sql.startsWith("DELETE FROM ai_clones")) {
             const before = state.clones.length;
             state.clones = state.clones.filter(row => !(row.business_id === values[0] && row.id === values[1]));
@@ -309,7 +316,10 @@ test("AI Studio update returns not found when its tenant-scoped update changes n
 });
 
 test("AI Studio delete returns controlled 503 when D1 delete fails", async () => {
-  const { db, cookie } = await authenticatedDb({ failRun: true });
+  const { db, cookie } = await authenticatedDb({
+    failRun: true,
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy" }]
+  });
   const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
     method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
   }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
