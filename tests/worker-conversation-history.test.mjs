@@ -210,3 +210,6 @@ test("streaming business chat emits an error and never a done event when D1 pers
   assert.equal(events.some(event => event.type === "done"), false);
 });
 
+test("malformed non-empty AI stream events fail closed instead of being silently skipped", () => {
+  assert.match(source, /catch \{\s*throw new Error\("Malformed AI stream event"\);\s*\}/);
+});
