@@ -110,7 +110,7 @@ test("Worker-hosted frontend stays synchronized with canonical source files", ()
   assert.equal(read("public/workspace.html"), workspace, "Worker workspace has drifted from workspace.html");
 
   const serviceWorker = read("service-worker.js")
-    .replace('const CACHE_NAME = "botnexa-shell-v23";', 'const CACHE_NAME = "botnexa-shell-v24";')
+    .replace('const CACHE_NAME = "botnexa-shell-v23";', 'const CACHE_NAME = "botnexa-shell-v25";')
     .replace('  new URL("premium-ui.css?v=3", APP_BASE).href,', '  new URL("premium-ui.css?v=3", APP_BASE).href,\n  new URL("premium-ui.css?v=16", APP_BASE).href,\n  new URL("red-neon-workspace.css?v=4", APP_BASE).href,')
     .replace('  new URL("welcome.html", APP_BASE).href,', '  new URL("welcome.html", APP_BASE).href,\n  new URL("privacy.html", APP_BASE).href,');
   assert.equal(read("public/service-worker.js"), serviceWorker, "Worker service worker has drifted from service-worker.js");
@@ -154,4 +154,14 @@ test("Preview root content-type check strips only carriage returns", () => {
   const workflow = read(".github/workflows/worker-preview-deploy.yml");
   assert.ok(workflow.includes(String.raw`tr -d '\r'`));
   assert.ok(!workflow.includes(String.raw`tr -d '\\r'`));
+});
+
+test("Service workers never cache authenticated Admin or Account navigations", () => {
+  for (const path of ["service-worker.js", "public/service-worker.js"]) {
+    const source = read(path);
+    assert.ok(source.includes('const CACHE_NAME = "botnexa-shell-v25";'));
+    assert.ok(source.includes("/^\\/(?:admin|account)(?:\\/|$)/.test(url.pathname)"));
+    assert.ok(source.includes('fetch(new Request(request, { cache: "no-store" }))'));
+    assert.ok(source.indexOf("Never cache authenticated Admin or Account navigations") < source.indexOf('if (request.mode === "navigate")'));
+  }
 });
