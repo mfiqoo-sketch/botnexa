@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_WORKERS_AI_MODEL,
   buildWorkersAiMessages,
-  runWorkersAi
+  runWorkersAi,
+  normalizeWorkersAiStream
 } from "../workers-ai-provider.js";
 
 test("Workers AI defaults to the free-plan compatible GLM 4.7 Flash model", () => {
@@ -78,4 +79,19 @@ test("Workers AI fails closed when its binding is missing", async () => {
 test("Workers AI rejects a missing system prompt or empty history", () => {
   assert.throws(() => buildWorkersAiMessages("", [{ role: "user", content: "Hi" }]), /system prompt/);
   assert.throws(() => buildWorkersAiMessages("System", []), /conversation message/);
+});
+
+test("native Workers AI response stream is normalized to the existing OpenAI SSE packet shape", async () => {
+  const source = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('data: {"response":"Hello "}\\n\\n'));
+      controller.enqueue(new TextEncoder().encode('data: {"response":"there"}\\n\\n'));
+      controller.close();
+    }
+  });
+  const normalized = normalizeWorkersAiStream(source);
+  const output = await new Response(normalized).text();
+  assert.match(output, /"content":"Hello "/);
+  assert.match(output, /"content":"there"/);
+  assert.match(output, /data: \\[DONE\\]/);
 });
