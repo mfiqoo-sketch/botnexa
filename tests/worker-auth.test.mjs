@@ -987,3 +987,29 @@ test("account and tenant cloud routes remain disabled unless explicitly enabled"
   }
   assert.equal(databaseCalls, 0);
 });
+
+test("Worker root status reports the configured Cloudflare Workers AI provider", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/"), {
+    ...env,
+    AI_PROVIDER: "workers-ai"
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    name: "BotNexa",
+    status: "online",
+    ai: "Cloudflare Workers AI"
+  });
+});
+
+test("Worker root status reports OpenRouter only when it is configured as the provider", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/"), {
+    ...env,
+    AI_PROVIDER: "openrouter"
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    name: "BotNexa",
+    status: "online",
+    ai: "OpenRouter"
+  });
+});
