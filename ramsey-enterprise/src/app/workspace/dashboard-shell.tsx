@@ -43,7 +43,7 @@ export default function WorkspaceDashboard() {
         </div>
       </aside>
 
-      <div className="h-[calc(100dvh-62px)] min-w-0 flex-1 overflow-y-auto pb-6 lg:h-auto lg:overflow-visible lg:pb-8">
+      <div className="h-[calc(100dvh-62px)] min-w-0 flex-1 overflow-y-auto pb-24 lg:h-auto lg:overflow-visible lg:pb-8">
         <header className="flex min-h-[76px] items-center justify-between border-b border-white/[0.09] px-5 sm:px-8">
           <div>
             <p className="text-[10px] tracking-[0.16em] text-[#9AA5B4]">BOTNEXA / WORKSPACE</p>
