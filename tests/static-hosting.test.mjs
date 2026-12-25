@@ -165,3 +165,13 @@ test("Service workers never cache authenticated Admin or Account navigations", (
     assert.ok(source.indexOf("Never cache authenticated Admin or Account navigations") < source.indexOf('if (request.mode === "navigate")'));
   }
 });
+
+test("Remsy launcher uses a compact silver icon without a decorative ring or blue brand tile", () => {
+  for (const path of ["welcome.html", "public/welcome.html"]) {
+    const html = read(path);
+    assert.ok(html.includes("color:#dce3eb;background:transparent;box-shadow:none"));
+    assert.ok(html.includes(".launcher-ring{display:none}"));
+    assert.ok(html.includes("filter:drop-shadow(0 0 7px #cbd2dc55)"));
+    assert.doesNotMatch(html, /background:#0b1428;border:1px solid #45638f/);
+  }
+});
