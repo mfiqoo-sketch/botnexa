@@ -1305,9 +1305,9 @@ html[data-motion="on"] body .reference-app>i{animation:bnHardPulse 2.2s ease-in-
  <header class="top">
 <div class="brand"><div class="brand-icon sd-brand" aria-label="BotNexa logo"><img src="./icon.svg" alt="BOTNEXA"><i></i></div><div><div class="brand-name">BOTNEXA</div></div></div>
 <nav class="top-nav reference-nav" aria-label="Main navigation"><a class="active" href="#dashboard">Home</a><a href="#features">About</a><a href="#business">Contact</a></nav>
-<div class="top-actions"><button class="reference-button" id="installAppBtn" type="button">Install App</button><button class="reference-button emmy-button" id="openEmmyBtn" type="button">Remsy AI</button></div>
+<div class="top-actions"><button class="reference-button" id="installAppBtn" type="button">Install App</button><button class="reference-button remsy-button" id="openremsyBtn" type="button">Remsy AI</button></div>
 <button class="drawer-toggle" id="drawerToggle" type="button" aria-expanded="false" aria-controls="mobileDrawer" aria-label="Open navigation">=</button></header>
-<nav class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation" aria-hidden="true"><a href="#dashboard">Home</a><a href="#features">About</a><a href="#business">Contact</a><button id="drawerInstallBtn" type="button">Install App</button><button id="drawerEmmyBtn" type="button">Remsy AI</button></nav>
+<nav class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation" aria-hidden="true"><a href="#dashboard">Home</a><a href="#features">About</a><a href="#business">Contact</a><button id="drawerInstallBtn" type="button">Install App</button><button id="drawerremsyBtn" type="button">Remsy AI</button></nav>
  <section class="appearance-panel" id="appearancePanel" aria-label="Appearance settings" hidden>
   <h2 class="appearance-title">Quick appearance settings</h2>
   <p class="appearance-copy">Make BotNexa comfortable to use. These preferences are saved on this device.</p>
@@ -1317,7 +1317,7 @@ html[data-motion="on"] body .reference-app>i{animation:bnHardPulse 2.2s ease-in-
  </section>
 
  <main class="reference-home" id="dashboard">
-<section class="reference-hero"><div class="reference-copy"><h1>Intelligence<span>.</span><br>Automated<span class="crimson">.</span></h1><p>Your AI assistant workspace — precise, autonomous, and effortlessly orchestrated.</p><div class="mobile-hero-actions mobile-only"><button class="reference-button" id="mobileInstallBtn" type="button">Install App</button><button class="reference-button emmy-button" id="mobileEmmyBtn" type="button">Remsy AI</button></div><p id="installStatus" class="install-status" aria-live="polite"></p></div><div class="reference-emblem" aria-label="BOTNEXA metallic BN emblem"><img src="./icon.svg" alt=""></div></section>
+<section class="reference-hero"><div class="reference-copy"><h1>Intelligence<span>.</span><br>Automated<span class="crimson">.</span></h1><p>Your AI assistant workspace — precise, autonomous, and effortlessly orchestrated.</p><div class="mobile-hero-actions mobile-only"><button class="reference-button" id="mobileInstallBtn" type="button">Install App</button><button class="reference-button remsy-button" id="mobileremsyBtn" type="button">Remsy AI</button></div><p id="installStatus" class="install-status" aria-live="polite"></p></div><div class="reference-emblem" aria-label="BOTNEXA metallic BN emblem"><img src="./icon.svg" alt=""></div></section>
 <section class="reference-apps" aria-labelledby="apps-title"><h2 id="apps-title">Workspace apps</h2><div class="reference-app-grid">
 <a class="reference-app" href="./workspace.html#customers" data-module="customers"><span class="app-glyph"><svg viewBox="0 0 24 24"><path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM22 20v-1.5a4 4 0 0 0-3-3.87M16 2.13a4 4 0 0 1 0 7.75"/></svg></span><i></i><span class="app-name">Customers</span></a>
 <a class="reference-app" href="./workspace.html#orders" data-module="orders"><span class="app-glyph"><svg viewBox="0 0 24 24"><path d="M3 3h2l2.2 12.2a2 2 0 0 0 2 1.8h8.9a2 2 0 0 0 1.9-1.4L22 8H6M9 21h.01M18 21h.01"/></svg></span><i></i><span class="app-name">Orders</span></a>
@@ -1490,7 +1490,7 @@ applyGlobalSiteSettings();
 // Offer the native install prompt where the browser supports it.
 const installAppBtn=document.getElementById("installAppBtn");
 const mobileInstallBtn=document.getElementById("mobileInstallBtn");
-const mobileEmmyBtn=document.getElementById("mobileEmmyBtn");
+const mobileremsyBtn=document.getElementById("mobileremsyBtn");
 const installStatus=document.getElementById("installStatus");
 let pendingInstallPrompt=null;
 const isStandalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
@@ -1527,7 +1527,7 @@ if(installAppBtn){
  }
 }
 mobileInstallBtn?.addEventListener("click",()=>installAppBtn?.click());
-mobileEmmyBtn?.addEventListener("click",()=>document.getElementById("launcher")?.click());
+mobileremsyBtn?.addEventListener("click",()=>document.getElementById("launcher")?.click());
 const dashboardSearch=document.getElementById("dashboardSearch");
 const searchableModules=[...document.querySelectorAll("[data-search-item]")];
 function filterWorkspace(query){
@@ -2069,7 +2069,7 @@ if ("serviceWorker" in navigator) {
  navigator.serviceWorker.register("./service-worker.js", {scope:"./",updateViaCache:"none"}).then(registration=>registration.update()).catch(()=>{});
 }
 </script>
-<script>(()=>{const $=id=>document.getElementById(id),t=$("drawerToggle"),d=$("mobileDrawer"),launcher=$("launcher");const close=()=>{d?.classList.remove("open");d?.setAttribute("aria-hidden","true");t?.setAttribute("aria-expanded","false");t?.setAttribute("aria-label","Open navigation")};t?.addEventListener("click",()=>{const opened=d.classList.toggle("open");d.setAttribute("aria-hidden",String(!opened));t.setAttribute("aria-expanded",String(opened));t.setAttribute("aria-label",opened?"Close navigation":"Open navigation")});d?.querySelectorAll("a").forEach(a=>a.addEventListener("click",close));document.addEventListener("click",e=>{if(d?.classList.contains("open")&&!d.contains(e.target)&&!t?.contains(e.target))close()});document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});$("drawerInstallBtn")?.addEventListener("click",()=>{close();$("installAppBtn")?.click()});const emmy=()=>{close();launcher?.click()};$("openEmmyBtn")?.addEventListener("click",emmy);$("drawerEmmyBtn")?.addEventListener("click",emmy);})();</script>
+<script>(()=>{const $=id=>document.getElementById(id),t=$("drawerToggle"),d=$("mobileDrawer"),launcher=$("launcher");const close=()=>{d?.classList.remove("open");d?.setAttribute("aria-hidden","true");t?.setAttribute("aria-expanded","false");t?.setAttribute("aria-label","Open navigation")};t?.addEventListener("click",()=>{const opened=d.classList.toggle("open");d.setAttribute("aria-hidden",String(!opened));t.setAttribute("aria-expanded",String(opened));t.setAttribute("aria-label",opened?"Close navigation":"Open navigation")});d?.querySelectorAll("a").forEach(a=>a.addEventListener("click",close));document.addEventListener("click",e=>{if(d?.classList.contains("open")&&!d.contains(e.target)&&!t?.contains(e.target))close()});document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});$("drawerInstallBtn")?.addEventListener("click",()=>{close();$("installAppBtn")?.click()});const remsy=()=>{close();launcher?.click()};$("openremsyBtn")?.addEventListener("click",remsy);$("drawerremsyBtn")?.addEventListener("click",remsy);})();</script>
 <style id="botnexa-desktop-header-restore">
 /* Restore the real landing-page header on desktop too; legacy dashboard CSS hid it globally. */
 @media screen and (min-width:761px){
