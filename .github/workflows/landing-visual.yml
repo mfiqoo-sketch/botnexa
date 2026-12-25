@@ -10,7 +10,13 @@ on:
       - "reference-redesign.css"
       - "premium-ui.css"
       - "icon.svg"
-      - "service-worker.js"
+      - ".github/workflows/landing-visual.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "workspace.html"
+      - "premium-ui.css"
+      - "icon.svg"
       - ".github/workflows/landing-visual.yml"
   workflow_dispatch:
 
@@ -176,35 +182,44 @@ jobs:
           await browser.close();
           NODE
 
-      - name: Test all workspace modules and theme on desktop and mobile
+      - name: Test eight primary modules, four Quick Access tools and theme on desktop and mobile
         run: |
           node --input-type=module <<'NODE'
           import { chromium } from "playwright";
           const browser = await chromium.launch({ headless: true });
-          const expected = ["customers","orders","finance","inventory","ai-studio","profile","projects","file-analysis","services","settings"];
+          const expectedPrimary = ["customers","orders","finance","inventory","ai-studio","profile","projects","services"];
+          const expectedQuick = ["file-analysis","settings","support"];
           const results = [];
           for (const viewport of [{width:1440,height:1000},{width:390,height:844}]) {
             const page = await browser.newPage({viewport,isMobile:viewport.width<600,hasTouch:viewport.width<600});
             const errors = [];
-            page.on("pageerror",e=>errors.push(e.message));
+            page.on("pageerror",error=>errors.push(error.message));
             await page.goto("http://127.0.0.1:4173/workspace.html?qa=modules",{waitUntil:"networkidle",timeout:60000});
             await page.waitForSelector("#themeModeToggle");
-            const visible = await page.locator("#page-overview .bnx-reference-apps [data-go]:visible").evaluateAll(nodes=>nodes.map(n=>n.dataset.go));
-            if (visible.length!==10 || expected.some(id=>!visible.includes(id))) throw new Error("Expected ten visible modules at "+viewport.width+"px: "+visible.join(","));
+            const primary = await page.locator("#page-overview .bnx-reference-apps [data-go]:visible").evaluateAll(nodes=>nodes.map(n=>n.dataset.go));
+            const quick = await page.locator("#page-overview .bnx-quick-access-grid [data-go]:visible").evaluateAll(nodes=>nodes.map(n=>n.dataset.go));
+            const privacyVisible = await page.locator("#page-overview .bnx-quick-access-grid .privacy-tile:visible").count()===1;
+            if(primary.length!==8 || expectedPrimary.some(id=>!primary.includes(id))) throw new Error("Expected eight primary modules at "+viewport.width+"px: "+primary.join(","));
+            if(quick.length!==3 || expectedQuick.some(id=>!quick.includes(id)) || !privacyVisible) throw new Error("Expected three Quick Access modules plus Privacy at "+viewport.width+"px: "+quick.join(","));
+            if((await page.locator("#page-overview .bnx-quick-access-heading").textContent()).trim().toUpperCase()!=="QUICK ACCESS") throw new Error("Quick Access section heading is missing.");
             await page.locator("#themeModeToggle").click();
-            const theme = await page.locator("html").getAttribute("data-bnx-theme");
-            if(theme!=="light") throw new Error("Light theme did not activate at "+viewport.width+"px");
+            if(await page.locator("html").getAttribute("data-bnx-theme")!=="light") throw new Error("Light theme did not activate at "+viewport.width+"px");
             await page.locator("#themeModeToggle").click();
             if(await page.locator("html").getAttribute("data-bnx-theme")!=="dark") throw new Error("Dark theme did not restore");
-            for(const id of expected){
-              await page.locator('#page-overview .bnx-reference-apps [data-go="'+id+'"]').click();
+            for(const id of [...expectedPrimary,...expectedQuick]){
+              await page.locator('#page-overview [data-go="'+id+'"]').click();
               await page.waitForFunction(id=>document.querySelectorAll(".panel.active").length===1&&document.querySelector("#page-"+id)?.classList.contains("active"),id,{timeout:5000});
               if(!(await page.locator("#workspaceHomeBack").isVisible())) throw new Error("Home/back control disappeared on "+id);
               await page.locator("#workspaceHomeBack").click();
               await page.waitForFunction(()=>document.querySelector("#page-overview")?.classList.contains("active"),null,{timeout:5000});
             }
+            await page.locator("#page-overview .privacy-tile").click();
+            await page.waitForURL("**/privacy.html",{timeout:10000});
+            await page.waitForSelector("main h1");
+            const privacyHeading=await page.locator("main h1").textContent();
+            if(!privacyHeading.toLowerCase().includes("privacy")) throw new Error("Privacy quick access did not open the privacy page.");
             if(errors.length) throw new Error("Workspace JS errors: "+errors.join(" | "));
-            results.push({viewport:viewport.width+"x"+viewport.height,visibleModules:visible,allTenModulesOpenAndReturn:true,themeToggle:true,errors});
+            results.push({viewport:viewport.width+"x"+viewport.height,primary,quick,privacyVisible,allElevenModulesOpenAndReturn:true,privacyClickThrough:true,themeToggle:true,errors});
             await page.close();
           }
           console.log(JSON.stringify(results,null,2));
