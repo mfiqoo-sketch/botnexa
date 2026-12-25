@@ -368,3 +368,15 @@ No provider has been selected or configured. Do not select one without user appr
 - The first parity-test run (#1324) correctly exposed a test-fixture escaping mistake: newline markers in the test were double-escaped, so the canonical landing-page preconnect lines were not normalized. Corrected the test fixture; no application asset change was needed for that failure.
 - GitHub Actions validation **#1325** passed for exact head `dbbc0d387bb69a10cc6e7947557a6480048d07c4`: 21 successful steps, zero failures. This validates the new parity regression test alongside the full existing suite.
 - Same-origin hosting remains branch-only and not runtime-tested. Dedicated Preview Worker deployment still requires explicit user approval. No D1 migration, account-auth enablement, merge, production deployment, or public URL switch was performed.
+
+
+
+## Expanded isolated Preview smoke checks — 2026-12-26
+
+- Expanded `.github/workflows/worker-preview-deploy.yml` so the manual, explicitly confirmed isolated Preview deployment now checks the same-origin landing page, workspace, privacy page, manifest, service worker, icon, CSS files, voice helper, and Remsy avatar after deployment.
+- The smoke test checks that the served landing page uses an empty same-origin API base and that landing/workspace admin links are relative. It also verifies the static response's MIME-sniffing, frame, referrer, and same-origin resource headers.
+- Added a Preview `/api/health` check that verifies the isolated Preview D1 binding can execute `SELECT 1` before AI request/stream smoke tests. This is a connectivity check only; it does not apply schema or create business conversations.
+- Added regression tests to ensure the manual workflow retains those asset/header/D1 checks.
+- CI #1328–#1331 exposed a test assertion that incorrectly expected each asset URL to be expanded literally, even though the workflow intentionally loops over an asset list. The test now checks the listed asset names in the loop. No application runtime behavior was changed by that correction.
+- GitHub Actions validation **#1332** passed for exact head `e204b38e32645397c5a38b5b820cb7ecf5db2823`: 21 successful steps, zero failures.
+- The workflow remains manual-only, restricted to `botnexa-remsy-identity-full-audit`, and requires `confirm_preview_deploy=true`. It has **not** been triggered. No Preview deployment, D1 schema migration, account-auth enablement, merge, or production deployment has occurred.
