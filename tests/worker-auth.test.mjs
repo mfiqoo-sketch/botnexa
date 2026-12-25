@@ -1095,3 +1095,43 @@ test("admin business profile does not report success when D1 confirms no rows we
   });
   assert.equal(statements.length, 3);
 });
+
+
+test("admin business profile returns 404 and skips writes when the business does not exist", async () => {
+  const cookie = await loginCookie();
+  const statements = [];
+  let batchCalls = 0;
+  const db = {
+    prepare(query) {
+      const statement = {
+        query,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          assert.equal(query, "SELECT id FROM businesses WHERE id = ?");
+          assert.deepEqual(this.values, ["missing-business"]);
+          return null;
+        }
+      };
+      statements.push(statement);
+      return statement;
+    },
+    async batch() {
+      batchCalls++;
+      throw new Error("batch must not run for a missing business");
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "missing-business", name: "Workshop" })
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Business not found." });
+  assert.equal(statements.length, 1);
+  assert.equal(batchCalls, 0);
+});
