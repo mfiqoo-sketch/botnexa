@@ -8,7 +8,7 @@ test("Worker static homepage opens the real BotNexa landing page on the same ori
   const html = read("public/index.html");
   assert.ok(html.includes('const destination = "./welcome.html" + window.location.search + window.location.hash;'));
   assert.match(html, /window\.location\.replace\(destination\);/);
-  assert.doesNotMatch(html, /mfiqoo-sketch\.github\.io\/botnexa/);
+  assert.ok(html.includes('href="https://mfiqoo-sketch.github.io/botnexa/"'));
   assert.doesNotMatch(html, /<meta http-equiv="refresh"/);
 });
 
