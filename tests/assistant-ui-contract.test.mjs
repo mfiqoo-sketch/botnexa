@@ -15,6 +15,7 @@ const enterpriseLogin = fs.readFileSync("ramsey-enterprise/src/app/login/page.ts
 const enterpriseEmbedChat = fs.readFileSync("ramsey-enterprise/src/app/api/ramsey/embed/chat/route.ts", "utf8");
 const enterpriseModules = fs.readFileSync("ramsey-enterprise/src/config/modules.ts", "utf8");
 const enterpriseKnowledgeIndex = fs.readFileSync("ramsey-enterprise/src/app/api/ramsey/knowledge/[id]/index/route.ts", "utf8");
+const enterpriseKnowledgeManager = fs.readFileSync("ramsey-enterprise/src/app/workspace/knowledge-manager.tsx", "utf8");
 
 test("Remsy identity is consistent across the customer-facing assistant UI", () => {
   assert.match(html, /Remsy AI/);
@@ -298,4 +299,7 @@ test("BOTNEXA enterprise surfaces use the locked Remsy assistant identity", () =
   assert.match(enterpriseModules, /export const REMSY_MODULES: RemsyModule\[\]/);
   assert.match(enterpriseKnowledgeIndex, /unavailable to Remsy until indexing succeeds/);
   assert.doesNotMatch(enterpriseKnowledgeIndex, /RAMSEY|Emmy/i);
+  assert.match(enterpriseKnowledgeManager, /Remsy can use it/);
+  assert.match(enterpriseKnowledgeManager, /Add trusted business information for Remsy/);
+  assert.doesNotMatch(enterpriseKnowledgeManager, /RAMSEY|Emmy/i);
 });
