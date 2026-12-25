@@ -128,7 +128,7 @@ jobs:
             echo "::error::Chat API preflight failed. Expected validation response HTTP 400; received HTTP $chat_status."
             exit 1
           fi
-          echo "PASS: chat API is live, AI key is configured, and invalid input was rejected before any paid AI request."
+          echo "PASS: chat API is live and invalid input was rejected before any AI provider request."
 
           # A single short, stateless request verifies a real provider round-trip.
           # It deliberately omits businessId so no customer conversation is written to D1.
@@ -140,7 +140,7 @@ jobs:
             jq -c '{error}' "$RUNNER_TEMP/worker-live-chat.json" || true
             exit 1
           fi
-          echo "PASS: live OpenRouter request returned a non-empty AI reply."
+          echo "PASS: configured live AI provider returned a non-empty reply."
 
           admin_page_status=$(curl --silent --show-error --output "$RUNNER_TEMP/worker-admin.html" --write-out "%{http_code}" "$WORKER_URL/admin")
           if [ "$admin_page_status" != "200" ] || ! grep -q 'name="username"' "$RUNNER_TEMP/worker-admin.html" || ! grep -q 'name="password"' "$RUNNER_TEMP/worker-admin.html"; then
