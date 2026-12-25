@@ -98,8 +98,8 @@ test("Worker-hosted frontend stays synchronized with canonical source files", ()
   }
 
   const landing = read("welcome.html")
-    .replace('<link rel="preconnect" href="https://botnexa-api.mfiqoo.workers.dev" crossorigin>\\n', "")
-    .replace('<link rel="dns-prefetch" href="//botnexa-api.mfiqoo.workers.dev">\\n', "")
+    .replace('<link rel="preconnect" href="https://botnexa-api.mfiqoo.workers.dev" crossorigin>\n', "")
+    .replace('<link rel="dns-prefetch" href="//botnexa-api.mfiqoo.workers.dev">\n', "")
     .replace('href="https://botnexa-api.mfiqoo.workers.dev/admin" target="_blank" rel="noopener"', 'href="/admin"')
     .replace('const API_BASE=location.hostname==="mfiqoo-sketch.github.io"?"https://botnexa-api.mfiqoo.workers.dev":"";', 'const API_BASE="";');
   assert.equal(read("public/welcome.html"), landing, "Worker landing page has drifted from welcome.html");
@@ -111,7 +111,7 @@ test("Worker-hosted frontend stays synchronized with canonical source files", ()
 
   const serviceWorker = read("service-worker.js")
     .replace('const CACHE_NAME = "botnexa-shell-v23";', 'const CACHE_NAME = "botnexa-shell-v24";')
-    .replace('  new URL("premium-ui.css?v=3", APP_BASE).href,', '  new URL("premium-ui.css?v=3", APP_BASE).href,\\n  new URL("premium-ui.css?v=16", APP_BASE).href,\\n  new URL("red-neon-workspace.css?v=4", APP_BASE).href,')
-    .replace('  new URL("welcome.html", APP_BASE).href,', '  new URL("welcome.html", APP_BASE).href,\\n  new URL("privacy.html", APP_BASE).href,');
+    .replace('  new URL("premium-ui.css?v=3", APP_BASE).href,', '  new URL("premium-ui.css?v=3", APP_BASE).href,\n  new URL("premium-ui.css?v=16", APP_BASE).href,\n  new URL("red-neon-workspace.css?v=4", APP_BASE).href,')
+    .replace('  new URL("welcome.html", APP_BASE).href,', '  new URL("welcome.html", APP_BASE).href,\n  new URL("privacy.html", APP_BASE).href,');
   assert.equal(read("public/service-worker.js"), serviceWorker, "Worker service worker has drifted from service-worker.js");
 });
