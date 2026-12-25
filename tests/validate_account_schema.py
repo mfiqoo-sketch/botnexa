@@ -17,6 +17,36 @@ for filename in (
 db.execute("INSERT INTO businesses (id, name) VALUES (?, ?)", ("biz-a", "Business A"))
 db.execute("INSERT INTO businesses (id, name) VALUES (?, ?)", ("biz-b", "Business B"))
 
+
+db.execute(
+    """INSERT INTO users
+       (id, email, email_normalized, password_hash, status, email_verified_at)
+       VALUES (?, ?, ?, ?, ?, ?)""",
+    ("user-a", "Owner@example.com", "owner@example.com", "test-hash-a", "active", 100),
+)
+db.execute(
+    """INSERT INTO users
+       (id, email, email_normalized, password_hash, status, email_verified_at)
+       VALUES (?, ?, ?, ?, ?, ?)""",
+    ("user-b", "Other@example.com", "other@example.com", "test-hash-b", "active", 100),
+)
+db.execute(
+    "INSERT INTO business_memberships (id, user_id, business_id, role) VALUES (?, ?, ?, ?)",
+    ("membership-a", "user-a", "biz-a", "owner"),
+)
+db.execute(
+    "INSERT INTO business_memberships (id, user_id, business_id, role) VALUES (?, ?, ?, ?)",
+    ("membership-b", "user-b", "biz-b", "owner"),
+)
+
+def must_reject(label, operation):
+    try:
+        operation()
+    except sqlite3.IntegrityError:
+        print(label + ": correctly rejected")
+    else:
+        raise SystemExit(label + ": unexpectedly allowed")
+
 # Conversation and message records must remain bound to the same tenant.
 db.execute(
     "INSERT INTO conversations (id, business_id) VALUES (?, ?)",
@@ -62,34 +92,6 @@ must_reject(
     ),
 )
 print("Conversation and message tenant-integrity triggers passed.")
-db.execute(
-    """INSERT INTO users
-       (id, email, email_normalized, password_hash, status, email_verified_at)
-       VALUES (?, ?, ?, ?, ?, ?)""",
-    ("user-a", "Owner@example.com", "owner@example.com", "test-hash-a", "active", 100),
-)
-db.execute(
-    """INSERT INTO users
-       (id, email, email_normalized, password_hash, status, email_verified_at)
-       VALUES (?, ?, ?, ?, ?, ?)""",
-    ("user-b", "Other@example.com", "other@example.com", "test-hash-b", "active", 100),
-)
-db.execute(
-    "INSERT INTO business_memberships (id, user_id, business_id, role) VALUES (?, ?, ?, ?)",
-    ("membership-a", "user-a", "biz-a", "owner"),
-)
-db.execute(
-    "INSERT INTO business_memberships (id, user_id, business_id, role) VALUES (?, ?, ?, ?)",
-    ("membership-b", "user-b", "biz-b", "owner"),
-)
-
-def must_reject(label, operation):
-    try:
-        operation()
-    except sqlite3.IntegrityError:
-        print(label + ": correctly rejected")
-    else:
-        raise SystemExit(label + ": unexpectedly allowed")
 
 must_reject(
     "Duplicate normalized email",
