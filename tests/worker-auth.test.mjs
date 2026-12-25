@@ -8,12 +8,16 @@ globalThis.crypto ??= webcrypto;
 const workerPath = new URL("../worker.js", import.meta.url);
 const accountSecurityUrl = new URL("../account-security.js", import.meta.url).href;
 const aiStudioApiUrl = new URL("../ai-studio-api.js", import.meta.url).href;
+const workersAiProviderUrl = new URL("../workers-ai-provider.js", import.meta.url).href;
 const source = (await readFile(workerPath, "utf8")).replace(
   'from "./account-security.js"',
   `from "${accountSecurityUrl}"`
 ).replace(
   `from "./ai-studio-api.js"`,
   `from "${aiStudioApiUrl}"`
+).replace(
+  `from "./workers-ai-provider.js"`,
+  `from "${workersAiProviderUrl}"`
 );
 const workerModule = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 const worker = workerModule.default;
