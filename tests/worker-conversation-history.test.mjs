@@ -219,3 +219,48 @@ test("unknown JSON AI stream packet objects fail closed", () => {
   assert.match(source, /throw new Error\("Unsupported AI stream event shape"\)/);
   assert.match(source, /throw new Error\("Invalid AI stream delta content"\)/);
 });
+
+
+test("unknown JSON provider packets emit an error and are never persisted as a completed turn", async () => {
+  let batchCalls = 0;
+  const db = {
+    prepare(sql) {
+      return {
+        bind() {
+          return {
+            async first() {
+              if (sql.includes("FROM businesses")) return { id: "business-1", name: "Example Business" };
+              if (sql.includes("FROM business_profiles")) return null;
+              return null;
+            },
+            async all() { return { results: [] }; }
+          };
+        },
+        async first() { return null; },
+        async all() { return { results: [] }; }
+      };
+    },
+    async batch() {
+      batchCalls++;
+      return [];
+    }
+  };
+  const providerStream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('data: {"unexpected":"shape"}\\n\\ndata: [DONE]\\n\\n'));
+      controller.close();
+    }
+  });
+  const response = await worker.fetch(request({
+    businessId: "business-1",
+    stream: true,
+    messages: [{ role: "user", content: "Please help" }]
+  }), baseEnv(db, async () => providerStream));
+
+  const events = (await response.text()).split("\\n\\n")
+    .filter(Boolean)
+    .map(block => JSON.parse(block.replace(/^data:\\s*/, "")));
+  assert.equal(batchCalls, 0);
+  assert.ok(events.some(event => event.type === "error"));
+  assert.equal(events.some(event => event.type === "done"), false);
+});
