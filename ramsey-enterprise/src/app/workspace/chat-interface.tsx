@@ -18,6 +18,7 @@ export default function RemsyChat() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [history, setHistory] = useState<Conversation[]>([]);
   const [historyBusy, setHistoryBusy] = useState(false);
+  const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   async function loadHistory() {
@@ -97,6 +98,16 @@ export default function RemsyChat() {
     }
   }
 
+  async function copyResponse(index: number, content: string) {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedIndex(index);
+      window.setTimeout(() => setCopiedIndex((current) => current === index ? null : current), 1800);
+    } catch {
+      setError("Copy is unavailable in this browser. Select the response text and copy it manually.");
+    }
+  }
+
   function newConversation() {
     setMessages([{ role: "ASSISTANT", content: "A new conversation is ready. Ask me about the verified information in this workspace." }]);
     setSessionId(undefined);
@@ -151,6 +162,11 @@ export default function RemsyChat() {
               <div className={`max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[80%] ${message.role === "USER" ? "bg-[#252B34]" : "border border-white/[0.09] bg-[#171B21]"}`}>
                 <p className="mb-2 text-[9px] font-semibold tracking-[0.14em] text-[#9AA5B4]">{message.role === "USER" ? "YOU" : "Remsy"}</p>
                 <p className="whitespace-pre-wrap text-sm leading-6 text-[#E8ECF2]">{message.content}</p>
+                {message.role === "ASSISTANT" && (
+                  <button type="button" onClick={() => void copyResponse(index, message.content)} className="mt-3 rounded-md border border-white/10 px-2 py-1 text-[9px] tracking-wider text-[#9AA5B4] hover:border-[#D91E46]/60 hover:text-white">
+                    {copiedIndex === index ? "COPIED" : "COPY RESPONSE"}
+                  </button>
+                )}
                 {message.createdAt && <p className="mt-2 text-right text-[9px] text-[#778291]">{new Date(message.createdAt).toLocaleTimeString()}</p>}
                 {message.citations && message.citations.length > 0 && (
                   <div className="mt-3 border-t border-white/10 pt-2">
