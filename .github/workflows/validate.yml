@@ -319,3 +319,30 @@ jobs:
           }
           console.log("Isolated preview Worker configuration and manual deployment guard passed.");
           NODE
+      - name: Validate explicit production deployment approval gates
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const worker = fs.readFileSync(".github/workflows/worker-deploy.yml", "utf8");
+          const pages = fs.readFileSync(".github/workflows/pages.yml", "utf8");
+          const requireText = (source, text, label) => {
+            if (!source.includes(text)) throw new Error(label + " is missing: " + text);
+          };
+          const forbidText = (source, text, label) => {
+            if (source.includes(text)) throw new Error(label + " must not contain: " + text);
+          };
+          for (const [source, label, input, jobCondition] of [
+            [worker, "Production Worker", "confirm_production_deploy", "github.event.inputs.confirm_production_deploy == 'true'"],
+            [pages, "Production Pages", "confirm_production_publish", "github.event.inputs.confirm_production_publish == 'true'"]
+          ]) {
+            requireText(source, "workflow_dispatch:", label);
+            requireText(source, "type: boolean", label);
+            requireText(source, "default: false", label);
+            requireText(source, input + ":", label);
+            requireText(source, "github.ref == 'refs/heads/main'", label);
+            requireText(source, jobCondition, label);
+            forbidText(source, "\\n  push:", label);
+          }
+          requireText(pages, "needs: build", "Production Pages deployment dependency");
+          console.log("Production Worker and Pages deployments are manual-only, explicitly confirmed, and main-branch restricted.");
+          NODE
