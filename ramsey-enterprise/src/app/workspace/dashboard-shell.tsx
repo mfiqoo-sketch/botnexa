@@ -65,9 +65,9 @@ export default function WorkspaceDashboard() {
               ["Performance rate", "—", "Measured performance"]
             ].map(([label, value, detail], index) => (
               <article key={label} className={`rounded-xl border border-white/[0.09] bg-[#171B21] p-4 ${index > 1 ? "hidden xl:block" : ""}`}>
-                <p className="text-[9px] tracking-[0.15em] text-[#9AA5B4]">{label.toUpperCase()}</p>
+                <p className="text-[9px] tracking-[0.15em] text-[#9AA5B4]"><span className="xl:hidden">{index === 0 ? "ACTIVE USER CONVERSATIONS" : index === 1 ? "AVERAGE RESPONSE TIME" : label.toUpperCase()}</span><span className="hidden xl:inline">{label.toUpperCase()}</span></p>
                 <p className="mt-3 text-2xl font-semibold tabular-nums">{value}</p>
-                <p className="mt-1 text-[10px] text-[#9AA5B4]">{detail}</p>
+                <p className="mt-1 text-[10px] text-[#9AA5B4]"><span className="xl:hidden">{index === 0 ? "Current active conversations" : index === 1 ? "Measured response time" : detail}</span><span className="hidden xl:inline">{detail}</span></p>
               </article>
             ))}
           </section>
