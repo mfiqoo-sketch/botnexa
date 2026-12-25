@@ -32,7 +32,7 @@ test("Worker static workspace uses same-origin admin routes and local assets", (
 
 test("All landing, workspace, PWA, and assistant assets are staged under the Worker assets directory", () => {
   for (const asset of [
-    "index.html", "welcome.html", "workspace.html", "privacy.html",
+    "_headers", "index.html", "welcome.html", "workspace.html", "privacy.html",
     "icon.svg", "manifest.webmanifest", "service-worker.js",
     "premium-ui.css", "reference-redesign.css", "red-neon-workspace.css",
     "piper-urdu.js", "remsy-avatar.svg"
@@ -69,4 +69,17 @@ test("PWA shell cache includes the staged landing, workspace, and both styleshee
     'new URL("premium-ui.css?v=16", APP_BASE).href',
     'new URL("red-neon-workspace.css?v=4", APP_BASE).href'
   ]) assert.ok(worker.includes(path), "PWA shell cache missing " + path);
+});
+
+
+test("Worker static assets receive baseline browser security headers", () => {
+  const headers = read("public/_headers");
+  for (const expected of [
+    "X-Content-Type-Options: nosniff",
+    "X-Frame-Options: DENY",
+    "Referrer-Policy: no-referrer",
+    "Permissions-Policy: camera=(), geolocation=(), microphone=(self)",
+    "Cross-Origin-Resource-Policy: same-origin",
+    "X-Robots-Tag: noindex"
+  ]) assert.ok(headers.includes(expected), "Missing static security header: " + expected);
 });
