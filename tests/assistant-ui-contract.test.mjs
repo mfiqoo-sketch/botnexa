@@ -137,6 +137,16 @@ test("REMSY waits for the preferred Urdu voice when Android initially exposes on
   assert.equal(changed, null);
 });
 
+test("Remsy replies support copy and regenerate and in-flight requests can be stopped", () => {
+  assert.match(html, /function addReplyActions\(el,text\)/);
+  assert.match(html, /copy\.addEventListener\("click"/);
+  assert.match(html, /regenerate\.addEventListener\("click"/);
+  assert.match(html, /function regenerateLastResponse\(replyElement\)/);
+  assert.match(html, /stopBtn\.addEventListener\("click"/);
+  assert.match(html, /userStoppedRequest&&requestSessionVersion===chatSessionVersion/);
+  assert.match(html, /sendBtn\.hidden=v;stopBtn\.hidden=!v/);
+});
+
 test("REMSY reply audio control remains visible while status clutter stays hidden", () => {
   assert.match(html, /\.message-speak\{display:inline-grid/);
   assert.doesNotMatch(html, /\.message-speak,\.call-status[^\{]*\{display:none!important\}/);
