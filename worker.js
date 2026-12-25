@@ -1324,7 +1324,7 @@ export default {
     }
 
     if (path === "/" && method === "GET") {
-      return json({ name: "BotNexa", status: "online", ai: "OpenRouter" });
+      return json({ name: "BotNexa", status: "online", ai: env.AI_PROVIDER === "workers-ai" ? "Cloudflare Workers AI" : "OpenRouter" });
     }
 
     if (path === "/api/health" && method === "GET") {
