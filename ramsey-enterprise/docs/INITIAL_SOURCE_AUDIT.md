@@ -1,4 +1,4 @@
-# RAMSEY AI — Initial Source Audit
+# Remsy AI — Initial Source Audit
 
 Audit basis: the 32 source files and the external-service/limitations notes supplied in the project conversation. This is a preliminary source audit, not a claim that the entire original project was received or executed.
 
