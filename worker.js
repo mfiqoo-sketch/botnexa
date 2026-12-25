@@ -729,7 +729,7 @@ function dashboard() {
 }
 
 async function adminProfile(request, env, method) {
-  if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 500);
+  if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
   if (method === "GET") {
     const requestedId = new URL(request.url).searchParams.get("businessId");
     const business = requestedId
