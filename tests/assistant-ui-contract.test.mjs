@@ -14,6 +14,7 @@ const publicAvatar = fs.readFileSync("public/remsy-avatar.svg", "utf8");
 const enterpriseLogin = fs.readFileSync("ramsey-enterprise/src/app/login/page.tsx", "utf8");
 const enterpriseEmbedChat = fs.readFileSync("ramsey-enterprise/src/app/api/ramsey/embed/chat/route.ts", "utf8");
 const enterpriseModules = fs.readFileSync("ramsey-enterprise/src/config/modules.ts", "utf8");
+const enterpriseKnowledgeIndex = fs.readFileSync("ramsey-enterprise/src/app/api/ramsey/knowledge/[id]/index/route.ts", "utf8");
 
 test("Remsy identity is consistent across the customer-facing assistant UI", () => {
   assert.match(html, /Remsy AI/);
