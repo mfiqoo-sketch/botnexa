@@ -183,3 +183,23 @@ test("Remsy launcher uses a compact silver icon without a decorative ring or blu
     assert.doesNotMatch(html, /background:#0b1428;border:1px solid #45638f/);
   }
 });
+
+
+test("Worker-hosted HTML pages do not reference missing same-origin files", () => {
+  const pages = ["index.html", "welcome.html", "workspace.html", "privacy.html"];
+  const workerRoutes = new Set(["/admin", "/admin/", "/admin/customization"]);
+  for (const page of pages) {
+    const html = read("public/" + page);
+    const references = [...html.matchAll(/(?:src|href|poster)=["']([^"']+)["']/g)].map(match => match[1]);
+    for (const reference of references) {
+      if (!reference || /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(reference)) continue;
+      const resolved = new URL(reference, "https://botnexa-preview.invalid/" + page);
+      if (workerRoutes.has(resolved.pathname) || resolved.pathname.startsWith("/api/")) continue;
+      const relativePath = resolved.pathname === "/" ? "index.html" : resolved.pathname.replace(/^\//, "");
+      assert.ok(
+        fs.existsSync("public/" + relativePath),
+        page + " references missing Worker asset: " + reference
+      );
+    }
+  }
+});
