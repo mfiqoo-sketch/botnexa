@@ -43,10 +43,10 @@
     },
     {
       "@type": "Question",
-      "name": "How does REMSY answer questions about a business?",
+      "name": "How does Remsy answer questions about a business?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "REMSY can use the business information configured in that business profile, such as services, pricing and frequently asked questions. Businesses should keep this information accurate and up to date."
+        "text": "Remsy can use the business information configured in that business profile, such as services, pricing and frequently asked questions. Businesses should keep this information accurate and up to date."
       }
     },
     {
@@ -1681,7 +1681,7 @@ function saveChat(){
 function downloadChat(){
  if(!chatHistory.length)return;
  const lines=["BotNexa conversation", "Exported: "+new Date().toLocaleString(),businessId?"Business ID: "+businessId:"General chat",""];
- for(const item of chatHistory)lines.push((item.role==="user"?"You":"REMSY")+":\n"+item.content+"\n");
+ for(const item of chatHistory)lines.push((item.role==="user"?"You":"Remsy")+":\n"+item.content+"\n");
  const blob=new Blob([lines.join("\n")],{type:"text/plain;charset=utf-8"});
  const objectUrl=URL.createObjectURL(blob),anchor=document.createElement("a");
  anchor.href=objectUrl;anchor.download="botnexa-chat-"+new Date().toISOString().slice(0,10)+".txt";
