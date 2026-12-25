@@ -89,6 +89,14 @@ jobs:
           done
           echo "PASS: same-origin landing/workspace/privacy pages, assets, and static security headers."
 
+          health_status=$(curl --silent --show-error --output "$RUNNER_TEMP/preview-health.json" --write-out "%{http_code}" "$PREVIEW_URL/api/health")
+          if [ "$health_status" != "200" ] || ! jq -e '.status == "online" and .database == "connected"' "$RUNNER_TEMP/preview-health.json" >/dev/null; then
+            echo "::error::Preview D1 health check failed (HTTP $health_status)."
+            jq -c '{status,database}' "$RUNNER_TEMP/preview-health.json" || true
+            exit 1
+          fi
+          echo "PASS: isolated Preview D1 binding is reachable."
+
           status=$(curl --silent --show-error --output "$RUNNER_TEMP/preview-invalid.json" --write-out "%{http_code}" \
             --header "Content-Type: application/json" --data '{}' "$PREVIEW_URL/api/chat")
           test "$status" = "400" || { echo "::error::Preview chat validation preflight failed (HTTP $status)."; exit 1; }
