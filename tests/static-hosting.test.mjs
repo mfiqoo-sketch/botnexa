@@ -109,11 +109,7 @@ test("Worker-hosted frontend stays synchronized with canonical source files", ()
     .replaceAll('href="https://botnexa-api.mfiqoo.workers.dev/admin/customization" target="_blank" rel="noopener"', 'href="/admin/customization"');
   assert.equal(read("public/workspace.html"), workspace, "Worker workspace has drifted from workspace.html");
 
-  const serviceWorker = read("service-worker.js")
-    .replace('const CACHE_NAME = "botnexa-shell-v25";', 'const CACHE_NAME = "botnexa-shell-v25";')
-    .replace('  new URL("premium-ui.css?v=3", APP_BASE).href,', '  new URL("premium-ui.css?v=3", APP_BASE).href,\n  new URL("premium-ui.css?v=16", APP_BASE).href,\n  new URL("red-neon-workspace.css?v=4", APP_BASE).href,')
-    .replace('  new URL("welcome.html", APP_BASE).href,', '  new URL("welcome.html", APP_BASE).href,\n  new URL("privacy.html", APP_BASE).href,');
-  assert.equal(read("public/service-worker.js"), serviceWorker, "Worker service worker has drifted from service-worker.js");
+  assert.equal(read("public/service-worker.js"), read("service-worker.js"), "Worker service worker has drifted from service-worker.js");
 });
 
 
