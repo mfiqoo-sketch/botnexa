@@ -1,6 +1,6 @@
 const CACHE_NAME = "botnexa-shell-v25";
 const APP_BASE = new URL("./", self.registration.scope);
-const PRIVATE_ROUTE_PREFIXES = ["admin", "account"].map(route => new URL(route, APP_BASE).pathname.replace(/\\/$/, ""));
+const PRIVATE_ROUTE_PREFIXES = ["admin", "account"].map(route => new URL(route, APP_BASE).pathname.replace(/\/$/, ""));
 const SHELL_URLS = [
   APP_BASE.href,
   new URL("manifest.webmanifest", APP_BASE).href,
