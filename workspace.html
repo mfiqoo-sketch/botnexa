@@ -3067,5 +3067,38 @@ html body .app>main.main #page-overview.bnx-dashboard .bnx-dashboard-lower{
 }
 </style>
 
+
+<style id="bnx-final-workspace-contrast-guard">
+/* Last-loaded dashboard guard: neutralize legacy blue text and black panels. */
+html body:has(.app){background:#0f1216!important;color:#f5f7fa!important}
+html body .app>main.main,
+html body .app>main.main #page-overview,
+html body .app>main.main .bnx-reference-stage,
+html body .app>main.main .bnx-desktop-frame{background:#0f1216!important;background-image:none!important;color:#f5f7fa!important}
+html body .app .workspace-topbar a,
+html body .app .workspace-topbar button,
+html body .app .workspace-topbar .topbar-action,
+html body .app .workspace-topbar .topbar-icon,
+html body .app .main a:not(.nav):not(.app-tile):not(.primary),
+html body .app .main button:not(.primary):not(.nav),
+html body .app .main .btn:not(.primary),
+html body .app .panel.active a:not(.primary),
+html body .app .panel.active button:not(.primary),
+html body .app .panel.active .btn:not(.primary){
+ color:#d7dde5!important;-webkit-text-fill-color:#d7dde5!important;
+}
+html body .app .workspace-topbar :is(a,button,.topbar-action,.topbar-icon){
+ background-color:#171b21!important;border-color:rgba(255,255,255,.12)!important;
+}
+html body .app .main a:hover:not(.primary),
+html body .app .main button:hover:not(.primary){color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body .app .main :is(a.primary,button.primary,.btn.primary),
+html body .app #page-overview :is(.primary,.bnx-remsy-link){
+ background:#d91e46!important;border:1px solid #d91e46!important;
+ color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+html body .app #page-overview :is(.bnx-dashboard-kicker,.bnx-dashboard-kicker strong,.bnx-live-dot){color:#d91e46!important;-webkit-text-fill-color:#d91e46!important}
+</style>
+
 </body>
 </html>
