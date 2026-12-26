@@ -56,6 +56,39 @@ test("account login fails closed when D1 or the dedicated rate-limit secret is m
   });
 });
 
+test("account login returns 429 when either rate-limit subject is capped", async () => {
+  const rateLimitedDb = {
+    prepare() {
+      return {
+        bind() {
+          return {
+            async all() { return { results: [] }; }
+          };
+        }
+      };
+    }
+  };
+  const response = await worker.fetch(new Request(base + "/account/login", {
+    method: "POST",
+    headers: {
+      Origin: base,
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": "203.0.113.10"
+    },
+    body: JSON.stringify({
+      email: "owner@example.com",
+      password: "A-long-valid-password-123!"
+    })
+  }), {
+    ACCOUNT_AUTH_ENABLED: "true",
+    BOTNEXA_DB: rateLimitedDb,
+    ACCOUNT_RATE_LIMIT_SECRET: "x".repeat(32)
+  });
+  assert.equal(response.status, 429);
+  assert.ok(Number(response.headers.get("Retry-After")) > 0);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+});
+
 test("account login fails closed without Cloudflare's trusted client IP", async () => {
   const response = await worker.fetch(new Request(base + "/account/login", {
     method: "POST",
