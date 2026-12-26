@@ -132,7 +132,7 @@ jobs:
             }
             await dashboardDesktop.evaluate(() => window.openPage("overview"));
           }
-          await dashboardDesktop.locator('[data-page="overview"]').first().click();
+          await dashboardDesktop.locator("#workspaceHomeBack").click();
           const desktopReturnedHome = await dashboardDesktop.locator("#page-overview").evaluate(el => el.classList.contains("active"));
           if (!desktopReturnedHome) throw new Error("Desktop dashboard could not return to overview.");
 
