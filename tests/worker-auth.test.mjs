@@ -1436,3 +1436,13 @@ test("admin business creation cancels oversized streamed bodies before database 
   assert.equal(cancelled, true);
   assert.equal(dbCalls, 0);
 });
+
+
+test("global assistant language settings expose English and Roman Urdu only", () => {
+  assert.match(source, /<option value="en">English<\/option>/);
+  assert.match(source, /<option value="roman-ur">Roman Urdu<\/option>/);
+  assert.match(source, /<option value="en-roman-ur">English \+ Roman Urdu<\/option>/);
+  assert.doesNotMatch(source, /<option value="ur">Urdu<\/option>/);
+  assert.doesNotMatch(source, /<option value="ur-en">Urdu \+ English<\/option>/);
+  assert.match(source, /const languageAliases = \{ ur: "roman-ur", "ur-en": "en-roman-ur" \}/);
+});
