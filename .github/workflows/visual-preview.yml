@@ -69,7 +69,7 @@ jobs:
             const apps = [...document.querySelectorAll(".reference-app")].filter(visible);
             return {
               title: document.title,
-              heading: document.querySelector(".reference-copy h1")?.innerText?.replace(/\\s+/g, " ").trim() || "",
+              heading: document.querySelector(".reference-copy h1")?.innerText?.replace(/\s+/g, " ").trim() || "",
               visibleModules: apps.map(el => el.dataset.module),
               moduleLinksValid: apps.every(el => el.getAttribute("href") === "./workspace.html#" + el.dataset.module),
               brandLoaded: (document.querySelector(".reference-emblem img")?.naturalWidth || 0) > 0,
