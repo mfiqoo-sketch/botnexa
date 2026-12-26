@@ -1,4 +1,4 @@
-import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness } from "./account-security.js";
+import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness, loginAccount, checkAccountRequestRateLimit, normalizeAccountEmail, isAccountPasswordLengthValid } from "./account-security.js";
 import { handleAiStudioRequest } from "./ai-studio-api.js";
 
 import { runWorkersAi } from "./workers-ai-provider.js";
@@ -1584,6 +1584,52 @@ export default {
     // explicitly approved. Missing configuration is disabled by default.
     if (path.startsWith("/account/") && env.ACCOUNT_AUTH_ENABLED !== "true") {
       return json({ error: "Account services are not enabled." }, 503);
+    }
+
+    if (path === "/account/login") {
+      if (method !== "POST") return json({ error: "Method not allowed." }, 405);
+      if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+        return json({ error: "Request origin is not allowed." }, 403);
+      }
+      if ((request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase() !== "application/json") {
+        return json({ error: "Unsupported content type." }, 415);
+      }
+      const bounded = await readBoundedRequestBody(request, 8 * 1024);
+      if (bounded.tooLarge) return json({ error: "Login request is too large." }, 413);
+      if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+      let body;
+      try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+      if (!body || typeof body !== "object" || Array.isArray(body) ||
+          Object.keys(body).some(key => !["email", "password"].includes(key)) ||
+          !normalizeAccountEmail(body.email) || !isAccountPasswordLengthValid(body.password)) {
+        return json({ error: "Invalid login request." }, 400);
+      }
+      if (!env.BOTNEXA_DB || typeof env.ACCOUNT_RATE_LIMIT_SECRET !== "string") {
+        return json({ error: "Account service is temporarily unavailable." }, 503);
+      }
+      try {
+        const limit = await checkAccountRequestRateLimit(
+          request, body.email, env.BOTNEXA_DB, "login",
+          env.ACCOUNT_RATE_LIMIT_SECRET, Date.now(), 15 * 60 * 1000, 10
+        );
+        if (!limit.allowed) {
+          if (Number.isSafeInteger(limit.resetAt) && limit.resetAt > Date.now()) {
+            const retryAfter = Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000));
+            const limited = json({ error: "Too many login attempts. Please try again later." }, 429);
+            limited.headers.set("Retry-After", String(retryAfter));
+            return limited;
+          }
+          return json({ error: "Account service is temporarily unavailable." }, 503);
+        }
+        const account = await loginAccount(body.email, body.password, env.BOTNEXA_DB);
+        if (!account) return json({ error: "Email or password is incorrect, or the account is not active." }, 401);
+        const response = json({ authenticated: true, userId: account.userId });
+        response.headers.set("Set-Cookie", account.cookie);
+        return response;
+      } catch (error) {
+        console.error("Account login failed:", error?.message || "AuthenticationError");
+        return json({ error: "Account service is temporarily unavailable." }, 503);
+      }
     }
 
     const aiStudioMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones(?:\/([^/]+))?$/);
