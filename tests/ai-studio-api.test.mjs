@@ -376,3 +376,26 @@ test("AI Studio stops reading a streamed body as soon as it exceeds the byte lim
   assert.equal(cancelled, true);
   assert.equal(state.batches, 0);
 });
+
+
+test("AI Studio update enforces the streamed body limit before D1 writes", async () => {
+  const { db, state, cookie } = await authenticatedDb({
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Before" }]
+  });
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(1024 * 1024));
+      controller.enqueue(new Uint8Array(1));
+    }
+  });
+  const request = new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    method: "PUT",
+    headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body,
+    duplex: "half"
+  });
+  const response = await worker.fetch(request, { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "AI assistant data is too large." });
+  assert.equal(state.batches, 0);
+});
