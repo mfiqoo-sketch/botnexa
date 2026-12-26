@@ -34,9 +34,11 @@ test("account login validates method, content type and bounded JSON before datab
     Origin: base, "Content-Type": "application/json"
   });
   assert.equal(malformed.status, 400);
-  const invalidFields = await request("/account/login", "POST", {
-    Origin: base, "Content-Type": "application/json"
-  }, { BOTNEXA_DB: emptyAccountDb });
+  const invalidFields = await worker.fetch(new Request(base + "/account/login", {
+    method: "POST",
+    headers: { Origin: base, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "not-an-email", password: "short" })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: emptyAccountDb });
   assert.equal(invalidFields.status, 400);
 });
 
@@ -142,7 +144,6 @@ test("account business list rejects unsupported methods before database access",
 test("self-service account endpoints remain unavailable until release gates are met", async () => {
   const endpoints = [
     "/account/register",
-    "/account/login",
     "/account/verify-email",
     "/account/resend-verification",
     "/account/request-password-reset",
