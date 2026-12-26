@@ -83,6 +83,44 @@ jobs:
           const privacyHeading = await desktop.locator("h1").first().innerText();
           const privacyPassed = new URL(desktop.url()).pathname.endsWith("/privacy.html")
             && privacyHeading.toLowerCase().includes("privacy");
+          const remsyPage = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+          remsyPage.on("pageerror", error => errors.push("Remsy widget: " + error.message));
+          let mockedChatRequests = 0;
+          await remsyPage.route("**/api/chat", async route => {
+            mockedChatRequests++;
+            const body = [
+              'data: ' + JSON.stringify({ type: "delta", text: "Remsy preview reply." }),
+              'data: ' + JSON.stringify({ type: "done", conversationId: "ci-preview-conversation" }),
+              ""
+            ].join("\\n\\n");
+            await route.fulfill({
+              status: 200,
+              contentType: "text/event-stream; charset=utf-8",
+              headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" },
+              body
+            });
+          });
+          await remsyPage.goto("http://127.0.0.1:4173/welcome.html", { waitUntil: "networkidle", timeout: 60000 });
+          await remsyPage.locator("#launcher").click();
+          if (await remsyPage.locator("#chatWindow").getAttribute("aria-hidden") !== "false") {
+            throw new Error("Remsy chat did not open.");
+          }
+          await remsyPage.locator("#messageInput").fill("Hello Remsy");
+          await remsyPage.locator("#sendBtn").click();
+          await remsyPage.getByText("Remsy preview reply.", { exact: true }).waitFor({ timeout: 10000 });
+          if (mockedChatRequests !== 1) throw new Error("Remsy did not submit exactly one chat request.");
+          await remsyPage.locator("#launcher").click();
+          if (await remsyPage.locator("#chatWindow").getAttribute("aria-hidden") !== "true") {
+            throw new Error("Remsy chat did not close.");
+          }
+          await remsyPage.locator("#launcher").click();
+          const reopenedChatText = await remsyPage.locator("#chatBody").innerText();
+          if (reopenedChatText.includes("Hello Remsy") || reopenedChatText.includes("Remsy preview reply.")) {
+            throw new Error("Remsy chat history was not cleared after close and reopen.");
+          }
+          const remsyWidgetPassed = mockedChatRequests === 1
+            && await remsyPage.locator("#chatWindow").getAttribute("aria-hidden") === "false";
+
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           mobile.on("pageerror", error => errors.push("mobile: " + error.message));
           await mobile.goto("http://127.0.0.1:4173/welcome.html", { waitUntil: "networkidle", timeout: 60000 });
@@ -276,7 +314,7 @@ jobs:
             };
           });
           await browser.close();
-          const report = { desktop: desktopInfo, mobile: mobileInfo, dashboardDesktop: dashboardDesktopInfo, dashboardMobile: dashboardMobileInfo, desktopNavigationChecks, mobileNavigationChecks, navigationPassed, privacyPassed, pageErrors: errors };
+          const report = { desktop: desktopInfo, mobile: mobileInfo, dashboardDesktop: dashboardDesktopInfo, dashboardMobile: dashboardMobileInfo, desktopNavigationChecks, mobileNavigationChecks, navigationPassed, remsyWidgetPassed, mockedChatRequests, privacyPassed, pageErrors: errors };
           await import("node:fs/promises").then(fs => fs.writeFile("visual-preview/report.json", JSON.stringify(report, null, 2)));
           console.log(JSON.stringify(report, null, 2));
           const expectedDesktop = ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "file-analysis"].sort();
@@ -292,6 +330,7 @@ jobs:
             throw new Error("Reference hero, brand emblem, or navigation is missing.");
           }
           if (!privacyPassed) throw new Error("Privacy page destination verification failed.");
+          if (!remsyWidgetPassed) throw new Error("Remsy chat widget open/send/close/reset verification failed.");
           if (mobileInfo.horizontalOverflow) throw new Error("Mobile layout has horizontal overflow.");
           if (mobileInfo.heroHeight < 100 || mobileInfo.heroHeight > 420) throw new Error("Mobile reference hero height is outside the expected responsive range.");
           if (!mobileInfo.brandLoaded) throw new Error("Mobile BOTNEXA emblem did not load.");
