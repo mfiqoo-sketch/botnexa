@@ -63,7 +63,7 @@ test("AI Studio item routes do not disclose whether a foreign clone exists", asy
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "Business access denied." });
 });
-async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = [], failBatch = false, failReads = false, failRun = false } = {}) {
+async function authenticatedDb({ role = "owner", businessStatus = "active", cloneRows = [], sourceRows = [], failBatch = false, failReads = false, failRun = false } = {}) {
   const token = createSessionToken();
   const tokenHash = await hashSessionToken(token);
   const state = { clones: cloneRows, sources: sourceRows, batches: 0, statements: [], runs: [] };
@@ -86,6 +86,9 @@ async function authenticatedDb({ role = "owner", cloneRows = [], sourceRows = []
           }
           if (sql.includes("FROM business_memberships")) {
             return { user_id: "user-a", business_id: values[1], role };
+          }
+          if (sql.includes("FROM businesses WHERE id = ? AND status = 'active'")) {
+            return businessStatus === "active" ? { id: values[0] } : null;
           }
           if (sql.includes("COUNT(*) AS total FROM ai_clones")) {
             return { total: state.clones.filter(row => row.business_id === values[0]).length };
@@ -146,6 +149,32 @@ test("AI Studio authenticated owner can create a tenant-scoped draft and knowled
   assert.equal(state.batches, 1);
   assert.equal(state.statements.length, 2);
   assert.ok(state.statements.every(item => item.values.includes("business-a")));
+});
+
+test("AI Studio denies members of inactive businesses before reading or writing assistants", async () => {
+  for (const method of ["GET", "POST", "PUT", "DELETE"]) {
+    const { db, state, cookie } = await authenticatedDb({
+      businessStatus: "inactive",
+      cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Existing" }]
+    });
+    const itemPath = method === "GET" || method === "POST"
+      ? "/account/businesses/business-a/ai-clones"
+      : "/account/businesses/business-a/ai-clones/clone-a";
+    const response = await worker.fetch(new Request(base + itemPath, {
+      method,
+      headers: {
+        Cookie: cookie,
+        ...(method !== "GET" ? { Origin: origin, "Content-Type": "application/json" } : {})
+      },
+      ...(method === "POST" || method === "PUT" ? {
+        body: JSON.stringify({ name: "Blocked", knowledgeSources: [] })
+      } : {})
+    }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+    assert.equal(response.status, 404, method);
+    assert.deepEqual(await response.json(), { error: "Business not found or inactive." });
+    assert.equal(state.batches, 0);
+    assert.equal(state.runs.length, 0);
+  }
 });
 
 test("AI Studio staff can read but cannot write assistants", async () => {
