@@ -49,4 +49,26 @@ do
   npx wrangler d1 execute "${DATABASE}" --remote --file="${ROOT_DIR}/${migration}"
 done
 
-echo "Preview database baseline schema, profile, tenant-integrity, and site-settings migrations completed."
+echo "Verifying required preview tables and tenant-integrity triggers..."
+npx wrangler d1 execute "${DATABASE}" --remote --command="
+SELECT CASE
+  WHEN (
+    SELECT COUNT(*) FROM sqlite_master
+    WHERE type = 'table'
+      AND name IN ('businesses', 'conversations', 'messages', 'business_profiles', 'site_settings')
+  ) = 5
+  AND (
+    SELECT COUNT(*) FROM sqlite_master
+    WHERE type = 'trigger'
+      AND name IN (
+        'messages_business_match_insert',
+        'messages_business_match_update',
+        'conversation_business_match_update'
+      )
+  ) = 3
+  THEN 'PASS: preview baseline schema is complete'
+  ELSE 'FAIL: one or more required preview tables or triggers are missing'
+END AS verification;
+"
+
+echo "Preview database baseline schema, profile, tenant-integrity, and site-settings migrations applied. Review the verification result above; it must say PASS."
