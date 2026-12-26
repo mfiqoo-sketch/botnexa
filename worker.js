@@ -296,12 +296,11 @@ async function adminSiteSettings(request, env) {
   }
   const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 8192) return json({ error: "Settings are too large." }, 413);
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > 8192) return json({ error: "Settings are too large." }, 413);
+  const bounded = await readBoundedRequestBody(request, 8192);
+  if (bounded.tooLarge) return json({ error: "Settings are too large." }, 413);
+  if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
   let body;
-  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+  try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
   const settings = validateSiteSettings(body?.settings);
   if (!settings) return json({ error: "One or more settings are invalid." }, 400);
   await env.BOTNEXA_DB.prepare(
@@ -1510,15 +1509,10 @@ export default {
       if (contentType !== "application/x-www-form-urlencoded") {
         return json({ error: "Unsupported login request." }, 415);
       }
-      const contentLength = Number(request.headers.get("Content-Length") || 0);
-      if (contentLength > 8192) {
-        return json({ error: "Login request is too large." }, 413);
-      }
-      const rawForm = await request.text();
-      if (new TextEncoder().encode(rawForm).byteLength > 8192) {
-        return json({ error: "Login request is too large." }, 413);
-      }
-      const form = new URLSearchParams(rawForm);
+      const boundedForm = await readBoundedRequestBody(request, 8192);
+      if (boundedForm.tooLarge) return json({ error: "Login request is too large." }, 413);
+      if (boundedForm.invalidEncoding) return json({ error: "Invalid login request encoding." }, 400);
+      const form = new URLSearchParams(boundedForm.text);
       const usernames = form.getAll("username");
       const passwords = form.getAll("password");
       if (usernames.length !== 1 || passwords.length !== 1 ||
@@ -1732,14 +1726,11 @@ export default {
           return json({ error: "Request origin is not allowed." }, 403);
         }        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
         if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
-        const contentLength = Number(request.headers.get("Content-Length") || 0);
-        if (contentLength > 20 * 1024) return json({ error: "Profile data is too large." }, 413);
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 20 * 1024) {
-          return json({ error: "Profile data is too large." }, 413);
-        }
+        const bounded = await readBoundedRequestBody(request, 20 * 1024);
+        if (bounded.tooLarge) return json({ error: "Profile data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
         let body;
-        try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
         if (!body || typeof body !== "object" || Array.isArray(body)) {
           return json({ error: "Invalid profile format." }, 400);
         }
