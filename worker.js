@@ -275,6 +275,7 @@ async function adminSiteSettings(request, env) {
     return json({ error: "Request origin is not allowed." }, 403);
   }
   if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
+  if (request.method === "GET") {
   // Ensure the settings table exists in the exact D1 database bound to this live request.
   // This idempotent setup also repairs deployments where the migration was applied to
   // a different D1 database (for example, Preview instead of Production).
@@ -285,7 +286,6 @@ async function adminSiteSettings(request, env) {
     "updated_at TEXT NOT NULL DEFAULT (datetime('now'))" +
     ")"
   ).run();
-  if (request.method === "GET") {
     const row = await env.BOTNEXA_DB.prepare(
       "SELECT settings_json, updated_at FROM site_settings WHERE id = 1"
     ).first();
@@ -305,6 +305,16 @@ async function adminSiteSettings(request, env) {
   try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
   const settings = validateSiteSettings(body?.settings);
   if (!settings) return json({ error: "One or more settings are invalid." }, 400);
+  // Ensure the settings table exists in the exact D1 database bound to this live request.
+  // This idempotent setup also repairs deployments where the migration was applied to
+  // a different D1 database (for example, Preview instead of Production).
+  await env.BOTNEXA_DB.prepare(
+    "CREATE TABLE IF NOT EXISTS site_settings (" +
+    "id INTEGER PRIMARY KEY CHECK (id = 1), " +
+    "settings_json TEXT NOT NULL, " +
+    "updated_at TEXT NOT NULL DEFAULT (datetime('now'))" +
+    ")"
+  ).run();
   await env.BOTNEXA_DB.prepare(
     "INSERT INTO site_settings (id, settings_json, updated_at) VALUES (1, ?, datetime('now')) " +
     "ON CONFLICT(id) DO UPDATE SET settings_json = excluded.settings_json, updated_at = datetime('now')"
