@@ -3067,5 +3067,62 @@ html body .app>main.main #page-overview.bnx-dashboard .bnx-dashboard-lower{
 }
 </style>
 
+
+<style id="bnx-desktop-header-fit-fix">
+/* Keep every desktop header action inside the available workspace width. */
+@media (min-width: 801px) {
+  html body .bnx-reference-header {
+    display:flex!important;
+    align-items:center!important;
+    gap:clamp(8px,1.2vw,18px)!important;
+    min-width:0!important;
+    width:100%!important;
+    max-width:100%!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+  }
+  html body .bnx-reference-header .bnx-reference-brand {
+    flex:0 1 auto!important;
+    min-width:0!important;
+    white-space:nowrap!important;
+  }
+  html body .bnx-reference-header .workspace-topbar-right {
+    display:flex!important;
+    flex:0 1 auto!important;
+    min-width:0!important;
+    max-width:100%!important;
+    gap:6px!important;
+    margin-left:auto!important;
+    justify-content:flex-end!important;
+  }
+  html body .bnx-reference-header .topbar-action {
+    flex:0 1 auto!important;
+    min-width:0!important;
+    max-width:100%!important;
+    padding-left:clamp(7px,.8vw,12px)!important;
+    padding-right:clamp(7px,.8vw,12px)!important;
+    white-space:nowrap!important;
+  }
+  html body .bnx-reference-header .theme-toggle {
+    flex:0 0 auto!important;
+    width:auto!important;
+    min-width:42px!important;
+  }
+}
+@media (min-width:801px) and (max-width:1120px) {
+  html body .bnx-reference-header .theme-toggle-label,
+  html body .bnx-reference-header .install-app-action span,
+  html body .bnx-reference-header .workspace-home-back span {
+    display:none!important;
+  }
+  html body .bnx-reference-header .topbar-action {
+    width:40px!important;
+    min-width:40px!important;
+    justify-content:center!important;
+    padding:0!important;
+  }
+}
+</style>
+
 </body>
 </html>
