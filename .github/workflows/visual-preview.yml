@@ -136,6 +136,114 @@ jobs:
           const desktopReturnedHome = await dashboardDesktop.locator("#page-overview").evaluate(el => el.classList.contains("active"));
           if (!desktopReturnedHome) throw new Error("Desktop dashboard could not return to overview.");
 
+          // Exercise real browser-local CRUD, KPI refresh, export and safe backup merge.
+          await dashboardDesktop.evaluate(() => window.openPage("customers"));
+          const customerForm = dashboardDesktop.locator("#customerForm");
+          await customerForm.locator('[name="name"]').fill("CI Test Customer");
+          await customerForm.locator('[name="phone"]').fill("0000000000");
+          await customerForm.locator('[name="email"]').fill("ci-test@example.invalid");
+          await customerForm.locator('button[type="submit"]').click();
+          let customerState = await dashboardDesktop.evaluate(() => ({
+            stored: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").customers || [],
+            count: document.getElementById("dashboardCustomerCount")?.textContent,
+            visible: document.getElementById("customersList")?.innerText || ""
+          }));
+          if (customerState.stored.length !== 1 || customerState.count !== "1" || !customerState.visible.includes("CI Test Customer")) {
+            throw new Error("Customer create/persistence/KPI check failed.");
+          }
+          await dashboardDesktop.locator('[data-record-edit="customers"]').click();
+          await customerForm.locator('[name="name"]').fill("CI Updated Customer");
+          await customerForm.locator('button[type="submit"]').click();
+          customerState = await dashboardDesktop.evaluate(() => ({
+            records: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").customers || [],
+            count: document.getElementById("dashboardCustomerCount")?.textContent
+          }));
+          if (customerState.records.length !== 1 || customerState.records[0].name !== "CI Updated Customer" || customerState.count !== "1") {
+            throw new Error("Customer edit/persistence/KPI check failed.");
+          }
+          const customerBackupDownload = await dashboardDesktop.waitForEvent("download", () =>
+            dashboardDesktop.locator("[data-export-records]").first().click()
+          );
+          const backupPath = await customerBackupDownload.path();
+          const backupPayload = JSON.parse(await (await import("node:fs/promises")).readFile(backupPath, "utf8"));
+          if (backupPayload.product !== "BotNexa local workspace backup" || backupPayload.businessRecords.customers?.length !== 1) {
+            throw new Error("Workspace backup export check failed.");
+          }
+          dashboardDesktop.once("dialog", dialog => dialog.accept());
+          await dashboardDesktop.locator('[data-record-delete="customers"]').click();
+          customerState = await dashboardDesktop.evaluate(() => ({
+            records: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").customers || [],
+            count: document.getElementById("dashboardCustomerCount")?.textContent
+          }));
+          if (customerState.records.length !== 0 || customerState.count !== "0") {
+            throw new Error("Customer delete/persistence/KPI check failed.");
+          }
+
+          await dashboardDesktop.evaluate(() => window.openPage("orders"));
+          const orderForm = dashboardDesktop.locator("#orderForm");
+          await orderForm.locator('[name="orderNo"]').fill("CI-ORDER-001");
+          await orderForm.locator('[name="amount"]').fill("2500");
+          await orderForm.locator('button[type="submit"]').click();
+          const orderState = await dashboardDesktop.evaluate(() => ({
+            records: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").orders || [],
+            count: document.getElementById("dashboardOrderCount")?.textContent
+          }));
+          if (orderState.records.length !== 1 || orderState.count !== "1") throw new Error("Order create/KPI check failed.");
+
+          await dashboardDesktop.evaluate(() => window.openPage("finance"));
+          const financeForm = dashboardDesktop.locator("#financeForm");
+          await financeForm.locator('[name="category"]').fill("CI Test Income");
+          await financeForm.locator('[name="amount"]').fill("2500");
+          await financeForm.locator('[name="date"]').fill("2026-12-26");
+          await financeForm.locator('button[type="submit"]').click();
+          const financeState = await dashboardDesktop.evaluate(() => ({
+            records: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").finance || [],
+            balance: document.getElementById("dashboardNetFinance")?.textContent
+          }));
+          if (financeState.records.length !== 1 || financeState.balance !== "PKR 2,500.00") throw new Error("Finance create/net-balance KPI check failed.");
+
+          await dashboardDesktop.evaluate(() => window.openPage("inventory"));
+          const inventoryForm = dashboardDesktop.locator("#inventoryForm");
+          await inventoryForm.locator('[name="name"]').fill("CI Test Stock Item");
+          await inventoryForm.locator('[name="quantity"]').fill("4");
+          await inventoryForm.locator('button[type="submit"]').click();
+          const inventoryState = await dashboardDesktop.evaluate(() => ({
+            records: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").inventory || [],
+            count: document.getElementById("dashboardStockCount")?.textContent
+          }));
+          if (inventoryState.records.length !== 1 || inventoryState.count !== "1") throw new Error("Inventory create/KPI check failed.");
+
+          await dashboardDesktop.evaluate(() => window.openPage("settings"));
+          const restorePayload = {
+            product: "BotNexa local workspace backup",
+            version: 1,
+            profile: {},
+            businessRecords: { customers: [{ id: "ci-import-customer", name: "CI Imported Customer" }] },
+            aiDrafts: []
+          };
+          await dashboardDesktop.locator("#workspaceBackupFile").setInputFiles({
+            name: "ci-workspace-backup.json",
+            mimeType: "application/json",
+            buffer: Buffer.from(JSON.stringify(restorePayload))
+          });
+          const restoreStatus = await dashboardDesktop.locator("#workspaceBackupStatus").innerText();
+          const importedState = await dashboardDesktop.evaluate(() => ({
+            records: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").customers || [],
+            count: document.getElementById("dashboardCustomerCount")?.textContent
+          }));
+          if (!restoreStatus.includes("1 new business record") || importedState.records.length !== 1 || importedState.count !== "1") {
+            throw new Error("Workspace backup restore/merge check failed.");
+          }
+          await dashboardDesktop.locator("#workspaceBackupFile").setInputFiles({
+            name: "ci-workspace-backup-again.json",
+            mimeType: "application/json",
+            buffer: Buffer.from(JSON.stringify(restorePayload))
+          });
+          const duplicateState = await dashboardDesktop.evaluate(() =>
+            (JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").customers || []).length
+          );
+          if (duplicateState !== 1) throw new Error("Workspace backup import did not ignore duplicate record IDs.");
+
           const mobileNavigationChecks = [];
           for (const page of ["customers", "orders", "ai-studio", "settings", "overview"]) {
             await dashboardMobile.locator('.bnx-mobile-bottom-nav [data-page="' + page + '"]').click();
