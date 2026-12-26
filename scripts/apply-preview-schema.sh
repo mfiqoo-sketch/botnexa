@@ -70,7 +70,7 @@ SELECT CASE
   ELSE 'FAIL: one or more required preview tables or triggers are missing'
 END AS verification;
 ")"
-printf '%s\\n' "${verification_output}"
+printf '%s\n' "${verification_output}"
 if ! grep -Fq "PASS: preview baseline schema is complete" <<< "${verification_output}"; then
   echo "Error: preview baseline verification did not return PASS." >&2
   exit 1
