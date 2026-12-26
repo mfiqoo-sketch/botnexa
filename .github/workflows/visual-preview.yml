@@ -130,6 +130,7 @@ jobs:
             if (!state.active || state.hash !== "#" + page) {
               throw new Error("Dashboard module navigation failed for " + page + ".");
             }
+            await dashboardDesktop.evaluate(() => window.openPage("overview"));
           }
           await dashboardDesktop.locator('[data-page="overview"]').first().click();
           const desktopReturnedHome = await dashboardDesktop.locator("#page-overview").evaluate(el => el.classList.contains("active"));
