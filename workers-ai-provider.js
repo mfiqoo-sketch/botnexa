@@ -92,7 +92,10 @@ export function normalizeWorkersAiStream(source) {
       } catch (error) {
         // Stop upstream generation on parser/provider failure; do not leave a
         // billable or resource-consuming stream running after the client errors.
-        try { await reader.cancel(error); } catch {}
+        // Do not await cancellation: some underlying streams keep cancel()
+        // pending while a read is active. Signal cancellation and fail the
+        // client-facing stream immediately.
+        try { void reader.cancel(error).catch(() => {}); } catch {}
         controller.error(error);
       } finally {
         try { reader.releaseLock(); } catch {}
