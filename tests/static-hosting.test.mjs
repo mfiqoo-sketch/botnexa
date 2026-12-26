@@ -325,7 +325,8 @@ test("Hosted and public workspace HTML load the final contrast guard after legac
   for (const path of ["workspace.html", "public/workspace.html"]) {
     const html = read(path);
     assert.match(html, /id="bnx-final-workspace-contrast-guard"/);
-    assert.ok(html.indexOf('id="bnx-final-workspace-contrast-guard"') > html.lastIndexOf("<style"));
+    assert.match(html, /id="bnx-final-blue-neutralization"/);
+    assert.ok(html.indexOf('id="bnx-final-blue-neutralization"') > html.lastIndexOf("<style"));
     assert.match(html, /color:#d7dde5!important/);
     assert.match(html, /background:#d91e46!important/);
   }
