@@ -687,7 +687,7 @@ function dashboard() {
   function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;exportProfileButton.disabled=!enabled||!businessId;importProfileButton.disabled=!enabled||!businessId;createButton.disabled=!enabled&&businessSelect.options.length>0;}
   function setLink(){
     if(!businessId){linkEl.textContent="Select or create a business first.";copyButton.disabled=true;previewLink.href="#";previewLink.style.opacity=".5";previewLink.style.pointerEvents="none";previewLink.setAttribute("aria-disabled","true");return;}
-    const url="https://mfiqoo-sketch.github.io/botnexa/?businessId="+encodeURIComponent(businessId);
+    const url=location.origin+"/?businessId="+encodeURIComponent(businessId);
     linkEl.textContent=url;copyButton.disabled=false;previewLink.href=url;previewLink.style.opacity="1";previewLink.style.pointerEvents="auto";previewLink.setAttribute("aria-disabled","false");
   }
   function clearFields(){for(const key of fields)document.getElementById(key).value="";savedSnapshot=snapshot();updateProfileReadiness();}
