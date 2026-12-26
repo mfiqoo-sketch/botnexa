@@ -111,6 +111,7 @@ test("native Workers AI response stream is normalized to the existing OpenAI SSE
     start(controller) {
       controller.enqueue(new TextEncoder().encode('data: {"response":"Hello "}\n\n'));
       controller.enqueue(new TextEncoder().encode('data: {"response":"there"}\n\n'));
+      controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
       controller.close();
     }
   });
@@ -119,6 +120,20 @@ test("native Workers AI response stream is normalized to the existing OpenAI SSE
   assert.match(output, /"content":"Hello "/);
   assert.match(output, /"content":"there"/);
   assert.match(output, /data: \[DONE\]/);
+});
+
+
+test("native Workers AI stream rejects a missing completion marker", async () => {
+  const source = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('data: {"response":"partial"}\\n\\n'));
+      controller.close();
+    }
+  });
+  await assert.rejects(
+    new Response(normalizeWorkersAiStream(source)).text(),
+    /ended before its completion marker/
+  );
 });
 
 test("native Workers AI SSE packets split across transport chunks are reassembled", async () => {
@@ -192,6 +207,7 @@ test("Workers AI accepts valid metadata-only OpenAI stream chunks", async () => 
     start(controller) {
       controller.enqueue(new TextEncoder().encode('data: {"choices":[{"delta":{"role":"assistant"}}]}\n\n'));
       controller.enqueue(new TextEncoder().encode('data: {"choices":[],"usage":{"total_tokens":2}}\n\n'));
+      controller.enqueue(new TextEncoder().encode("data: [DONE]\n\n"));
       controller.close();
     }
   });
