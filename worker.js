@@ -785,13 +785,13 @@ async function adminProfile(request, env, method) {
   if ((request.headers.get("Content-Type") || "").toLowerCase().split(";")[0].trim() !== "application/json") {
     return json({ error: "Content-Type must be application/json." }, 415);
   }
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 20 * 1024) return json({ error: "Profile data is too large." }, 413);
-  let raw;
-  try { raw = await request.text(); } catch { return json({ error: "Could not read profile data." }, 400); }
-  if (new TextEncoder().encode(raw).byteLength > 20 * 1024) return json({ error: "Profile data is too large." }, 413);
+  let bounded;
+  try { bounded = await readBoundedRequestBody(request, 20 * 1024); }
+  catch { return json({ error: "Could not read profile data." }, 400); }
+  if (bounded.tooLarge) return json({ error: "Profile data is too large." }, 413);
+  if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
   let body;
-  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+  try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid profile format." }, 400);
   const businessId = typeof body.businessId === "string" ? body.businessId.trim() : "";
   const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -885,13 +885,13 @@ async function adminBusinesses(request, env, method) {
   }
   const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 4096) return json({ error: "Business data is too large." }, 413);
-  let raw;
-  try { raw = await request.text(); } catch { return json({ error: "Could not read business data." }, 400); }
-  if (new TextEncoder().encode(raw).byteLength > 4096) return json({ error: "Business data is too large." }, 413);
+  let bounded;
+  try { bounded = await readBoundedRequestBody(request, 4096); }
+  catch { return json({ error: "Could not read business data." }, 400); }
+  if (bounded.tooLarge) return json({ error: "Business data is too large." }, 413);
+  if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
   let body;
-  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+  try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
   if (method === "PUT") {
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return json({ error: "Invalid business status request." }, 400);
