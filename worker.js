@@ -53,6 +53,42 @@ function page(html) {
   });
 }
 
+async function readBoundedRequestBody(request, maxBytes) {
+  const declaredLength = request.headers.get("Content-Length");
+  if (declaredLength && /^[0-9]+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
+    return { tooLarge: true };
+  }
+  if (!request.body) return { text: "" };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel("Request body exceeds the configured limit.");
+        return { tooLarge: true };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  } catch {
+    return { invalidEncoding: true };
+  }
+}
+
 function b64(data) {
   return btoa(String.fromCharCode(...new Uint8Array(data)))
     .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -1613,14 +1649,11 @@ export default {
         }
         const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
         if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
-        const contentLength = Number(request.headers.get("Content-Length") || 0);
-        if (contentLength > 12 * 1024) return json({ error: "Service data is too large." }, 413);
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 12 * 1024) {
-          return json({ error: "Service data is too large." }, 413);
-        }
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Service data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
         let body;
-        try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
         if (!body || typeof body !== "object" || Array.isArray(body)) {
           return json({ error: "Invalid service format." }, 400);
         }
