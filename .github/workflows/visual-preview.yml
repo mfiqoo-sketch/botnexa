@@ -7,6 +7,7 @@ on:
       - "index.html"
       - "welcome.html"
       - "workspace.html"
+      - "public/workspace.html"
       - "privacy.html"
       - "premium-ui.css"
       - "reference-redesign.css"
@@ -117,6 +118,38 @@ jobs:
             documentWidth: document.documentElement.scrollWidth,
             horizontalOverflow: document.documentElement.scrollWidth > innerWidth
           }));
+          const desktopNavigationChecks = [];
+          for (const page of ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "file-analysis"]) {
+            await dashboardDesktop.locator('.bnx-module-card[data-go="' + page + '"]').click();
+            const state = await dashboardDesktop.evaluate(name => ({
+              active: document.querySelector("#page-" + name)?.classList.contains("active") || false,
+              hash: location.hash,
+              label: document.getElementById("statusCurrent")?.textContent || ""
+            }), page);
+            desktopNavigationChecks.push({ page, ...state });
+            if (!state.active || state.hash !== "#" + page) {
+              throw new Error("Dashboard module navigation failed for " + page + ".");
+            }
+          }
+          await dashboardDesktop.locator('[data-page="overview"]').first().click();
+          const desktopReturnedHome = await dashboardDesktop.locator("#page-overview").evaluate(el => el.classList.contains("active"));
+          if (!desktopReturnedHome) throw new Error("Desktop dashboard could not return to overview.");
+
+          const mobileNavigationChecks = [];
+          for (const page of ["customers", "orders", "ai-studio", "settings", "overview"]) {
+            await dashboardMobile.locator('.bnx-mobile-bottom-nav [data-page="' + page + '"]').click();
+            const state = await dashboardMobile.evaluate(name => ({
+              active: document.querySelector("#page-" + name)?.classList.contains("active") || false,
+              hash: location.hash,
+              activeButton: document.querySelector(".bnx-mobile-bottom-nav [data-page].active")?.dataset.page || ""
+            }), page);
+            mobileNavigationChecks.push({ page, ...state });
+            if (!state.active || state.hash !== "#" + page || state.activeButton !== page) {
+              throw new Error("Mobile bottom navigation failed for " + page + ".");
+            }
+          }
+          const navigationPassed = desktopNavigationChecks.length === 8 && mobileNavigationChecks.length === 5;
+
           const mobileInfo = await mobile.evaluate(() => {
             const visible = el => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden";
             const apps = [...document.querySelectorAll(".reference-app")].filter(visible);
@@ -132,7 +165,7 @@ jobs:
             };
           });
           await browser.close();
-          const report = { desktop: desktopInfo, mobile: mobileInfo, dashboardDesktop: dashboardDesktopInfo, dashboardMobile: dashboardMobileInfo, privacyPassed, pageErrors: errors };
+          const report = { desktop: desktopInfo, mobile: mobileInfo, dashboardDesktop: dashboardDesktopInfo, dashboardMobile: dashboardMobileInfo, desktopNavigationChecks, mobileNavigationChecks, navigationPassed, privacyPassed, pageErrors: errors };
           await import("node:fs/promises").then(fs => fs.writeFile("visual-preview/report.json", JSON.stringify(report, null, 2)));
           console.log(JSON.stringify(report, null, 2));
           const expectedDesktop = ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "file-analysis"].sort();
