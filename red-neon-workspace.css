@@ -465,3 +465,55 @@ body:has(.app),
 body:has(.app) :is(h1,h2,h3,h4,h5,h6,p,span,strong,small,label,a,button,input,select,textarea,th,td,li,summary,div,section,article,nav,header,footer){
   font-family:Inter,"Segoe UI",Arial,Helvetica,sans-serif!important;
 }
+
+/* GRAPHITE RESTRAINT PASS — align workspace cards with approved BOTNEXA slate palette.
+   Keeps crimson for active states, small indicators and primary actions only. */
+html[data-bnx-theme="dark"] body #page-overview .app-tile,
+html[data-bnx-theme="dark"] body #page-overview .ai-tile,
+html[data-bnx-theme="dark"] body #page-overview .admin-tile,
+html[data-bnx-theme="dark"] body #page-overview .overview-metric {
+  background:linear-gradient(145deg,#171b21 0%,#12161b 100%)!important;
+  border-color:rgba(255,255,255,.10)!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.30),inset 0 1px rgba(255,255,255,.025)!important;
+}
+html[data-bnx-theme="dark"] body #page-overview .app-tile:hover {
+  border-color:rgba(217,30,70,.62)!important;
+  box-shadow:0 12px 26px rgba(0,0,0,.42),0 0 12px rgba(217,30,70,.08)!important;
+}
+html[data-bnx-theme="dark"] body #page-overview .app-icon,
+html[data-bnx-theme="dark"] body #page-overview .metric-icon {
+  background:#1c2229!important;
+  border-color:rgba(255,255,255,.10)!important;
+  color:#d91e46!important;
+  box-shadow:none!important;
+}
+html[data-bnx-theme="dark"] body #page-overview .app-tile:before,
+html[data-bnx-theme="dark"] body #page-overview .app-tile:after { opacity:.18!important; }
+html[data-bnx-theme="dark"] body #page-overview .bnx-app-heading {
+  border-bottom-color:rgba(255,255,255,.09)!important;
+}
+html[data-bnx-theme="dark"] body #page-overview .overview-metric small,
+html[data-bnx-theme="dark"] body #page-overview .overview-metric em,
+html[data-bnx-theme="dark"] body #page-overview .app-tile small { color:#9aa5b4!important; }
+html[data-bnx-theme="dark"] body .main .panel.active :is(.welcome,.card,.stat,.notice,.empty,.record-row,.quick a,article,[class*="card"],[class*="widget"],[class*="section-box"],.local-data-note,.status),
+html[data-bnx-theme="dark"] body:has(.panel.active:not(#page-overview)) .panel.active :is(.card,.stat,.notice,.empty,.record-row,.record-empty,.local-data-note,.quick a,.status,.overview-metric,article,[class*="card"],[class*="widget"],[class*="section-box"],[class*="metric"],[class*="tile"]) {
+  background:#171b21!important;
+  background-image:none!important;
+  border-color:rgba(255,255,255,.10)!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.28)!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(button,.btn,[role="button"],input[type="button"],input[type="submit"]),
+html[data-bnx-theme="dark"] body:has(.panel.active:not(#page-overview)) .panel.active :is(button,.btn,[role="button"],input[type="button"],input[type="submit"]) {
+  border-color:rgba(255,255,255,.16)!important;
+  box-shadow:none!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(.btn.primary,button.primary),
+html[data-bnx-theme="dark"] body:has(.panel.active:not(#page-overview)) .panel.active :is(.btn.primary,button.primary) {
+  background:#d91e46!important;
+  border-color:#d91e46!important;
+  color:#fff!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea),
+html[data-bnx-theme="dark"] body:has(.panel.active:not(#page-overview)) .panel.active :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  border-color:rgba(255,255,255,.14)!important;
+}
