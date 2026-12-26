@@ -1349,3 +1349,58 @@ test("chat endpoint cancels streamed request bodies above the byte limit", async
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("admin business profile cancels oversized streamed bodies before database access", async () => {
+  const cookie = await loginCookie();
+  let cancelled = false;
+  let dbCalls = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(20 * 1024));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; }
+  });
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body,
+    duplex: "half"
+  }), { ...env, BOTNEXA_DB: { prepare() { dbCalls++; throw new Error("unexpected database access"); } } });
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "Profile data is too large." });
+  assert.equal(cancelled, true);
+  assert.equal(dbCalls, 0);
+});
+
+test("admin business creation cancels oversized streamed bodies before database access", async () => {
+  const cookie = await loginCookie();
+  let cancelled = false;
+  let dbCalls = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(4096));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; }
+  });
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body,
+    duplex: "half"
+  }), { ...env, BOTNEXA_DB: { prepare() { dbCalls++; throw new Error("unexpected database access"); } } });
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "Business data is too large." });
+  assert.equal(cancelled, true);
+  assert.equal(dbCalls, 0);
+});
