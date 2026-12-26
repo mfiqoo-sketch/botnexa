@@ -56,6 +56,30 @@ test("account login fails closed when D1 or the dedicated rate-limit secret is m
   });
 });
 
+test("account login fails closed without Cloudflare's trusted client IP", async () => {
+  const response = await worker.fetch(new Request(base + "/account/login", {
+    method: "POST",
+    headers: {
+      Origin: base,
+      "Content-Type": "application/json",
+      "X-Forwarded-For": "203.0.113.10"
+    },
+    body: JSON.stringify({
+      email: "owner@example.com",
+      password: "A-long-valid-password-123!"
+    })
+  }), {
+    ACCOUNT_AUTH_ENABLED: "true",
+    BOTNEXA_DB: emptyAccountDb,
+    ACCOUNT_RATE_LIMIT_SECRET: "x".repeat(32)
+  });
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+  assert.deepEqual(await response.json(), {
+    error: "Account service is temporarily unavailable."
+  });
+});
+
 test("account identity route fails closed when the D1 binding is unavailable", async () => {
   const response = await request("/account/me");
   assert.equal(response.status, 503);
