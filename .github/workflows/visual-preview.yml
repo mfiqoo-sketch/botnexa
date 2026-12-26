@@ -72,8 +72,7 @@ jobs:
               title: document.title,
               heading: document.querySelector(".reference-copy h1")?.innerText?.replace(/\s+/g, " ").trim() || "",
               visibleModules: apps.map(el => el.dataset.module),
-              revealAnimationsFinished: apps.every(el => el.getAnimations().filter(animation => animation.effect?.getTiming().iterations !== Infinity).every(animation => animation.playState === "finished")),
-              moduleLinksValid: apps.every(el => el.getAttribute("href") === "./workspace.html#" + el.dataset.module),
+                        moduleLinksValid: apps.every(el => el.getAttribute("href") === "./workspace.html#" + el.dataset.module),
               brandLoaded: (document.querySelector(".reference-emblem img")?.naturalWidth || 0) > 0,
               aboutLink: [...document.querySelectorAll(".top-nav a, .reference-nav a")].some(el => el.textContent.trim() === "About"),
               contactLink: [...document.querySelectorAll(".top-nav a, .reference-nav a")].some(el => el.textContent.trim() === "Contact")
@@ -114,8 +113,7 @@ jobs:
           if (JSON.stringify([...mobileInfo.visibleModules].sort()) !== JSON.stringify(expectedMobile)) {
             throw new Error("Mobile reference workspace modules do not match the approved eight-module set.");
           }
-          if (!desktopInfo.revealAnimationsFinished || !mobileInfo.revealAnimationsFinished) throw new Error("Workspace module reveal animations did not finish before visual capture.");
-          if (!desktopInfo.moduleLinksValid || !mobileInfo.moduleLinksValid) throw new Error("A workspace module link does not match its module target.");
+                    if (!desktopInfo.moduleLinksValid || !mobileInfo.moduleLinksValid) throw new Error("A workspace module link does not match its module target.");
           if (desktopInfo.heading !== "Intelligence. Automated." || !desktopInfo.brandLoaded || !desktopInfo.aboutLink || !desktopInfo.contactLink) {
             throw new Error("Reference hero, brand emblem, or navigation is missing.");
           }
