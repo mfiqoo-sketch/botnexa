@@ -1314,3 +1314,38 @@ test("admin business profile accepts every field at its exact configured length 
     assert.deepEqual(await response.json(), { success: true, businessId: "biz-1" }, field);
   }
 });
+
+
+test("chat endpoint cancels streamed request bodies above the byte limit", async () => {
+  let cancelled = false;
+  let providerCalls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { providerCalls++; return new Response("{}"); };
+  try {
+    const body = new ReadableStream({
+      pull(controller) {
+        controller.enqueue(new Uint8Array(96 * 1024));
+        controller.enqueue(new Uint8Array(1));
+      },
+      cancel() { cancelled = true; }
+    });
+    const response = await worker.fetch(new Request("https://botnexa.test/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.99" },
+      body,
+      duplex: "half"
+    }), {
+      ...env,
+      OPENROUTER_API_KEY: "test-key",
+      BOTNEXA_CHAT_LIMITER: { limit: async () => ({ success: true }) }
+    });
+    assert.equal(response.status, 413);
+    assert.deepEqual(await response.json(), {
+      error: "Request is too large. Please shorten your message."
+    });
+    assert.equal(cancelled, true);
+    assert.equal(providerCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
