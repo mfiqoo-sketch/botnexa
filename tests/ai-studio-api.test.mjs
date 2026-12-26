@@ -177,6 +177,30 @@ test("AI Studio denies members of inactive businesses before reading or writing 
   }
 });
 
+test("AI Studio create enforces the assistant cap in the atomic insert under concurrent requests", async () => {
+  const { db, state, cookie } = await authenticatedDb();
+  let batchStatements = [];
+  db.batch = async statements => {
+    batchStatements = statements.map(item => ({ sql: item.sql, values: item.values() }));
+    return statements.map((_, index) => ({ meta: { changes: index === 0 ? 0 : 0 } }));
+  };
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Concurrent Remsy", knowledgeSources: [
+      { sourceType: "manual", title: "About", content: "Business facts." }
+    ] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), {
+    error: "The business is unavailable or has reached the 30-assistant limit."
+  });
+  assert.equal(batchStatements.length, 2);
+  assert.match(batchStatements[0].sql, /SELECT COUNT\(\*\) FROM ai_clones WHERE business_id = \?/);
+  assert.ok(batchStatements[0].sql.includes(" < ?"));
+  assert.match(batchStatements[1].sql, /WHERE EXISTS \(SELECT 1 FROM ai_clones WHERE id = \? AND business_id = \?\)/);
+  assert.equal(state.batches, 0);
+});
+
 test("AI Studio staff can read but cannot write assistants", async () => {
   const { db, cookie } = await authenticatedDb({ role: "staff" });
   const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones", {
