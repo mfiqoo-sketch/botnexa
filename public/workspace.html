@@ -1002,6 +1002,7 @@ function renderWorkspacePage(name){
  document.querySelector(".more-menu")?.removeAttribute("open");
  document.querySelectorAll(".panel").forEach(panel=>panel.classList.toggle("active",panel.id==="page-"+name));
  document.querySelectorAll(".nav").forEach(button=>button.classList.toggle("active",button.dataset.page===name));
+ document.querySelectorAll(".bnx-mobile-bottom-nav [data-page]").forEach(button=>button.classList.toggle("active",button.dataset.page===name));
  const statusCurrent=document.getElementById("statusCurrent");
  if(statusCurrent)statusCurrent.textContent=labels[name];
  syncWorkspaceNav();
