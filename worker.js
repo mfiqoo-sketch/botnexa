@@ -617,7 +617,7 @@ function dashboard() {
       anchor.href=objectUrl;anchor.download="botnexa-conversations-"+new Date().toISOString().slice(0,10)+".csv";
       document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
       inboxStatus.textContent="Export ready: "+(rows.length-1)+" messages from "+items.length+" conversations.";
-    }catch(error){inboxStatus.textContent=error.message||"Could not export conversations.";}
+    }catch(error){if(businessId===selectedBusiness)inboxStatus.textContent=error.message||"Could not export conversations.";}
     finally{exportingInbox=false;exportInboxButton.disabled=!businessId||!inboxItems.length;}
   }
   exportInboxButton.addEventListener("click",exportConversations);
