@@ -2956,5 +2956,27 @@ html body .more-menu .nav.active{background:#292d32!important}
 html body .side-bottom{border-top-color:#383c41!important;color:#9da4ac!important}
 </style>
 
+
+<style id="bnx-final-responsive-overlap-and-header-fix">
+/* Keep the desktop action group inside the available content width. */
+html body .bnx-reference-header{box-sizing:border-box!important;min-width:0!important;width:100%!important;gap:12px!important}
+html body .bnx-reference-header .workspace-topbar-right{display:flex!important;flex:0 1 auto!important;min-width:0!important;max-width:100%!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:7px!important}
+html body .bnx-reference-header .workspace-topbar-right>*{flex:0 1 auto!important;min-width:0!important;white-space:nowrap!important}
+@media(min-width:901px){
+ html body .main{padding-right:clamp(12px,2vw,28px)!important}
+ html body .bnx-reference-header .workspace-topbar-right{max-width:min(100%,680px)!important}
+}
+/* The mobile bar is placed after the dashboard in normal document flow,
+   so it never covers module cards or performance panels while scrolling. */
+@media(max-width:900px){
+ html body .main{padding-bottom:28px!important}
+ html body .bnx-mobile-bottom-nav{
+  position:sticky!important;left:auto!important;right:auto!important;bottom:10px!important;
+  width:calc(100% - 20px)!important;margin:18px 10px 10px!important;
+  z-index:40!important;box-sizing:border-box!important
+ }
+}
+</style>
+
 </body>
 </html>
