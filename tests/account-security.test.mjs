@@ -885,6 +885,26 @@ test("email verification resend succeeds when there are no older tokens to repla
   assert.equal(result.expiresAt, now + 24 * 60 * 60 * 1000);
 });
 
+test("email verification resend fails when the new token insert changes no row", async () => {
+  const { issueEmailVerificationToken } = await import("../account-security.js");
+  const now = 1_800_000_000_000;
+  const db = {
+    prepare(sql) {
+      return { bind() {
+        if (/SELECT id, status, email_verified_at/.test(sql)) {
+          return { first: async () => ({ id: "user-1", status: "pending", email_verified_at: null }) };
+        }
+        return {};
+      }};
+    },
+    async batch() {
+      // Cleanup activity cannot substitute for a successful token insert.
+      return [{ meta: { changes: 0 } }, { meta: { changes: 1 } }];
+    }
+  };
+  assert.equal(await issueEmailVerificationToken("owner@example.com", db, now), null);
+});
+
 test("email verification resend refuses unknown, active, verified and invalid accounts", async () => {
   const { issueEmailVerificationToken } = await import("../account-security.js");
   let user = null;
