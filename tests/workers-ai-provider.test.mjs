@@ -126,7 +126,7 @@ test("native Workers AI response stream is normalized to the existing OpenAI SSE
 test("native Workers AI stream rejects a missing completion marker", async () => {
   const source = new ReadableStream({
     start(controller) {
-      controller.enqueue(new TextEncoder().encode('data: {"response":"partial"}\\n\\n'));
+      controller.enqueue(new TextEncoder().encode('data: {"response":"partial"}\n\n'));
       controller.close();
     }
   });
