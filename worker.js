@@ -473,6 +473,8 @@ function dashboard() {
   button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #d91e46;outline-offset:2px}
   input:focus,select:focus,textarea:focus{outline:2px solid #d91e4640;border-color:#d91e46}
   .secondary,#conversationList button{background:#20262d;color:#e5e9ee;border:1px solid #68748266;box-shadow:none}
+  #deleteConversation.danger{background:#d91e46;color:#fff;border:1px solid #d91e46;box-shadow:none}
+  #deleteConversation.danger:hover:not(:disabled){background:#b9183b;border-color:#b9183b}
   </style><body>
   <main><h2>BotNexa · Business Admin</h2>  </style><body>
   <main><h2>BotNexa · Business Admin</h2><p><a href="/admin/customization">⚙ Super Admin · Global Customization</a></p>
@@ -497,6 +499,7 @@ function dashboard() {
    <div id="conversationList"></div>
    <div id="conversationDetail" hidden>
     <button type="button" id="backToConversations" class="secondary">← Back to conversations</button>
+    <button type="button" id="deleteConversation" class="danger" disabled>Delete this conversation</button>
     <h4 id="conversationHeading">Conversation</h4>
     <div id="conversationMessages"></div>
    </div>
@@ -533,7 +536,8 @@ function dashboard() {
   const inboxStatus=document.getElementById("inboxStatus"),conversationList=document.getElementById("conversationList");
   const inboxSearch=document.getElementById("inboxSearch"),exportInboxButton=document.getElementById("exportInbox");
   const conversationDetail=document.getElementById("conversationDetail"),conversationMessages=document.getElementById("conversationMessages");
-  let inboxRequest=0,inboxItems=[],exportingInbox=false;
+  let inboxRequest=0,inboxItems=[],exportingInbox=false,selectedConversationId="";
+  const deleteConversationButton=document.getElementById("deleteConversation");
   function safeDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?"Date unavailable":date.toLocaleString();}
   function renderConversationButton(item){
     const button=document.createElement("button");button.type="button";button.className="secondary";
@@ -566,6 +570,7 @@ function dashboard() {
     }catch(error){if(requestId===inboxRequest)inboxStatus.textContent=error.message||"Could not load conversations.";}
   }
   async function loadConversation(id){
+    selectedConversationId=String(id||"");deleteConversationButton.disabled=!selectedConversationId;
     inboxStatus.textContent="Loading conversation…";conversationMessages.replaceChildren();
     try{
       const url="/admin/api/conversations?businessId="+encodeURIComponent(businessId)+"&conversationId="+encodeURIComponent(id);
@@ -614,7 +619,23 @@ function dashboard() {
     finally{exportingInbox=false;exportInboxButton.disabled=!businessId||!inboxItems.length;}
   }
   exportInboxButton.addEventListener("click",exportConversations);
-  document.getElementById("backToConversations").addEventListener("click",()=>{conversationDetail.hidden=true;conversationList.hidden=false;});
+  document.getElementById("backToConversations").addEventListener("click",()=>{conversationDetail.hidden=true;conversationList.hidden=false;selectedConversationId="";deleteConversationButton.disabled=true;});
+  deleteConversationButton.addEventListener("click",async()=>{
+    const id=selectedConversationId,selectedBusiness=businessId;
+    if(!id||!selectedBusiness||deleteConversationButton.disabled)return;
+    if(!window.confirm("Permanently delete this conversation and all of its messages for this business? This cannot be undone."))return;
+    deleteConversationButton.disabled=true;inboxStatus.textContent="Deleting conversation…";
+    try{
+      const url="/admin/api/conversations?businessId="+encodeURIComponent(selectedBusiness)+"&conversationId="+encodeURIComponent(id);
+      const response=await fetch(url,{method:"DELETE",headers:{"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify({confirm:true,businessId:selectedBusiness,conversationId:id})});
+      const data=await readJson(response);if(!response.ok)throw Error(data.error||"Could not delete conversation.");
+      if(businessId!==selectedBusiness){inboxStatus.textContent="Conversation deleted. The selected business has changed; refresh its inbox.";return;}
+      inboxItems=inboxItems.filter(item=>String(item.id)!==id);
+      selectedConversationId="";conversationMessages.replaceChildren();conversationDetail.hidden=true;conversationList.hidden=false;
+      exportInboxButton.disabled=!inboxItems.length||exportingInbox;renderConversationList();
+      inboxStatus.textContent="Conversation and its messages deleted.";
+    }catch(error){inboxStatus.textContent=error.message||"Could not delete conversation.";deleteConversationButton.disabled=false;}
+  });
   function snapshot(){return JSON.stringify(fields.map(key=>document.getElementById(key).value.trim()));}
   async function downloadAllProfileBackups(){
     if(!businessItems.length||exportAllProfilesButton.disabled)return;
