@@ -61,13 +61,13 @@ test("Wrangler serves static pages directly and runs only API/admin/account path
 
 test("PWA shell cache includes the staged landing, workspace, and both stylesheet versions", () => {
   const worker = read("public/service-worker.js");
-  assert.match(worker, /botnexa-shell-v25/);
+  assert.match(worker, /botnexa-shell-v26/);
   for (const path of [
     'new URL("welcome.html", APP_BASE).href',
     'new URL("workspace.html", APP_BASE).href',
     'new URL("privacy.html", APP_BASE).href',
     'new URL("premium-ui.css?v=16", APP_BASE).href',
-    'new URL("red-neon-workspace.css?v=4", APP_BASE).href'
+    'new URL("red-neon-workspace.css?v=5", APP_BASE).href'
   ]) assert.ok(worker.includes(path), "PWA shell cache missing " + path);
 });
 
@@ -155,7 +155,7 @@ test("Preview root content-type check strips only carriage returns", () => {
 test("Service workers never cache authenticated Admin or Account navigations", () => {
   for (const path of ["service-worker.js", "public/service-worker.js"]) {
     const source = read(path);
-    assert.ok(source.includes('const CACHE_NAME = "botnexa-shell-v25";'));
+    assert.ok(source.includes('const CACHE_NAME = "botnexa-shell-v26";'));
     assert.ok(source.includes('const PRIVATE_ROUTE_PREFIXES = ["admin", "account"].map(route => new URL(route, APP_BASE).pathname.replace(/\\/$/, ""));'));
     assert.ok(source.includes('PRIVATE_ROUTE_PREFIXES.some(prefix => url.pathname === prefix || url.pathname.startsWith(prefix + "/"))'));
     assert.ok(source.includes('fetch(new Request(request, { cache: "no-store" }))'));
