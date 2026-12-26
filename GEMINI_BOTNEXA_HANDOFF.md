@@ -11,7 +11,7 @@ ChatGPT is responsible for repository/code investigation, implementation, tests,
 
 ## 2. Canonical identity
 - Platform/company: BotNexa.
-- Customer-facing AI assistant: REMSY (exact spelling, uppercase).
+- Customer-facing AI assistant: Remsy (exact casing: capital R, lowercase emsy).
 - Never rename REMSY or substitute the retired assistant name, Remsi, Rimsey, Sophia or another name.
 - Product goal: business-specific AI assistants that answer from each business's own approved profile and knowledge. Do not assume planned features are already live.
 
