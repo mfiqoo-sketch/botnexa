@@ -6,6 +6,7 @@ globalThis.crypto ??= webcrypto;
 
 import {
   checkAccountRateLimit,
+  checkAccountRequestRateLimit,
   getTrustedClientIp
 } from "../account-security.js";
 
