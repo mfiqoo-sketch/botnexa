@@ -682,6 +682,7 @@ test("admin inbox deletion UI sends explicit tenant-scoped confirmation to the p
   assert.match(html, /deleteConversationButton\.disabled=false/);
   assert.match(html, /selectedConversationId="";deleteConversationButton\.disabled=true;conversationMessages\.replaceChildren\(\)/);
   assert.match(html, /const requestId=\+\+inboxRequest,selectedBusiness=businessId/);
+  assert.match(html, /backToConversations\"\)\.addEventListener\(\"click\",\(\)=>\{\+\+inboxRequest/);
   assert.match(html, /requestId!==inboxRequest\|\|businessId!==selectedBusiness/);
   assert.match(html, /\+\+inboxRequest;selectedConversationId="";deleteConversationButton\.disabled=true/);
   assert.match(html, /if\(selectedConversationId===id\)\{\s*selectedConversationId="";deleteConversationButton\.disabled=true/);
