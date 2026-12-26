@@ -315,3 +315,9 @@ test("Remsy remains the sole assistant identity across customer-facing and Worke
     assert.doesNotMatch(source, /\b(?:Emmy|Ramsey|Sophia)\b/i, path + " contains a legacy assistant identity.");
   }
 });
+test("Workspace final contrast pass keeps links silver and primary accents crimson", () => {
+  const css = read("premium-ui.css");
+  assert.match(css, /--bnx-accent:\s*#d91e46!important/i);
+  assert.match(css, /\.main a:not\(\.btn\):not\(\.nav\):not\(\.app-tile\)[\s\S]*?color:#d7dde5!important/i);
+  assert.match(css, /\.bnx-dashboard-kicker[\s\S]*?color:#d91e46!important/i);
+});
