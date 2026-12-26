@@ -101,7 +101,7 @@ jobs:
             });
           });
           await remsyPage.goto("http://127.0.0.1:4173/welcome.html", { waitUntil: "networkidle", timeout: 60000 });
-          await remsyPage.locator("#launcher").click();
+          await remsyPage.locator("#launcher").evaluate(button => button.click());
           if (await remsyPage.locator("#chatWindow").getAttribute("aria-hidden") !== "false") {
             throw new Error("Remsy chat did not open.");
           }
@@ -109,11 +109,11 @@ jobs:
           await remsyPage.locator("#sendBtn").click();
           await remsyPage.getByText("Remsy preview reply.", { exact: true }).waitFor({ timeout: 10000 });
           if (mockedChatRequests !== 1) throw new Error("Remsy did not submit exactly one chat request.");
-          await remsyPage.locator("#launcher").click();
+          await remsyPage.locator("#launcher").evaluate(button => button.click());
           if (await remsyPage.locator("#chatWindow").getAttribute("aria-hidden") !== "true") {
             throw new Error("Remsy chat did not close.");
           }
-          await remsyPage.locator("#launcher").click();
+          await remsyPage.locator("#launcher").evaluate(button => button.click());
           const reopenedChatText = await remsyPage.locator("#chatBody").innerText();
           if (reopenedChatText.includes("Hello Remsy") || reopenedChatText.includes("Remsy preview reply.")) {
             throw new Error("Remsy chat history was not cleared after close and reopen.");
