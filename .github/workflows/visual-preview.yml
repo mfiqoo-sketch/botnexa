@@ -92,7 +92,7 @@ jobs:
               'data: ' + JSON.stringify({ type: "delta", text: "Remsy preview reply." }),
               'data: ' + JSON.stringify({ type: "done", conversationId: "ci-preview-conversation" }),
               ""
-            ].join("\\n\\n");
+            ].join("\n");
             await route.fulfill({
               status: 200,
               contentType: "text/event-stream; charset=utf-8",
