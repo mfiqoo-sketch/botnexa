@@ -335,10 +335,10 @@ test("Final dashboard blue-neutralization pass covers header, module links and s
   for (const path of ["workspace.html", "public/workspace.html"]) {
     const html = read(path);
     assert.match(html, /id="bnx-final-blue-neutralization"/);
-    assert.match(html, /header\.workspace-topbar\.bnx-reference-header[\s\S]*?color:#d7dde5!important/);
-    assert.match(html, /\.app-launcher \.app-tile[\s\S]*?color:#d7dde5!important/);
-    assert.match(html, /\.bnx-dashboard-status[\s\S]*?color:#d7dde5!important/);
-    assert.match(html, /\.bnx-module-grid \.bnx-module-card[\s\S]*?color:#d7dde5!important/);
-    assert.match(html, /\.bnx-reference-nav a[\s\S]*?color:#d7dde5!important/);
+    assert.match(html, /header\.workspace-topbar\.bnx-reference-header[\s\S]*?color:#d0d0d0!important/);
+    assert.match(html, /\.app-launcher \.app-tile[\s\S]*?color:#d0d0d0!important/);
+    assert.match(html, /\.bnx-dashboard-status[\s\S]*?color:#d0d0d0!important/);
+    assert.match(html, /\.bnx-module-grid \.bnx-module-card[\s\S]*?color:#d0d0d0!important/);
+    assert.match(html, /\.bnx-reference-nav a[\s\S]*?color:#d0d0d0!important/);
   }
 });
