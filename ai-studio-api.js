@@ -56,7 +56,7 @@ function changes(result) {
 
 async function readBoundedBody(request, maxBytes) {
   const declaredLength = request.headers.get("Content-Length");
-  if (declaredLength && /^\\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
+  if (declaredLength && /^[0-9]+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
     return { tooLarge: true };
   }
   if (!request.body) return { text: "" };
