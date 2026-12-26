@@ -78,7 +78,7 @@ body:has(.app){
 #page-overview .bnx-brand-orbit svg path{stroke:#ff555d!important}
 #page-overview .bnx-brand-orbit svg path:last-of-type{stroke:#fff0f0!important}
 #page-overview .bnx-brand-orbit svg circle{fill:#ff252f!important}
-#page-overview .bnx-brand-word strong{color:#f7eeee!important;font-family:Georgia,serif!important;font-size:clamp(25px,4vw,31px)!important;font-weight:500!important;letter-spacing:.04em!important;text-shadow:0 0 12px rgba(255,37,47,.18)!important}
+#page-overview .bnx-brand-word strong{color:#f7eeee!important;font-family:Inter,"Segoe UI",Arial,Helvetica,sans-serif!important;font-size:clamp(25px,4vw,31px)!important;font-weight:500!important;letter-spacing:.04em!important;text-shadow:0 0 12px rgba(255,37,47,.18)!important}
 #page-overview .bnx-brand-word strong span{color:#f7eeee!important}
 #page-overview .bnx-brand-word small{display:block!important;margin-top:4px!important;color:#b9a2a4!important;font-size:8px!important;letter-spacing:.28em!important}
 #page-overview .bnx-kicker,#page-overview .bnx-motion-line{display:none!important}
@@ -87,7 +87,7 @@ body:has(.app){
 #page-overview .bnx-hero-copy h1 em{font-style:normal!important;color:#ff454e!important;background:none!important;-webkit-text-fill-color:#ff454e!important;text-shadow:0 0 13px rgba(255,37,47,.26)!important}
 #page-overview .bnx-hero-copy p{margin:0!important;color:#a9a0a1!important;font-size:12px!important;line-height:1.55!important}
 #page-overview .bnx-app-heading{display:flex!important;align-items:center!important;margin:0 0 12px!important;padding:0 0 8px!important;border-bottom:1px solid rgba(255,37,47,.42)!important}
-#page-overview .bnx-app-heading h2{margin:0!important;color:#f4eeee!important;font-family:Georgia,serif!important;font-size:22px!important;font-weight:500!important;letter-spacing:-.02em!important}
+#page-overview .bnx-app-heading h2{margin:0!important;color:#f4eeee!important;font-family:Inter,"Segoe UI",Arial,Helvetica,sans-serif!important;font-size:22px!important;font-weight:500!important;letter-spacing:-.02em!important}
 #page-overview .bnx-app-heading .eyebrow{display:none!important}
 #page-overview .app-launcher{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}
 #page-overview .app-tile{
