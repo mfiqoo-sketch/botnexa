@@ -199,11 +199,19 @@ jobs:
           if (customerState.records.length !== 1 || customerState.records[0].name !== "CI Updated Customer" || customerState.count !== "1") {
             throw new Error("Customer edit/persistence/KPI check failed.");
           }
-          const customerBackupDownload = await dashboardDesktop.waitForEvent("download", () =>
-            dashboardDesktop.locator("[data-export-records]").first().click()
-          );
-          const backupPath = await customerBackupDownload.path();
-          const backupPayload = JSON.parse(await (await import("node:fs/promises")).readFile(backupPath, "utf8"));
+          await dashboardDesktop.evaluate(() => {
+            window.__botnexaExportBlob = null;
+            const originalCreateObjectURL = URL.createObjectURL.bind(URL);
+            URL.createObjectURL = blob => {
+              window.__botnexaExportBlob = blob;
+              return originalCreateObjectURL(blob);
+            };
+          });
+          await dashboardDesktop.locator("[data-export-records]").first().click();
+          const backupPayload = await dashboardDesktop.evaluate(async () => {
+            if (!window.__botnexaExportBlob) throw new Error("Workspace export did not create a backup file.");
+            return JSON.parse(await window.__botnexaExportBlob.text());
+          });
           if (backupPayload.product !== "BotNexa local workspace backup" || backupPayload.businessRecords.customers?.length !== 1) {
             throw new Error("Workspace backup export check failed.");
           }
