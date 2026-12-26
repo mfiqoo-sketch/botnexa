@@ -1446,3 +1446,39 @@ test("global assistant language settings expose English and Roman Urdu only", ()
   assert.doesNotMatch(source, /<option value="ur-en">Urdu \+ English<\/option>/);
   assert.match(source, /const languageAliases = \{ ur: "roman-ur", "ur-en": "en-roman-ur" \}/);
 });
+
+
+test("admin site-settings cancels oversized streamed writes before D1 access", async () => {
+  const cookie = await loginCookie();
+  let cancelled = false;
+  let databaseCalls = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(8192));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; }
+  });
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/site-settings", {
+    method: "PUT",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body,
+    duplex: "half"
+  }), {
+    ...env,
+    BOTNEXA_DB: {
+      prepare() {
+        databaseCalls++;
+        throw new Error("oversized settings must not access D1");
+      }
+    }
+  });
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "Settings are too large." });
+  assert.equal(cancelled, true);
+  assert.equal(databaseCalls, 0);
+});
