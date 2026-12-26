@@ -550,3 +550,121 @@ test("business status updates reject unknown businesses and invalid states", asy
   assert.equal(missing.status, 404);
   assert.deepEqual(await missing.json(), { error: "Business not found." });
 });
+
+
+test("conversation deletion requires an authenticated admin session", async () => {
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/conversations?businessId=business-2&conversationId=conversation-1",
+    { method: "DELETE", headers: {
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    }, body: JSON.stringify({
+      confirm: true, businessId: "business-2", conversationId: "conversation-1"
+    }) }
+  ), { ...admin, BOTNEXA_DB: database() });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "Unauthorized." });
+});
+
+test("conversation deletion rejects missing and foreign Origin before D1 access", async () => {
+  const cookie = await loginCookie();
+  let databaseCalls = 0;
+  const guardedDb = { prepare() {
+    databaseCalls++;
+    throw new Error("Rejected deletion must not access D1.");
+  }};
+  for (const origin of [null, "https://attacker.example"]) {
+    const headers = { Cookie: cookie, "Content-Type": "application/json" };
+    if (origin) headers.Origin = origin;
+    const response = await worker.fetch(new Request(
+      "https://botnexa.test/admin/api/conversations?businessId=business-2&conversationId=conversation-1",
+      { method: "DELETE", headers, body: JSON.stringify({
+        confirm: true, businessId: "business-2", conversationId: "conversation-1"
+      }) }
+    ), { ...admin, BOTNEXA_DB: guardedDb });
+    assert.equal(response.status, 403);
+    assert.deepEqual(await response.json(), { error: "Request origin is not allowed." });
+  }
+  assert.equal(databaseCalls, 0);
+});
+
+test("conversation deletion requires an explicit matching confirmation before D1 access", async () => {
+  const cookie = await loginCookie();
+  let databaseCalls = 0;
+  const guardedDb = { prepare() {
+    databaseCalls++;
+    throw new Error("Unconfirmed deletion must not access D1.");
+  }};
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/conversations?businessId=business-2&conversationId=conversation-1",
+    { method: "DELETE", headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    }, body: JSON.stringify({
+      confirm: false, businessId: "business-2", conversationId: "conversation-1"
+    }) }
+  ), { ...admin, BOTNEXA_DB: guardedDb });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), {
+    error: "Explicit conversation deletion confirmation is required."
+  });
+  assert.equal(databaseCalls, 0);
+});
+
+test("admin deletes only the selected business conversation and its messages in one D1 batch", async () => {
+  const cookie = await loginCookie();
+  const statements = [];
+  const db = {
+    prepare(query) {
+      return {
+        query,
+        args: [],
+        bind(...args) { this.args = args; return this; },
+        async first() {
+          if (query.includes("FROM businesses WHERE id = ?")) {
+            return this.args[0] === "business-2" ? { id: "business-2" } : null;
+          }
+          if (query.includes("FROM conversations WHERE id = ? AND business_id = ?")) {
+            return this.args[0] === "conversation-1" && this.args[1] === "business-2"
+              ? { id: "conversation-1", status: "open", created_at: "2026-12-20 10:00:00" }
+              : null;
+          }
+          return null;
+        }
+      };
+    },
+    async batch(items) {
+      statements.push(...items);
+      return [{ meta: { changes: 2 } }, { meta: { changes: 1 } }];
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/conversations?businessId=business-2&conversationId=conversation-1",
+    { method: "DELETE", headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    }, body: JSON.stringify({
+      confirm: true, businessId: "business-2", conversationId: "conversation-1"
+    }) }
+  ), { ...admin, BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    success: true, deleted: true, conversationId: "conversation-1"
+  });
+  assert.equal(statements.length, 2);
+  assert.match(statements[0].query, /DELETE FROM messages WHERE conversation_id = \\? AND business_id = \\?/);
+  assert.deepEqual(statements[0].args, ["conversation-1", "business-2"]);
+  assert.match(statements[1].query, /DELETE FROM conversations WHERE id = \\? AND business_id = \\?/);
+  assert.deepEqual(statements[1].args, ["conversation-1", "business-2"]);
+});
+
+test("conversation deletion rejects unsupported methods", async () => {
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/conversations?businessId=business-2&conversationId=conversation-1",
+    { method: "POST" }
+  ), admin);
+  assert.equal(response.status, 405);
+  assert.deepEqual(await response.json(), { error: "Method not allowed." });
+});
