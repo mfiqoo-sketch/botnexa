@@ -1352,3 +1352,24 @@ html,body,body:has(.app){
   .app #page-overview .app-launcher>.app-tile:nth-child(n+9) strong{font-size:12px!important}
   .app #page-overview .app-launcher>.app-tile:nth-child(9):before{top:-25px!important}
 }
+
+
+/* FINAL APPROVED GRAPHITE / CRIMSON TOKENS
+   Last-loaded workspace layer: neutral graphite surfaces, restrained crimson actions. */
+html:has(body .app),body:has(.app){background:#0f1216!important;color:#f5f7fa!important}
+body:has(.app){background-image:linear-gradient(rgba(255,255,255,.018) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.018) 1px,transparent 1px)!important;background-size:28px 28px!important}
+body:has(.app) .side{background:#11151a!important;border-color:rgba(255,255,255,.09)!important;box-shadow:none!important}
+body:has(.app) .main{color:#f5f7fa!important}
+body:has(.app) .card,body:has(.app) .panel.active :is(.card,.stat,.notice,.empty,.record-row,.quick a,article,[class*="card"],[class*="widget"],[class*="section-box"],.local-data-note,.status){background:#171b21!important;background-image:none!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:12px!important;box-shadow:0 8px 22px rgba(0,0,0,.24)!important}
+body:has(.app) .workspace-topbar :is(.topbar-icon,.topbar-action){background:#171b21!important;border:1px solid rgba(255,255,255,.12)!important;color:#f5f7fa!important;box-shadow:none!important}
+body:has(.app) .workspace-topbar :is(.topbar-icon,.topbar-action) svg{stroke:#d7dde5!important;filter:none!important}
+body:has(.app) .nav:hover,body:has(.app) .nav.active{background:#20262d!important;border-color:rgba(255,255,255,.10)!important;box-shadow:inset 2px 0 #d91e46!important;color:#f5f7fa!important}
+body:has(.app) #page-overview .bnx-hero{background:#171b21!important;background-image:none!important;border:1px solid rgba(255,255,255,.10)!important;border-radius:12px!important;box-shadow:0 10px 28px rgba(0,0,0,.28)!important}
+body:has(.app) #page-overview .bnx-hero:before,body:has(.app) #page-overview .bnx-hero:after{display:none!important;animation:none!important}
+body:has(.app) #page-overview .app-tile,body:has(.app) #page-overview .overview-metric{background:#171b21!important;background-image:none!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:12px!important;box-shadow:0 8px 22px rgba(0,0,0,.24)!important}
+body:has(.app) #page-overview .app-tile:hover{border-color:rgba(217,30,70,.62)!important;box-shadow:0 10px 24px rgba(0,0,0,.3)!important}
+body:has(.app) #page-overview .app-icon,body:has(.app) #page-overview .metric-icon{background:#1c2229!important;border:1px solid rgba(255,255,255,.10)!important;color:#d7dde5!important;box-shadow:none!important}
+body:has(.app) .panel.active :is(.btn.primary,button.primary),body:has(.app) #page-overview .primary{background:#d91e46!important;border:1px solid #d91e46!important;color:#fff!important;box-shadow:none!important}
+body:has(.app) .panel.active :is(input,select,textarea):focus{border-color:#d91e46!important;box-shadow:0 0 0 3px rgba(217,30,70,.16)!important}
+body:has(.app) .panel.active :is(.eyebrow,.accent,[class*="accent"]),body:has(.app) #page-overview .bnx-live-dot{color:#d91e46!important}
+body:has(.app) #page-overview .bnx-live-dot{background:#d91e46!important;box-shadow:0 0 8px rgba(217,30,70,.35)!important}
