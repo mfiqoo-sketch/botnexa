@@ -290,3 +290,10 @@ test("Dashboard KPI cards are wired to the local business-record counters and ne
     assert.ok(html.includes('setText("dashboardNetFinance",money(income-expenses))'));
   }
 });
+
+
+test("Admin business preview links use the active Worker origin instead of a hard-coded production site", () => {
+  const worker = read("worker.js");
+  assert.ok(worker.includes('const url=location.origin+"/?businessId="+encodeURIComponent(businessId);'));
+  assert.doesNotMatch(worker, /const url="https:\\/\\/mfiqoo-sketch\\.github\\.io\\/botnexa\\/\\?businessId=/);
+});
