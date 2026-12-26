@@ -321,3 +321,12 @@ test("Workspace final contrast pass keeps links silver and primary accents crims
   assert.match(css, /\.main a:not\(\.btn\):not\(\.nav\):not\(\.app-tile\)[\s\S]*?color:#d7dde5!important/i);
   assert.match(css, /\.bnx-dashboard-kicker[\s\S]*?color:#d91e46!important/i);
 });
+test("Hosted and public workspace HTML load the final contrast guard after legacy styles", () => {
+  for (const path of ["workspace.html", "public/workspace.html"]) {
+    const html = read(path);
+    assert.match(html, /id="bnx-final-workspace-contrast-guard"/);
+    assert.ok(html.indexOf('id="bnx-final-workspace-contrast-guard"') > html.lastIndexOf("<style"));
+    assert.match(html, /color:#d7dde5!important/);
+    assert.match(html, /background:#d91e46!important/);
+  }
+});
