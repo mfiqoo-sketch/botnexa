@@ -2966,6 +2966,8 @@ html body .bnx-reference-header .workspace-topbar-right>*{flex:0 1 auto!importan
  html body .main{padding-right:clamp(12px,2vw,28px)!important}
  html body .bnx-reference-header .workspace-topbar-right{max-width:min(100%,680px)!important}
 }
+/* The mobile bar is placed after the dashboard in normal document flow,
+   so it never covers module cards or performance panels while scrolling. */
 @media(max-width:900px){
  html body .main{padding-bottom:28px!important}
  html body .bnx-mobile-bottom-nav{
