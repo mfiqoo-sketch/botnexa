@@ -208,7 +208,7 @@ jobs:
               return originalCreateObjectURL(blob);
             };
           });
-          await dashboardDesktop.locator("[data-export-records]").first().click();
+          await dashboardDesktop.locator("[data-export-records]:visible").first().click();
           const backupPayload = await dashboardDesktop.evaluate(async () => {
             if (!window.__botnexaExportBlob) throw new Error("Workspace export did not create a backup file.");
             return JSON.parse(await window.__botnexaExportBlob.text());
