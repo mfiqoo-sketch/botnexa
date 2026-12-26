@@ -1,4 +1,4 @@
-# BOTNEXA — EMMY PREMIUM MOBILE REPAIR & PERFORMANCE MASTER COMMAND
+# BOTNEXA — REMSY PREMIUM MOBILE REPAIR & PERFORMANCE MASTER COMMAND
 
 This is a standing implementation instruction for the BotNexa project. Apply it to REMSY AI and its supporting mobile chat experience. Treat the user's screenshots and feedback as acceptance requirements.
 

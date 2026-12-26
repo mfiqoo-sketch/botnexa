@@ -5,11 +5,18 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "welcome.html"
+      - "public/welcome.html"
       - "workspace.html"
+      - "public/workspace.html"
+      - "privacy.html"
       - "premium-ui.css"
+      - "reference-redesign.css"
       - "red-neon-workspace.css"
       - "icon.svg"
       - ".github/workflows/visual-preview.yml"
+      - "worker.js"
+      - "tests/static-hosting.test.mjs"
   workflow_dispatch:
 
 permissions:
@@ -59,103 +66,289 @@ jobs:
           const errors = [];
           const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
           desktop.on("pageerror", error => errors.push("desktop: " + error.message));
-          await desktop.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
-          await desktop.waitForFunction(() => { const el = document.querySelector("#page-overview"); if (!el?.classList.contains("active")) return false; const nodes = [el, ...el.querySelectorAll("*")]; const finite = nodes.flatMap(node => node.getAnimations()).filter(a => Number.isFinite(a.effect?.getTiming()?.duration) && Number.isFinite(a.effect?.getTiming()?.iterations)); return finite.every(a => a.playState === "finished"); }, null, { timeout: 8000 });
+          await desktop.goto("http://127.0.0.1:4173/welcome.html", { waitUntil: "networkidle", timeout: 60000 });
+          await desktop.waitForTimeout(1600);
           await desktop.screenshot({ path: "visual-preview/desktop.png", fullPage: true });
-          const desktopInfo = await desktop.evaluate(() => ({
-            title: document.title,
-            url: location.href,
-            launcherTiles: [...document.querySelectorAll("#page-overview .bnx-reference-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
-            activePanel: document.querySelector(".panel.active")?.id || null,
-            heroHeading: document.querySelector("#page-overview .bnx-reference-copy h1")?.innerText?.replace(/\s+/g," ").trim() || "",
-            headerLinks: [...document.querySelectorAll(".bnx-reference-nav a")].map(el => el.textContent.trim()),
-            brandVisible: !!document.querySelector(".bnx-reference-brand img")?.naturalWidth
-          }));
-          const moduleTargets = await desktop.locator("#page-overview .app-tile[data-go]").evaluateAll(els => els.filter(el => getComputedStyle(el).display !== "none").map(el => ({ label: el.querySelector("strong")?.textContent?.trim() || "", target: el.dataset.go })));
-          const desktopVisualStyles = await desktop.evaluate(() => {
-            const selectors = [".bnx-desktop-frame", "#page-overview", ".bnx-reference-copy h1", ".bnx-reference-copy p", ".bnx-reference-section-title", ".bnx-reference-apps .app-tile", ".bnx-reference-apps .app-tile strong"];
-            return Object.fromEntries(selectors.map(selector => {
-              const el = document.querySelector(selector);
-              if (!el) return [selector, null];
-              const cs = getComputedStyle(el);
-              return [selector, { color: cs.color, textFill: cs.webkitTextFillColor, opacity: cs.opacity, filter: cs.filter, visibility: cs.visibility, display: cs.display, background: cs.backgroundColor, animations: el.getAnimations().map(a => ({ name: a.animationName, playState: a.playState, currentTime: a.currentTime, duration: a.effect?.getTiming()?.duration })), before: { opacity: getComputedStyle(el, "::before").opacity, background: getComputedStyle(el, "::before").backgroundColor, position: getComputedStyle(el, "::before").position, zIndex: getComputedStyle(el, "::before").zIndex }, after: { opacity: getComputedStyle(el, "::after").opacity, background: getComputedStyle(el, "::after").backgroundColor, position: getComputedStyle(el, "::after").position, zIndex: getComputedStyle(el, "::after").zIndex } }];
-            }));
+          const desktopInfo = await desktop.evaluate(() => {
+            const visible = el => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden";
+            const apps = [...document.querySelectorAll(".reference-app")].filter(visible);
+            return {
+              title: document.title,
+              heading: document.querySelector(".reference-copy h1")?.innerText?.replace(/\s+/g, " ").trim() || "",
+              visibleModules: apps.map(el => el.dataset.module),
+                        moduleLinksValid: apps.every(el => el.getAttribute("href") === "./workspace.html#" + el.dataset.module),
+              brandLoaded: (document.querySelector(".reference-emblem img")?.naturalWidth || 0) > 0,
+              aboutLink: [...document.querySelectorAll(".top-nav a, .reference-nav a")].some(el => el.textContent.trim() === "About"),
+              contactLink: [...document.querySelectorAll(".top-nav a, .reference-nav a")].some(el => el.textContent.trim() === "Contact")
+            };
           });
-          const moduleNavigation = [];
-          for (const item of moduleTargets) {
-            // Use a fresh browser context for each module so the test does not depend on
-            // an undocumented or optional "back to overview" control.
-            const modulePage = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
-            modulePage.on("pageerror", error => errors.push("module " + item.target + ": " + error.message));
-            await modulePage.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
-            await modulePage.locator(`#page-overview .app-tile[data-go="${item.target}"]`).click();
-            const activePanel = await modulePage.locator(".panel.active").getAttribute("id");
-            moduleNavigation.push({ label: item.label, target: item.target, activePanel, passed: activePanel === `page-${item.target}` });
-            await modulePage.close();
+          await desktop.goto("http://127.0.0.1:4173/privacy.html", { waitUntil: "networkidle", timeout: 60000 });
+          const privacyHeading = await desktop.locator("h1").first().innerText();
+          const privacyPassed = new URL(desktop.url()).pathname.endsWith("/privacy.html")
+            && privacyHeading.toLowerCase().includes("privacy");
+          const remsyPage = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+          remsyPage.on("pageerror", error => errors.push("Remsy widget: " + error.message));
+          let mockedChatRequests = 0;
+          await remsyPage.route("**/api/chat", async route => {
+            mockedChatRequests++;
+            const body = [
+              'data: ' + JSON.stringify({ type: "delta", text: "Remsy preview reply." }),
+              'data: ' + JSON.stringify({ type: "done", conversationId: "ci-preview-conversation" }),
+              ""
+            ].join("\n");
+            await route.fulfill({
+              status: 200,
+              contentType: "text/event-stream; charset=utf-8",
+              headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" },
+              body
+            });
+          });
+          await remsyPage.goto("http://127.0.0.1:4173/welcome.html", { waitUntil: "networkidle", timeout: 60000 });
+          await remsyPage.locator("#launcher").evaluate(button => button.click());
+          if (await remsyPage.locator("#chatWindow").getAttribute("aria-hidden") !== "false") {
+            throw new Error("Remsy chat did not open.");
           }
-          await desktop.goto("http://127.0.0.1:4173/privacy.html", { waitUntil: "networkidle" });
-          await desktop.locator("main h1").waitFor({ state: "visible" });
-          const privacyInfo = await desktop.evaluate(() => ({
-            url: location.pathname,
-            title: document.title,
-            heading: document.querySelector("main h1")?.textContent?.trim() || ""
-          }));
-          const privacyClickPassed = privacyInfo.url.endsWith("/privacy.html")
-            && privacyInfo.title.includes("Privacy")
-            && privacyInfo.heading.toLowerCase().includes("privacy");
-          desktopInfo.moduleNavigation = moduleNavigation;
-          desktopInfo.visualStyles = desktopVisualStyles;
-          desktopInfo.privacyInfo = privacyInfo;
-          desktopInfo.privacyClickPassed = privacyClickPassed;
+          await remsyPage.locator("#messageInput").fill("Hello Remsy");
+          await remsyPage.locator("#sendBtn").click();
+          await remsyPage.getByText("Remsy preview reply.", { exact: true }).waitFor({ timeout: 10000 });
+          if (mockedChatRequests !== 1) throw new Error("Remsy did not submit exactly one chat request.");
+          await remsyPage.locator("#launcher").evaluate(button => button.click());
+          if (await remsyPage.locator("#chatWindow").getAttribute("aria-hidden") !== "true") {
+            throw new Error("Remsy chat did not close.");
+          }
+          await remsyPage.locator("#launcher").evaluate(button => button.click());
+          const reopenedChatText = await remsyPage.locator("#chatBody").innerText();
+          if (reopenedChatText.includes("Hello Remsy") || reopenedChatText.includes("Remsy preview reply.")) {
+            throw new Error("Remsy chat history was not cleared after close and reopen.");
+          }
+          const remsyWidgetPassed = mockedChatRequests === 1
+            && await remsyPage.locator("#chatWindow").getAttribute("aria-hidden") === "false";
+
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           mobile.on("pageerror", error => errors.push("mobile: " + error.message));
-          await mobile.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
-          await mobile.waitForFunction(() => { const el = document.querySelector(".bnx-mobile-frame"); if (!el) return false; const finite = el.getAnimations({subtree:true}).filter(a => Number.isFinite(a.effect?.getTiming()?.duration) && Number.isFinite(a.effect?.getTiming()?.iterations)); return finite.every(a => a.playState === "finished"); }, null, { timeout: 8000 });
+          await mobile.goto("http://127.0.0.1:4173/welcome.html", { waitUntil: "networkidle", timeout: 60000 });
+          await mobile.waitForTimeout(1600);
           await mobile.screenshot({ path: "visual-preview/mobile.png", fullPage: true });
-          const mobileInfo = await mobile.evaluate(() => ({
+
+          const dashboardDesktop = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+          dashboardDesktop.on("pageerror", error => errors.push("dashboard desktop: " + error.message));
+          await dashboardDesktop.goto("http://127.0.0.1:4173/workspace.html", { waitUntil: "networkidle", timeout: 60000 });
+          await dashboardDesktop.waitForTimeout(500);
+          await dashboardDesktop.screenshot({ path: "visual-preview/dashboard-desktop.png", fullPage: true });
+          const dashboardDesktopInfo = await dashboardDesktop.evaluate(() => ({
             title: document.title,
-            launcherTiles: [...document.querySelectorAll(".bnx-mobile-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
-            visibleCards: [...document.querySelectorAll(".bnx-mobile-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").map(el => el.querySelector("strong")?.textContent?.trim()),
-            moduleTargets: [...document.querySelectorAll(".bnx-mobile-apps > .app-tile[data-go]")].filter(el => getComputedStyle(el).display !== "none").map(el => el.dataset.go),
+            overviewActive: document.querySelector("#page-overview")?.classList.contains("active") || false,
+            visibleNavigation: [...document.querySelectorAll(".nav")].filter(el => getComputedStyle(el).display !== "none").length,
+            kpiCards: document.querySelectorAll(".bnx-kpi-grid .bnx-kpi").length,
+            moduleCards: document.querySelectorAll(".bnx-module-grid .bnx-module-card").length,
+            dashboardVisible: (document.querySelector(".bnx-dashboard")?.getBoundingClientRect().height || 0) > 400,
+            horizontalOverflow: document.documentElement.scrollWidth > innerWidth
+          }));
+
+          const dashboardMobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          dashboardMobile.on("pageerror", error => errors.push("dashboard mobile: " + error.message));
+          await dashboardMobile.goto("http://127.0.0.1:4173/workspace.html", { waitUntil: "networkidle", timeout: 60000 });
+          await dashboardMobile.waitForTimeout(500);
+          await dashboardMobile.screenshot({ path: "visual-preview/dashboard-mobile.png", fullPage: true });
+          const dashboardMobileInfo = await dashboardMobile.evaluate(() => ({
+            overviewActive: document.querySelector("#page-overview")?.classList.contains("active") || false,
+            kpiCards: document.querySelectorAll(".bnx-kpi-grid .bnx-kpi").length,
+            moduleCards: document.querySelectorAll(".bnx-module-grid .bnx-module-card").length,
+            mobileBottomNavVisible: getComputedStyle(document.querySelector(".bnx-mobile-bottom-nav")).display !== "none",
             viewportWidth: innerWidth,
             documentWidth: document.documentElement.scrollWidth,
-            horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
-            heroHeight: Math.round(document.querySelector(".bnx-mobile-hero")?.getBoundingClientRect().height || 0),
-            logoLoaded: (document.querySelector(".bnx-mobile-header .bnx-reference-brand img")?.naturalWidth || 0) > 0,
-            iconStroke: getComputedStyle(document.querySelector(".bnx-mobile-apps .app-icon svg path, .bnx-mobile-apps .app-icon svg circle")).stroke
+            horizontalOverflow: document.documentElement.scrollWidth > innerWidth
           }));
+          const desktopNavigationChecks = [];
+          for (const page of ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "file-analysis"]) {
+            await dashboardDesktop.locator('.bnx-module-card[data-go="' + page + '"]').click();
+            const state = await dashboardDesktop.evaluate(name => ({
+              active: document.querySelector("#page-" + name)?.classList.contains("active") || false,
+              hash: location.hash,
+              label: document.getElementById("statusCurrent")?.textContent || ""
+            }), page);
+            desktopNavigationChecks.push({ page, ...state });
+            if (!state.active || state.hash !== "#" + page) {
+              throw new Error("Dashboard module navigation failed for " + page + ".");
+            }
+            await dashboardDesktop.evaluate(() => window.openPage("overview"));
+          }
+          await dashboardDesktop.locator("#workspaceHomeBack").click();
+          const desktopReturnedHome = await dashboardDesktop.locator("#page-overview").evaluate(el => el.classList.contains("active"));
+          if (!desktopReturnedHome) throw new Error("Desktop dashboard could not return to overview.");
+
+          // Exercise real browser-local CRUD, KPI refresh, export and safe backup merge.
+          await dashboardDesktop.evaluate(() => window.openPage("customers"));
+          const customerForm = dashboardDesktop.locator("#customerForm");
+          await customerForm.locator('[name="name"]').fill("CI Test Customer");
+          await customerForm.locator('[name="phone"]').fill("0000000000");
+          await customerForm.locator('[name="email"]').fill("ci-test@example.invalid");
+          await customerForm.locator('button[type="submit"]').click();
+          let customerState = await dashboardDesktop.evaluate(() => ({
+            stored: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").customers || [],
+            count: document.getElementById("dashboardCustomerCount")?.textContent,
+            visible: document.getElementById("customersList")?.innerText || ""
+          }));
+          if (customerState.stored.length !== 1 || customerState.count !== "1" || !customerState.visible.includes("CI Test Customer")) {
+            throw new Error("Customer create/persistence/KPI check failed.");
+          }
+          await dashboardDesktop.locator('[data-record-edit="customers"]').click();
+          await customerForm.locator('[name="name"]').fill("CI Updated Customer");
+          await customerForm.locator('button[type="submit"]').click();
+          customerState = await dashboardDesktop.evaluate(() => ({
+            records: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").customers || [],
+            count: document.getElementById("dashboardCustomerCount")?.textContent
+          }));
+          if (customerState.records.length !== 1 || customerState.records[0].name !== "CI Updated Customer" || customerState.count !== "1") {
+            throw new Error("Customer edit/persistence/KPI check failed.");
+          }
+          await dashboardDesktop.evaluate(() => {
+            window.__botnexaExportBlob = null;
+            const originalCreateObjectURL = URL.createObjectURL.bind(URL);
+            URL.createObjectURL = blob => {
+              window.__botnexaExportBlob = blob;
+              return originalCreateObjectURL(blob);
+            };
+          });
+          await dashboardDesktop.locator("[data-export-records]:visible").first().click();
+          const backupPayload = await dashboardDesktop.evaluate(async () => {
+            if (!window.__botnexaExportBlob) throw new Error("Workspace export did not create a backup file.");
+            return JSON.parse(await window.__botnexaExportBlob.text());
+          });
+          if (backupPayload.product !== "BotNexa local workspace backup" || backupPayload.businessRecords.customers?.length !== 1) {
+            throw new Error("Workspace backup export check failed.");
+          }
+          dashboardDesktop.once("dialog", dialog => dialog.accept());
+          await dashboardDesktop.locator('[data-record-delete="customers"]').click();
+          customerState = await dashboardDesktop.evaluate(() => ({
+            records: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").customers || [],
+            count: document.getElementById("dashboardCustomerCount")?.textContent
+          }));
+          if (customerState.records.length !== 0 || customerState.count !== "0") {
+            throw new Error("Customer delete/persistence/KPI check failed.");
+          }
+
+          await dashboardDesktop.evaluate(() => window.openPage("orders"));
+          const orderForm = dashboardDesktop.locator("#orderForm");
+          await orderForm.locator('[name="orderNo"]').fill("CI-ORDER-001");
+          await orderForm.locator('[name="amount"]').fill("2500");
+          await orderForm.locator('button[type="submit"]').click();
+          const orderState = await dashboardDesktop.evaluate(() => ({
+            records: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").orders || [],
+            count: document.getElementById("dashboardOrderCount")?.textContent
+          }));
+          if (orderState.records.length !== 1 || orderState.count !== "1") throw new Error("Order create/KPI check failed.");
+
+          await dashboardDesktop.evaluate(() => window.openPage("finance"));
+          const financeForm = dashboardDesktop.locator("#financeForm");
+          await financeForm.locator('[name="category"]').fill("CI Test Income");
+          await financeForm.locator('[name="amount"]').fill("2500");
+          await financeForm.locator('[name="date"]').fill("2026-12-26");
+          await financeForm.locator('button[type="submit"]').click();
+          const financeState = await dashboardDesktop.evaluate(() => ({
+            records: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").finance || [],
+            balance: document.getElementById("dashboardNetFinance")?.textContent
+          }));
+          if (financeState.records.length !== 1 || financeState.balance !== "PKR 2,500.00") throw new Error("Finance create/net-balance KPI check failed.");
+
+          await dashboardDesktop.evaluate(() => window.openPage("inventory"));
+          const inventoryForm = dashboardDesktop.locator("#inventoryForm");
+          await inventoryForm.locator('[name="name"]').fill("CI Test Stock Item");
+          await inventoryForm.locator('[name="quantity"]').fill("4");
+          await inventoryForm.locator('button[type="submit"]').click();
+          const inventoryState = await dashboardDesktop.evaluate(() => ({
+            records: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").inventory || [],
+            count: document.getElementById("dashboardStockCount")?.textContent
+          }));
+          if (inventoryState.records.length !== 1 || inventoryState.count !== "1") throw new Error("Inventory create/KPI check failed.");
+
+          await dashboardDesktop.evaluate(() => window.openPage("settings"));
+          const restorePayload = {
+            product: "BotNexa local workspace backup",
+            version: 1,
+            profile: {},
+            businessRecords: { customers: [{ id: "ci-import-customer", name: "CI Imported Customer" }] },
+            aiDrafts: []
+          };
+          await dashboardDesktop.locator("#workspaceBackupFile").setInputFiles({
+            name: "ci-workspace-backup.json",
+            mimeType: "application/json",
+            buffer: Buffer.from(JSON.stringify(restorePayload))
+          });
+          await dashboardDesktop.waitForFunction(() => document.getElementById("workspaceBackupStatus")?.textContent.includes("Backup restored:"), null, { timeout: 10000 });
+          const restoreStatus = await dashboardDesktop.locator("#workspaceBackupStatus").innerText();
+          const importedState = await dashboardDesktop.evaluate(() => ({
+            records: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").customers || [],
+            count: document.getElementById("dashboardCustomerCount")?.textContent
+          }));
+          if (!restoreStatus.includes("1 new business record") || importedState.records.length !== 1 || importedState.count !== "1") {
+            throw new Error("Workspace backup restore/merge check failed.");
+          }
+          await dashboardDesktop.locator("#workspaceBackupFile").setInputFiles({
+            name: "ci-workspace-backup-again.json",
+            mimeType: "application/json",
+            buffer: Buffer.from(JSON.stringify(restorePayload))
+          });
+          await dashboardDesktop.waitForFunction(() => document.getElementById("workspaceBackupStatus")?.textContent.includes("Backup restored:"), null, { timeout: 10000 });
+          const duplicateState = await dashboardDesktop.evaluate(() =>
+            (JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").customers || []).length
+          );
+          if (duplicateState !== 1) throw new Error("Workspace backup import did not ignore duplicate record IDs.");
+
+          const mobileNavigationChecks = [];
+          for (const page of ["customers", "orders", "ai-studio", "settings", "overview"]) {
+            await dashboardMobile.locator('.bnx-mobile-bottom-nav [data-page="' + page + '"]').click();
+            const state = await dashboardMobile.evaluate(name => ({
+              active: document.querySelector("#page-" + name)?.classList.contains("active") || false,
+              hash: location.hash,
+              activeButton: document.querySelector(".bnx-mobile-bottom-nav [data-page].active")?.dataset.page || ""
+            }), page);
+            mobileNavigationChecks.push({ page, ...state });
+            if (!state.active || state.hash !== "#" + page || state.activeButton !== page) {
+              throw new Error("Mobile bottom navigation failed for " + page + ".");
+            }
+          }
+          const navigationPassed = desktopNavigationChecks.length === 8 && mobileNavigationChecks.length === 5;
+
+          const mobileInfo = await mobile.evaluate(() => {
+            const visible = el => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden";
+            const apps = [...document.querySelectorAll(".reference-app")].filter(visible);
+            const hero = document.querySelector(".reference-hero")?.getBoundingClientRect();
+            return {
+              visibleModules: apps.map(el => el.dataset.module),
+              moduleLinksValid: apps.every(el => el.getAttribute("href") === "./workspace.html#" + el.dataset.module),
+              viewportWidth: innerWidth,
+              documentWidth: document.documentElement.scrollWidth,
+              horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
+              heroHeight: Math.round(hero?.height || 0),
+              brandLoaded: (document.querySelector(".reference-emblem img")?.naturalWidth || 0) > 0
+            };
+          });
           await browser.close();
-          const report = { desktop: desktopInfo, mobile: mobileInfo, pageErrors: errors };
+          const report = { desktop: desktopInfo, mobile: mobileInfo, dashboardDesktop: dashboardDesktopInfo, dashboardMobile: dashboardMobileInfo, desktopNavigationChecks, mobileNavigationChecks, navigationPassed, remsyWidgetPassed, mockedChatRequests, privacyPassed, pageErrors: errors };
           await import("node:fs/promises").then(fs => fs.writeFile("visual-preview/report.json", JSON.stringify(report, null, 2)));
           console.log(JSON.stringify(report, null, 2));
-          const expectedDesktopModules = ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "file-analysis"];
-          const expectedMobileModules = ["customers", "orders", "finance", "services", "profile", "projects", "file-analysis", "settings"];
-          const desktopModules = desktopInfo.moduleNavigation.map(item => item.target).sort();
-          const mobileModules = [...mobileInfo.moduleTargets].sort();
-          if (desktopInfo.launcherTiles !== 8 || mobileInfo.launcherTiles !== 8) {
-            throw new Error("Expected exactly 8 visible workspace cards on desktop and mobile.");
+          const expectedDesktop = ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "file-analysis"].sort();
+          const expectedMobile = ["customers", "orders", "finance", "services", "profile", "projects", "file-analysis", "settings"].sort();
+          if (JSON.stringify([...desktopInfo.visibleModules].sort()) !== JSON.stringify(expectedDesktop)) {
+            throw new Error("Desktop reference workspace modules do not match the approved eight-module set.");
           }
-          if (JSON.stringify(desktopModules) !== JSON.stringify([...expectedDesktopModules].sort()) || JSON.stringify(mobileModules) !== JSON.stringify([...expectedMobileModules].sort())) {
-            throw new Error("Desktop or mobile workspace cards do not match the approved device-specific sets.");
+          if (JSON.stringify([...mobileInfo.visibleModules].sort()) !== JSON.stringify(expectedMobile)) {
+            throw new Error("Mobile reference workspace modules do not match the approved eight-module set.");
           }
-          if (new Set(desktopModules).size !== 8 || new Set(mobileModules).size !== 8) {
-            throw new Error("Duplicate workspace module targets were detected.");
+                    if (!desktopInfo.moduleLinksValid || !mobileInfo.moduleLinksValid) throw new Error("A workspace module link does not match its module target.");
+          if (desktopInfo.heading !== "Intelligence. Automated." || !desktopInfo.brandLoaded || !desktopInfo.aboutLink || !desktopInfo.contactLink) {
+            throw new Error("Reference hero, brand emblem, or navigation is missing.");
           }
-          if (desktopInfo.moduleNavigation.length !== 8 || desktopInfo.moduleNavigation.some(item => !item.passed)) {
-            throw new Error("One or more visible desktop cards failed to open their matching workspace panel.");
-          }
-          if (mobileInfo.iconStroke !== "rgb(201, 203, 208)") {
-            throw new Error("Mobile workspace app icons are not silver.");
-          }
-          if (desktopInfo.heroHeading !== "Intelligence. Automated." || !desktopInfo.brandVisible || !desktopInfo.headerLinks.includes("About") || !desktopInfo.headerLinks.includes("Contact")) {
-            throw new Error("Reference hero, brand logo, or navigation is missing.");
-          }
-          if (!desktopInfo.privacyClickPassed) {
-            throw new Error("Privacy page destination verification failed.");
-          }
+          if (!privacyPassed) throw new Error("Privacy page destination verification failed.");
+          if (!remsyWidgetPassed) throw new Error("Remsy chat widget open/send/close/reset verification failed.");
           if (mobileInfo.horizontalOverflow) throw new Error("Mobile layout has horizontal overflow.");
-          if (mobileInfo.heroHeight < 100 || mobileInfo.heroHeight > 320) throw new Error(`Mobile hero height outside expected responsive range: ${mobileInfo.heroHeight}px.`);
-          if (!mobileInfo.logoLoaded) throw new Error("BotNexa logo image did not load.");
+          if (mobileInfo.heroHeight < 100 || mobileInfo.heroHeight > 420) throw new Error("Mobile reference hero height is outside the expected responsive range.");
+          if (!mobileInfo.brandLoaded) throw new Error("Mobile BOTNEXA emblem did not load.");
+          if (!dashboardDesktopInfo.overviewActive || !dashboardMobileInfo.overviewActive) throw new Error("Workspace dashboard did not open on its overview panel.");
+          if (dashboardDesktopInfo.kpiCards !== 4 || dashboardMobileInfo.kpiCards !== 4 || dashboardDesktopInfo.moduleCards !== 8 || dashboardMobileInfo.moduleCards !== 8) throw new Error("Workspace dashboard KPI or module cards are missing.");
+          if (!dashboardDesktopInfo.dashboardVisible || !dashboardMobileInfo.mobileBottomNavVisible) throw new Error("Workspace dashboard content or mobile bottom navigation is not visible.");
+          if (dashboardDesktopInfo.horizontalOverflow || dashboardMobileInfo.horizontalOverflow) throw new Error("Workspace dashboard has horizontal overflow.");
           if (errors.length) throw new Error("Browser runtime errors were detected.");
           NODE
 

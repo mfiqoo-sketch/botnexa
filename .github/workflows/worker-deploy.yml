@@ -1,46 +1,37 @@
 name: Deploy BotNexa API Worker
 
-# Deployment workflow: also runs a full production smoke test whenever this workflow is revised.
+# Production deployment is manual-only, explicitly confirmed, and restricted to the main branch.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "worker.js"
-      - "*.html"
-      - "*.css"
-      - "service-worker.js"
-      - "public/**"
-      - "account-security.js"
-      - "wrangler.jsonc"
-      - ".github/workflows/worker-deploy.yml"
   workflow_dispatch:
+    inputs:
+      confirm_production_deploy:
+        description: "Deploy the production botnexa-api Worker and run live smoke tests"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   deploy:
+    # Production deploys require an explicit confirmation and must run from main.
+    if: github.ref == 'refs/heads/main' && github.event.inputs.confirm_production_deploy == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Check Cloudflare deployment credentials
-        id: credentials
+      - name: Require Cloudflare deployment credentials
         env:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -n "$CF_API_TOKEN" ] && [ -n "$CF_ACCOUNT_ID" ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Worker source is saved, but deployment is waiting for CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets."
-          fi
+          test -n "$CF_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN repository secret is missing."; exit 1; }
+          test -n "$CF_ACCOUNT_ID" || { echo "::error::CLOUDFLARE_ACCOUNT_ID repository secret is missing."; exit 1; }
 
       - name: Validate deployment credential encoding and Account ID format
-        if: steps.credentials.outputs.ready == 'true'
         env:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -62,7 +53,6 @@ jobs:
           PY
 
       - name: Verify Cloudflare account access
-        if: steps.credentials.outputs.ready == 'true'
         env:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -78,7 +68,6 @@ jobs:
           fi
 
       - name: Deploy Worker with Wrangler
-        if: steps.credentials.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -87,7 +76,6 @@ jobs:
           command: deploy --config wrangler.jsonc
 
       - name: Smoke test live Worker and D1 database
-        if: steps.credentials.outputs.ready == 'true'
         env:
           WORKER_URL: https://botnexa-api.mfiqoo.workers.dev
         run: |
@@ -128,7 +116,7 @@ jobs:
             echo "::error::Chat API preflight failed. Expected validation response HTTP 400; received HTTP $chat_status."
             exit 1
           fi
-          echo "PASS: chat API is live, AI key is configured, and invalid input was rejected before any paid AI request."
+          echo "PASS: chat API is live and invalid input was rejected before any AI provider request."
 
           # A single short, stateless request verifies a real provider round-trip.
           # It deliberately omits businessId so no customer conversation is written to D1.
@@ -140,7 +128,7 @@ jobs:
             jq -c '{error}' "$RUNNER_TEMP/worker-live-chat.json" || true
             exit 1
           fi
-          echo "PASS: live OpenRouter request returned a non-empty AI reply."
+          echo "PASS: configured live AI provider returned a non-empty reply."
 
           admin_page_status=$(curl --silent --show-error --output "$RUNNER_TEMP/worker-admin.html" --write-out "%{http_code}" "$WORKER_URL/admin")
           if [ "$admin_page_status" != "200" ] || ! grep -q 'name="username"' "$RUNNER_TEMP/worker-admin.html" || ! grep -q 'name="password"' "$RUNNER_TEMP/worker-admin.html"; then

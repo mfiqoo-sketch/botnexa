@@ -1,0 +1,142 @@
+name: Deploy BotNexa Preview Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_preview_deploy:
+        description: "Deploy only the isolated botnexa-api-preview Worker (not production)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-preview:
+    # Preview deployment is limited to the dedicated project branch and requires explicit confirmation.
+    if: github.ref == 'refs/heads/botnexa-remsy-identity-full-audit' && github.event.inputs.confirm_preview_deploy == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate preview-only configuration
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const config = JSON.parse(fs.readFileSync("wrangler.preview.jsonc", "utf8"));
+          const production = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8"));
+          const previewDb = config.d1_databases?.find(item => item.binding === "BOTNEXA_DB");
+          const productionDb = production.d1_databases?.find(item => item.binding === "BOTNEXA_DB");
+          if (config.name !== "botnexa-api-preview") throw new Error("Unexpected preview Worker name.");
+          if (config.workers_dev !== true) throw new Error("Preview Worker must use its own workers.dev endpoint.");
+          if (config.preview_urls !== false) throw new Error("Version preview URLs must be disabled; use the isolated preview Worker.");
+          if (!previewDb || previewDb.database_name !== "botnexa-preview-db" || previewDb.database_id === productionDb?.database_id) {
+            throw new Error("Preview deployment must use only the isolated preview D1 database.");
+          }
+          if (config.ai?.binding !== "AI" || config.vars?.AI_PROVIDER !== "workers-ai") {
+            throw new Error("Preview must use the Cloudflare Workers AI binding.");
+          }
+          const namespaces = config.ratelimits?.map(item => item.namespace_id) ?? [];
+          if (namespaces.length !== 2 || new Set(namespaces).size !== 2 || namespaces.some(id => !["1002", "1004"].includes(id))) {
+            throw new Error("Preview rate-limit namespaces are not the dedicated preview namespaces.");
+          }
+          console.log("Preview configuration is isolated from production.");
+          NODE
+
+      - name: Check Cloudflare credentials
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CF_API_TOKEN" || { echo "::error::CLOUDFLARE_API_TOKEN secret is missing."; exit 1; }
+          test -n "$CF_ACCOUNT_ID" || { echo "::error::CLOUDFLARE_ACCOUNT_ID secret is missing."; exit 1; }
+          [[ "$CF_ACCOUNT_ID" =~ ^[0-9a-fA-F]{32}$ ]] || { echo "::error::Cloudflare Account ID format is invalid."; exit 1; }
+
+      - name: Deploy isolated Preview Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.176.0"
+          command: deploy --config wrangler.preview.jsonc
+
+      - name: Smoke test isolated Preview Worker and AI
+        env:
+          PREVIEW_URL: https://botnexa-api-preview.mfiqoo.workers.dev
+        run: |
+          set -euo pipefail
+          curl --location --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 3 "$PREVIEW_URL/" -o "$RUNNER_TEMP/preview-home.html"
+          grep -qi '<html' "$RUNNER_TEMP/preview-home.html"
+          home_type=$(curl --silent --show-error --head "$PREVIEW_URL/" | tr -d '\r' | awk 'BEGIN{IGNORECASE=1} /^content-type:/{print tolower($0)}')
+          echo "$home_type" | grep -Fq 'text/html' || { echo "::error::Preview root did not serve HTML."; exit 1; }
+
+          # Verify Worker-first admin routes return the login page without exposing credentials.
+          for route in admin admin/customization; do
+            curl --location --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+              "$PREVIEW_URL/$route" -o "$RUNNER_TEMP/preview-$route.html"
+            grep -Fq 'BotNexa Admin' "$RUNNER_TEMP/preview-$route.html" || {
+              echo "::error::Preview admin route did not return the expected login page: /$route"
+              exit 1
+            }
+            grep -Fq 'action="/admin/login"' "$RUNNER_TEMP/preview-$route.html" || {
+              echo "::error::Preview admin login form action is incorrect: /$route"
+              exit 1
+            }
+          done
+          echo "PASS: unauthenticated admin and customization routes safely return the login page."
+
+          # Verify the actual same-origin app pages and their required static assets.
+          for asset in welcome.html workspace.html privacy.html manifest.webmanifest service-worker.js icon.svg premium-ui.css red-neon-workspace.css reference-redesign.css piper-urdu.js remsy-avatar.svg; do
+            curl --location --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
+              "$PREVIEW_URL/$asset" -o "$RUNNER_TEMP/preview-$asset"
+            test -s "$RUNNER_TEMP/preview-$asset" || { echo "::error::Preview asset is empty: $asset"; exit 1; }
+          done
+          grep -Fq 'const API_BASE="";' "$RUNNER_TEMP/preview-welcome.html"
+          grep -Fq 'href="/admin"' "$RUNNER_TEMP/preview-welcome.html"
+          grep -Fq 'href="/admin/customization"' "$RUNNER_TEMP/preview-workspace.html"
+
+          headers=$(curl --silent --show-error --head "$PREVIEW_URL/welcome.html")
+          for header in "x-content-type-options: nosniff" "x-frame-options: DENY" "referrer-policy: no-referrer" "cross-origin-resource-policy: same-origin"; do
+            printf '%s\n' "$headers" | grep -Fqi "$header" || {
+              echo "::error::Preview static response is missing security header: $header"
+              exit 1
+            }
+          done
+          echo "PASS: same-origin landing/workspace/privacy pages, assets, and static security headers."
+
+          health_status=$(curl --silent --show-error --output "$RUNNER_TEMP/preview-health.json" --write-out "%{http_code}" "$PREVIEW_URL/api/health")
+          if [ "$health_status" != "200" ] || ! jq -e '.status == "online" and .database == "connected"' "$RUNNER_TEMP/preview-health.json" >/dev/null; then
+            echo "::error::Preview D1 health check failed (HTTP $health_status)."
+            jq -c '{status,database}' "$RUNNER_TEMP/preview-health.json" || true
+            exit 1
+          fi
+          echo "PASS: isolated Preview D1 binding is reachable."
+
+          status=$(curl --silent --show-error --output "$RUNNER_TEMP/preview-invalid.json" --write-out "%{http_code}" \
+            --header "Content-Type: application/json" --data '{}' "$PREVIEW_URL/api/chat")
+          test "$status" = "400" || { echo "::error::Preview chat validation preflight failed (HTTP $status)."; exit 1; }
+
+          ai_status=$(curl --silent --show-error --max-time 60 --output "$RUNNER_TEMP/preview-ai.json" --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --data '{"messages":[{"role":"user","content":"Reply with exactly BOTNEXA_PREVIEW_AI_OK"}]}' "$PREVIEW_URL/api/chat")
+          if [ "$ai_status" != "200" ] || ! jq -e '.reply | type == "string" and length > 0' "$RUNNER_TEMP/preview-ai.json" >/dev/null; then
+            echo "::error::Preview Workers AI round-trip failed (HTTP $ai_status)."
+            jq -c '{error}' "$RUNNER_TEMP/preview-ai.json" || true
+            exit 1
+          fi
+          echo "PASS: isolated Preview Worker served the site and returned an AI reply."
+          echo "Preview smoke test is stateless and does not create a business conversation in D1."
+
+          stream_status=$(curl --silent --show-error --no-buffer --max-time 60 --output "$RUNNER_TEMP/preview-stream.txt" --write-out "%{http_code}" \
+            --header "Content-Type: application/json" \
+            --data '{"stream":true,"messages":[{"role":"user","content":"Reply briefly with PREVIEW_STREAM_OK"}]}' "$PREVIEW_URL/api/chat")
+          if [ "$stream_status" != "200" ] ||
+             ! grep -q '"type":"delta"' "$RUNNER_TEMP/preview-stream.txt" ||
+             ! grep -q '"type":"done"' "$RUNNER_TEMP/preview-stream.txt"; then
+            echo "::error::Preview streaming contract check failed (HTTP $stream_status)."
+            head -c 1200 "$RUNNER_TEMP/preview-stream.txt" || true
+            exit 1
+          fi
+          echo "PASS: Preview streaming emitted delta and done events."

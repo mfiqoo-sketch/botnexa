@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../worker.js";
+import { webcrypto } from "node:crypto";
+import { createSessionToken, hashSessionToken } from "../account-security.js";
+
+globalThis.crypto ??= webcrypto;
 
 const base = "https://botnexa-api.mfiqoo.workers.dev";
 const origin = base;
@@ -58,4 +62,368 @@ test("AI Studio item routes do not disclose whether a foreign clone exists", asy
   });
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "Business access denied." });
+});
+async function authenticatedDb({ role = "owner", businessStatus = "active", cloneRows = [], sourceRows = [], failBatch = false, failReads = false, failRun = false } = {}) {
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const state = { clones: cloneRows, sources: sourceRows, batches: 0, statements: [], runs: [] };
+  const db = {
+    prepare(sql) {
+      let values = [];
+      const statement = {
+        bind(...args) { values = args; return statement; },
+        async first() {
+          if (failReads && (sql.includes("FROM ai_clones") || sql.includes("FROM ai_knowledge_sources"))) {
+            throw new Error("simulated D1 read failure");
+          }
+          if (sql.includes("FROM account_sessions s JOIN users u")) {
+            assert.equal(values[0], tokenHash, "session lookup must use only the token digest");
+            return {
+              user_id: "user-a", created_at: Date.now() - 1000,
+              expires_at: Date.now() + 60_000, revoked_at: null,
+              user_status: "active", email_verified_at: Date.now() - 2000
+            };
+          }
+          if (sql.includes("FROM business_memberships")) {
+            return { user_id: "user-a", business_id: values[1], role };
+          }
+          if (sql.includes("FROM businesses WHERE id = ? AND status = 'active'")) {
+            return businessStatus === "active" ? { id: values[0] } : null;
+          }
+          if (sql.includes("COUNT(*) AS total FROM ai_clones")) {
+            return { total: state.clones.filter(row => row.business_id === values[0]).length };
+          }
+          if (sql.includes("FROM ai_clones WHERE business_id = ? AND id = ?")) {
+            return state.clones.find(row => row.business_id === values[0] && row.id === values[1]) || null;
+          }
+          return null;
+        },
+        async all() {
+          if (failReads && (sql.includes("FROM ai_clones") || sql.includes("FROM ai_knowledge_sources"))) {
+            throw new Error("simulated D1 read failure");
+          }
+          if (sql.includes("FROM ai_clones WHERE business_id = ? ORDER BY")) {
+            return { results: state.clones.filter(row => row.business_id === values[0]) };
+          }
+          if (sql.includes("FROM ai_knowledge_sources WHERE business_id = ? AND clone_id = ?")) {
+            return { results: state.sources.filter(row => row.business_id === values[0] && row.clone_id === values[1]) };
+          }
+          return { results: [] };
+        },
+        async run() {
+          state.runs.push({ sql, values });
+          if (failRun) throw new Error("simulated D1 run failure");
+          if (sql.startsWith("DELETE FROM ai_clones")) {
+            const before = state.clones.length;
+            state.clones = state.clones.filter(row => !(row.business_id === values[0] && row.id === values[1]));
+            return { meta: { changes: before - state.clones.length } };
+          }
+          return { meta: { changes: 1 } };
+        },
+        sql,
+        values: () => values
+      };
+      return statement;
+    },
+    async batch(statements) {
+      state.batches++;
+      if (failBatch) throw new Error("simulated D1 batch failure");
+      state.statements = statements.map(item => ({ sql: item.sql, values: item.values() }));
+      return statements.map(() => ({ meta: { changes: 1 } }));
+    }
+  };
+  return { db, state, cookie: "bn_account=" + token };
+}
+
+
+test("AI Studio authenticated owner can create a tenant-scoped draft and knowledge sources atomically", async () => {
+  const { db, state, cookie } = await authenticatedDb();
+  const createResponse = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Remsy Assistant", websiteName: "Example", websiteUrl: "https://example.com",
+      knowledgeSources: [{ sourceType: "manual", title: "About", content: "Business facts." }] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(createResponse.status, 201);
+  const result = await createResponse.json();
+  assert.equal(result.status, "draft");
+  assert.equal(state.batches, 1);
+  assert.equal(state.statements.length, 2);
+  assert.ok(state.statements.every(item => item.values.includes("business-a")));
+});
+
+test("AI Studio denies members of inactive businesses before reading or writing assistants", async () => {
+  for (const method of ["GET", "POST", "PUT", "DELETE"]) {
+    const { db, state, cookie } = await authenticatedDb({
+      businessStatus: "inactive",
+      cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Existing" }]
+    });
+    const itemPath = method === "GET" || method === "POST"
+      ? "/account/businesses/business-a/ai-clones"
+      : "/account/businesses/business-a/ai-clones/clone-a";
+    const response = await worker.fetch(new Request(base + itemPath, {
+      method,
+      headers: {
+        Cookie: cookie,
+        ...(method !== "GET" ? { Origin: origin, "Content-Type": "application/json" } : {})
+      },
+      ...(method === "POST" || method === "PUT" ? {
+        body: JSON.stringify({ name: "Blocked", knowledgeSources: [] })
+      } : {})
+    }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+    assert.equal(response.status, 404, method);
+    assert.deepEqual(await response.json(), { error: "Business not found or inactive." });
+    assert.equal(state.batches, 0);
+    assert.equal(state.runs.length, 0);
+  }
+});
+
+test("AI Studio create enforces the assistant cap in the atomic insert under concurrent requests", async () => {
+  const { db, state, cookie } = await authenticatedDb();
+  let batchStatements = [];
+  db.batch = async statements => {
+    batchStatements = statements.map(item => ({ sql: item.sql, values: item.values() }));
+    return statements.map((_, index) => ({ meta: { changes: index === 0 ? 0 : 0 } }));
+  };
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Concurrent Remsy", knowledgeSources: [
+      { sourceType: "manual", title: "About", content: "Business facts." }
+    ] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), {
+    error: "The business is unavailable or has reached the 30-assistant limit."
+  });
+  assert.equal(batchStatements.length, 2);
+  assert.match(batchStatements[0].sql, /SELECT COUNT\(\*\) FROM ai_clones WHERE business_id = \?/);
+  assert.ok(batchStatements[0].sql.includes(" < ?"));
+  assert.match(batchStatements[1].sql, /WHERE EXISTS \(SELECT 1 FROM ai_clones WHERE id = \? AND business_id = \?\)/);
+  assert.equal(state.batches, 0);
+});
+
+test("AI Studio staff can read but cannot write assistants", async () => {
+  const { db, cookie } = await authenticatedDb({ role: "staff" });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Blocked" })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "Business access denied." });
+});
+
+test("AI Studio rejects JSONP media types and oversized source content before writes", async () => {
+  const { db, state, cookie } = await authenticatedDb();
+  for (const [contentType, payload, expected] of [
+    ["application/jsonp", JSON.stringify({ name: "Blocked" }), 415],
+    ["application/json", JSON.stringify({ name: "Too big", knowledgeSources: [
+      { sourceType: "text", title: "Large", content: "x".repeat(30001) }
+    ] }), 400]
+  ]) {
+    const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones", {
+      method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": contentType }, body: payload
+    }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+    assert.equal(response.status, expected);
+  }
+  assert.equal(state.batches, 0);
+});
+
+
+test("AI Studio owner updates only the clone and knowledge sources inside the selected business", async () => {
+  const clone = { id: "clone-a", business_id: "business-a", name: "Before" };
+  const { db, state, cookie } = await authenticatedDb({ cloneRows: [clone] });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    method: "PUT", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Updated Remsy", websiteName: "Example", websiteUrl: "https://example.com",
+      knowledgeSources: [{ sourceType: "manual", title: "Hours", content: "Open weekdays." }] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.equal(state.batches, 1);
+  assert.equal(state.statements[0].sql.includes("WHERE business_id = ? AND id = ?"), true);
+  assert.deepEqual(state.statements[0].values.slice(-2), ["business-a", "clone-a"]);
+  assert.equal(state.statements[1].sql.includes("WHERE business_id = ? AND clone_id = ?"), true);
+  assert.deepEqual(state.statements[1].values, ["business-a", "clone-a"]);
+  assert.ok(state.statements.every(item => !item.sql.includes("WHERE id = ?")));
+});
+
+test("AI Studio staff cannot update a clone", async () => {
+  const { db, state, cookie } = await authenticatedDb({ role: "staff" });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    method: "PUT", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Blocked", websiteName: "", websiteUrl: "", knowledgeSources: [] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 403);
+  assert.equal(state.batches, 0);
+});
+
+test("AI Studio delete is tenant-scoped and returns not found for a clone outside that tenant", async () => {
+  const foreignClone = { id: "clone-secret", business_id: "business-b", name: "Private" };
+  const { db, state, cookie } = await authenticatedDb({ cloneRows: [foreignClone] });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-secret", {
+    method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Assistant not found." });
+  assert.equal(state.clones.length, 1);
+  assert.equal(state.runs.length, 1);
+  assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ?");
+  assert.deepEqual(state.runs[0].values, ["business-a", "clone-secret"]);
+});
+
+test("AI Studio successful delete binds both business and clone identifiers", async () => {
+  const clone = { id: "clone-a", business_id: "business-a", name: "Remsy" };
+  const { db, state, cookie } = await authenticatedDb({ cloneRows: [clone] });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.equal(state.clones.length, 0);
+  assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ?");
+  assert.deepEqual(state.runs[0].values, ["business-a", "clone-a"]);
+});
+
+
+test("AI Studio create returns service unavailable when the atomic D1 batch fails", async () => {
+  const { db, state, cookie } = await authenticatedDb({ failBatch: true });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Remsy Assistant", knowledgeSources: [
+      { sourceType: "manual", title: "About", content: "Business facts." }
+    ] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "AI Studio cloud service is temporarily unavailable."
+  });
+  assert.equal(state.batches, 1);
+  assert.equal(state.clones.length, 0);
+});
+
+
+test("AI Studio list returns only assistants belonging to the authenticated business", async () => {
+  const rows = [
+    { id: "clone-a", business_id: "business-a", name: "Tenant A" },
+    { id: "clone-b", business_id: "business-b", name: "Tenant B" }
+  ];
+  const { db, cookie } = await authenticatedDb({ cloneRows: rows });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones", {
+    headers: { Cookie: cookie }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { assistants: [rows[0]] });
+});
+
+test("AI Studio item GET scopes both assistant and knowledge sources to the business", async () => {
+  const clone = { id: "clone-a", business_id: "business-a", name: "Tenant A" };
+  const sources = [
+    { id: "source-a", business_id: "business-a", clone_id: "clone-a", content: "Allowed" },
+    { id: "source-b", business_id: "business-b", clone_id: "clone-a", content: "Private" }
+  ];
+  const { db, cookie } = await authenticatedDb({ cloneRows: [clone], sourceRows: sources });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    headers: { Cookie: cookie }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.assistant.id, "clone-a");
+  assert.deepEqual(result.knowledgeSources, [sources[0]]);
+});
+
+test("AI Studio list and item GET return controlled 503 responses on D1 read failures", async () => {
+  for (const path of [
+    "/account/businesses/business-a/ai-clones",
+    "/account/businesses/business-a/ai-clones/clone-a"
+  ]) {
+    const { db, cookie } = await authenticatedDb({ failReads: true });
+    const response = await worker.fetch(new Request(base + path, { headers: { Cookie: cookie } }), {
+      ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db
+    });
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {
+      error: "AI Studio cloud service is temporarily unavailable."
+    });
+  }
+});
+
+test("AI Studio update returns controlled 503 when the atomic D1 batch fails", async () => {
+  const { db, state, cookie } = await authenticatedDb({ failBatch: true });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    method: "PUT", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Updated", knowledgeSources: [] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "AI Studio cloud service is temporarily unavailable."
+  });
+  assert.equal(state.batches, 1);
+});
+
+test("AI Studio update returns not found when its tenant-scoped update changes no row", async () => {
+  const { db, cookie } = await authenticatedDb();
+  db.batch = async () => [{ meta: { changes: 0 } }];
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/missing", {
+    method: "PUT", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Missing", knowledgeSources: [] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Assistant not found." });
+});
+
+test("AI Studio delete returns controlled 503 when D1 delete fails", async () => {
+  const { db, cookie } = await authenticatedDb({
+    failRun: true,
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy" }]
+  });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "AI Studio cloud service is temporarily unavailable."
+  });
+});
+
+
+test("AI Studio stops reading a streamed body as soon as it exceeds the byte limit", async () => {
+  const { db, state, cookie } = await authenticatedDb();
+  let cancelled = false;
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(1024 * 1024));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; }
+  });
+  const request = new Request(base + "/account/businesses/business-a/ai-clones", {
+    method: "POST",
+    headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body,
+    duplex: "half"
+  });
+  const response = await worker.fetch(request, { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 413);
+  assert.equal(cancelled, true);
+  assert.equal(state.batches, 0);
+});
+
+
+test("AI Studio update enforces the streamed body limit before D1 writes", async () => {
+  const { db, state, cookie } = await authenticatedDb({
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Before" }]
+  });
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(1024 * 1024));
+      controller.enqueue(new Uint8Array(1));
+    }
+  });
+  const request = new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    method: "PUT",
+    headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body,
+    duplex: "half"
+  });
+  const response = await worker.fetch(request, { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "AI assistant data is too large." });
+  assert.equal(state.batches, 0);
 });

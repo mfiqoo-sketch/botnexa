@@ -38,7 +38,7 @@
   async function ensureRuntime(onStatus) {
     if (!runtimePromise) {
       runtimePromise = (async () => {
-        if (onStatus) onStatus("Free Urdu voice engine load ho raha hai…");
+        if (onStatus) onStatus("Free Urdu voice engine load ho raha hai...");
         await loadScript(ORT_BASE + "ort.wasm.min.js");
         await loadScript(PH_BASE + "piper_phonemize.js");
         if (!window.ort || typeof window.createPiperPhonemize !== "function") {
@@ -81,14 +81,14 @@
     if (!enginePromise) {
       enginePromise = (async () => {
         await ensureRuntime(onStatus);
-        if (onStatus) onStatus("Urdu voice model pehli dafa download ho raha hai…");
+        if (onStatus) onStatus("Urdu voice model pehli baar download ho raha hai...");
         const [modelResponse, configResponse] = await Promise.all([
           fetch(MODEL_URL, { cache: "force-cache" }),
           fetch(CONFIG_URL, { cache: "force-cache" })
         ]);
         if (!modelResponse.ok || !configResponse.ok) throw new Error("Urdu voice model download failed");
         const [modelBuffer, config] = await Promise.all([modelResponse.arrayBuffer(), configResponse.json()]);
-        if (onStatus) onStatus("Urdu voice tayyar ho rahi hai…");
+        if (onStatus) onStatus("Urdu voice tayyar ki ja rahi hai...");
         const session = await window.ort.InferenceSession.create(modelBuffer, { executionProviders: ["wasm"] });
         const inference = config.inference || {};
         const sampleRate = config.audio && config.audio.sample_rate || 22050;
@@ -165,7 +165,7 @@
     const done = (async () => {
       const engine = await getEngine(onStatus);
       if (cancelled) return;
-      if (onStatus) onStatus("REMSY Urdu mein jawab de rahi hai…");
+      if (onStatus) onStatus("Remsy Urdu mein jawab de rahi hai...");
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) throw new Error("Web Audio is not supported");
       if (!audioContext) audioContext = new AudioContextClass();

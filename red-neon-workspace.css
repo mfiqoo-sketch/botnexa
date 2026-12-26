@@ -78,7 +78,7 @@ body:has(.app){
 #page-overview .bnx-brand-orbit svg path{stroke:#ff555d!important}
 #page-overview .bnx-brand-orbit svg path:last-of-type{stroke:#fff0f0!important}
 #page-overview .bnx-brand-orbit svg circle{fill:#ff252f!important}
-#page-overview .bnx-brand-word strong{color:#f7eeee!important;font-family:Georgia,serif!important;font-size:clamp(25px,4vw,31px)!important;font-weight:500!important;letter-spacing:.04em!important;text-shadow:0 0 12px rgba(255,37,47,.18)!important}
+#page-overview .bnx-brand-word strong{color:#f7eeee!important;font-family:Inter,"Segoe UI",Arial,Helvetica,sans-serif!important;font-size:clamp(25px,4vw,31px)!important;font-weight:500!important;letter-spacing:.04em!important;text-shadow:0 0 12px rgba(255,37,47,.18)!important}
 #page-overview .bnx-brand-word strong span{color:#f7eeee!important}
 #page-overview .bnx-brand-word small{display:block!important;margin-top:4px!important;color:#b9a2a4!important;font-size:8px!important;letter-spacing:.28em!important}
 #page-overview .bnx-kicker,#page-overview .bnx-motion-line{display:none!important}
@@ -87,7 +87,7 @@ body:has(.app){
 #page-overview .bnx-hero-copy h1 em{font-style:normal!important;color:#ff454e!important;background:none!important;-webkit-text-fill-color:#ff454e!important;text-shadow:0 0 13px rgba(255,37,47,.26)!important}
 #page-overview .bnx-hero-copy p{margin:0!important;color:#a9a0a1!important;font-size:12px!important;line-height:1.55!important}
 #page-overview .bnx-app-heading{display:flex!important;align-items:center!important;margin:0 0 12px!important;padding:0 0 8px!important;border-bottom:1px solid rgba(255,37,47,.42)!important}
-#page-overview .bnx-app-heading h2{margin:0!important;color:#f4eeee!important;font-family:Georgia,serif!important;font-size:22px!important;font-weight:500!important;letter-spacing:-.02em!important}
+#page-overview .bnx-app-heading h2{margin:0!important;color:#f4eeee!important;font-family:Inter,"Segoe UI",Arial,Helvetica,sans-serif!important;font-size:22px!important;font-weight:500!important;letter-spacing:-.02em!important}
 #page-overview .bnx-app-heading .eyebrow{display:none!important}
 #page-overview .app-launcher{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:11px!important}
 #page-overview .app-tile{
@@ -454,4 +454,66 @@ html[data-bnx-theme="dark"] body:has(.panel.active:not(#page-overview)) .panel.a
 html[data-bnx-theme="dark"] body:has(.panel.active:not(#page-overview)) .panel.active .field textarea:focus {
   border-color:#ff5965!important;
   box-shadow:0 0 0 3px rgba(255,45,60,.16)!important;
+}
+
+
+/* WORKSPACE TYPOGRAPHY BASELINE
+   workspace.html is a standalone document; explicitly set its inherited base font
+   so browser-default Times/serif typography cannot leak into the dashboard. */
+html:has(body .app),
+body:has(.app),
+body:has(.app) :is(h1,h2,h3,h4,h5,h6,p,span,strong,small,label,a,button,input,select,textarea,th,td,li,summary,div,section,article,nav,header,footer){
+  font-family:Inter,"Segoe UI",Arial,Helvetica,sans-serif!important;
+}
+
+/* GRAPHITE RESTRAINT PASS — align workspace cards with approved BOTNEXA slate palette.
+   Keeps crimson for active states, small indicators and primary actions only. */
+html[data-bnx-theme="dark"] body #page-overview .app-tile,
+html[data-bnx-theme="dark"] body #page-overview .ai-tile,
+html[data-bnx-theme="dark"] body #page-overview .admin-tile,
+html[data-bnx-theme="dark"] body #page-overview .overview-metric {
+  background:linear-gradient(145deg,#171b21 0%,#12161b 100%)!important;
+  border-color:rgba(255,255,255,.10)!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.30),inset 0 1px rgba(255,255,255,.025)!important;
+}
+html[data-bnx-theme="dark"] body #page-overview .app-tile:hover {
+  border-color:rgba(217,30,70,.62)!important;
+  box-shadow:0 12px 26px rgba(0,0,0,.42),0 0 12px rgba(217,30,70,.08)!important;
+}
+html[data-bnx-theme="dark"] body #page-overview .app-icon,
+html[data-bnx-theme="dark"] body #page-overview .metric-icon {
+  background:#1c2229!important;
+  border-color:rgba(255,255,255,.10)!important;
+  color:#d91e46!important;
+  box-shadow:none!important;
+}
+html[data-bnx-theme="dark"] body #page-overview .app-tile:before,
+html[data-bnx-theme="dark"] body #page-overview .app-tile:after { opacity:.18!important; }
+html[data-bnx-theme="dark"] body #page-overview .bnx-app-heading {
+  border-bottom-color:rgba(255,255,255,.09)!important;
+}
+html[data-bnx-theme="dark"] body #page-overview .overview-metric small,
+html[data-bnx-theme="dark"] body #page-overview .overview-metric em,
+html[data-bnx-theme="dark"] body #page-overview .app-tile small { color:#9aa5b4!important; }
+html[data-bnx-theme="dark"] body .main .panel.active :is(.welcome,.card,.stat,.notice,.empty,.record-row,.quick a,article,[class*="card"],[class*="widget"],[class*="section-box"],.local-data-note,.status),
+html[data-bnx-theme="dark"] body:has(.panel.active:not(#page-overview)) .panel.active :is(.card,.stat,.notice,.empty,.record-row,.record-empty,.local-data-note,.quick a,.status,.overview-metric,article,[class*="card"],[class*="widget"],[class*="section-box"],[class*="metric"],[class*="tile"]) {
+  background:#171b21!important;
+  background-image:none!important;
+  border-color:rgba(255,255,255,.10)!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.28)!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(button,.btn,[role="button"],input[type="button"],input[type="submit"]),
+html[data-bnx-theme="dark"] body:has(.panel.active:not(#page-overview)) .panel.active :is(button,.btn,[role="button"],input[type="button"],input[type="submit"]) {
+  border-color:rgba(255,255,255,.16)!important;
+  box-shadow:none!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(.btn.primary,button.primary),
+html[data-bnx-theme="dark"] body:has(.panel.active:not(#page-overview)) .panel.active :is(.btn.primary,button.primary) {
+  background:#d91e46!important;
+  border-color:#d91e46!important;
+  color:#fff!important;
+}
+html[data-bnx-theme="dark"] body .main .panel.active :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea),
+html[data-bnx-theme="dark"] body:has(.panel.active:not(#page-overview)) .panel.active :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+  border-color:rgba(255,255,255,.14)!important;
 }

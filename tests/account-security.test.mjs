@@ -647,6 +647,9 @@ test("email verification activates the pending user and consumes the token trans
   assert.equal(statements[0].values[2], tokenHash);
   assert.notEqual(statements[0].values[2], token);
   assert.match(statements[1].sql, /UPDATE account_tokens SET consumed_at/);
+  // The token may be consumed only when the immediately preceding user update
+  // activated exactly one pending account in this same D1 batch.
+  assert.match(statements[1].sql, /changes\(\) = 1/);
 });
 
 test("email verification rejects invalid tokens and unsuccessful conditional updates", async () => {
@@ -795,13 +798,14 @@ test("password reset token issuance stores only its hash and replaces older unus
   assert.ok(result);
   assert.equal(result.userId, "user-1");
   assert.equal(result.expiresAt, now + 60 * 60 * 1000);
-  assert.match(prepared[2].sql, /INSERT INTO account_tokens/);
-  assert.equal(prepared[2].values[3], "user-1");
-  assert.equal(prepared[2].values[0], await hashOneTimeToken(result.token));
-  assert.notEqual(prepared[2].values[0], result.token);
-  assert.ok(prepared[2].sql.includes("SELECT ?, id, 'password_reset', ?, ? FROM users"));
-  assert.ok(prepared[2].sql.includes("status = 'active' AND email_verified_at IS NOT NULL"));
-  assert.ok(prepared[1].sql.includes("consumed_at = ? WHERE user_id = ? AND purpose = 'password_reset'"));
+  assert.match(prepared[1].sql, /INSERT INTO account_tokens/);
+  assert.equal(prepared[1].values[3], "user-1");
+  assert.equal(prepared[1].values[0], await hashOneTimeToken(result.token));
+  assert.notEqual(prepared[1].values[0], result.token);
+  assert.ok(prepared[1].sql.includes("SELECT ?, id, 'password_reset', ?, ? FROM users"));
+  assert.ok(prepared[1].sql.includes("status = 'active' AND email_verified_at IS NOT NULL"));
+  assert.ok(prepared[2].sql.includes("consumed_at = ? WHERE user_id = ? AND purpose = 'password_reset'"));
+  assert.ok(prepared[2].sql.includes("AND EXISTS (SELECT 1 FROM account_tokens"));
 });
 
 test("password reset token issuance rejects unknown, pending, unverified and invalid requests", async () => {
@@ -853,11 +857,55 @@ test("email verification resend replaces unused tokens and stores only the new t
   assert.ok(result);
   assert.equal(result.userId, "user-1");
   assert.equal(result.expiresAt, now + 24 * 60 * 60 * 1000);
-  assert.ok(prepared[1].sql.includes("purpose = 'verify_email' AND consumed_at IS NULL"));
-  assert.ok(prepared[2].sql.includes("SELECT ?, id, 'verify_email', ?, ? FROM users"));
-  assert.ok(prepared[2].sql.includes("status = 'pending' AND email_verified_at IS NULL"));
-  assert.equal(prepared[2].values[0], await hashOneTimeToken(result.token));
-  assert.notEqual(prepared[2].values[0], result.token);
+  assert.ok(prepared[1].sql.includes("SELECT ?, id, 'verify_email', ?, ? FROM users"));
+  assert.ok(prepared[1].sql.includes("status = 'pending' AND email_verified_at IS NULL"));
+  assert.equal(prepared[1].values[0], await hashOneTimeToken(result.token));
+  assert.notEqual(prepared[1].values[0], result.token);
+  assert.ok(prepared[2].sql.includes("purpose = 'verify_email' AND consumed_at IS NULL"));
+  assert.ok(prepared[2].sql.includes("AND EXISTS (SELECT 1 FROM account_tokens"));
+});
+
+test("email verification resend succeeds when there are no older tokens to replace", async () => {
+  const { issueEmailVerificationToken } = await import("../account-security.js");
+  const now = 1_800_000_000_000;
+  const db = {
+    prepare(sql) {
+      return { bind() {
+        if (/SELECT id, status, email_verified_at/.test(sql)) {
+          return { first: async () => ({ id: "user-1", status: "pending", email_verified_at: null }) };
+        }
+        return {};
+      }};
+    },
+    async batch() {
+      // The new token is inserted; no older unused token needs invalidating.
+      return [{ meta: { changes: 1 } }, { meta: { changes: 0 } }];
+    }
+  };
+  const result = await issueEmailVerificationToken("owner@example.com", db, now);
+  assert.ok(result);
+  assert.equal(result.userId, "user-1");
+  assert.equal(result.expiresAt, now + 24 * 60 * 60 * 1000);
+});
+
+test("email verification resend fails when the new token insert changes no row", async () => {
+  const { issueEmailVerificationToken } = await import("../account-security.js");
+  const now = 1_800_000_000_000;
+  const db = {
+    prepare(sql) {
+      return { bind() {
+        if (/SELECT id, status, email_verified_at/.test(sql)) {
+          return { first: async () => ({ id: "user-1", status: "pending", email_verified_at: null }) };
+        }
+        return {};
+      }};
+    },
+    async batch() {
+      // Cleanup activity cannot substitute for a successful token insert.
+      return [{ meta: { changes: 0 } }, { meta: { changes: 1 } }];
+    }
+  };
+  assert.equal(await issueEmailVerificationToken("owner@example.com", db, now), null);
 });
 
 test("email verification resend refuses unknown, active, verified and invalid accounts", async () => {

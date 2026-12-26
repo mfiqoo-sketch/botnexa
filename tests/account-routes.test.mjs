@@ -9,6 +9,110 @@ async function request(path, method = "GET", headers = {}, env = {}) {
   return worker.fetch(new Request(base + path, { method, headers }), { ACCOUNT_AUTH_ENABLED: "true", ...env });
 }
 
+test("account login rejects missing or foreign Origin before database access", async () => {
+  for (const headers of [
+    { "Content-Type": "application/json" },
+    { Origin: "https://attacker.example", "Content-Type": "application/json" }
+  ]) {
+    const response = await request("/account/login", "POST", headers, {
+      BOTNEXA_DB: emptyAccountDb,
+      ACCOUNT_RATE_LIMIT_SECRET: "x".repeat(32)
+    });
+    assert.equal(response.status, 403);
+    assert.equal(response.headers.get("Set-Cookie"), null);
+  }
+});
+
+test("account login validates method, content type and bounded JSON before database access", async () => {
+  const wrongMethod = await request("/account/login", "GET");
+  assert.equal(wrongMethod.status, 405);
+  const wrongType = await request("/account/login", "POST", {
+    Origin: base, "Content-Type": "text/plain"
+  });
+  assert.equal(wrongType.status, 415);
+  const malformed = await request("/account/login", "POST", {
+    Origin: base, "Content-Type": "application/json"
+  });
+  assert.equal(malformed.status, 400);
+  const invalidFields = await worker.fetch(new Request(base + "/account/login", {
+    method: "POST",
+    headers: { Origin: base, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "not-an-email", password: "short" })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: emptyAccountDb });
+  assert.equal(invalidFields.status, 400);
+});
+
+test("account login fails closed when D1 or the dedicated rate-limit secret is missing", async () => {
+  const body = JSON.stringify({ email: "owner@example.com", password: "A-long-valid-password-123!" });
+  const response = await worker.fetch(new Request(base + "/account/login", {
+    method: "POST",
+    headers: { Origin: base, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "owner@example.com", password: "A-long-valid-password-123!" })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: emptyAccountDb, ACCOUNT_RATE_LIMIT_SECRET: "" });
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+  assert.deepEqual(await response.json(), {
+    error: "Account service is temporarily unavailable."
+  });
+});
+
+test("account login returns 429 when either rate-limit subject is capped", async () => {
+  const rateLimitedDb = {
+    prepare() {
+      return {
+        bind() {
+          return {
+            async all() { return { results: [] }; }
+          };
+        }
+      };
+    }
+  };
+  const response = await worker.fetch(new Request(base + "/account/login", {
+    method: "POST",
+    headers: {
+      Origin: base,
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": "203.0.113.10"
+    },
+    body: JSON.stringify({
+      email: "owner@example.com",
+      password: "A-long-valid-password-123!"
+    })
+  }), {
+    ACCOUNT_AUTH_ENABLED: "true",
+    BOTNEXA_DB: rateLimitedDb,
+    ACCOUNT_RATE_LIMIT_SECRET: "x".repeat(32)
+  });
+  assert.equal(response.status, 429);
+  assert.ok(Number(response.headers.get("Retry-After")) > 0);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+});
+
+test("account login fails closed without Cloudflare's trusted client IP", async () => {
+  const response = await worker.fetch(new Request(base + "/account/login", {
+    method: "POST",
+    headers: {
+      Origin: base,
+      "Content-Type": "application/json",
+      "X-Forwarded-For": "203.0.113.10"
+    },
+    body: JSON.stringify({
+      email: "owner@example.com",
+      password: "A-long-valid-password-123!"
+    })
+  }), {
+    ACCOUNT_AUTH_ENABLED: "true",
+    BOTNEXA_DB: emptyAccountDb,
+    ACCOUNT_RATE_LIMIT_SECRET: "x".repeat(32)
+  });
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Set-Cookie"), null);
+  assert.deepEqual(await response.json(), {
+    error: "Account service is temporarily unavailable."
+  });
+});
+
 test("account identity route fails closed when the D1 binding is unavailable", async () => {
   const response = await request("/account/me");
   assert.equal(response.status, 503);
@@ -99,7 +203,6 @@ test("account business list rejects unsupported methods before database access",
 test("self-service account endpoints remain unavailable until release gates are met", async () => {
   const endpoints = [
     "/account/register",
-    "/account/login",
     "/account/verify-email",
     "/account/resend-verification",
     "/account/request-password-reset",

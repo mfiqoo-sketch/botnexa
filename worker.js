@@ -1,11 +1,13 @@
-import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness } from "./account-security.js";
+import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness, loginAccount, checkAccountRequestRateLimit, normalizeAccountEmail, isAccountPasswordLengthValid } from "./account-security.js";
 import { handleAiStudioRequest } from "./ai-studio-api.js";
+
+import { runWorkersAi } from "./workers-ai-provider.js";
 
 const MODEL = "openai/gpt-4o-mini";
 const COOKIE = "bn_admin";
 const HOURS = 8;
 
-const SYSTEM = `You are Emmy, the multilingual customer-facing assistant for BotNexa. Your job is to understand the customer's real need and give the most useful accurate next step. Be warm, capable, natural, concise, and professional.
+const SYSTEM = `You are Remsy, the multilingual customer-facing assistant for BotNexa. Your job is to understand the customer's real need and give the most useful accurate next step. Be warm, capable, natural, concise, and professional.
 
 LANGUAGE: Detect the language of the latest user message and reply in that language unless they request another. For Pakistani Urdu, ALWAYS use natural Pakistani Roman Urdu written with English/Latin letters only. Never use Urdu/Arabic script or Hindi/Devanagari. If the customer writes in Roman Urdu, match their style. If they mix English and Roman Urdu, reply naturally in the same mix. For English, use clear everyday English. Preserve technical terms, product names, model numbers, and fault codes exactly.\n\nTRANSLATION: When the user asks to translate, translate the full intended meaning naturally rather than word-for-word. Preserve tone, names, numbers, units, technical terms, and formatting. Use Pakistani Roman Urdu for Urdu translations and clear natural English for English translations. Do not silently summarize, add explanations, or change the meaning. If the source text is ambiguous, retain the ambiguity or ask one brief clarification.
 
@@ -49,6 +51,42 @@ function page(html) {
   return new Response(html, {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...securityHeaders }
   });
+}
+
+async function readBoundedRequestBody(request, maxBytes) {
+  const declaredLength = request.headers.get("Content-Length");
+  if (declaredLength && /^[0-9]+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
+    return { tooLarge: true };
+  }
+  if (!request.body) return { text: "" };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel("Request body exceeds the configured limit.");
+        return { tooLarge: true };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  } catch {
+    return { invalidEncoding: true };
+  }
 }
 
 function b64(data) {
@@ -172,8 +210,10 @@ function validateSiteSettings(value) {
   settings.logoUrl = value.logoUrl;
   if (!["compact", "wide"].includes(value.popupStyle)) return null;
   settings.popupStyle = value.popupStyle;
-  if (!["auto", "ur", "en", "ur-en"].includes(value.aiLanguage)) return null;
-  settings.aiLanguage = value.aiLanguage;
+  const languageAliases = { ur: "roman-ur", "ur-en": "en-roman-ur" };
+  const aiLanguage = languageAliases[value.aiLanguage] || value.aiLanguage;
+  if (!["auto", "roman-ur", "en", "en-roman-ur"].includes(aiLanguage)) return null;
+  settings.aiLanguage = aiLanguage;
   if (typeof value.aiInstructions !== "string" || value.aiInstructions.length > 2000) return null;
   settings.aiInstructions = value.aiInstructions.trim();
   return settings;
@@ -235,6 +275,7 @@ async function adminSiteSettings(request, env) {
     return json({ error: "Request origin is not allowed." }, 403);
   }
   if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
+  if (request.method === "GET") {
   // Ensure the settings table exists in the exact D1 database bound to this live request.
   // This idempotent setup also repairs deployments where the migration was applied to
   // a different D1 database (for example, Preview instead of Production).
@@ -245,7 +286,6 @@ async function adminSiteSettings(request, env) {
     "updated_at TEXT NOT NULL DEFAULT (datetime('now'))" +
     ")"
   ).run();
-  if (request.method === "GET") {
     const row = await env.BOTNEXA_DB.prepare(
       "SELECT settings_json, updated_at FROM site_settings WHERE id = 1"
     ).first();
@@ -258,14 +298,23 @@ async function adminSiteSettings(request, env) {
   }
   const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 8192) return json({ error: "Settings are too large." }, 413);
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > 8192) return json({ error: "Settings are too large." }, 413);
+  const bounded = await readBoundedRequestBody(request, 8192);
+  if (bounded.tooLarge) return json({ error: "Settings are too large." }, 413);
+  if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
   let body;
-  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+  try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
   const settings = validateSiteSettings(body?.settings);
   if (!settings) return json({ error: "One or more settings are invalid." }, 400);
+  // Ensure the settings table exists in the exact D1 database bound to this live request.
+  // This idempotent setup also repairs deployments where the migration was applied to
+  // a different D1 database (for example, Preview instead of Production).
+  await env.BOTNEXA_DB.prepare(
+    "CREATE TABLE IF NOT EXISTS site_settings (" +
+    "id INTEGER PRIMARY KEY CHECK (id = 1), " +
+    "settings_json TEXT NOT NULL, " +
+    "updated_at TEXT NOT NULL DEFAULT (datetime('now'))" +
+    ")"
+  ).run();
   await env.BOTNEXA_DB.prepare(
     "INSERT INTO site_settings (id, settings_json, updated_at) VALUES (1, ?, datetime('now')) " +
     "ON CONFLICT(id) DO UPDATE SET settings_json = excluded.settings_json, updated_at = datetime('now')"
@@ -337,8 +386,8 @@ function customizationPage() {
    <label><input id="animations" type="checkbox"> Enable website animations</label>
    <h2>Branding</h2><label for="logoUrl">Logo image URL (HTTPS)</label><input id="logoUrl" type="url" maxlength="500" placeholder="Add your BotNexa logo URL later">
    <small>Logo upload and visual preview will be added in a later stage.</small>
-   <h2>Emmy defaults</h2><label for="aiLanguage">Default reply language</label><select id="aiLanguage"><option value="auto">Automatic</option><option value="ur">Urdu</option><option value="en">English</option><option value="ur-en">Urdu + English</option></select>
-   <label for="aiInstructions">Global instructions for Emmy</label><textarea id="aiInstructions" maxlength="2000" placeholder="Optional platform-wide guidance for Emmy"></textarea>
+   <h2>Remsy defaults</h2><label for="aiLanguage">Default reply language</label><select id="aiLanguage"><option value="auto">Automatic</option><option value="en">English</option><option value="roman-ur">Roman Urdu</option><option value="en-roman-ur">English + Roman Urdu</option></select>
+   <label for="aiInstructions">Global instructions for Remsy</label><textarea id="aiInstructions" maxlength="2000" placeholder="Optional platform-wide guidance for Remsy"></textarea>
    <div class="note"><small>These are platform-wide defaults. Individual businesses will not be able to edit this panel. Business-specific profile instructions remain separate.</small></div>
    <button id="saveSettings" type="submit">Save Global Settings</button>
    <p id="status" role="status" aria-live="polite">Loading settings…</p>
@@ -415,7 +464,7 @@ function dashboard() {
   @media(max-width:640px){body{padding:12px 10px}main{border-radius:16px}.row{grid-template-columns:1fr}}
   </style><body>
   <main><h2>BotNexa · Business Admin</h2><p><a href="/admin/customization">⚙ Super Admin · Global Customization</a></p>
-  <p class="muted">Create and manage separate business profiles. Emmy uses the selected profile when customers open its dedicated chat link.</p>
+  <p class="muted">Create and manage separate business profiles. Remsy uses the selected profile when customers open its dedicated chat link.</p>
   <section class="panel" aria-labelledby="business-list-title">
    <h3 id="business-list-title">Your business profiles</h3>
    <label for="businessSelect">Select a business</label><select id="businessSelect"><option value="">Loading businesses…</option></select>
@@ -449,7 +498,7 @@ function dashboard() {
    <label for="pricing">Pricing</label><textarea id="pricing" maxlength="3000" placeholder="Prices or write: Contact us for a quote"></textarea>
    <label for="faq">Frequently asked questions</label><textarea id="faq" maxlength="5000" placeholder="Question: … Answer: …"></textarea>
    <label for="contact">Contact details</label><textarea id="contact" maxlength="2000" placeholder="Phone, email, address, opening hours"></textarea>
-   <label for="instructions">Extra instructions for Emmy</label><textarea id="instructions" maxlength="3000" placeholder="Preferred language, service area, rules for customer replies"></textarea>
+   <label for="instructions">Extra instructions for Remsy</label><textarea id="instructions" maxlength="3000" placeholder="Preferred language, service area, rules for customer replies"></textarea>
    <div class="row"><button type="submit" id="save">Save Business Profile</button><button type="button" id="exportProfile" class="secondary" disabled>Download Profile Backup</button><button type="button" id="importProfile" class="secondary" disabled>Restore Profile Backup</button><input id="profileBackupFile" type="file" accept="application/json,.json" hidden></div>
   </form>
   <p id="status" role="status" aria-live="polite">Loading business profiles…</p>
@@ -513,7 +562,7 @@ function dashboard() {
       document.getElementById("conversationHeading").textContent="Conversation · "+safeDate(data.conversation?.created_at);
       for(const message of (Array.isArray(data.messages)?data.messages:[])){
         const card=document.createElement("div");card.className="panel";
-        const heading=document.createElement("strong");heading.textContent=(message.role==="user"?"Customer":"Emmy")+" · "+safeDate(message.created_at);
+        const heading=document.createElement("strong");heading.textContent=(message.role==="user"?"Customer":"Remsy")+" · "+safeDate(message.created_at);
         const body=document.createElement("p");body.textContent=message.content;body.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;color:#e5eaf0;font-size:13px;line-height:1.6";
         card.append(heading,body);conversationMessages.append(card);
       }
@@ -638,7 +687,7 @@ function dashboard() {
   function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;exportProfileButton.disabled=!enabled||!businessId;importProfileButton.disabled=!enabled||!businessId;createButton.disabled=!enabled&&businessSelect.options.length>0;}
   function setLink(){
     if(!businessId){linkEl.textContent="Select or create a business first.";copyButton.disabled=true;previewLink.href="#";previewLink.style.opacity=".5";previewLink.style.pointerEvents="none";previewLink.setAttribute("aria-disabled","true");return;}
-    const url="https://mfiqoo-sketch.github.io/botnexa/?businessId="+encodeURIComponent(businessId);
+    const url=location.origin+"/?businessId="+encodeURIComponent(businessId);
     linkEl.textContent=url;copyButton.disabled=false;previewLink.href=url;previewLink.style.opacity="1";previewLink.style.pointerEvents="auto";previewLink.setAttribute("aria-disabled","false");
   }
   function clearFields(){for(const key of fields)document.getElementById(key).value="";savedSnapshot=snapshot();updateProfileReadiness();}
@@ -727,7 +776,7 @@ function dashboard() {
 }
 
 async function adminProfile(request, env, method) {
-  if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 500);
+  if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
   if (method === "GET") {
     const requestedId = new URL(request.url).searchParams.get("businessId");
     const business = requestedId
@@ -744,13 +793,16 @@ async function adminProfile(request, env, method) {
   if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
     return json({ error: "Request origin is not allowed." }, 403);
   }
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 20 * 1024) return json({ error: "Profile data is too large." }, 413);
-  let raw;
-  try { raw = await request.text(); } catch { return json({ error: "Could not read profile data." }, 400); }
-  if (new TextEncoder().encode(raw).byteLength > 20 * 1024) return json({ error: "Profile data is too large." }, 413);
+  if ((request.headers.get("Content-Type") || "").toLowerCase().split(";")[0].trim() !== "application/json") {
+    return json({ error: "Content-Type must be application/json." }, 415);
+  }
+  let bounded;
+  try { bounded = await readBoundedRequestBody(request, 20 * 1024); }
+  catch { return json({ error: "Could not read profile data." }, 400); }
+  if (bounded.tooLarge) return json({ error: "Profile data is too large." }, 413);
+  if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
   let body;
-  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+  try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid profile format." }, 400);
   const businessId = typeof body.businessId === "string" ? body.businessId.trim() : "";
   const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -844,13 +896,13 @@ async function adminBusinesses(request, env, method) {
   }
   const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 4096) return json({ error: "Business data is too large." }, 413);
-  let raw;
-  try { raw = await request.text(); } catch { return json({ error: "Could not read business data." }, 400); }
-  if (new TextEncoder().encode(raw).byteLength > 4096) return json({ error: "Business data is too large." }, 413);
+  let bounded;
+  try { bounded = await readBoundedRequestBody(request, 4096); }
+  catch { return json({ error: "Could not read business data." }, 400); }
+  if (bounded.tooLarge) return json({ error: "Business data is too large." }, 413);
+  if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
   let body;
-  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+  try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
   if (method === "PUT") {
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return json({ error: "Invalid business status request." }, 400);
@@ -900,21 +952,22 @@ async function adminBusinesses(request, env, method) {
 }
 
 async function chat(request, env) {
-  if (!env.OPENROUTER_API_KEY) return json({ error: "AI key is not configured." }, 500);
+  const useWorkersAi = env.AI_PROVIDER === "workers-ai";
+  if (!useWorkersAi && !env.OPENROUTER_API_KEY) return json({ error: "AI provider is not configured." }, 500);
+  if (useWorkersAi && (!env.AI || typeof env.AI.run !== "function")) {
+    return json({ error: "The free Cloud AI service is not configured yet." }, 503);
+  }
 
-  // Bound request size before parsing untrusted JSON.
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 96 * 1024) {
-    return json({ error: "Request is too large. Please shorten your message." }, 413);
-  }
-  let raw;
-  try { raw = await request.text(); }
+  // Enforce the byte limit while streaming; Content-Length may be absent or untrusted.
+  let bounded;
+  try { bounded = await readBoundedRequestBody(request, 96 * 1024); }
   catch { return json({ error: "Could not read request body." }, 400); }
-  if (new TextEncoder().encode(raw).byteLength > 96 * 1024) {
+  if (bounded.tooLarge) {
     return json({ error: "Request is too large. Please shorten your message." }, 413);
   }
+  if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
   let body;
-  try { body = JSON.parse(raw); }
+  try { body = JSON.parse(bounded.text); }
   catch { return json({ error: "Invalid JSON." }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return json({ error: "Invalid request format." }, 400);
@@ -995,6 +1048,7 @@ async function chat(request, env) {
   if (body.businessId && !env.BOTNEXA_DB) {
     return json({ error: "Business chat database is unavailable." }, 503);
   }
+  try {
   if (body.businessId && env.BOTNEXA_DB) {
     const business = await env.BOTNEXA_DB.prepare(
       "SELECT id, name FROM businesses WHERE id = ? AND status = 'active'"
@@ -1080,34 +1134,48 @@ async function chat(request, env) {
       modelMessages = messages;
     }
   }
+  } catch (error) {
+    console.error("Business conversation context lookup failed:", error?.message || "DatabaseError");
+    return json({ error: "Business chat history is temporarily unavailable. Please try again." }, 503);
+  }
 
   let response;
   try {
-    response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://mfiqoo-sketch.github.io/botnexa/",
-        "X-Title": "BotNexa"
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 420,
+    const systemPrompt = SYSTEM +
+      (globalSettings.aiLanguage === "roman-ur" ? "\n\nReply in natural Pakistani Roman Urdu using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
+       globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
+       globalSettings.aiLanguage === "en-roman-ur" ? "\n\nReply in a natural mix of clear English and Pakistani Roman Urdu, using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
+       "\n\nDetect whether the customer is using English or Pakistani Roman Urdu and reply in that language. Never use Urdu/Arabic script or Hindi/Devanagari.") +
+      (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
+      (businessContext ? "\n\n" + businessContext : "") +
+      (body.languageMode === "roman-ur" ? "\n\nRESPONSE LANGUAGE OVERRIDE: Reply in natural Pakistani Roman Urdu using Latin/English letters only. Do not use Urdu/Arabic script or Hindi/Devanagari. Keep technical terms, model numbers, and names exactly as written. Continue in Roman Urdu unless the customer explicitly requests another language." : "");
+    if (useWorkersAi) {
+      response = await runWorkersAi(env, {
+        system: systemPrompt,
+        messages: modelMessages,
         stream: body.stream === true,
-        messages: [{ role: "system", content: SYSTEM +
-          (globalSettings.aiLanguage === "ur" ? "\n\nReply in natural Pakistani Roman Urdu using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
-           globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
-           globalSettings.aiLanguage === "ur-en" ? "\n\nReply in a natural mix of Pakistani Roman Urdu and English, using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
-           "\n\nRespond in the language used by the customer; prefer Pakistani Urdu when the customer writes in Urdu.") +
-          (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
-          (businessContext ? "\n\n" + businessContext : "") +
-          (body.languageMode === "roman-ur" ? "\n\nRESPONSE LANGUAGE OVERRIDE: Reply in natural Pakistani Roman Urdu using Latin/English letters only. Do not use Urdu/Arabic script or Hindi/Devanagari. Keep technical terms, model numbers, and names exactly as written. Continue in Roman Urdu unless the customer explicitly requests another language." : "") }, ...modelMessages]
-      }),
-      signal: AbortSignal.timeout(30000)
-    });
+        maxTokens: 420
+      });
+    } else {
+      response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://mfiqoo-sketch.github.io/botnexa/",
+          "X-Title": "BotNexa"
+        },
+        body: JSON.stringify({
+          model: MODEL,
+          max_tokens: 420,
+          stream: body.stream === true,
+          messages: [{ role: "system", content: systemPrompt }, ...modelMessages]
+        }),
+        signal: AbortSignal.timeout(30000)
+      });
+    }
   } catch (error) {
-    console.error("OpenRouter connection failed:", error?.name || "NetworkError");
+    console.error((useWorkersAi ? "Workers AI" : "OpenRouter") + " connection failed:", error?.name || "NetworkError");
     const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
     return json({
       error: timedOut
@@ -1119,7 +1187,7 @@ async function chat(request, env) {
   if (!response.ok) {
     let upstreamError = {};
     try { upstreamError = await response.json(); } catch {}
-    console.error("OpenRouter request failed:", response.status, upstreamError.error?.message || "Unknown upstream error");
+    console.error((useWorkersAi ? "Workers AI" : "OpenRouter") + " request failed:", response.status, upstreamError.error?.message || "Unknown upstream error");
     return json({ error: "The AI service is temporarily unavailable. Please try again." }, 502);
   }
 
@@ -1145,16 +1213,33 @@ async function chat(request, env) {
             if (!payload) return;
             if (payload === "[DONE]") { providerStreamComplete = true; return; }
             let packet;
-            try { packet = JSON.parse(payload); } catch { return; }
+            try { packet = JSON.parse(payload); }
+            catch { throw new Error("Malformed AI stream event"); }
             if (packet.error) {
               const providerMessage = typeof packet.error.message === "string"
                 ? packet.error.message.slice(0, 300) : "Provider stream error";
               throw new Error(providerMessage);
             }
-            const delta = packet.choices?.[0]?.delta?.content;
-            if (typeof delta === "string" && delta) {
-              reply += delta;
-              send({ type: "delta", text: delta });
+            if (!Array.isArray(packet.choices)) {
+              if (packet.usage && typeof packet.usage === "object" && !Array.isArray(packet.usage)) return;
+              throw new Error("Unsupported AI stream event shape");
+            }
+            for (const choice of packet.choices) {
+              if (!choice || typeof choice !== "object" || Array.isArray(choice)) {
+                throw new Error("Invalid AI stream choice");
+              }
+              if (choice.delta === undefined) continue;
+              if (!choice.delta || typeof choice.delta !== "object" || Array.isArray(choice.delta)) {
+                throw new Error("Invalid AI stream delta");
+              }
+              if (choice.delta.content === undefined) continue;
+              if (typeof choice.delta.content !== "string") {
+                throw new Error("Invalid AI stream delta content");
+              }
+              if (choice.delta.content) {
+                reply += choice.delta.content;
+                send({ type: "delta", text: choice.delta.content });
+              }
             }
           };
           try {
@@ -1227,11 +1312,11 @@ async function chat(request, env) {
   try {
     result = await response.json();
   } catch (error) {
-    console.error("OpenRouter returned an invalid response:", response.status);
+    console.error((useWorkersAi ? "Workers AI" : "OpenRouter") + " returned an invalid response:", response.status);
     return json({ error: "The AI service returned an unexpected response. Please try again." }, 502);
   }
   if (!response.ok) {
-    console.error("OpenRouter request failed:", response.status, result.error?.message || "Unknown upstream error");
+    console.error((useWorkersAi ? "Workers AI" : "OpenRouter") + " request failed:", response.status, result.error?.message || "Unknown upstream error");
     return json({ error: "The AI service is temporarily unavailable. Please try again." }, 502);
   }
 
@@ -1308,7 +1393,7 @@ export default {
     }
 
     if (path === "/" && method === "GET") {
-      return json({ name: "BotNexa", status: "online", ai: "OpenRouter" });
+      return json({ name: "BotNexa", status: "online", ai: env.AI_PROVIDER === "workers-ai" ? "Cloudflare Workers AI" : "OpenRouter" });
     }
 
     if (path === "/api/health" && method === "GET") {
@@ -1397,7 +1482,7 @@ export default {
       try { return await adminProfile(request, env, method); }
       catch (e) {
         console.error("Admin profile request failed:", e);
-        return json({ error: "The profile could not be processed. Please try again." }, 500);
+        return json({ error: "The profile could not be processed. Please try again." }, 503);
       }
     }
 
@@ -1436,15 +1521,10 @@ export default {
       if (contentType !== "application/x-www-form-urlencoded") {
         return json({ error: "Unsupported login request." }, 415);
       }
-      const contentLength = Number(request.headers.get("Content-Length") || 0);
-      if (contentLength > 8192) {
-        return json({ error: "Login request is too large." }, 413);
-      }
-      const rawForm = await request.text();
-      if (new TextEncoder().encode(rawForm).byteLength > 8192) {
-        return json({ error: "Login request is too large." }, 413);
-      }
-      const form = new URLSearchParams(rawForm);
+      const boundedForm = await readBoundedRequestBody(request, 8192);
+      if (boundedForm.tooLarge) return json({ error: "Login request is too large." }, 413);
+      if (boundedForm.invalidEncoding) return json({ error: "Invalid login request encoding." }, 400);
+      const form = new URLSearchParams(boundedForm.text);
       const usernames = form.getAll("username");
       const passwords = form.getAll("password");
       if (usernames.length !== 1 || passwords.length !== 1 ||
@@ -1504,6 +1584,52 @@ export default {
     // explicitly approved. Missing configuration is disabled by default.
     if (path.startsWith("/account/") && env.ACCOUNT_AUTH_ENABLED !== "true") {
       return json({ error: "Account services are not enabled." }, 503);
+    }
+
+    if (path === "/account/login") {
+      if (method !== "POST") return json({ error: "Method not allowed." }, 405);
+      if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+        return json({ error: "Request origin is not allowed." }, 403);
+      }
+      if ((request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase() !== "application/json") {
+        return json({ error: "Unsupported content type." }, 415);
+      }
+      const bounded = await readBoundedRequestBody(request, 8 * 1024);
+      if (bounded.tooLarge) return json({ error: "Login request is too large." }, 413);
+      if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+      let body;
+      try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+      if (!body || typeof body !== "object" || Array.isArray(body) ||
+          Object.keys(body).some(key => !["email", "password"].includes(key)) ||
+          !normalizeAccountEmail(body.email) || !isAccountPasswordLengthValid(body.password)) {
+        return json({ error: "Invalid login request." }, 400);
+      }
+      if (!env.BOTNEXA_DB || typeof env.ACCOUNT_RATE_LIMIT_SECRET !== "string") {
+        return json({ error: "Account service is temporarily unavailable." }, 503);
+      }
+      try {
+        const limit = await checkAccountRequestRateLimit(
+          request, body.email, env.BOTNEXA_DB, "login",
+          env.ACCOUNT_RATE_LIMIT_SECRET, Date.now(), 15 * 60 * 1000, 10
+        );
+        if (!limit.allowed) {
+          if (Number.isSafeInteger(limit.resetAt) && limit.resetAt > Date.now()) {
+            const retryAfter = Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000));
+            const limited = json({ error: "Too many login attempts. Please try again later." }, 429);
+            limited.headers.set("Retry-After", String(retryAfter));
+            return limited;
+          }
+          return json({ error: "Account service is temporarily unavailable." }, 503);
+        }
+        const account = await loginAccount(body.email, body.password, env.BOTNEXA_DB);
+        if (!account) return json({ error: "Email or password is incorrect, or the account is not active." }, 401);
+        const response = json({ authenticated: true, userId: account.userId });
+        response.headers.set("Set-Cookie", account.cookie);
+        return response;
+      } catch (error) {
+        console.error("Account login failed:", error?.message || "AuthenticationError");
+        return json({ error: "Account service is temporarily unavailable." }, 503);
+      }
     }
 
     const aiStudioMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones(?:\/([^/]+))?$/);
@@ -1572,14 +1698,11 @@ export default {
         }
         const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
         if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
-        const contentLength = Number(request.headers.get("Content-Length") || 0);
-        if (contentLength > 12 * 1024) return json({ error: "Service data is too large." }, 413);
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 12 * 1024) {
-          return json({ error: "Service data is too large." }, 413);
-        }
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Service data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
         let body;
-        try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
         if (!body || typeof body !== "object" || Array.isArray(body)) {
           return json({ error: "Invalid service format." }, 400);
         }
@@ -1661,14 +1784,11 @@ export default {
           return json({ error: "Request origin is not allowed." }, 403);
         }        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
         if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
-        const contentLength = Number(request.headers.get("Content-Length") || 0);
-        if (contentLength > 20 * 1024) return json({ error: "Profile data is too large." }, 413);
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 20 * 1024) {
-          return json({ error: "Profile data is too large." }, 413);
-        }
+        const bounded = await readBoundedRequestBody(request, 20 * 1024);
+        if (bounded.tooLarge) return json({ error: "Profile data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
         let body;
-        try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
         if (!body || typeof body !== "object" || Array.isArray(body)) {
           return json({ error: "Invalid profile format." }, 400);
         }

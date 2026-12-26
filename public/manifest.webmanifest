@@ -1,12 +1,12 @@
 {
   "name": "BotNexa — AI Business Platform",
   "short_name": "BotNexa",
-  "description": "AI-powered customer conversations and business support.",
+  "description": "BotNexa — Intelligence. Automated.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#080b16",
-  "theme_color": "#0b1428",
+  "background_color": "#090909",
+  "theme_color": "#090909",
   "icons": [
     {
       "src": "./icon.svg",

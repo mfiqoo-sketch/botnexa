@@ -7,12 +7,16 @@ globalThis.crypto ??= webcrypto;
 const workerPath = new URL("../worker.js", import.meta.url);
 const accountSecurityUrl = new URL("../account-security.js", import.meta.url).href;
 const aiStudioApiUrl = new URL("../ai-studio-api.js", import.meta.url).href;
+const workersAiProviderUrl = new URL("../workers-ai-provider.js", import.meta.url).href;
 const source = (await (await import("node:fs/promises")).readFile(workerPath, "utf8")).replace(
   'from "./account-security.js"',
   `from "${accountSecurityUrl}"`
 ).replace(
   `from "./ai-studio-api.js"`,
   `from "${aiStudioApiUrl}"`
+).replace(
+  `from "./workers-ai-provider.js"`,
+  `from "${workersAiProviderUrl}"`
 );
 const workerModule = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 const worker = workerModule.default;
@@ -358,6 +362,52 @@ test("admin profile update rejects missing and foreign Origin before any D1 acce
   }
 
   assert.equal(databaseCalls, 0);
+});
+
+test("admin profile writes require an exact JSON content type before database access", async () => {
+  const cookie = await loginCookie();
+
+  for (const contentType of ["text/plain", "application/jsonp"]) {
+    let databaseCalls = 0;
+    const guardedDb = {
+      prepare() {
+        databaseCalls++;
+        throw new Error("Invalid content types must be rejected before D1 access.");
+      }
+    };
+    const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        Origin: "https://botnexa.test",
+        "Content-Type": contentType
+      },
+      body: JSON.stringify({ businessId: "business-2", name: "Blocked" })
+    }), { ...admin, BOTNEXA_DB: guardedDb });
+
+    assert.equal(response.status, 415);
+    assert.deepEqual(await response.json(), { error: "Content-Type must be application/json." });
+    assert.equal(databaseCalls, 0);
+  }
+});
+
+test("admin profile writes reject malformed JSON and array payloads", async () => {
+  const cookie = await loginCookie();
+  for (const body of ["{invalid", "[]"]) {
+    const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        Origin: "https://botnexa.test",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      body
+    }), { ...admin, BOTNEXA_DB: database() });
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), {
+      error: body === "[]" ? "Invalid profile format." : "Invalid JSON."
+    });
+  }
 });
 
 test("admin logout rejects missing and foreign Origin without clearing the session cookie", async () => {

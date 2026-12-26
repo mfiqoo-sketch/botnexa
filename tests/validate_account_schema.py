@@ -16,6 +16,8 @@ for filename in (
 
 db.execute("INSERT INTO businesses (id, name) VALUES (?, ?)", ("biz-a", "Business A"))
 db.execute("INSERT INTO businesses (id, name) VALUES (?, ?)", ("biz-b", "Business B"))
+
+
 db.execute(
     """INSERT INTO users
        (id, email, email_normalized, password_hash, status, email_verified_at)
@@ -44,6 +46,52 @@ def must_reject(label, operation):
         print(label + ": correctly rejected")
     else:
         raise SystemExit(label + ": unexpectedly allowed")
+
+# Conversation and message records must remain bound to the same tenant.
+db.execute(
+    "INSERT INTO conversations (id, business_id) VALUES (?, ?)",
+    ("conversation-a", "biz-a"),
+)
+db.execute(
+    "INSERT INTO conversations (id, business_id) VALUES (?, ?)",
+    ("conversation-b", "biz-b"),
+)
+db.execute(
+    """INSERT INTO messages (id, business_id, conversation_id, role, content)
+       VALUES (?, ?, ?, ?, ?)""",
+    ("message-a", "biz-a", "conversation-a", "user", "Tenant A message"),
+)
+
+must_reject(
+    "Message cannot be inserted into another business conversation",
+    lambda: db.execute(
+        """INSERT INTO messages (id, business_id, conversation_id, role, content)
+           VALUES (?, ?, ?, ?, ?)""",
+        ("message-cross", "biz-b", "conversation-a", "user", "Cross-tenant"),
+    ),
+)
+must_reject(
+    "Message tenant cannot be changed to a different business",
+    lambda: db.execute(
+        "UPDATE messages SET business_id = ? WHERE id = ?",
+        ("biz-b", "message-a"),
+    ),
+)
+must_reject(
+    "Conversation tenant cannot change while retaining another tenant's messages",
+    lambda: db.execute(
+        "UPDATE conversations SET business_id = ? WHERE id = ?",
+        ("biz-b", "conversation-a"),
+    ),
+)
+must_reject(
+    "Conversation identity cannot be changed away from existing message references",
+    lambda: db.execute(
+        "UPDATE conversations SET id = ? WHERE id = ?",
+        ("conversation-renamed", "conversation-a"),
+    ),
+)
+print("Conversation and message tenant-integrity triggers passed.")
 
 must_reject(
     "Duplicate normalized email",
@@ -230,6 +278,38 @@ must_reject(
         ("clone-empty", "biz-a", "user-a", ""),
     ),
 )
+must_reject(
+    "Clone business cannot be reassigned away from its creator membership",
+    lambda: db.execute(
+        "UPDATE ai_clones SET business_id = ? WHERE id = ?",
+        ("biz-b", "clone-a"),
+    ),
+)
+db.execute(
+    "INSERT INTO ai_clones (id, business_id, created_by_user_id, name) VALUES (?, ?, ?, ?)",
+    ("clone-b", "biz-b", "user-b", "Assistant B"),
+)
+must_reject(
+    "Knowledge source business cannot be reassigned away from its clone",
+    lambda: db.execute(
+        "UPDATE ai_knowledge_sources SET business_id = ? WHERE id = ?",
+        ("biz-b", "knowledge-a"),
+    ),
+)
+must_reject(
+    "Knowledge source cannot be moved to another business clone",
+    lambda: db.execute(
+        "UPDATE ai_knowledge_sources SET clone_id = ? WHERE id = ?",
+        ("clone-b", "knowledge-a"),
+    ),
+)
+must_reject(
+    "Creator membership cannot be deleted while its AI clone exists",
+    lambda: db.execute(
+        "DELETE FROM business_memberships WHERE user_id = ? AND business_id = ?",
+        ("user-a", "biz-a"),
+    ),
+)
 print("AI Studio schema tenant-isolation constraints passed.")
 
 
@@ -406,6 +486,83 @@ must_reject(
     lambda: db.execute(
         "INSERT INTO business_projects (id, business_id, created_by_user_id, name, status) VALUES (?, ?, ?, ?, ?)",
         ("project-invalid", "biz-a", "user-a", "Invalid status", "started"),
+    ),
+)
+must_reject(
+    "Customer cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_customers SET business_id = ? WHERE id = ?",
+        ("biz-b", "customer-a"),
+    ),
+)
+must_reject(
+    "Order cannot be reassigned to a business that does not own its customer",
+    lambda: db.execute(
+        "UPDATE business_orders SET customer_id = ? WHERE id = ?",
+        ("customer-b", "order-a"),
+    ),
+)
+must_reject(
+    "Order item cannot be reassigned to another business inventory item",
+    lambda: db.execute(
+        "UPDATE business_order_items SET inventory_id = ? WHERE id = ?",
+        ("stock-biz-b", "order-item-a"),
+    ),
+)
+must_reject(
+    "Service cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_services SET business_id = ? WHERE id = ?",
+        ("biz-b", "service-a"),
+    ),
+)
+must_reject(
+    "Inventory cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_inventory SET business_id = ? WHERE id = ?",
+        ("biz-b", "stock-a"),
+    ),
+)
+must_reject(
+    "Order cannot be reassigned away from its customer tenant",
+    lambda: db.execute(
+        "UPDATE business_orders SET business_id = ? WHERE id = ?",
+        ("biz-b", "order-a"),
+    ),
+)
+must_reject(
+    "Order item cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_order_items SET business_id = ? WHERE id = ?",
+        ("biz-b", "order-item-a"),
+    ),
+)
+must_reject(
+    "Order item cannot be moved to another business order",
+    lambda: db.execute(
+        "UPDATE business_order_items SET order_id = ? WHERE id = ?",
+        ("order-b", "order-item-a"),
+    ),
+)
+must_reject(
+    "Finance entry cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_finance_entries SET business_id = ? WHERE id = ?",
+        ("biz-b", "finance-a"),
+    ),
+)
+must_reject(
+    "Project cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_projects SET business_id = ? WHERE id = ?",
+        ("biz-b", "project-a"),
+    ),
+)
+must_reject(
+    "Creator membership cannot be deleted while business records depend on it",
+    lambda: db.execute(
+        "DELETE FROM business_memberships WHERE user_id = ? AND business_id = ?",
+        ("user-a", "biz-a"),
     ),
 )
 print("Business operations schema and tenant-isolation constraints passed.")

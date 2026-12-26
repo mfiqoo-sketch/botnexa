@@ -1,17 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
-<title id="title">BotNexa</title>
+<title id="title">BotNexa silver nexus emblem</title>
 <defs>
-  <linearGradient id="bg" x1="42" y1="24" x2="470" y2="490" gradientUnits="userSpaceOnUse">
-    <stop stop-color="#153b5b"/><stop offset=".56" stop-color="#0a1a30"/><stop offset="1" stop-color="#171a3d"/>
-  </linearGradient>
-  <linearGradient id="mark" x1="120" y1="104" x2="392" y2="410" gradientUnits="userSpaceOnUse">
-    <stop stop-color="#baf8f1"/><stop offset=".48" stop-color="#63d7e7"/><stop offset="1" stop-color="#9b9cff"/>
-  </linearGradient>
+ <linearGradient id="silver" x1="72" y1="54" x2="440" y2="458" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#fff"/><stop offset=".28" stop-color="#aeb5bd"/><stop offset=".55" stop-color="#f1f3f5"/><stop offset=".78" stop-color="#747d87"/><stop offset="1" stop-color="#dce1e6"/>
+ </linearGradient>
+ <linearGradient id="red" x1="150" y1="370" x2="365" y2="140" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#9e1428"/><stop offset=".55" stop-color="#ed2944"/><stop offset="1" stop-color="#ff6678"/>
+ </linearGradient>
 </defs>
-<rect x="12" y="12" width="488" height="488" rx="116" fill="url(#bg)"/>
-<rect x="13" y="13" width="486" height="486" rx="115" fill="none" stroke="#b9eaff" stroke-opacity=".22" stroke-width="2"/>
-<path d="M151 154c0-20 16-36 36-36h137c20 0 36 16 36 36v112c0 20-16 36-36 36h-74l-62 49v-49h-1c-20 0-36-16-36-36V154Z" fill="none" stroke="url(#mark)" stroke-width="22" stroke-linejoin="round"/>
-<path d="M202 219h108M202 269l108-1M202 319l108-1" stroke="url(#mark)" stroke-width="19" stroke-linecap="round"/>
-<circle cx="202" cy="219" r="11" fill="#d7fffb"/><circle cx="310" cy="269" r="11" fill="#c7c8ff"/><circle cx="202" cy="319" r="11" fill="#d7fffb"/>
-<path d="M350 110h34M367 93v34" stroke="#9da8ff" stroke-width="8" stroke-linecap="round" opacity=".9"/>
+<path d="M256 42 438 147v218L256 470 74 365V147L256 42Z" fill="#101215" stroke="url(#silver)" stroke-width="17" stroke-linejoin="round"/>
+<path d="m256 102 129 75v158l-129 75-129-75V177l129-75Z" fill="none" stroke="#6f7882" stroke-width="9" opacity=".8"/>
+<path d="m165 324 91-157 91 157h-54l-37-65-37 65h-54Z" fill="url(#silver)" stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linejoin="round"/>
+<path d="m230 348 105-184 27 16-105 184-27-16Z" fill="url(#red)"/>
+<circle cx="256" cy="256" r="17" fill="#f5f7f9"/>
 </svg>

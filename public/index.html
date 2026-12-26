@@ -3,17 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0;url=https://mfiqoo-sketch.github.io/botnexa/">
-<title>Opening BotNexa</title>
+<meta name="theme-color" content="#08090d">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BotNexa">
+<meta name="description" content="BotNexa — intelligent AI solutions for every business.">
+<meta name="robots" content="index,follow">
+<title>BotNexa — AI Business Solutions</title>
+<link rel="canonical" href="https://mfiqoo-sketch.github.io/botnexa/">
 <script>
 (function(){
-  const target="https://mfiqoo-sketch.github.io/botnexa/"+window.location.search+window.location.hash;
-  window.location.replace(target);
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./service-worker.js", {scope:"./", updateViaCache:"none"})
+      .then(registration => registration.update())
+      .catch(() => {});
+  }
+  const destination = "./welcome.html" + window.location.search + window.location.hash;
+  window.location.replace(destination);
 })();
 </script>
 </head>
-<body>
-<p>Opening BotNexa… <a href="https://mfiqoo-sketch.github.io/botnexa/">Continue</a></p>
+<body style="margin:0;background:#08090d;color:#eef2f7;font:16px system-ui;min-height:100vh;display:grid;place-items:center">
+<p>Opening BotNexa… <a href="./welcome.html" style="color:#c7cbd1">Continue</a></p>
 </body>
 </html>

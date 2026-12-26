@@ -165,7 +165,7 @@
     const done = (async () => {
       const engine = await getEngine(onStatus);
       if (cancelled) return;
-      if (onStatus) onStatus("Emmy Urdu mein jawab de rahi hai...");
+      if (onStatus) onStatus("Remsy Urdu mein jawab de rahi hai...");
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextClass) throw new Error("Web Audio is not supported");
       if (!audioContext) audioContext = new AudioContextClass();

@@ -8,12 +8,16 @@ globalThis.crypto ??= webcrypto;
 const workerPath = new URL("../worker.js", import.meta.url);
 const accountSecurityUrl = new URL("../account-security.js", import.meta.url).href;
 const aiStudioApiUrl = new URL("../ai-studio-api.js", import.meta.url).href;
+const workersAiProviderUrl = new URL("../workers-ai-provider.js", import.meta.url).href;
 const source = (await readFile(workerPath, "utf8")).replace(
   'from "./account-security.js"',
   `from "${accountSecurityUrl}"`
 ).replace(
   `from "./ai-studio-api.js"`,
   `from "${aiStudioApiUrl}"`
+).replace(
+  `from "./workers-ai-provider.js"`,
+  `from "${workersAiProviderUrl}"`
 );
 const workerModule = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 const worker = workerModule.default;
@@ -641,6 +645,49 @@ test("account business profile owner can update only the authorized active busin
 });
 
 
+test("admin business profile reports a safe 503 when its atomic D1 batch fails", async () => {
+  const cookie = await loginCookie();
+  const statements = [];
+  const db = {
+    prepare(query) {
+      const statement = {
+        query,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (query === "SELECT id FROM businesses WHERE id = ?") {
+            assert.deepEqual(this.values, ["biz-1"]);
+            return { id: "biz-1" };
+          }
+          throw new Error("Unexpected profile query: " + query);
+        }
+      };
+      statements.push(statement);
+      return statement;
+    },
+    async batch(items) {
+      assert.equal(items.length, 2);
+      throw new Error("simulated profile D1 batch failure");
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "biz-1", name: "Workshop", description: "Repairs" })
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business profile could not be saved. Please try again."
+  });
+  assert.equal(statements.length, 3);
+  assert.match(statements[1].query, /UPDATE businesses SET name/);
+  assert.match(statements[2].query, /INSERT INTO business_profiles/);
+});
+
 test("account business profile writes reject missing origin, wrong content type, malformed JSON and oversized bodies", async () => {
   const { createSessionToken, hashSessionToken } = await import("../account-security.js");
   const token = createSessionToken();
@@ -981,5 +1028,457 @@ test("account and tenant cloud routes remain disabled unless explicitly enabled"
     assert.equal(response.status, 503, path);
     assert.deepEqual(await response.json(), { error: "Account services are not enabled." }, path);
   }
+  assert.equal(databaseCalls, 0);
+});
+
+test("Worker root status reports the configured Cloudflare Workers AI provider", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/"), {
+    ...env,
+    AI_PROVIDER: "workers-ai"
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    name: "BotNexa",
+    status: "online",
+    ai: "Cloudflare Workers AI"
+  });
+});
+
+test("Worker root status reports OpenRouter only when it is configured as the provider", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/"), {
+    ...env,
+    AI_PROVIDER: "openrouter"
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    name: "BotNexa",
+    status: "online",
+    ai: "OpenRouter"
+  });
+});
+
+
+test("admin business profile does not report success when D1 confirms no rows were saved", async () => {
+  const cookie = await loginCookie();
+  const statements = [];
+  const db = {
+    prepare(query) {
+      const statement = {
+        query,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          if (query === "SELECT id FROM businesses WHERE id = ?") return { id: "biz-1" };
+          throw new Error("Unexpected profile query: " + query);
+        }
+      };
+      statements.push(statement);
+      return statement;
+    },
+    async batch(items) {
+      assert.equal(items.length, 2);
+      return [{ meta: { changes: 0 } }, { meta: { changes: 1 } }];
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "biz-1", name: "Workshop", description: "Repairs" })
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business profile could not be saved."
+  });
+  assert.equal(statements.length, 3);
+});
+
+
+test("admin business profile returns 404 and skips writes when the business does not exist", async () => {
+  const cookie = await loginCookie();
+  const statements = [];
+  let batchCalls = 0;
+  const db = {
+    prepare(query) {
+      const statement = {
+        query,
+        values: [],
+        bind(...values) { this.values = values; return this; },
+        async first() {
+          assert.equal(query, "SELECT id FROM businesses WHERE id = ?");
+          assert.deepEqual(this.values, ["missing-business"]);
+          return null;
+        }
+      };
+      statements.push(statement);
+      return statement;
+    },
+    async batch() {
+      batchCalls++;
+      throw new Error("batch must not run for a missing business");
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "missing-business", name: "Workshop" })
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Business not found." });
+  assert.equal(statements.length, 1);
+  assert.equal(batchCalls, 0);
+});
+
+
+test("admin business profile reports database read failures as unavailable", async () => {
+  const cookie = await loginCookie();
+  const db = {
+    prepare() {
+      return { async first() { throw new Error("simulated profile read failure"); } };
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    headers: { Cookie: cookie }
+  }), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "The profile could not be processed. Please try again."
+  });
+});
+
+
+test("admin business profile GET returns 404 for an unknown requested business without reading its profile", async () => {
+  const cookie = await loginCookie();
+  const queries = [];
+  const db = {
+    prepare(query) {
+      queries.push(query);
+      return { bind() { return this; }, async first() { return null; } };
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/profile?businessId=missing-business",
+    { headers: { Cookie: cookie } }
+  ), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Business not found." });
+  assert.equal(queries.length, 1);
+  assert.match(queries[0], /FROM businesses WHERE id = \?/);
+});
+
+test("admin business profile GET returns an empty result when no default business exists", async () => {
+  const cookie = await loginCookie();
+  const db = {
+    prepare() {
+      return { async first() { return null; } };
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/profile",
+    { headers: { Cookie: cookie } }
+  ), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { business: null, profile: null });
+});
+
+
+test("admin business profile returns 503 when the database binding is unavailable", async () => {
+  const cookie = await loginCookie();
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/profile",
+    { headers: { Cookie: cookie } }
+  ), { ...env, BOTNEXA_DB: undefined });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "Database binding is missing." });
+});
+
+
+test("admin business profile rejects non-string and oversized profile fields before database access", async () => {
+  const cookie = await loginCookie();
+  const limits = {
+    description: 3000,
+    services: 5000,
+    pricing: 3000,
+    faq: 5000,
+    contact: 2000,
+    instructions: 3000
+  };
+  for (const [field, limit] of Object.entries(limits)) {
+    for (const invalidValue of [42, "x".repeat(limit + 1)]) {
+      let dbCalls = 0;
+      const db = {
+        prepare() {
+          dbCalls++;
+          throw new Error("Database must not be accessed for invalid profile fields");
+        }
+      };
+      const body = { businessId: "biz-1", name: "Valid business", [field]: invalidValue };
+      const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+        method: "POST",
+        headers: {
+          Cookie: cookie,
+          Origin: "https://botnexa.test",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+      }), { ...env, BOTNEXA_DB: db });
+      assert.equal(response.status, 400, field + " should reject invalid value");
+      assert.equal(dbCalls, 0, field + " should be validated before database access");
+      assert.deepEqual(await response.json(), { error: "Invalid or oversized field: " + field });
+    }
+  }
+});
+
+
+test("admin business profile GET reports profile-row database failures as unavailable", async () => {
+  const cookie = await loginCookie();
+  let reads = 0;
+  const db = {
+    prepare(query) {
+      return {
+        bind() { return this; },
+        async first() {
+          reads++;
+          if (query.includes("FROM businesses")) return { id: "biz-1", name: "Test business" };
+          if (query.includes("FROM business_profiles")) {
+            throw new Error("simulated business profile row read failure");
+          }
+          throw new Error("Unexpected profile query: " + query);
+        }
+      };
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/profile?businessId=biz-1",
+    { headers: { Cookie: cookie } }
+  ), { ...env, BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "The profile could not be processed. Please try again."
+  });
+  assert.equal(reads, 2);
+});
+
+
+test("admin business profile accepts every field at its exact configured length limit", async () => {
+  const cookie = await loginCookie();
+  const limits = {
+    description: 3000,
+    services: 5000,
+    pricing: 3000,
+    faq: 5000,
+    contact: 2000,
+    instructions: 3000
+  };
+  const fields = Object.keys(limits);
+  const db = {
+    prepare(query) {
+      return {
+        bind(...values) {
+          this.values = values;
+          return this;
+        },
+        async first() {
+          return { id: "biz-1" };
+        }
+      };
+    },
+    async batch(statements) {
+      assert.equal(statements.length, 2);
+      return [{ meta: { changes: 1 } }, { meta: { changes: 1 } }];
+    }
+  };
+
+  // Exercise each configured field limit in its own request. The endpoint also
+  // enforces a 20 KiB aggregate request-body ceiling, so combining all six
+  // maximum-length fields would test that separate ceiling instead.
+  for (const field of fields) {
+    const value = "x".repeat(limits[field]);
+    const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        Origin: "https://botnexa.test",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ businessId: "biz-1", name: "Valid business", [field]: value })
+    }), { ...env, BOTNEXA_DB: db });
+    assert.equal(response.status, 200, field + " should accept its exact configured limit");
+    assert.deepEqual(await response.json(), { success: true, businessId: "biz-1" }, field);
+  }
+});
+
+
+test("chat endpoint cancels streamed request bodies above the byte limit", async () => {
+  let cancelled = false;
+  let providerCalls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { providerCalls++; return new Response("{}"); };
+  try {
+    const body = new ReadableStream({
+      pull(controller) {
+        controller.enqueue(new Uint8Array(96 * 1024));
+        controller.enqueue(new Uint8Array(1));
+      },
+      cancel() { cancelled = true; }
+    });
+    const response = await worker.fetch(new Request("https://botnexa.test/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "CF-Connecting-IP": "203.0.113.99" },
+      body,
+      duplex: "half"
+    }), {
+      ...env,
+      OPENROUTER_API_KEY: "test-key",
+      BOTNEXA_CHAT_LIMITER: { limit: async () => ({ success: true }) }
+    });
+    assert.equal(response.status, 413);
+    assert.deepEqual(await response.json(), {
+      error: "Request is too large. Please shorten your message."
+    });
+    assert.equal(cancelled, true);
+    assert.equal(providerCalls, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("admin login cancels oversized streamed form bodies before rate limiting", async () => {
+  let cancelled = false;
+  let limiterCalls = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(8192));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; }
+  });
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "CF-Connecting-IP": "203.0.113.18",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body,
+    duplex: "half"
+  }), {
+    ...env,
+    BOTNEXA_ADMIN_LOGIN_LIMITER: {
+      async limit() { limiterCalls++; return { success: true }; }
+    }
+  });
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "Login request is too large." });
+  assert.equal(cancelled, true);
+  assert.equal(limiterCalls, 0);
+});
+
+
+test("admin business profile cancels oversized streamed bodies before database access", async () => {
+  const cookie = await loginCookie();
+  let cancelled = false;
+  let dbCalls = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(20 * 1024));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; }
+  });
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body,
+    duplex: "half"
+  }), { ...env, BOTNEXA_DB: { prepare() { dbCalls++; throw new Error("unexpected database access"); } } });
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "Profile data is too large." });
+  assert.equal(cancelled, true);
+  assert.equal(dbCalls, 0);
+});
+
+test("admin business creation cancels oversized streamed bodies before database access", async () => {
+  const cookie = await loginCookie();
+  let cancelled = false;
+  let dbCalls = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(4096));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; }
+  });
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body,
+    duplex: "half"
+  }), { ...env, BOTNEXA_DB: { prepare() { dbCalls++; throw new Error("unexpected database access"); } } });
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "Business data is too large." });
+  assert.equal(cancelled, true);
+  assert.equal(dbCalls, 0);
+});
+
+
+test("global assistant language settings expose English and Roman Urdu only", () => {
+  assert.match(source, /<option value="en">English<\/option>/);
+  assert.match(source, /<option value="roman-ur">Roman Urdu<\/option>/);
+  assert.match(source, /<option value="en-roman-ur">English \+ Roman Urdu<\/option>/);
+  assert.doesNotMatch(source, /<option value="ur">Urdu<\/option>/);
+  assert.doesNotMatch(source, /<option value="ur-en">Urdu \+ English<\/option>/);
+  assert.match(source, /const languageAliases = \{ ur: "roman-ur", "ur-en": "en-roman-ur" \}/);
+});
+
+
+test("admin site-settings cancels oversized streamed writes before D1 access", async () => {
+  const cookie = await loginCookie();
+  let cancelled = false;
+  let databaseCalls = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(8192));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; }
+  });
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/site-settings", {
+    method: "PUT",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body,
+    duplex: "half"
+  }), {
+    ...env,
+    BOTNEXA_DB: {
+      prepare() {
+        databaseCalls++;
+        throw new Error("oversized settings must not access D1");
+      }
+    }
+  });
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "Settings are too large." });
+  assert.equal(cancelled, true);
   assert.equal(databaseCalls, 0);
 });

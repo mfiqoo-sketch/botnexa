@@ -11,7 +11,7 @@ This procedure is for the isolated **preview** database only. Never select `botn
 
 ## 2. Create the core tables
 
-Open [schema.sql](../blob/setup/wrangler-production-config/schema.sql), copy its complete SQL, and run it in the preview database Console. This creates the businesses, conversations and messages tables if they do not already exist.
+Open [schema.sql](schema.sql), copy its complete SQL, and run it in the preview database Console. This creates the businesses, conversations and messages tables if they do not already exist.
 
 ## 3. Check existing message-to-business links
 
@@ -27,14 +27,17 @@ WHERE c.id IS NULL;
 
 Continue only if the query returns **zero rows**. If it returns any rows, stop and investigate; do not apply the tenant-integrity migration yet.
 
-## 4. Apply the remaining two migrations in order
+## 4. Apply the remaining three migrations in order
 
 Run each complete SQL file in the preview database Console. Wait for success before moving to the next file.
 
-1. [business-profile-migration.sql](../blob/setup/wrangler-production-config/business-profile-migration.sql)
-2. [tenant-integrity-migration.sql](../blob/setup/wrangler-production-config/tenant-integrity-migration.sql)
+1. [business-profile-migration.sql](business-profile-migration.sql)
+2. [tenant-integrity-migration.sql](tenant-integrity-migration.sql)
+3. [site-settings-migration.sql](site-settings-migration.sql)
 
-These add business-specific profile data and three tenant-isolation triggers.
+These add business-specific profile data, three tenant-isolation triggers, and the `site_settings` table used by the Worker’s global settings routes.
+
+Do not apply `account-foundation-migration.sql`, `business-operations-migration.sql`, or `ai-studio-migration.sql` as part of this preview baseline. Those cloud features have separate account-ownership and release prerequisites; workspace records remain local-first until their complete authenticated APIs are released.
 
 ## 5. Verify the preview schema
 
@@ -48,12 +51,12 @@ WHERE type IN ('table', 'trigger')
 ORDER BY type, name;
 ```
 
-Confirm that the core tables and three tenant-integrity triggers are listed.
+Confirm that the core tables, `business_profiles`, `site_settings`, and three tenant-integrity triggers are listed.
 
 ## Safety exclusions
 
 - Never select the production database for these steps.
 - Do **not** run `account-foundation-migration.sql`; customer registration and account authentication are not part of this setup.
-- The optional [guarded setup script](../blob/setup/wrangler-production-config/scripts/apply-preview-schema.sh) also pauses for a manual `CLEAN` confirmation after displaying the preflight query. Type it only when the query returned zero rows.
+- The optional [guarded setup script](scripts/apply-preview-schema.sh) also pauses for a manual `CLEAN` confirmation after displaying the preflight query. Type it only when the query returned zero rows.
 - This guide does not deploy the Worker or alter Cloudflare secrets.
 - After setup, test preview admin login and AI chat before considering any production release.
