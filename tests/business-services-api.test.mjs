@@ -272,3 +272,41 @@ test("service update and deactivation queries always include both resource and t
   assert.match(deleteQuery.query, /WHERE id = \? AND business_id = \? AND active = 1/);
   assert.deepEqual(deleteQuery.args.slice(-2), [serviceId, businessId]);
 });
+
+
+test("service create and update stop oversized streamed bodies before database writes", async () => {
+  for (const [method, path] of [
+    ["POST", "/account/businesses/" + businessId + "/services"],
+    ["PUT", "/account/businesses/" + businessId + "/services/" + serviceId]
+  ]) {
+    const db = makeDatabase();
+    let cancelled = false;
+    const body = new ReadableStream({
+      pull(controller) {
+        controller.enqueue(new Uint8Array(12 * 1024));
+        controller.enqueue(new Uint8Array(1));
+      },
+      cancel() { cancelled = true; }
+    });
+    const token = createSessionToken();
+    const request = new Request(origin + path, {
+      method,
+      headers: {
+        Cookie: "bn_account=" + token,
+        Origin: origin,
+        "Content-Type": "application/json"
+      },
+      body,
+      duplex: "half"
+    });
+    const response = await worker.fetch(request, {
+      ACCOUNT_AUTH_ENABLED: "true",
+      BOTNEXA_DB: db,
+      __testTokenHash: await hashSessionToken(token)
+    });
+    assert.equal(response.status, 413, method);
+    assert.deepEqual(await response.json(), { error: "Service data is too large." });
+    assert.equal(cancelled, true, method);
+    assert.equal(db.calls.some(call => call.kind === "run"), false, method);
+  }
+});
