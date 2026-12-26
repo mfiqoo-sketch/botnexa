@@ -862,6 +862,29 @@ test("email verification resend replaces unused tokens and stores only the new t
   assert.ok(prepared[2].sql.includes("AND EXISTS (SELECT 1 FROM account_tokens"));
 });
 
+test("email verification resend succeeds when there are no older tokens to replace", async () => {
+  const { issueEmailVerificationToken } = await import("../account-security.js");
+  const now = 1_800_000_000_000;
+  const db = {
+    prepare(sql) {
+      return { bind() {
+        if (/SELECT id, status, email_verified_at/.test(sql)) {
+          return { first: async () => ({ id: "user-1", status: "pending", email_verified_at: null }) };
+        }
+        return {};
+      }};
+    },
+    async batch() {
+      // The new token is inserted; no older unused token needs invalidating.
+      return [{ meta: { changes: 1 } }, { meta: { changes: 0 } }];
+    }
+  };
+  const result = await issueEmailVerificationToken("owner@example.com", db, now);
+  assert.ok(result);
+  assert.equal(result.userId, "user-1");
+  assert.equal(result.expiresAt, now + 24 * 60 * 60 * 1000);
+});
+
 test("email verification resend refuses unknown, active, verified and invalid accounts", async () => {
   const { issueEmailVerificationToken } = await import("../account-security.js");
   let user = null;
