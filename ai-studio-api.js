@@ -54,6 +54,42 @@ function changes(result) {
   return result?.meta?.changes ?? result?.changes ?? 0;
 }
 
+async function readBoundedBody(request, maxBytes) {
+  const declaredLength = request.headers.get("Content-Length");
+  if (declaredLength && /^\\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
+    return { tooLarge: true };
+  }
+  if (!request.body) return { text: "" };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel("Request body exceeds the configured limit.");
+        return { tooLarge: true };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  } catch {
+    return { invalidEncoding: true };
+  }
+}
+
 export async function handleAiStudioRequest(request, db, businessId, cloneId = null) {
   const method = request.method;
   if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
@@ -93,10 +129,11 @@ export async function handleAiStudioRequest(request, db, businessId, cloneId = n
     }
 
     if (!cloneId && method === "POST") {
-      const raw = await request.text();
-      if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return reply({ error: "AI assistant data is too large." }, 413);
-      let body;
-      try { body = JSON.parse(raw); } catch { return reply({ error: "Invalid JSON." }, 400); }
+      const bounded = await readBoundedBody(request, MAX_BODY_BYTES);
+    if (bounded.tooLarge) return reply({ error: "AI assistant data is too large." }, 413);
+    if (bounded.invalidEncoding) return reply({ error: "Invalid JSON encoding." }, 400);
+    let body;
+    try { body = JSON.parse(bounded.text); } catch { return reply({ error: "Invalid JSON." }, 400); }
       const data = validateClone(body);
       if (!data) return reply({ error: "One or more assistant fields are invalid." }, 400);
       const count = await db.prepare("SELECT COUNT(*) AS total FROM ai_clones WHERE business_id = ?")
@@ -142,10 +179,11 @@ export async function handleAiStudioRequest(request, db, businessId, cloneId = n
       return reply({ success: true });
     }
 
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return reply({ error: "AI assistant data is too large." }, 413);
+    const bounded = await readBoundedBody(request, MAX_BODY_BYTES);
+    if (bounded.tooLarge) return reply({ error: "AI assistant data is too large." }, 413);
+    if (bounded.invalidEncoding) return reply({ error: "Invalid JSON encoding." }, 400);
     let body;
-    try { body = JSON.parse(raw); } catch { return reply({ error: "Invalid JSON." }, 400); }
+    try { body = JSON.parse(bounded.text); } catch { return reply({ error: "Invalid JSON." }, 400); }
     const data = validateClone(body);
     if (!data) return reply({ error: "One or more assistant fields are invalid." }, 400);
     const now = Date.now();
