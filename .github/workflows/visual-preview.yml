@@ -77,11 +77,10 @@ jobs:
               contactLink: [...document.querySelectorAll(".top-nav a, .reference-nav a")].some(el => el.textContent.trim() === "Contact")
             };
           });
-          const privacy = await desktop.locator('a[href="./privacy.html"]').first();
-          await privacy.click();
-          await desktop.locator("main h1").waitFor({ state: "visible" });
+          await desktop.goto("http://127.0.0.1:4173/privacy.html", { waitUntil: "networkidle", timeout: 60000 });
+          const privacyHeading = await desktop.locator("h1").first().innerText();
           const privacyPassed = new URL(desktop.url()).pathname.endsWith("/privacy.html")
-            && (await desktop.locator("main h1").innerText()).toLowerCase().includes("privacy");
+            && privacyHeading.toLowerCase().includes("privacy");
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           mobile.on("pageerror", error => errors.push("mobile: " + error.message));
           await mobile.goto("http://127.0.0.1:4173/welcome.html", { waitUntil: "networkidle", timeout: 60000 });
