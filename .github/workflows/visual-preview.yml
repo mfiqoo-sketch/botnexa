@@ -6,6 +6,7 @@ on:
     paths:
       - "index.html"
       - "welcome.html"
+      - "public/welcome.html"
       - "workspace.html"
       - "public/workspace.html"
       - "privacy.html"
