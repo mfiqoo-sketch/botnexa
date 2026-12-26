@@ -795,13 +795,14 @@ test("password reset token issuance stores only its hash and replaces older unus
   assert.ok(result);
   assert.equal(result.userId, "user-1");
   assert.equal(result.expiresAt, now + 60 * 60 * 1000);
-  assert.match(prepared[2].sql, /INSERT INTO account_tokens/);
-  assert.equal(prepared[2].values[3], "user-1");
-  assert.equal(prepared[2].values[0], await hashOneTimeToken(result.token));
-  assert.notEqual(prepared[2].values[0], result.token);
-  assert.ok(prepared[2].sql.includes("SELECT ?, id, 'password_reset', ?, ? FROM users"));
-  assert.ok(prepared[2].sql.includes("status = 'active' AND email_verified_at IS NOT NULL"));
-  assert.ok(prepared[1].sql.includes("consumed_at = ? WHERE user_id = ? AND purpose = 'password_reset'"));
+  assert.match(prepared[1].sql, /INSERT INTO account_tokens/);
+  assert.equal(prepared[1].values[3], "user-1");
+  assert.equal(prepared[1].values[0], await hashOneTimeToken(result.token));
+  assert.notEqual(prepared[1].values[0], result.token);
+  assert.ok(prepared[1].sql.includes("SELECT ?, id, 'password_reset', ?, ? FROM users"));
+  assert.ok(prepared[1].sql.includes("status = 'active' AND email_verified_at IS NOT NULL"));
+  assert.ok(prepared[2].sql.includes("consumed_at = ? WHERE user_id = ? AND purpose = 'password_reset'"));
+  assert.ok(prepared[2].sql.includes("AND EXISTS (SELECT 1 FROM account_tokens"));
 });
 
 test("password reset token issuance rejects unknown, pending, unverified and invalid requests", async () => {
@@ -853,11 +854,12 @@ test("email verification resend replaces unused tokens and stores only the new t
   assert.ok(result);
   assert.equal(result.userId, "user-1");
   assert.equal(result.expiresAt, now + 24 * 60 * 60 * 1000);
-  assert.ok(prepared[1].sql.includes("purpose = 'verify_email' AND consumed_at IS NULL"));
-  assert.ok(prepared[2].sql.includes("SELECT ?, id, 'verify_email', ?, ? FROM users"));
-  assert.ok(prepared[2].sql.includes("status = 'pending' AND email_verified_at IS NULL"));
-  assert.equal(prepared[2].values[0], await hashOneTimeToken(result.token));
-  assert.notEqual(prepared[2].values[0], result.token);
+  assert.ok(prepared[1].sql.includes("SELECT ?, id, 'verify_email', ?, ? FROM users"));
+  assert.ok(prepared[1].sql.includes("status = 'pending' AND email_verified_at IS NULL"));
+  assert.equal(prepared[1].values[0], await hashOneTimeToken(result.token));
+  assert.notEqual(prepared[1].values[0], result.token);
+  assert.ok(prepared[2].sql.includes("purpose = 'verify_email' AND consumed_at IS NULL"));
+  assert.ok(prepared[2].sql.includes("AND EXISTS (SELECT 1 FROM account_tokens"));
 });
 
 test("email verification resend refuses unknown, active, verified and invalid accounts", async () => {
