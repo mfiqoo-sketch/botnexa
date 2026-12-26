@@ -50,7 +50,7 @@ do
 done
 
 echo "Verifying required preview tables and tenant-integrity triggers..."
-npx wrangler d1 execute "${DATABASE}" --remote --command="
+verification_output="$(npx wrangler d1 execute "${DATABASE}" --remote --command="
 SELECT CASE
   WHEN (
     SELECT COUNT(*) FROM sqlite_master
@@ -69,6 +69,11 @@ SELECT CASE
   THEN 'PASS: preview baseline schema is complete'
   ELSE 'FAIL: one or more required preview tables or triggers are missing'
 END AS verification;
-"
+")"
+printf '%s\\n' "${verification_output}"
+if ! grep -Fq "PASS: preview baseline schema is complete" <<< "${verification_output}"; then
+  echo "Error: preview baseline verification did not return PASS." >&2
+  exit 1
+fi
 
-echo "Preview database baseline schema, profile, tenant-integrity, and site-settings migrations applied. Review the verification result above; it must say PASS."
+echo "PASS: preview database baseline schema, profile, tenant-integrity, and site-settings migrations are complete."
