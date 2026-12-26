@@ -947,19 +947,16 @@ async function chat(request, env) {
     return json({ error: "The free Cloud AI service is not configured yet." }, 503);
   }
 
-  // Bound request size before parsing untrusted JSON.
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 96 * 1024) {
-    return json({ error: "Request is too large. Please shorten your message." }, 413);
-  }
-  let raw;
-  try { raw = await request.text(); }
+  // Enforce the byte limit while streaming; Content-Length may be absent or untrusted.
+  let bounded;
+  try { bounded = await readBoundedRequestBody(request, 96 * 1024); }
   catch { return json({ error: "Could not read request body." }, 400); }
-  if (new TextEncoder().encode(raw).byteLength > 96 * 1024) {
+  if (bounded.tooLarge) {
     return json({ error: "Request is too large. Please shorten your message." }, 413);
   }
+  if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
   let body;
-  try { body = JSON.parse(raw); }
+  try { body = JSON.parse(bounded.text); }
   catch { return json({ error: "Invalid JSON." }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return json({ error: "Invalid request format." }, 400);
