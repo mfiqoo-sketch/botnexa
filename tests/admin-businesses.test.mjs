@@ -660,6 +660,28 @@ test("admin deletes only the selected business conversation and its messages in 
   assert.deepEqual(statements[1].args, ["conversation-1", "business-2"]);
 });
 
+test("admin inbox exposes a disabled-until-selected conversation delete control", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/admin", {
+    headers: { Cookie: await loginCookie() }
+  }), admin);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /id="deleteConversation"[^>]*disabled/);
+  assert.match(html, /Permanently delete this conversation and all of its messages/);
+});
+
+test("admin inbox deletion UI sends explicit tenant-scoped confirmation to the protected API", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/admin", {
+    headers: { Cookie: await loginCookie() }
+  }), admin);
+  const html = await response.text();
+  assert.match(html, /method:"DELETE"/);
+  assert.match(html, /confirm:true,businessId:selectedBusiness,conversationId:id/);
+  assert.match(html, /businessId="\+encodeURIComponent\(selectedBusiness\)/);
+  assert.match(html, /conversationId="\+encodeURIComponent\(id\)/);
+  assert.match(html, /deleteConversationButton\.disabled=false/);
+});
+
 test("conversation deletion rejects unsupported methods", async () => {
   const response = await worker.fetch(new Request(
     "https://botnexa.test/admin/api/conversations?businessId=business-2&conversationId=conversation-1",
