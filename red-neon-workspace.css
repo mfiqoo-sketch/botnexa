@@ -455,3 +455,13 @@ html[data-bnx-theme="dark"] body:has(.panel.active:not(#page-overview)) .panel.a
   border-color:#ff5965!important;
   box-shadow:0 0 0 3px rgba(255,45,60,.16)!important;
 }
+
+
+/* WORKSPACE TYPOGRAPHY BASELINE
+   workspace.html is a standalone document; explicitly set its inherited base font
+   so browser-default Times/serif typography cannot leak into the dashboard. */
+html:has(body .app),
+body:has(.app),
+body:has(.app) :is(h1,h2,h3,h4,h5,h6,p,span,strong,small,label,a,button,input,select,textarea,th,td,li,summary,div,section,article,nav,header,footer){
+  font-family:Inter,"Segoe UI",Arial,Helvetica,sans-serif!important;
+}
