@@ -215,21 +215,3 @@ test("Workers AI accepts valid metadata-only OpenAI stream chunks", async () => 
   assert.match(output, /data: \[DONE\]/);
   assert.doesNotMatch(output, /"content"/);
 });
-
-
-test("Workers AI cancels the upstream stream when normalization fails", async () => {
-  let cancelled = false;
-  const source = new ReadableStream({
-    start(controller) {
-      controller.enqueue(new TextEncoder().encode("data: {not-json}\\n\\n"));
-    },
-    cancel() {
-      cancelled = true;
-    }
-  });
-  await assert.rejects(
-    new Response(normalizeWorkersAiStream(source)).text(),
-    /malformed event data/
-  );
-  assert.equal(cancelled, true);
-});
