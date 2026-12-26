@@ -537,6 +537,7 @@ function dashboard() {
   const inboxSearch=document.getElementById("inboxSearch"),exportInboxButton=document.getElementById("exportInbox");
   const conversationDetail=document.getElementById("conversationDetail"),conversationMessages=document.getElementById("conversationMessages");
   let inboxRequest=0,inboxItems=[],exportingInbox=false,selectedConversationId="";
+  let profileRequest=0;
   const deleteConversationButton=document.getElementById("deleteConversation");
   function safeDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?"Date unavailable":date.toLocaleString();}
   function renderConversationButton(item){
@@ -733,15 +734,16 @@ function dashboard() {
   window.addEventListener("beforeunload",event=>{if(!hasUnsavedChanges())return;event.preventDefault();event.returnValue="";});
   async function readJson(response){const raw=await response.text();try{return raw?JSON.parse(raw):{};}catch(e){throw Error("The server returned an unexpected response. Please refresh and try again.");}}
   async function loadProfile(id){
+    const requestId=++profileRequest;
     ++inboxRequest;selectedConversationId="";deleteConversationButton.disabled=true;conversationMessages.replaceChildren();conversationDetail.hidden=true;conversationList.hidden=false;
-    setProfileEnabled(false);profileReady=false;businessId=id||"";setLink();statusEl.textContent="Loading selected business…";
+    setProfileEnabled(false);profileReady=false;businessId=id||"";const selectedBusiness=businessId;setLink();statusEl.textContent="Loading selected business…";
     if(!businessId){clearFields();syncBusinessStatus();statusEl.textContent="Create your first business profile to get started.";profileReady=true;setProfileEnabled(true);return;}
     try{
       const r=await fetch("/admin/api/profile?businessId="+encodeURIComponent(businessId),{headers:{"Accept":"application/json"}});
-      const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not load profile.");
+      const d=await readJson(r);if(requestId!==profileRequest||businessId!==selectedBusiness)return;if(!r.ok)throw Error(d.error||"Could not load profile.");
       for(const key of fields)document.getElementById(key).value=key==="name"?(d.business?.name||""):(d.profile?.[key]||"");
       savedSnapshot=snapshot();profileReady=true;updateProfileReadiness();setLink();setProfileEnabled(true);syncBusinessStatus();statusEl.textContent="Business profile loaded.";
-    }catch(e){statusEl.textContent=e.message||"Could not load the profile. Refresh and try again.";statusEl.setAttribute("role","alert");}
+    }catch(e){if(requestId===profileRequest&&businessId===selectedBusiness){statusEl.textContent=e.message||"Could not load the profile. Refresh and try again.";statusEl.setAttribute("role","alert");}}
   }
   async function loadBusinesses(selectId=""){
     statusEl.textContent="Loading business profiles…";businessSelect.disabled=true;
