@@ -3100,5 +3100,38 @@ html body .app #page-overview :is(.primary,.bnx-remsy-link){
 html body .app #page-overview :is(.bnx-dashboard-kicker,.bnx-dashboard-kicker strong,.bnx-live-dot){color:#d91e46!important;-webkit-text-fill-color:#d91e46!important}
 </style>
 
+
+<style id="bnx-final-blue-neutralization">
+/* Screenshot-driven final pass: neutral silver for legacy header and dashboard links. */
+html body header.workspace-topbar.bnx-reference-header :is(a,button,span,strong),
+html body header.workspace-topbar.bnx-reference-header .workspace-topbar-right *,
+html body main.main #page-overview.bnx-dashboard .bnx-dashboard-section-head>span,
+html body main.main #page-overview.bnx-dashboard .bnx-lower-head>span,
+html body main.main #page-overview.bnx-dashboard .bnx-dashboard-status,
+html body main.main #page-overview.bnx-dashboard .bnx-dashboard-status *,
+html body main.main #page-overview.bnx-dashboard .app-launcher .app-tile,
+html body main.main #page-overview.bnx-dashboard .app-launcher .app-tile *,
+html body main.main #page-overview.bnx-dashboard .app-launcher .app-tile::after,
+html body main.main #page-overview.bnx-dashboard .bnx-remsy-link{
+ color:#d7dde5!important;-webkit-text-fill-color:#d7dde5!important;
+}
+html body main.main #page-overview.bnx-dashboard .bnx-dashboard-kicker,
+html body main.main #page-overview.bnx-dashboard .bnx-dashboard-kicker *,
+html body main.main #page-overview.bnx-dashboard .bnx-live-dot,
+html body main.main #page-overview.bnx-dashboard .bnx-remsy-link span{
+ color:#d91e46!important;-webkit-text-fill-color:#d91e46!important;
+}
+html body header.workspace-topbar.bnx-reference-header .workspace-topbar-right :is(a,button){
+ background:#171b21!important;border-color:rgba(255,255,255,.12)!important;
+}
+html body main.main #page-overview.bnx-dashboard .app-launcher .app-tile{
+ background:#171b21!important;border-color:rgba(255,255,255,.09)!important;
+}
+html body main.main #page-overview.bnx-dashboard .app-launcher .app-tile svg,
+html body main.main #page-overview.bnx-dashboard .app-launcher .app-tile svg *{
+ color:#d91e46!important;stroke:#d91e46!important;-webkit-text-fill-color:initial!important;
+}
+</style>
+
 </body>
 </html>
