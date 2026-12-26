@@ -680,6 +680,7 @@ test("admin inbox deletion UI sends explicit tenant-scoped confirmation to the p
   assert.match(html, /businessId="\+encodeURIComponent\(selectedBusiness\)/);
   assert.match(html, /conversationId="\+encodeURIComponent\(id\)/);
   assert.match(html, /deleteConversationButton\.disabled=false/);
+  assert.match(html, /selectedConversationId="";deleteConversationButton\.disabled=true;conversationMessages\.replaceChildren\(\)/);
 });
 
 test("conversation deletion rejects unsupported methods", async () => {
