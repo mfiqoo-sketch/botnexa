@@ -1351,6 +1351,38 @@ test("chat endpoint cancels streamed request bodies above the byte limit", async
 });
 
 
+test("admin login cancels oversized streamed form bodies before rate limiting", async () => {
+  let cancelled = false;
+  let limiterCalls = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(8192));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; }
+  });
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "CF-Connecting-IP": "203.0.113.18",
+      "Content-Type": "application/x-www-form-urlencoded"
+    },
+    body,
+    duplex: "half"
+  }), {
+    ...env,
+    BOTNEXA_ADMIN_LOGIN_LIMITER: {
+      async limit() { limiterCalls++; return { success: true }; }
+    }
+  });
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "Login request is too large." });
+  assert.equal(cancelled, true);
+  assert.equal(limiterCalls, 0);
+});
+
+
 test("admin business profile cancels oversized streamed bodies before database access", async () => {
   const cookie = await loginCookie();
   let cancelled = false;
