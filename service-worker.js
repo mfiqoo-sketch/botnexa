@@ -1,4 +1,4 @@
-const CACHE_NAME = "botnexa-shell-v25";
+const CACHE_NAME = "botnexa-shell-v26";
 const APP_BASE = new URL("./", self.registration.scope);
 const PRIVATE_ROUTE_PREFIXES = ["admin", "account"].map(route => new URL(route, APP_BASE).pathname.replace(/\/$/, ""));
 const SHELL_URLS = [
@@ -10,7 +10,7 @@ const SHELL_URLS = [
   new URL("workspace.html", APP_BASE).href,
   new URL("premium-ui.css?v=3", APP_BASE).href,
   new URL("premium-ui.css?v=16", APP_BASE).href,
-  new URL("red-neon-workspace.css?v=4", APP_BASE).href,
+  new URL("red-neon-workspace.css?v=5", APP_BASE).href,
   new URL("reference-redesign.css?v=11", APP_BASE).href,
   new URL("piper-urdu.js", APP_BASE).href,
   new URL("remsy-avatar.svg", APP_BASE).href
