@@ -5,7 +5,7 @@ import fs from "node:fs";
 const source = fs.readFileSync(new URL("../service-worker.js", import.meta.url), "utf8");
 
 test("service worker refreshes the application shell from network on install", () => {
-  assert.match(source, /const CACHE_NAME = "botnexa-shell-v25"/);
+  assert.match(source, /const CACHE_NAME = "botnexa-shell-v26"/);
   assert.match(
     source,
     /cache\.addAll\(SHELL_URLS\.map\(url => new Request\(url, \{ cache: "reload" \}\)\)\)/
