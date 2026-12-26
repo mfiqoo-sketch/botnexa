@@ -702,3 +702,41 @@ test("conversation deletion rejects unsupported methods", async () => {
   assert.equal(response.status, 405);
   assert.deepEqual(await response.json(), { error: "Method not allowed." });
 });
+
+
+test("admin profile reads return a controlled 503 when D1 is unavailable", async () => {
+  const cookie = await loginCookie();
+  const unavailableDb = {
+    prepare() { throw new Error("D1 unavailable"); }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/profile?businessId=business-2",
+    { headers: { Cookie: cookie } }
+  ), { ...admin, BOTNEXA_DB: unavailableDb });
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business profile could not be loaded. Please try again."
+  });
+});
+
+test("admin profile writes return a controlled 503 when the business lookup fails", async () => {
+  const cookie = await loginCookie();
+  const unavailableDb = {
+    prepare() { throw new Error("D1 unavailable"); }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "business-2", name: "Second Business" })
+  }), { ...admin, BOTNEXA_DB: unavailableDb });
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business profile could not be saved. Please try again."
+  });
+});
