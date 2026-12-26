@@ -328,3 +328,51 @@ test("AI Studio delete returns controlled 503 when D1 delete fails", async () =>
     error: "AI Studio cloud service is temporarily unavailable."
   });
 });
+
+
+test("AI Studio rejects declared oversized bodies before consuming the request stream", async () => {
+  const { db, state, cookie } = await authenticatedDb();
+  let streamRead = false;
+  const body = new ReadableStream({
+    pull(controller) {
+      streamRead = true;
+      controller.enqueue(new TextEncoder().encode("{}"));
+      controller.close();
+    }
+  });
+  const request = new Request(base + "/account/businesses/business-a/ai-clones", {
+    method: "POST",
+    headers: {
+      Cookie: cookie, Origin: origin, "Content-Type": "application/json",
+      "Content-Length": String(1024 * 1024 + 1)
+    },
+    body,
+    duplex: "half"
+  });
+  const response = await worker.fetch(request, { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 413);
+  assert.equal(streamRead, false);
+  assert.equal(state.batches, 0);
+});
+
+test("AI Studio stops reading a streamed body as soon as it exceeds the byte limit", async () => {
+  const { db, state, cookie } = await authenticatedDb();
+  let cancelled = false;
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(1024 * 1024));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; }
+  });
+  const request = new Request(base + "/account/businesses/business-a/ai-clones", {
+    method: "POST",
+    headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body,
+    duplex: "half"
+  });
+  const response = await worker.fetch(request, { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 413);
+  assert.equal(cancelled, true);
+  assert.equal(state.batches, 0);
+});
