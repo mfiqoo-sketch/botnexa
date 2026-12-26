@@ -494,6 +494,7 @@ export async function verifyAccountEmail(token, db, now = Date.now()) {
       db.prepare(
         "UPDATE account_tokens SET consumed_at = ? " +
         "WHERE token_hash = ? AND purpose = 'verify_email' AND consumed_at IS NULL " +
+        "AND changes() = 1 " +
         "AND EXISTS (SELECT 1 FROM users WHERE users.id = account_tokens.user_id " +
         "AND users.status = 'active' AND users.email_verified_at = ?)"
       ).bind(now, tokenHash, now)
