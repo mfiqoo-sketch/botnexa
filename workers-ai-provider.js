@@ -90,6 +90,9 @@ export function normalizeWorkersAiStream(source) {
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
         controller.close();
       } catch (error) {
+        // Stop upstream generation on parser/provider failure; do not leave a
+        // billable or resource-consuming stream running after the client errors.
+        try { await reader.cancel(error); } catch {}
         controller.error(error);
       } finally {
         try { reader.releaseLock(); } catch {}
