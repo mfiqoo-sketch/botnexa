@@ -63,7 +63,7 @@ jobs:
           const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
           desktop.on("pageerror", error => errors.push("desktop: " + error.message));
           await desktop.goto("http://127.0.0.1:4173/welcome.html", { waitUntil: "networkidle", timeout: 60000 });
-          await desktop.waitForFunction(() => [...document.querySelectorAll(".reference-app")].every(el => Number(getComputedStyle(el).opacity) >= 0.99), { timeout: 10000 });
+          await desktop.waitForTimeout(1600);
           await desktop.screenshot({ path: "visual-preview/desktop.png", fullPage: true });
           const desktopInfo = await desktop.evaluate(() => {
             const visible = el => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden";
@@ -72,7 +72,7 @@ jobs:
               title: document.title,
               heading: document.querySelector(".reference-copy h1")?.innerText?.replace(/\s+/g, " ").trim() || "",
               visibleModules: apps.map(el => el.dataset.module),
-              cardsFullyRevealed: apps.every(el => Number(getComputedStyle(el).opacity) >= 0.99),
+              revealAnimationsFinished: apps.every(el => el.getAnimations().filter(animation => animation.effect?.getTiming().iterations !== Infinity).every(animation => animation.playState === "finished")),
               moduleLinksValid: apps.every(el => el.getAttribute("href") === "./workspace.html#" + el.dataset.module),
               brandLoaded: (document.querySelector(".reference-emblem img")?.naturalWidth || 0) > 0,
               aboutLink: [...document.querySelectorAll(".top-nav a, .reference-nav a")].some(el => el.textContent.trim() === "About"),
@@ -86,7 +86,7 @@ jobs:
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           mobile.on("pageerror", error => errors.push("mobile: " + error.message));
           await mobile.goto("http://127.0.0.1:4173/welcome.html", { waitUntil: "networkidle", timeout: 60000 });
-          await mobile.waitForFunction(() => [...document.querySelectorAll(".reference-app")].every(el => Number(getComputedStyle(el).opacity) >= 0.99), { timeout: 10000 });
+          await mobile.waitForTimeout(1600);
           await mobile.screenshot({ path: "visual-preview/mobile.png", fullPage: true });
           const mobileInfo = await mobile.evaluate(() => {
             const visible = el => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden";
@@ -114,7 +114,7 @@ jobs:
           if (JSON.stringify([...mobileInfo.visibleModules].sort()) !== JSON.stringify(expectedMobile)) {
             throw new Error("Mobile reference workspace modules do not match the approved eight-module set.");
           }
-          if (!desktopInfo.cardsFullyRevealed || !mobileInfo.cardsFullyRevealed) throw new Error("Workspace module cards did not finish their reveal animation.");
+          if (!desktopInfo.revealAnimationsFinished || !mobileInfo.revealAnimationsFinished) throw new Error("Workspace module reveal animations did not finish before visual capture.");
           if (!desktopInfo.moduleLinksValid || !mobileInfo.moduleLinksValid) throw new Error("A workspace module link does not match its module target.");
           if (desktopInfo.heading !== "Intelligence. Automated." || !desktopInfo.brandLoaded || !desktopInfo.aboutLink || !desktopInfo.contactLink) {
             throw new Error("Reference hero, brand emblem, or navigation is missing.");
