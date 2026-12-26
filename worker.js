@@ -373,7 +373,13 @@ function customizationPage() {
   a{color:#d5c5a2}
   .grid>div,.note,#status{background:#141a20;border:1px solid var(--bnx-line);border-radius:13px}
   @media(max-width:640px){body{padding:12px 10px}main{border-radius:16px}.grid{grid-template-columns:1fr}}
-  </style><body><main><h1>BotNexa · Super Admin</h1>
+  a{color:#d91e46}
+  input[type=checkbox]{accent-color:#d91e46}
+  main:before{background:#d91e46}
+  button{background:#d91e46;color:#fff;border:1px solid #d91e46;box-shadow:none}
+  button:hover:not(:disabled){filter:brightness(1.08)}
+  input:focus,select:focus,textarea:focus{border-color:#d91e46;box-shadow:0 0 0 3px #d91e4629}
+  </style><body><main><h1>BotNexa · Super Admin</h1>  </style><body><main><h1>BotNexa · Super Admin</h1>
   <p>Global website settings. Only the authenticated BotNexa administrator can open and save this panel.</p>
   <p><a href="/admin">← Back to Business Admin</a></p>
   <form id="settingsForm">
@@ -462,7 +468,13 @@ function dashboard() {
   #profileReadiness,#status,#inboxStatus{background:#11161c;border-color:var(--bnx-line);border-radius:10px}
   a{color:#d5c5a2}
   @media(max-width:640px){body{padding:12px 10px}main{border-radius:16px}.row{grid-template-columns:1fr}}
+  a{color:#d91e46}
+  button{background:#d91e46;color:#fff;border:1px solid #d91e46;box-shadow:none}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #d91e46;outline-offset:2px}
+  input:focus,select:focus,textarea:focus{outline:2px solid #d91e4640;border-color:#d91e46}
+  .secondary,#conversationList button{background:#20262d;color:#e5e9ee;border:1px solid #68748266;box-shadow:none}
   </style><body>
+  <main><h2>BotNexa · Business Admin</h2>  </style><body>
   <main><h2>BotNexa · Business Admin</h2><p><a href="/admin/customization">⚙ Super Admin · Global Customization</a></p>
   <p class="muted">Create and manage separate business profiles. Remsy uses the selected profile when customers open its dedicated chat link.</p>
   <section class="panel" aria-labelledby="business-list-title">
