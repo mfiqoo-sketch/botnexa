@@ -298,6 +298,14 @@ test("Admin business preview links use the active Worker origin instead of a har
   assert.ok(!worker.includes('const url="https://mfiqoo-sketch.github.io/botnexa/?businessId="'));
 });
 
+test("Shared UI foundation uses the approved crimson accent in hosted and public stylesheets", () => {
+  for (const path of ["premium-ui.css", "public/premium-ui.css"]) {
+    const css = read(path);
+    assert.match(css, /--bnx-accent:\s*#d91e46/i, path + " is missing the approved crimson accent token.");
+    assert.doesNotMatch(css, /#c4b18b/i, path + " contains the retired gold accent.");
+  }
+});
+
 test("Remsy remains the sole assistant identity across customer-facing and Worker chat surfaces", () => {
   for (const path of [
     "welcome.html", "workspace.html", "public/welcome.html", "public/workspace.html", "worker.js"
