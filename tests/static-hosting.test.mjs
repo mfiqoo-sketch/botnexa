@@ -303,7 +303,7 @@ test("Remsy remains the sole assistant identity across customer-facing and Worke
     "welcome.html", "workspace.html", "public/welcome.html", "public/workspace.html", "worker.js"
   ]) {
     const source = read(path);
-    assert.match(source, /\\bRemsy\\b/, path + " is missing the Remsy assistant identity.");
-    assert.doesNotMatch(source, /\\b(?:Emmy|Ramsey|Sophia)\\b/i, path + " contains a legacy assistant identity.");
+    assert.match(source, /\bRemsy\b/, path + " is missing the Remsy assistant identity.");
+    assert.doesNotMatch(source, /\b(?:Emmy|Ramsey|Sophia)\b/i, path + " contains a legacy assistant identity.");
   }
 });
