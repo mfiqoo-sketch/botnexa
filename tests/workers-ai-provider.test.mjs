@@ -122,7 +122,6 @@ test("native Workers AI response stream is normalized to the existing OpenAI SSE
   assert.match(output, /data: \[DONE\]/);
 });
 
-
 test("native Workers AI stream rejects a missing completion marker", async () => {
   const source = new ReadableStream({
     start(controller) {
@@ -162,17 +161,39 @@ test("Workers AI stream errors propagate instead of being reported as a complete
   await assert.rejects(new Response(normalized).text(), /Workers AI stream reported an error/);
 });
 
-test("malformed Workers AI stream event data fails instead of emitting a false completion", async () => {
+test("malformed Workers AI stream event data fails and cancels the upstream stream", async () => {
+  let upstreamCancelled = false;
   const source = new ReadableStream({
     start(controller) {
       controller.enqueue(new TextEncoder().encode("data: {not-json}\n\n"));
-      controller.close();
+    },
+    cancel() {
+      upstreamCancelled = true;
     }
   });
   await assert.rejects(
     new Response(normalizeWorkersAiStream(source)).text(),
     /malformed event data/
   );
+  assert.equal(upstreamCancelled, true);
+});
+
+test("downstream cancellation cancels a pending upstream Workers AI read", async () => {
+  let upstreamCancelled = false;
+  const source = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('data: {"response":"first chunk"}\n\n'));
+    },
+    cancel() {
+      upstreamCancelled = true;
+    }
+  });
+  const reader = normalizeWorkersAiStream(source).getReader();
+  const first = await reader.read();
+  assert.equal(first.done, false);
+  assert.match(new TextDecoder().decode(first.value), /first chunk/);
+  await reader.cancel("client disconnected");
+  assert.equal(upstreamCancelled, true);
 });
 
 test("unsupported Workers AI stream event shapes fail closed", async () => {
@@ -187,7 +208,6 @@ test("unsupported Workers AI stream event shapes fail closed", async () => {
     /unsupported event shape/
   );
 });
-
 
 test("Workers AI rejects unknown JSON object packets instead of silently skipping them", async () => {
   const source = new ReadableStream({
