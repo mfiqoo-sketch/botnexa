@@ -557,7 +557,7 @@ function dashboard() {
     for(const item of filtered)conversationList.append(renderConversationButton(item));
   }
   async function loadConversations(){
-    const requestId=++inboxRequest;conversationDetail.hidden=true;conversationList.replaceChildren();conversationList.hidden=false;inboxItems=[];inboxSearch.value="";exportInboxButton.disabled=true;
+    const requestId=++inboxRequest;selectedConversationId="";deleteConversationButton.disabled=true;conversationMessages.replaceChildren();conversationDetail.hidden=true;conversationList.replaceChildren();conversationList.hidden=false;inboxItems=[];inboxSearch.value="";exportInboxButton.disabled=true;
     if(!businessId){inboxStatus.textContent="Select a business to view its conversations.";return;}
     inboxStatus.textContent="Loading conversations…";
     try{
