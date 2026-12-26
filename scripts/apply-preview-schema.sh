@@ -42,10 +42,11 @@ fi
 
 for migration in \
   "business-profile-migration.sql" \
-  "tenant-integrity-migration.sql"
+  "tenant-integrity-migration.sql" \
+  "site-settings-migration.sql"
 do
   echo "Applying ${migration} to ${DATABASE}..."
   npx wrangler d1 execute "${DATABASE}" --remote --file="${ROOT_DIR}/${migration}"
 done
 
-echo "Preview database core schema migrations completed."
+echo "Preview database baseline schema, profile, tenant-integrity, and site-settings migrations completed."
