@@ -1373,3 +1373,33 @@ body:has(.app) .panel.active :is(.btn.primary,button.primary),body:has(.app) #pa
 body:has(.app) .panel.active :is(input,select,textarea):focus{border-color:#d91e46!important;box-shadow:0 0 0 3px rgba(217,30,70,.16)!important}
 body:has(.app) .panel.active :is(.eyebrow,.accent,[class*="accent"]),body:has(.app) #page-overview .bnx-live-dot{color:#d91e46!important}
 body:has(.app) #page-overview .bnx-live-dot{background:#d91e46!important;box-shadow:0 0 8px rgba(217,30,70,.35)!important}
+
+/* Final dashboard contrast pass — neutral silver links, restrained crimson accents. */
+:root,body:has(.app),.app{
+  --bnx-accent:#d91e46!important;
+  --bnx-red:#d91e46!important;
+}
+body:has(.app) .main a:not(.btn):not(.nav):not(.app-tile),
+body:has(.app) .panel.active a:not(.btn),
+body:has(.app) .workspace-topbar a{
+  color:#d7dde5!important;
+  -webkit-text-fill-color:#d7dde5!important;
+}
+body:has(.app) .main a:not(.btn):not(.nav):not(.app-tile):hover,
+body:has(.app) .panel.active a:not(.btn):hover{
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+}
+body:has(.app) :is(.workspace-live,.bnx-dashboard-status,.bnx-dashboard-section-head>span,.bnx-lower-head>span,.bnx-ai-state){
+  color:#cbd2da!important;
+  -webkit-text-fill-color:#cbd2da!important;
+}
+body:has(.app) :is(.bnx-dashboard-kicker,.bnx-dashboard-kicker strong,.bnx-dashboard-status .dot,.bnx-remsy-link span){
+  color:#d91e46!important;
+  -webkit-text-fill-color:#d91e46!important;
+}
+body:has(.app) .panel.active :is(.btn.primary,button.primary),
+body:has(.app) #page-overview :is(.primary,.bnx-remsy-link){
+  background:#d91e46!important;border-color:#d91e46!important;color:#fff!important;
+  -webkit-text-fill-color:#fff!important;
+}
