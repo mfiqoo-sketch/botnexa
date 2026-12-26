@@ -647,6 +647,9 @@ test("email verification activates the pending user and consumes the token trans
   assert.equal(statements[0].values[2], tokenHash);
   assert.notEqual(statements[0].values[2], token);
   assert.match(statements[1].sql, /UPDATE account_tokens SET consumed_at/);
+  // The token may be consumed only when the immediately preceding user update
+  // activated exactly one pending account in this same D1 batch.
+  assert.match(statements[1].sql, /changes\(\) = 1/);
 });
 
 test("email verification rejects invalid tokens and unsuccessful conditional updates", async () => {
