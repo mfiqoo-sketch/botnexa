@@ -654,9 +654,9 @@ test("admin deletes only the selected business conversation and its messages in 
     success: true, deleted: true, conversationId: "conversation-1"
   });
   assert.equal(statements.length, 2);
-  assert.match(statements[0].query, /DELETE FROM messages WHERE conversation_id = \\? AND business_id = \\?/);
+  assert.match(statements[0].query, /DELETE FROM messages WHERE conversation_id = \? AND business_id = \?/);
   assert.deepEqual(statements[0].args, ["conversation-1", "business-2"]);
-  assert.match(statements[1].query, /DELETE FROM conversations WHERE id = \\? AND business_id = \\?/);
+  assert.match(statements[1].query, /DELETE FROM conversations WHERE id = \? AND business_id = \?/);
   assert.deepEqual(statements[1].args, ["conversation-1", "business-2"]);
 });
 
