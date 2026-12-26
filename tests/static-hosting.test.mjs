@@ -330,3 +330,12 @@ test("Hosted and public workspace HTML load the final contrast guard after legac
     assert.match(html, /background:#d91e46!important/);
   }
 });
+test("Final dashboard blue-neutralization pass covers header, module links and status labels", () => {
+  for (const path of ["workspace.html", "public/workspace.html"]) {
+    const html = read(path);
+    assert.match(html, /id="bnx-final-blue-neutralization"/);
+    assert.match(html, /header\.workspace-topbar\.bnx-reference-header[\s\S]*?color:#d7dde5!important/);
+    assert.match(html, /\.app-launcher \.app-tile[\s\S]*?color:#d7dde5!important/);
+    assert.match(html, /\.bnx-dashboard-status[\s\S]*?color:#d7dde5!important/);
+  }
+});
