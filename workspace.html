@@ -3034,5 +3034,38 @@ html body header.workspace-topbar.bnx-reference-header .workspace-topbar-right{b
 }
 </style>
 
+
+<style id="bnx-grid-track-width-final-fix">
+/* A grid item must size to its assigned second column, not 100% of the whole grid. */
+html body .app>main.main{
+  display:block!important;
+  grid-column:2!important;
+  grid-row:1!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
+html body .app>main.main .bnx-reference-stage,
+html body .app>main.main .bnx-desktop-frame,
+html body .app>main.main #page-overview.bnx-dashboard{
+  width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important
+}
+html body .app>main.main #page-overview.bnx-dashboard .bnx-kpi-grid{
+  width:100%!important;grid-template-columns:repeat(2,minmax(0,1fr))!important
+}
+html body .app>main.main #page-overview.bnx-dashboard .bnx-module-grid{
+  width:100%!important;grid-template-columns:repeat(3,minmax(0,1fr))!important
+}
+html body .app>main.main #page-overview.bnx-dashboard .bnx-dashboard-lower{
+  width:100%!important;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)!important
+}
+@media(max-width:900px){
+ html body .app>main.main{width:100%!important;max-width:100%!important;grid-column:auto!important;grid-row:auto!important}
+ html body .app>main.main #page-overview.bnx-dashboard .bnx-module-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html body .app>main.main #page-overview.bnx-dashboard .bnx-dashboard-lower{grid-template-columns:1fr!important}
+}
+</style>
+
 </body>
 </html>
