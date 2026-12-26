@@ -687,6 +687,10 @@ test("admin inbox deletion UI sends explicit tenant-scoped confirmation to the p
   assert.match(html, /if\(selectedConversationId===id\)\{\s*selectedConversationId="";deleteConversationButton\.disabled=true/);
   assert.match(html, /if\(businessId===selectedBusiness\)\{inboxStatus\.textContent=error\.message\|\|"Could not delete conversation\.";if\(selectedConversationId===id\)deleteConversationButton\.disabled=false;\}/);
   assert.match(html, /catch\(error\)\{if\(businessId===selectedBusiness\)inboxStatus\.textContent=error\.message\|\|"Could not export conversations\.";\}/);
+  assert.match(html, /let profileRequest=0/);
+  assert.match(html, /const requestId=\+\+profileRequest/);
+  assert.match(html, /requestId!==profileRequest\|\|businessId!==selectedBusiness/);
+  assert.match(html, /if\(requestId===profileRequest&&businessId===selectedBusiness\)\{statusEl\.textContent=e\.message/);
 });
 
 test("conversation deletion rejects unsupported methods", async () => {
