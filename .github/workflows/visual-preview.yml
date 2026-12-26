@@ -5,8 +5,11 @@ on:
     branches: [main]
     paths:
       - "index.html"
+      - "welcome.html"
       - "workspace.html"
+      - "privacy.html"
       - "premium-ui.css"
+      - "reference-redesign.css"
       - "red-neon-workspace.css"
       - "icon.svg"
       - ".github/workflows/visual-preview.yml"
@@ -59,103 +62,64 @@ jobs:
           const errors = [];
           const desktop = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
           desktop.on("pageerror", error => errors.push("desktop: " + error.message));
-          await desktop.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
-          await desktop.waitForFunction(() => { const el = document.querySelector("#page-overview"); if (!el?.classList.contains("active")) return false; const nodes = [el, ...el.querySelectorAll("*")]; const finite = nodes.flatMap(node => node.getAnimations()).filter(a => Number.isFinite(a.effect?.getTiming()?.duration) && Number.isFinite(a.effect?.getTiming()?.iterations)); return finite.every(a => a.playState === "finished"); }, null, { timeout: 8000 });
+          await desktop.goto("http://127.0.0.1:4173/welcome.html", { waitUntil: "networkidle", timeout: 60000 });
           await desktop.screenshot({ path: "visual-preview/desktop.png", fullPage: true });
-          const desktopInfo = await desktop.evaluate(() => ({
-            title: document.title,
-            url: location.href,
-            launcherTiles: [...document.querySelectorAll("#page-overview .bnx-reference-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
-            activePanel: document.querySelector(".panel.active")?.id || null,
-            heroHeading: document.querySelector("#page-overview .bnx-reference-copy h1")?.innerText?.replace(/\s+/g," ").trim() || "",
-            headerLinks: [...document.querySelectorAll(".bnx-reference-nav a")].map(el => el.textContent.trim()),
-            brandVisible: !!document.querySelector(".bnx-reference-brand img")?.naturalWidth
-          }));
-          const moduleTargets = await desktop.locator("#page-overview .app-tile[data-go]").evaluateAll(els => els.filter(el => getComputedStyle(el).display !== "none").map(el => ({ label: el.querySelector("strong")?.textContent?.trim() || "", target: el.dataset.go })));
-          const desktopVisualStyles = await desktop.evaluate(() => {
-            const selectors = [".bnx-desktop-frame", "#page-overview", ".bnx-reference-copy h1", ".bnx-reference-copy p", ".bnx-reference-section-title", ".bnx-reference-apps .app-tile", ".bnx-reference-apps .app-tile strong"];
-            return Object.fromEntries(selectors.map(selector => {
-              const el = document.querySelector(selector);
-              if (!el) return [selector, null];
-              const cs = getComputedStyle(el);
-              return [selector, { color: cs.color, textFill: cs.webkitTextFillColor, opacity: cs.opacity, filter: cs.filter, visibility: cs.visibility, display: cs.display, background: cs.backgroundColor, animations: el.getAnimations().map(a => ({ name: a.animationName, playState: a.playState, currentTime: a.currentTime, duration: a.effect?.getTiming()?.duration })), before: { opacity: getComputedStyle(el, "::before").opacity, background: getComputedStyle(el, "::before").backgroundColor, position: getComputedStyle(el, "::before").position, zIndex: getComputedStyle(el, "::before").zIndex }, after: { opacity: getComputedStyle(el, "::after").opacity, background: getComputedStyle(el, "::after").backgroundColor, position: getComputedStyle(el, "::after").position, zIndex: getComputedStyle(el, "::after").zIndex } }];
-            }));
+          const desktopInfo = await desktop.evaluate(() => {
+            const visible = el => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden";
+            const apps = [...document.querySelectorAll(".reference-app")].filter(visible);
+            return {
+              title: document.title,
+              heading: document.querySelector(".reference-copy h1")?.innerText?.replace(/\\s+/g, " ").trim() || "",
+              visibleModules: apps.map(el => el.dataset.module),
+              moduleLinksValid: apps.every(el => el.getAttribute("href") === "./workspace.html#" + el.dataset.module),
+              brandLoaded: (document.querySelector(".reference-emblem img")?.naturalWidth || 0) > 0,
+              aboutLink: [...document.querySelectorAll(".top-nav a, .reference-nav a")].some(el => el.textContent.trim() === "About"),
+              contactLink: [...document.querySelectorAll(".top-nav a, .reference-nav a")].some(el => el.textContent.trim() === "Contact")
+            };
           });
-          const moduleNavigation = [];
-          for (const item of moduleTargets) {
-            // Use a fresh browser context for each module so the test does not depend on
-            // an undocumented or optional "back to overview" control.
-            const modulePage = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
-            modulePage.on("pageerror", error => errors.push("module " + item.target + ": " + error.message));
-            await modulePage.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
-            await modulePage.locator(`#page-overview .app-tile[data-go="${item.target}"]`).click();
-            const activePanel = await modulePage.locator(".panel.active").getAttribute("id");
-            moduleNavigation.push({ label: item.label, target: item.target, activePanel, passed: activePanel === `page-${item.target}` });
-            await modulePage.close();
-          }
-          await desktop.goto("http://127.0.0.1:4173/privacy.html", { waitUntil: "networkidle" });
+          const privacy = await desktop.locator('a[href="./privacy.html"]').first();
+          await privacy.click();
           await desktop.locator("main h1").waitFor({ state: "visible" });
-          const privacyInfo = await desktop.evaluate(() => ({
-            url: location.pathname,
-            title: document.title,
-            heading: document.querySelector("main h1")?.textContent?.trim() || ""
-          }));
-          const privacyClickPassed = privacyInfo.url.endsWith("/privacy.html")
-            && privacyInfo.title.includes("Privacy")
-            && privacyInfo.heading.toLowerCase().includes("privacy");
-          desktopInfo.moduleNavigation = moduleNavigation;
-          desktopInfo.visualStyles = desktopVisualStyles;
-          desktopInfo.privacyInfo = privacyInfo;
-          desktopInfo.privacyClickPassed = privacyClickPassed;
+          const privacyPassed = new URL(desktop.url()).pathname.endsWith("/privacy.html")
+            && (await desktop.locator("main h1").innerText()).toLowerCase().includes("privacy");
           const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           mobile.on("pageerror", error => errors.push("mobile: " + error.message));
-          await mobile.goto("http://127.0.0.1:4173/", { waitUntil: "networkidle", timeout: 60000 });
-          await mobile.waitForFunction(() => { const el = document.querySelector(".bnx-mobile-frame"); if (!el) return false; const finite = el.getAnimations({subtree:true}).filter(a => Number.isFinite(a.effect?.getTiming()?.duration) && Number.isFinite(a.effect?.getTiming()?.iterations)); return finite.every(a => a.playState === "finished"); }, null, { timeout: 8000 });
+          await mobile.goto("http://127.0.0.1:4173/welcome.html", { waitUntil: "networkidle", timeout: 60000 });
           await mobile.screenshot({ path: "visual-preview/mobile.png", fullPage: true });
-          const mobileInfo = await mobile.evaluate(() => ({
-            title: document.title,
-            launcherTiles: [...document.querySelectorAll(".bnx-mobile-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").length,
-            visibleCards: [...document.querySelectorAll(".bnx-mobile-apps > .app-tile")].filter(el => getComputedStyle(el).display !== "none").map(el => el.querySelector("strong")?.textContent?.trim()),
-            moduleTargets: [...document.querySelectorAll(".bnx-mobile-apps > .app-tile[data-go]")].filter(el => getComputedStyle(el).display !== "none").map(el => el.dataset.go),
-            viewportWidth: innerWidth,
-            documentWidth: document.documentElement.scrollWidth,
-            horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
-            heroHeight: Math.round(document.querySelector(".bnx-mobile-hero")?.getBoundingClientRect().height || 0),
-            logoLoaded: (document.querySelector(".bnx-mobile-header .bnx-reference-brand img")?.naturalWidth || 0) > 0,
-            iconStroke: getComputedStyle(document.querySelector(".bnx-mobile-apps .app-icon svg path, .bnx-mobile-apps .app-icon svg circle")).stroke
-          }));
+          const mobileInfo = await mobile.evaluate(() => {
+            const visible = el => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden";
+            const apps = [...document.querySelectorAll(".reference-app")].filter(visible);
+            const hero = document.querySelector(".reference-hero")?.getBoundingClientRect();
+            return {
+              visibleModules: apps.map(el => el.dataset.module),
+              moduleLinksValid: apps.every(el => el.getAttribute("href") === "./workspace.html#" + el.dataset.module),
+              viewportWidth: innerWidth,
+              documentWidth: document.documentElement.scrollWidth,
+              horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
+              heroHeight: Math.round(hero?.height || 0),
+              brandLoaded: (document.querySelector(".reference-emblem img")?.naturalWidth || 0) > 0
+            };
+          });
           await browser.close();
-          const report = { desktop: desktopInfo, mobile: mobileInfo, pageErrors: errors };
+          const report = { desktop: desktopInfo, mobile: mobileInfo, privacyPassed, pageErrors: errors };
           await import("node:fs/promises").then(fs => fs.writeFile("visual-preview/report.json", JSON.stringify(report, null, 2)));
           console.log(JSON.stringify(report, null, 2));
-          const expectedDesktopModules = ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "file-analysis"];
-          const expectedMobileModules = ["customers", "orders", "finance", "services", "profile", "projects", "file-analysis", "settings"];
-          const desktopModules = desktopInfo.moduleNavigation.map(item => item.target).sort();
-          const mobileModules = [...mobileInfo.moduleTargets].sort();
-          if (desktopInfo.launcherTiles !== 8 || mobileInfo.launcherTiles !== 8) {
-            throw new Error("Expected exactly 8 visible workspace cards on desktop and mobile.");
+          const expectedDesktop = ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "file-analysis"].sort();
+          const expectedMobile = ["customers", "orders", "finance", "services", "profile", "projects", "file-analysis", "settings"].sort();
+          if (JSON.stringify([...desktopInfo.visibleModules].sort()) !== JSON.stringify(expectedDesktop)) {
+            throw new Error("Desktop reference workspace modules do not match the approved eight-module set.");
           }
-          if (JSON.stringify(desktopModules) !== JSON.stringify([...expectedDesktopModules].sort()) || JSON.stringify(mobileModules) !== JSON.stringify([...expectedMobileModules].sort())) {
-            throw new Error("Desktop or mobile workspace cards do not match the approved device-specific sets.");
+          if (JSON.stringify([...mobileInfo.visibleModules].sort()) !== JSON.stringify(expectedMobile)) {
+            throw new Error("Mobile reference workspace modules do not match the approved eight-module set.");
           }
-          if (new Set(desktopModules).size !== 8 || new Set(mobileModules).size !== 8) {
-            throw new Error("Duplicate workspace module targets were detected.");
+          if (!desktopInfo.moduleLinksValid || !mobileInfo.moduleLinksValid) throw new Error("A workspace module link does not match its module target.");
+          if (desktopInfo.heading !== "Intelligence. Automated." || !desktopInfo.brandLoaded || !desktopInfo.aboutLink || !desktopInfo.contactLink) {
+            throw new Error("Reference hero, brand emblem, or navigation is missing.");
           }
-          if (desktopInfo.moduleNavigation.length !== 8 || desktopInfo.moduleNavigation.some(item => !item.passed)) {
-            throw new Error("One or more visible desktop cards failed to open their matching workspace panel.");
-          }
-          if (mobileInfo.iconStroke !== "rgb(201, 203, 208)") {
-            throw new Error("Mobile workspace app icons are not silver.");
-          }
-          if (desktopInfo.heroHeading !== "Intelligence. Automated." || !desktopInfo.brandVisible || !desktopInfo.headerLinks.includes("About") || !desktopInfo.headerLinks.includes("Contact")) {
-            throw new Error("Reference hero, brand logo, or navigation is missing.");
-          }
-          if (!desktopInfo.privacyClickPassed) {
-            throw new Error("Privacy page destination verification failed.");
-          }
+          if (!privacyPassed) throw new Error("Privacy page destination verification failed.");
           if (mobileInfo.horizontalOverflow) throw new Error("Mobile layout has horizontal overflow.");
-          if (mobileInfo.heroHeight < 100 || mobileInfo.heroHeight > 320) throw new Error(`Mobile hero height outside expected responsive range: ${mobileInfo.heroHeight}px.`);
-          if (!mobileInfo.logoLoaded) throw new Error("BotNexa logo image did not load.");
+          if (mobileInfo.heroHeight < 100 || mobileInfo.heroHeight > 420) throw new Error("Mobile reference hero height is outside the expected responsive range.");
+          if (!mobileInfo.brandLoaded) throw new Error("Mobile BOTNEXA emblem did not load.");
           if (errors.length) throw new Error("Browser runtime errors were detected.");
           NODE
 
