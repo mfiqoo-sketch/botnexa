@@ -20,6 +20,7 @@ export function normalizeWorkersAiStream(source) {
   return new ReadableStream({
     async start(controller) {
       let buffer = "";
+      let providerStreamComplete = false;
       const emit = (text) => {
         if (text) controller.enqueue(encoder.encode("data: " + JSON.stringify({
           choices: [{ delta: { content: text } }]
@@ -29,7 +30,11 @@ export function normalizeWorkersAiStream(source) {
         const trimmed = line.endsWith("\r") ? line.slice(0, -1) : line;
         if (!trimmed.startsWith("data:")) return;
         const payload = trimmed.slice(5).trim();
-        if (!payload || payload === "[DONE]") return;
+        if (!payload) return;
+        if (payload === "[DONE]") {
+          providerStreamComplete = true;
+          return;
+        }
         let packet;
         try { packet = JSON.parse(payload); }
         catch { throw new Error("Workers AI stream returned malformed event data."); }
@@ -79,6 +84,9 @@ export function normalizeWorkersAiStream(source) {
         }
         buffer += decoder.decode();
         if (buffer.trim()) processLine(buffer);
+        if (!providerStreamComplete) {
+          throw new Error("Workers AI stream ended before its completion marker.");
+        }
         controller.enqueue(encoder.encode("data: [DONE]\n\n"));
         controller.close();
       } catch (error) {
