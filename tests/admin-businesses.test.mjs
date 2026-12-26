@@ -716,7 +716,7 @@ test("admin profile reads return a controlled 503 when D1 is unavailable", async
 
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), {
-    error: "Business profile could not be loaded. Please try again."
+    error: "The profile could not be processed. Please try again."
   });
 });
 
