@@ -149,16 +149,28 @@ export async function handleAiStudioRequest(request, db, businessId, cloneId = n
       }
       const cloneIdNew = crypto.randomUUID();
       const now = Date.now();
+      // Enforce the per-business limit inside the INSERT itself. The earlier
+      // count is a fast rejection only; concurrent creates must not exceed MAX_CLONES.
       const statements = [db.prepare(
         "INSERT INTO ai_clones (id, business_id, created_by_user_id, name, website_name, website_url, status, created_at, updated_at) " +
-        "VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?)"
-      ).bind(cloneIdNew, businessId, membership.userId, data.name, data.websiteName, data.websiteUrl, now, now)];
+        "SELECT ?, ?, ?, ?, ?, ?, 'draft', ?, ? WHERE EXISTS (" +
+        "SELECT 1 FROM businesses WHERE id = ? AND status = 'active') " +
+        "AND (SELECT COUNT(*) FROM ai_clones WHERE business_id = ?) < ?"
+      ).bind(cloneIdNew, businessId, membership.userId, data.name, data.websiteName, data.websiteUrl, now, now,
+        businessId, businessId, MAX_CLONES)];
       for (const source of data.sources) {
         statements.push(db.prepare(
-          "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-        ).bind(crypto.randomUUID(), businessId, cloneIdNew, source.sourceType, source.title, source.content, now, now));
+          "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content, created_at, updated_at) " +
+          "SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (" +
+          "SELECT 1 FROM ai_clones WHERE id = ? AND business_id = ?)"
+        ).bind(crypto.randomUUID(), businessId, cloneIdNew, source.sourceType, source.title, source.content, now, now,
+          cloneIdNew, businessId));
       }
-      await db.batch(statements);
+      const results = await db.batch(statements);
+      const created = results?.[0]?.meta?.changes ?? results?.[0]?.changes ?? 0;
+      if (created !== 1) {
+        return reply({ error: "The business is unavailable or has reached the 30-assistant limit." }, 409);
+      }
       return reply({ success: true, assistantId: cloneIdNew, status: "draft" }, 201);
     }
 
