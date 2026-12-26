@@ -856,6 +856,30 @@ async function adminConversations(request, env) {
   if (!businessId || businessId.length > 80) {
     return json({ error: "Select a valid business first." }, 400);
   }
+
+  if (request.method === "DELETE") {
+    if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+      return json({ error: "Request origin is not allowed." }, 403);
+    }
+    if (!conversationId || conversationId.length > 80) {
+      return json({ error: "Select a valid conversation to delete." }, 400);
+    }
+    const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+    let bounded;
+    try { bounded = await readBoundedRequestBody(request, 1024); }
+    catch { return json({ error: "Could not read delete confirmation." }, 400); }
+    if (bounded.tooLarge) return json({ error: "Delete confirmation is too large." }, 413);
+    if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+    let body;
+    try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        body.confirm !== true || body.businessId !== businessId ||
+        body.conversationId !== conversationId) {
+      return json({ error: "Explicit conversation deletion confirmation is required." }, 400);
+    }
+  }
+
   try {
     const business = await env.BOTNEXA_DB.prepare(
       "SELECT id FROM businesses WHERE id = ?"
@@ -868,6 +892,21 @@ async function adminConversations(request, env) {
         "SELECT id, status, created_at FROM conversations WHERE id = ? AND business_id = ?"
       ).bind(conversationId, businessId).first();
       if (!conversation) return json({ error: "Conversation not found." }, 404);
+      if (request.method === "DELETE") {
+        const results = await env.BOTNEXA_DB.batch([
+          env.BOTNEXA_DB.prepare(
+            "DELETE FROM messages WHERE conversation_id = ? AND business_id = ?"
+          ).bind(conversationId, businessId),
+          env.BOTNEXA_DB.prepare(
+            "DELETE FROM conversations WHERE id = ? AND business_id = ?"
+          ).bind(conversationId, businessId)
+        ]);
+        const deletedConversation = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
+        if (deletedConversation !== 1) {
+          return json({ error: "Conversation could not be deleted. Please refresh and try again." }, 503);
+        }
+        return json({ success: true, deleted: true, conversationId });
+      }
       const result = await env.BOTNEXA_DB.prepare(
         "SELECT id, role, content, created_at FROM messages WHERE conversation_id = ? AND business_id = ? ORDER BY created_at ASC, rowid ASC LIMIT 200"
       ).bind(conversationId, businessId).all();
@@ -876,6 +915,7 @@ async function adminConversations(request, env) {
         messages: Array.isArray(result?.results) ? result.results : []
       });
     }
+    if (request.method === "DELETE") return json({ error: "Select a conversation to delete." }, 400);
 
     const result = await env.BOTNEXA_DB.prepare(
       "SELECT c.id, c.status, c.created_at, " +
@@ -885,8 +925,8 @@ async function adminConversations(request, env) {
     ).bind(businessId).all();
     return json({ conversations: Array.isArray(result?.results) ? result.results : [] });
   } catch (error) {
-    console.error("Admin conversation lookup failed:", error?.message || "DatabaseError");
-    return json({ error: "Conversations could not be loaded. Please try again." }, 503);
+    console.error("Admin conversation request failed:", error?.message || "DatabaseError");
+    return json({ error: "Conversations could not be processed. Please try again." }, 503);
   }
 }
 
@@ -1469,11 +1509,11 @@ export default {
       return json({ error: "Method not allowed." }, 405);
     }
 
-    if (path === "/admin/api/conversations" && method === "GET") {
+    if (path === "/admin/api/conversations" && (method === "GET" || method === "DELETE")) {
       if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
       return adminConversations(request, env);
     }
-    if (path === "/admin/api/conversations" && method !== "GET") {
+    if (path === "/admin/api/conversations" && method !== "GET" && method !== "DELETE") {
       return json({ error: "Method not allowed." }, 405);
     }
 
