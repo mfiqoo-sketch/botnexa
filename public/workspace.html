@@ -881,7 +881,42 @@ body{background-color:var(--bnx-black)!important}
     <a class="topbar-action remsy-ai-shortcut" href="./welcome.html?assistant=open&standalone=1" aria-label="Open REMSY AI assistant"><span>REMSY AI</span></a>
    </div>
   </header>
-  <section class="panel active" id="page-overview">
+  <section class="panel active bnx-dashboard" id="page-overview" aria-label="Business dashboard">
+   <div class="bnx-dashboard-heading">
+    <div><div class="bnx-dashboard-kicker">BUSINESS OVERVIEW</div><h1>Welcome to your workspace</h1><p>One clear view of your business tools, activity and assistant.</p></div>
+    <div class="bnx-dashboard-status"><i></i> Workspace ready</div>
+   </div>
+   <div class="bnx-kpi-grid" aria-label="Business performance overview">
+    <article class="bnx-kpi"><span>Customers</span><strong>—</strong><small>Connect business data</small></article>
+    <article class="bnx-kpi"><span>Orders</span><strong>—</strong><small>Connect business data</small></article>
+    <article class="bnx-kpi"><span>Revenue</span><strong>—</strong><small>Finance data not connected</small></article>
+    <article class="bnx-kpi"><span>Inventory</span><strong>—</strong><small>Stock data not connected</small></article>
+   </div>
+   <div class="bnx-dashboard-section-head"><div><h2>Workspace modules</h2><p>Open a tool to manage that part of your business.</p></div><span>8 CORE MODULES</span></div>
+   <div class="bnx-module-grid">
+    <button class="bnx-module-card" data-go="customers"><span class="bnx-module-icon">♙</span><strong>Customers</strong><small>Customer records and contacts</small><i>↗</i></button>
+    <button class="bnx-module-card" data-go="orders"><span class="bnx-module-icon">▤</span><strong>Orders</strong><small>Orders and fulfilment</small><i>↗</i></button>
+    <button class="bnx-module-card" data-go="finance"><span class="bnx-module-icon">◫</span><strong>Finance</strong><small>Income, expenses and accounts</small><i>↗</i></button>
+    <button class="bnx-module-card" data-go="inventory"><span class="bnx-module-icon">⬡</span><strong>Inventory</strong><small>Products and stock records</small><i>↗</i></button>
+    <button class="bnx-module-card" data-go="ai-studio"><span class="bnx-module-icon">✧</span><strong>AI Studio</strong><small>Configure your Remsy assistant</small><i>↗</i></button>
+    <button class="bnx-module-card" data-go="profile"><span class="bnx-module-icon">▣</span><strong>Business profile</strong><small>Business details and knowledge</small><i>↗</i></button>
+    <button class="bnx-module-card" data-go="projects"><span class="bnx-module-icon">▱</span><strong>Projects</strong><small>Track business projects</small><i>↗</i></button>
+    <button class="bnx-module-card" data-go="file-analysis"><span class="bnx-module-icon">▧</span><strong>File analysis</strong><small>Review and analyse files</small><i>↗</i></button>
+   </div>
+   <div class="bnx-dashboard-lower">
+    <article class="bnx-lower-panel"><div class="bnx-lower-head"><h2>Business performance</h2><span>LIVE DATA</span></div><div class="bnx-empty-state"><span>◷</span><div><strong>Performance data will appear here</strong><small>Connect your business records to see activity and trends.</small></div></div></article>
+    <article class="bnx-lower-panel"><div class="bnx-lower-head"><h2>Remsy AI</h2><span class="bnx-ai-state">READY</span></div><p class="bnx-remsy-copy">Your business assistant workspace is ready for configuration.</p><a class="bnx-remsy-link" href="./welcome.html?assistant=open&standalone=1">Open Remsy AI <span>↗</span></a></article>
+   </div>
+  </section>
+ </section>
+ <nav class="bnx-mobile-bottom-nav" aria-label="Mobile quick navigation">
+  <button class="active" data-page="overview"><span>⌂</span>Home</button>
+  <button data-page="customers"><span>♙</span>Customers</button>
+  <button data-page="orders"><span>▤</span>Orders</button>
+  <button data-page="ai-studio"><span>✧</span>Remsy</button>
+  <button data-page="settings"><span>⚙</span>Settings</button>
+ </nav>
+ <aside class="bnx-mobile-frame"
    <div class="bnx-reference-hero">
     <div class="bnx-reference-copy"><h1>Intelligence.<br>Automated<span>.</span></h1><p>Your AI assistant workspace — precise, autonomous, and effortlessly orchestrated.</p></div>
     <div class="bnx-reference-emblem"><img src="./icon.svg?v=4" alt="BotNexa BN monogram"></div>
@@ -2794,5 +2829,83 @@ html[data-bnx-theme="light"] body .panel:not(#page-overview) input,html[data-bnx
 }
 </style>
 
+
+<style id="bnx-business-dashboard-redesign">
+:root{--bnx-bg:#090a0c;--bnx-panel:#141619;--bnx-panel2:#1b1e22;--bnx-line:#34383e;--bnx-silver:#d5d9df;--bnx-muted:#969da6;--bnx-red:#d71936}
+html body .app{grid-template-columns:248px minmax(0,1fr)!important;background:var(--bnx-bg)!important}
+html body .side{display:flex!important;position:sticky!important;top:0!important;height:100vh!important;min-height:100vh!important;background:#101215!important;border-right:1px solid var(--bnx-line)!important;padding:22px 15px!important;overflow-y:auto!important}
+html body .side .brand{padding-bottom:24px!important}
+html body .side .brand strong{color:#f0f1f2!important;letter-spacing:.5px!important}
+html body .side .brand small{color:#969da6!important}
+html body .side .nav-label{color:#777f88!important}
+html body .side .nav{color:#b9bec5!important;border-radius:9px!important}
+html body .side .nav:hover,html body .side .nav.active{background:#25292e!important;border-color:#565d66!important;color:#fff!important}
+html body .side .nav.active b{color:#ed4058!important}
+html body .side .side-bottom{border-color:#34383e!important}
+html body .main{min-width:0!important;padding:0 clamp(16px,2.8vw,38px) 60px!important;background:#090a0c!important}
+html body .bnx-reference-stage{display:block!important;width:100%!important;max-width:none!important;margin:0!important}
+html body .bnx-desktop-frame{display:block!important;width:100%!important;max-width:none!important;min-height:100vh!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+html body .bnx-reference-header{min-height:72px!important;margin:0 0 28px!important;padding:12px 0!important;border-bottom:1px solid #34383e!important;background:transparent!important}
+html body .bnx-reference-header .bnx-reference-nav{display:none!important}
+html body .bnx-reference-header .workspace-topbar-right{margin-left:auto!important}
+html body #page-overview.bnx-dashboard{display:block!important;width:100%!important;max-width:1440px!important;margin:0 auto!important;padding:0 0 40px!important;min-height:0!important}
+.bnx-dashboard-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin:8px 0 24px}
+.bnx-dashboard-kicker{font-size:10px;letter-spacing:2px;font-weight:800;color:#d71936}
+.bnx-dashboard-heading h1{font-size:clamp(26px,3vw,38px)!important;letter-spacing:-1px!important;line-height:1.15!important;color:#f0f1f2!important;margin:7px 0!important}
+.bnx-dashboard-heading p{margin:0;color:#9da4ad;font-size:13px}
+.bnx-dashboard-status{white-space:nowrap;border:1px solid #555b62;border-radius:30px;padding:7px 11px;color:#c8cdd3;font-size:11px}
+.bnx-dashboard-status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#d71936;margin-right:7px}
+.bnx-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:30px}
+.bnx-kpi{min-height:112px;padding:17px 18px;border:1px solid #363b41;border-radius:12px;background:linear-gradient(145deg,#191c20,#111316);display:flex;flex-direction:column;gap:7px}
+.bnx-kpi span{font-size:12px;color:#aeb4bc}.bnx-kpi strong{font-size:27px;line-height:1;color:#e0e3e7;font-weight:700}.bnx-kpi small{font-size:10px;color:#777f88}
+.bnx-dashboard-section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:15px;margin:0 0 14px}
+.bnx-dashboard-section-head h2,.bnx-lower-head h2{font-size:18px;color:#e7e9ec;margin:0 0 4px}
+.bnx-dashboard-section-head p{font-size:12px;color:#9299a2;margin:0}
+.bnx-dashboard-section-head>span,.bnx-lower-head>span{font-size:9px;letter-spacing:1.4px;color:#aeb4bc;border:1px solid #42474e;border-radius:30px;padding:6px 9px}
+.bnx-module-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.bnx-module-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:126px;text-align:left;padding:16px;border-radius:12px;border:1px solid #383d43;background:linear-gradient(145deg,#191c20,#111316);color:#e5e7ea;cursor:pointer;transition:border-color .18s,transform .18s}
+.bnx-module-card:hover{border-color:#a5abb3;transform:translateY(-2px)}
+.bnx-module-icon{width:29px;height:29px;display:grid;place-items:center;border:1px solid #4a5058;border-radius:8px;color:#d9dde2;font-size:18px}
+.bnx-module-card strong{font-size:13px;font-weight:650}.bnx-module-card small{font-size:10px;color:#969da6}.bnx-module-card>i{position:absolute;right:14px;top:16px;font-style:normal;color:#d71936;font-size:15px}
+.bnx-dashboard-lower{display:grid;grid-template-columns:1.5fr 1fr;gap:13px;margin-top:20px}
+.bnx-lower-panel{min-height:148px;padding:17px;border:1px solid #363b41;border-radius:12px;background:#141619}
+.bnx-lower-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.bnx-lower-head h2{font-size:15px}
+.bnx-ai-state{color:#d8dde3!important;border-color:#59616a!important}
+.bnx-empty-state{display:flex;align-items:center;gap:13px;margin-top:22px;color:#aeb4bc}.bnx-empty-state>span{width:34px;height:34px;border-radius:9px;background:#22262b;display:grid;place-items:center;color:#d71936;font-size:19px}
+.bnx-empty-state strong{display:block;font-size:12px;color:#d9dde2}.bnx-empty-state small{display:block;font-size:10px;color:#8f969f;margin-top:4px}
+.bnx-remsy-copy{font-size:12px;color:#9ba2ab;line-height:1.6;margin:20px 0 13px}.bnx-remsy-link{display:inline-flex;gap:14px;align-items:center;color:#e2e5e9;text-decoration:none;font-size:12px}.bnx-remsy-link span{color:#e11d48}
+.bnx-mobile-bottom-nav{display:none}
+@media(max-width:900px){
+ html body .app{display:block!important}
+ html body .side{display:none!important}
+ html body .main{padding:0 14px 96px!important}
+ html body .bnx-desktop-frame{min-height:100vh!important}
+ html body .bnx-reference-header{min-height:60px!important;margin-bottom:20px!important;padding:10px 0!important}
+ html body .bnx-reference-header .workspace-topbar-right{gap:5px!important}
+ html body .bnx-reference-header .topbar-action{min-height:34px!important;padding:0 8px!important;font-size:10px!important}
+ html body .bnx-reference-header .theme-toggle{min-width:36px!important;width:36px!important}
+ html body .bnx-reference-header .theme-toggle-label{display:none!important}
+ html body .bnx-reference-header .workspace-home-back span{display:none!important}
+ html body .bnx-reference-header .workspace-home-back{width:36px!important;min-width:36px!important}
+ html body #page-overview.bnx-dashboard{padding-bottom:22px!important}
+ .bnx-dashboard-heading{align-items:flex-start;flex-direction:column;margin:5px 0 18px}
+ .bnx-dashboard-heading h1{font-size:27px!important}
+ .bnx-dashboard-status{font-size:10px}
+ .bnx-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:22px}
+ .bnx-kpi{min-height:98px;padding:13px}
+ .bnx-kpi strong{font-size:23px}
+ .bnx-dashboard-section-head h2{font-size:16px}
+ .bnx-module-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .bnx-module-card{min-height:112px;padding:12px;gap:6px}
+ .bnx-module-card small{font-size:9px}
+ .bnx-dashboard-lower{grid-template-columns:1fr;gap:10px;margin-top:15px}
+ .bnx-lower-panel{min-height:125px;padding:14px}
+ .bnx-mobile-bottom-nav{position:fixed;z-index:1000;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:flex;justify-content:space-around;gap:4px;padding:8px 5px;background:#15181cF2;border:1px solid #4a5058;border-radius:15px;box-shadow:0 12px 35px #000b;backdrop-filter:blur(18px)}
+ .bnx-mobile-bottom-nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:transparent;color:#aeb4bc;font-size:9px;padding:4px 2px}
+ .bnx-mobile-bottom-nav button span{font-size:17px;line-height:1.1}
+ .bnx-mobile-bottom-nav button.active{color:#fff}.bnx-mobile-bottom-nav button.active span{color:#ed4058}
+}
+@media(max-width:390px){.bnx-dashboard-heading h1{font-size:24px!important}.bnx-module-card{min-height:106px}.bnx-module-card small{font-size:8px}}
+</style>
 </body>
 </html>
