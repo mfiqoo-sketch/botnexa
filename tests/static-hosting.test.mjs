@@ -211,3 +211,66 @@ test("Worker-hosted HTML pages do not reference missing same-origin files", () =
     }
   }
 });
+
+
+test("Workspace business records are explicitly device-local and use guarded browser persistence", () => {
+  for (const path of ["workspace.html", "public/workspace.html"]) {
+    const html = read(path);
+    assert.ok(html.includes('const recordsKey="botnexa-business-records-v1";'));
+    assert.ok(html.includes('localStorage.setItem(recordsKey,JSON.stringify(businessRecords))'));
+    assert.ok(html.includes("Local-first business records."));
+    assert.ok(html.includes("device-only storage until secure account"));
+    assert.ok(html.includes("if(!saveBusinessRecords())"));
+    assert.ok(html.includes('data-export-records'));
+    assert.ok(html.includes('workspaceBackupFile'));
+    for (const type of ["services", "customers", "orders", "inventory", "finance", "projects"]) {
+      assert.ok(html.includes('data-record-form="' + type + '"'), path + " is missing the " + type + " record form.");
+      assert.ok(html.includes('data-record-edit="' + type + '"') || html.includes("data-record-edit"), path + " is missing record editing.");
+    }
+  }
+});
+
+test("Workspace record validation rejects invalid amounts and required business fields before saving", () => {
+  const html = read("workspace.html");
+  const start = html.indexOf('document.querySelectorAll("[data-record-form]")');
+  const end = html.indexOf('document.querySelectorAll("[data-cancel-edit]")', start);
+  assert.ok(start >= 0 && end > start, "Business record form handler was not found.");
+  const handler = html.slice(start, end);
+  for (const check of [
+    'if(!Number.isFinite(value)||value<0)',
+    'if(type==="finance"&&(!data.amount||data.amount<=0))',
+    'if(type==="inventory"&&data.quantity==null)',
+    'if(type==="orders"&&data.amount==null)',
+    'if(type==="services"&&!data.name)',
+    'if(type==="customers"&&!data.name)',
+    'if(type==="orders"&&!data.orderNo)',
+    'if(type==="finance"&&!data.category)',
+    'if(type==="finance"&&!data.date)',
+    'if(type==="projects"&&!data.name)'
+  ]) assert.ok(handler.includes(check), "Missing validation: " + check);
+});
+
+test("AI Studio labels drafts as local and does not claim draft creation is live AI generation", () => {
+  for (const path of ["workspace.html", "public/workspace.html"]) {
+    const html = read(path);
+    assert.ok(html.includes('const cloneStoreKey="botnexa-ai-clones-v1";'));
+    assert.ok(html.includes('localStorage.setItem(cloneStoreKey,JSON.stringify(clones))'));
+    assert.ok(html.includes("AI draft created on this device."));
+    assert.ok(html.includes("Knowledge draft saved on this device."));
+    assert.ok(html.includes("Maximum 30 local drafts reached."));
+    assert.ok(html.includes("Only .txt and .md files are supported in this version."));
+  }
+});
+
+test("File Analysis is a local text inspection tool and enforces file size and type limits", () => {
+  const html = read("workspace.html");
+  const start = html.indexOf('const analysisFile=document.getElementById("analysisFile")');
+  const end = html.indexOf('function renderAnalysisMatches', start);
+  assert.ok(start >= 0 && end > start, "Local file analysis handler was not found.");
+  const handler = html.slice(start, end);
+  assert.ok(handler.includes("file.size>2*1024*1024"));
+  assert.ok(handler.includes('[".txt",".md"]'));
+  assert.ok(handler.includes("await file.text()"));
+  assert.ok(handler.includes("Read locally"));
+  assert.doesNotMatch(handler, /fetch\s*\(|XMLHttpRequest|sendBeacon/);
+});
