@@ -27,14 +27,17 @@ WHERE c.id IS NULL;
 
 Continue only if the query returns **zero rows**. If it returns any rows, stop and investigate; do not apply the tenant-integrity migration yet.
 
-## 4. Apply the remaining two migrations in order
+## 4. Apply the remaining three migrations in order
 
 Run each complete SQL file in the preview database Console. Wait for success before moving to the next file.
 
 1. [business-profile-migration.sql](business-profile-migration.sql)
 2. [tenant-integrity-migration.sql](tenant-integrity-migration.sql)
+3. [site-settings-migration.sql](site-settings-migration.sql)
 
-These add business-specific profile data and three tenant-isolation triggers.
+These add business-specific profile data, three tenant-isolation triggers, and the `site_settings` table used by the Worker’s global settings routes.
+
+Do not apply `account-foundation-migration.sql`, `business-operations-migration.sql`, or `ai-studio-migration.sql` as part of this preview baseline. Those cloud features have separate account-ownership and release prerequisites; workspace records remain local-first until their complete authenticated APIs are released.
 
 ## 5. Verify the preview schema
 
@@ -48,7 +51,7 @@ WHERE type IN ('table', 'trigger')
 ORDER BY type, name;
 ```
 
-Confirm that the core tables and three tenant-integrity triggers are listed.
+Confirm that the core tables, `business_profiles`, `site_settings`, and three tenant-integrity triggers are listed.
 
 ## Safety exclusions
 
