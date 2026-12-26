@@ -2978,5 +2978,41 @@ html body .bnx-reference-header .workspace-topbar-right>*{flex:0 1 auto!importan
 }
 </style>
 
+
+<style id="bnx-desktop-width-containment">
+/* Keep every dashboard section inside the available main-column width. */
+html body .app>.main{box-sizing:border-box!important;min-width:0!important;width:100%!important;max-width:100%!important}
+html body .bnx-reference-stage,
+html body .bnx-desktop-frame,
+html body #page-overview.bnx-dashboard{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important}
+html body .bnx-dashboard-heading,
+html body .bnx-kpi-grid,
+html body .bnx-dashboard-section-head,
+html body .bnx-module-grid,
+html body .bnx-dashboard-lower{box-sizing:border-box!important;width:100%!important;min-width:0!important;max-width:100%!important}
+html body .bnx-kpi-grid,
+html body .bnx-module-grid,
+html body .bnx-dashboard-lower{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body .bnx-kpi,
+html body .bnx-module-card,
+html body .bnx-lower-panel{min-width:0!important;max-width:100%!important}
+html body .bnx-reference-header{box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;display:flex!important;flex-wrap:wrap!important;justify-content:space-between!important;gap:10px!important}
+html body .bnx-reference-header .workspace-topbar-right{box-sizing:border-box!important;display:flex!important;flex:0 1 auto!important;min-width:0!important;width:auto!important;max-width:100%!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:7px!important}
+html body .bnx-reference-header .workspace-topbar-right>*{flex:0 1 auto!important;min-width:0!important;white-space:nowrap!important}
+@media(min-width:901px){
+ html body .app>.main{padding-right:clamp(18px,3vw,42px)!important}
+ html body .bnx-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html body .bnx-module-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ html body .bnx-dashboard-lower{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)!important}
+}
+@media(max-width:900px){
+ html body .app>.main{padding-right:14px!important;padding-left:14px!important}
+ html body .bnx-kpi-grid,
+ html body .bnx-module-grid,
+ html body .bnx-dashboard-lower{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ html body .bnx-dashboard-lower{grid-template-columns:1fr!important}
+}
+</style>
+
 </body>
 </html>
