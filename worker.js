@@ -638,7 +638,7 @@ function dashboard() {
       }
       exportInboxButton.disabled=!inboxItems.length||exportingInbox;renderConversationList();
       inboxStatus.textContent="Conversation and its messages deleted.";
-    }catch(error){inboxStatus.textContent=error.message||"Could not delete conversation.";deleteConversationButton.disabled=false;}
+    }catch(error){if(businessId===selectedBusiness){inboxStatus.textContent=error.message||"Could not delete conversation.";if(selectedConversationId===id)deleteConversationButton.disabled=false;}}
   });
   function snapshot(){return JSON.stringify(fields.map(key=>document.getElementById(key).value.trim()));}
   async function downloadAllProfileBackups(){
