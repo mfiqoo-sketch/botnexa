@@ -44,9 +44,11 @@ test("account login validates method, content type and bounded JSON before datab
 
 test("account login fails closed when D1 or the dedicated rate-limit secret is missing", async () => {
   const body = JSON.stringify({ email: "owner@example.com", password: "A-long-valid-password-123!" });
-  const response = await request("/account/login", "POST", {
-    Origin: base, "Content-Type": "application/json"
-  }, { BOTNEXA_DB: emptyAccountDb, ACCOUNT_RATE_LIMIT_SECRET: "" });
+  const response = await worker.fetch(new Request(base + "/account/login", {
+    method: "POST",
+    headers: { Origin: base, "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "owner@example.com", password: "A-long-valid-password-123!" })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: emptyAccountDb, ACCOUNT_RATE_LIMIT_SECRET: "" });
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("Set-Cookie"), null);
   assert.deepEqual(await response.json(), {
