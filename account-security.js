@@ -741,7 +741,7 @@ export async function issueEmailVerificationToken(emailValue, db, now = Date.now
   } catch {
     return null;
   }
-  const inserted = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
+  const inserted = results?.[0]?.meta?.changes ?? results?.[0]?.changes ?? 0;
   if (inserted !== 1) return null;
 
   return { userId: user.id, token, expiresAt };
