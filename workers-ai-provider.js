@@ -17,92 +17,110 @@ export function normalizeWorkersAiStream(source) {
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
   const reader = source.getReader();
-  return new ReadableStream({
-    async start(controller) {
-      let buffer = "";
-      let providerStreamComplete = false;
-      const emit = (text) => {
-        if (text) controller.enqueue(encoder.encode("data: " + JSON.stringify({
-          choices: [{ delta: { content: text } }]
-        }) + "\n\n"));
-      };
-      const processLine = (line) => {
-        const trimmed = line.endsWith("\r") ? line.slice(0, -1) : line;
-        if (!trimmed.startsWith("data:")) return;
-        const payload = trimmed.slice(5).trim();
-        if (!payload) return;
-        if (payload === "[DONE]") {
-          providerStreamComplete = true;
-          return;
-        }
-        let packet;
-        try { packet = JSON.parse(payload); }
-        catch { throw new Error("Workers AI stream returned malformed event data."); }
-        if (!packet || typeof packet !== "object" || Array.isArray(packet)) {
-          throw new Error("Workers AI stream returned an unsupported event shape.");
-        }
-        if (packet.error) throw new Error("Workers AI stream reported an error.");
-        if (Object.prototype.hasOwnProperty.call(packet, "response")) {
-          if (typeof packet.response !== "string") {
-            throw new Error("Workers AI stream returned an invalid native response field.");
-          }
-          emit(packet.response);
-          return;
-        }
-        if (Array.isArray(packet.choices)) {
-          for (const choice of packet.choices) {
-            if (!choice || typeof choice !== "object" || Array.isArray(choice)) {
-              throw new Error("Workers AI stream returned an invalid choice.");
-            }
-            if (choice.delta === undefined) continue;
-            if (!choice.delta || typeof choice.delta !== "object" || Array.isArray(choice.delta)) {
-              throw new Error("Workers AI stream returned an invalid delta.");
-            }
-            if (choice.delta.content !== undefined) {
-              if (typeof choice.delta.content !== "string") {
-                throw new Error("Workers AI stream returned invalid delta content.");
-              }
-              emit(choice.delta.content);
-            }
-          }
-          return;
-        }
-        if (packet.usage && typeof packet.usage === "object" && !Array.isArray(packet.usage)) return;
-        throw new Error("Workers AI stream returned an unsupported event shape.");
-      };
-      try {
-        while (true) {
-          const part = await reader.read();
-          if (part.done) break;
-          buffer += decoder.decode(part.value, { stream: true });
-          let newline;
-          while ((newline = buffer.indexOf("\n")) !== -1) {
-            const line = buffer.slice(0, newline);
-            buffer = buffer.slice(newline + 1);
-            processLine(line);
-          }
-        }
-        buffer += decoder.decode();
-        if (buffer.trim()) processLine(buffer);
-        if (!providerStreamComplete) {
-          throw new Error("Workers AI stream ended before its completion marker.");
-        }
-        controller.enqueue(encoder.encode("data: [DONE]\n\n"));
-        controller.close();
-      } catch (error) {
-        // Stop upstream generation on parser/provider failure; do not leave a
-        // billable or resource-consuming stream running after the client errors.
-        // Do not await cancellation: some underlying streams keep cancel()
-        // pending while a read is active. Signal cancellation and fail the
-        // client-facing stream immediately.
-        try { void reader.cancel(error).catch(() => {}); } catch {}
-        controller.error(error);
-      } finally {
-        try { reader.releaseLock(); } catch {}
+  let downstreamCancelled = false;
+
+  const cancelUpstream = (reason) => {
+    try {
+      return reader.cancel(reason).catch(() => {});
+    } catch {
+      return Promise.resolve();
+    }
+  };
+
+  const pump = async (controller) => {
+    let buffer = "";
+    let providerStreamComplete = false;
+    const emit = (text) => {
+      if (text) controller.enqueue(encoder.encode("data: " + JSON.stringify({
+        choices: [{ delta: { content: text } }]
+      }) + "\n\n"));
+    };
+    const processLine = (line) => {
+      const trimmed = line.endsWith("\r") ? line.slice(0, -1) : line;
+      if (!trimmed.startsWith("data:")) return;
+      const payload = trimmed.slice(5).trim();
+      if (!payload) return;
+      if (payload === "[DONE]") {
+        providerStreamComplete = true;
+        return;
       }
+      let packet;
+      try { packet = JSON.parse(payload); }
+      catch { throw new Error("Workers AI stream returned malformed event data."); }
+      if (!packet || typeof packet !== "object" || Array.isArray(packet)) {
+        throw new Error("Workers AI stream returned an unsupported event shape.");
+      }
+      if (packet.error) throw new Error("Workers AI stream reported an error.");
+      if (Object.prototype.hasOwnProperty.call(packet, "response")) {
+        if (typeof packet.response !== "string") {
+          throw new Error("Workers AI stream returned an invalid native response field.");
+        }
+        emit(packet.response);
+        return;
+      }
+      if (Array.isArray(packet.choices)) {
+        for (const choice of packet.choices) {
+          if (!choice || typeof choice !== "object" || Array.isArray(choice)) {
+            throw new Error("Workers AI stream returned an invalid choice.");
+          }
+          if (choice.delta === undefined) continue;
+          if (!choice.delta || typeof choice.delta !== "object" || Array.isArray(choice.delta)) {
+            throw new Error("Workers AI stream returned an invalid delta.");
+          }
+          if (choice.delta.content !== undefined) {
+            if (typeof choice.delta.content !== "string") {
+              throw new Error("Workers AI stream returned invalid delta content.");
+            }
+            emit(choice.delta.content);
+          }
+        }
+        return;
+      }
+      if (packet.usage && typeof packet.usage === "object" && !Array.isArray(packet.usage)) return;
+      throw new Error("Workers AI stream returned an unsupported event shape.");
+    };
+
+    try {
+      while (!downstreamCancelled) {
+        const part = await reader.read();
+        if (downstreamCancelled || part.done) break;
+        buffer += decoder.decode(part.value, { stream: true });
+        let newline;
+        while ((newline = buffer.indexOf("\n")) !== -1) {
+          const line = buffer.slice(0, newline);
+          buffer = buffer.slice(newline + 1);
+          processLine(line);
+        }
+      }
+      if (downstreamCancelled) return;
+      buffer += decoder.decode();
+      if (buffer.trim()) processLine(buffer);
+      if (!providerStreamComplete) {
+        throw new Error("Workers AI stream ended before its completion marker.");
+      }
+      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+      controller.close();
+    } catch (error) {
+      // Fail the client stream immediately, but signal upstream cancellation
+      // without waiting for a provider pull that may never settle.
+      void cancelUpstream(error);
+      if (!downstreamCancelled) {
+        try { controller.error(error); } catch {}
+      }
+    } finally {
+      try { reader.releaseLock(); } catch {}
+    }
+  };
+
+  return new ReadableStream({
+    // Do not return the pump promise from start(). Keeping it detached allows
+    // downstream cancel() to run while the pump is waiting on upstream read().
+    start(controller) {
+      void pump(controller);
     },
     async cancel(reason) {
-      try { await reader.cancel(reason); } catch {}
+      downstreamCancelled = true;
+      await cancelUpstream(reason);
     }
   });
 }
