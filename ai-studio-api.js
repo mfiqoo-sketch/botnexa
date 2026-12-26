@@ -106,6 +106,12 @@ export async function handleAiStudioRequest(request, db, businessId, cloneId = n
     );
     if (!membership) return reply({ error: "Business access denied." }, 403);
 
+    // A valid membership does not grant access while its business is inactive.
+    const activeBusiness = await db.prepare(
+      "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+    ).bind(businessId).first();
+    if (!activeBusiness) return reply({ error: "Business not found or inactive." }, 404);
+
     if (method !== "GET") {
       const origin = request.headers.get("Origin");
       let sameOrigin = false;
