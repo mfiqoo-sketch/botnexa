@@ -297,3 +297,13 @@ test("Admin business preview links use the active Worker origin instead of a har
   assert.ok(worker.includes('const url=location.origin+"/?businessId="+encodeURIComponent(businessId);'));
   assert.ok(!worker.includes('const url="https://mfiqoo-sketch.github.io/botnexa/?businessId="'));
 });
+
+test("Remsy remains the sole assistant identity across customer-facing and Worker chat surfaces", () => {
+  for (const path of [
+    "welcome.html", "workspace.html", "public/welcome.html", "public/workspace.html", "worker.js"
+  ]) {
+    const source = read(path);
+    assert.match(source, /\\bRemsy\\b/, path + " is missing the Remsy assistant identity.");
+    assert.doesNotMatch(source, /\\b(?:Emmy|Ramsey|Sophia)\\b/i, path + " contains a legacy assistant identity.");
+  }
+});
