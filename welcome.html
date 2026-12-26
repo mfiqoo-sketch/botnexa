@@ -2217,6 +2217,10 @@ html body button#launcher .launcher-ai-mark{
 }
 html body button#launcher .launcher-ai-mark svg{width:34px!important;height:34px!important;filter:drop-shadow(0 0 7px #d5dce655)!important}
 html body button#launcher .launcher-ring{display:none!important}
+/* Keep the open chat controls reachable: the launcher must not cover the composer. */
+html body button#launcher[aria-expanded="true"]{pointer-events:none!important}
+html body .window-head #directAssistantClose{display:grid!important;visibility:visible!important;pointer-events:auto!important}
+
 html body .site > header.top .brand-icon{background:linear-gradient(145deg,#252b33,#11161c)!important;border-color:#aeb9c544!important;box-shadow:0 8px 24px #0007,0 0 18px #cbd2dc18!important}
 @keyframes remsySilverPulse{0%,100%{filter:drop-shadow(0 0 3px #cbd2dc35);transform:scale(1)}50%{filter:drop-shadow(0 0 10px #cbd2dc88);transform:scale(1.035)}}
 @media(max-width:520px){html body button#launcher{right:14px!important;bottom:14px!important;width:46px!important;height:46px!important}}
