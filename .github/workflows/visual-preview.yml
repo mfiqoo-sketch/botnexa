@@ -226,6 +226,7 @@ jobs:
             mimeType: "application/json",
             buffer: Buffer.from(JSON.stringify(restorePayload))
           });
+          await dashboardDesktop.waitForFunction(() => document.getElementById("workspaceBackupStatus")?.textContent.includes("Backup restored:"), null, { timeout: 10000 });
           const restoreStatus = await dashboardDesktop.locator("#workspaceBackupStatus").innerText();
           const importedState = await dashboardDesktop.evaluate(() => ({
             records: JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").customers || [],
@@ -239,6 +240,7 @@ jobs:
             mimeType: "application/json",
             buffer: Buffer.from(JSON.stringify(restorePayload))
           });
+          await dashboardDesktop.waitForFunction(() => document.getElementById("workspaceBackupStatus")?.textContent.includes("Backup restored:"), null, { timeout: 10000 });
           const duplicateState = await dashboardDesktop.evaluate(() =>
             (JSON.parse(localStorage.getItem("botnexa-business-records-v1") || "{}").customers || []).length
           );
