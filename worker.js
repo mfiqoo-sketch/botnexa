@@ -832,7 +832,7 @@ async function adminProfile(request, env, method) {
       return json({ business, profile: profile || null });
     } catch (error) {
       console.error("Admin business profile load failed:", error?.message || "DatabaseError");
-      return json({ error: "Business profile could not be loaded. Please try again." }, 503);
+      return json({ error: "The profile could not be processed. Please try again." }, 503);
     }
   }
   if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
