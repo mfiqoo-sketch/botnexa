@@ -570,12 +570,14 @@ function dashboard() {
     }catch(error){if(requestId===inboxRequest)inboxStatus.textContent=error.message||"Could not load conversations.";}
   }
   async function loadConversation(id){
+    const requestId=++inboxRequest,selectedBusiness=businessId;
     selectedConversationId=String(id||"");deleteConversationButton.disabled=!selectedConversationId;
     inboxStatus.textContent="Loading conversation…";conversationMessages.replaceChildren();
     try{
-      const url="/admin/api/conversations?businessId="+encodeURIComponent(businessId)+"&conversationId="+encodeURIComponent(id);
+      const url="/admin/api/conversations?businessId="+encodeURIComponent(selectedBusiness)+"&conversationId="+encodeURIComponent(id);
       const response=await fetch(url,{headers:{"Accept":"application/json"}});
-      const data=await readJson(response);if(!response.ok)throw Error(data.error||"Could not load conversation.");
+      const data=await readJson(response);if(requestId!==inboxRequest||businessId!==selectedBusiness)return;
+      if(!response.ok)throw Error(data.error||"Could not load conversation.");
       document.getElementById("conversationHeading").textContent="Conversation · "+safeDate(data.conversation?.created_at);
       for(const message of (Array.isArray(data.messages)?data.messages:[])){
         const card=document.createElement("div");card.className="panel";
@@ -584,7 +586,7 @@ function dashboard() {
         card.append(heading,body);conversationMessages.append(card);
       }
       conversationList.hidden=true;conversationDetail.hidden=false;inboxStatus.textContent="Conversation loaded.";
-    }catch(error){inboxStatus.textContent=error.message||"Could not load conversation.";}
+    }catch(error){if(requestId===inboxRequest&&businessId===selectedBusiness)inboxStatus.textContent=error.message||"Could not load conversation.";}
   }
   inboxSearch.addEventListener("input",renderConversationList);
   document.getElementById("refreshInbox").addEventListener("click",loadConversations);
@@ -729,6 +731,7 @@ function dashboard() {
   window.addEventListener("beforeunload",event=>{if(!hasUnsavedChanges())return;event.preventDefault();event.returnValue="";});
   async function readJson(response){const raw=await response.text();try{return raw?JSON.parse(raw):{};}catch(e){throw Error("The server returned an unexpected response. Please refresh and try again.");}}
   async function loadProfile(id){
+    ++inboxRequest;selectedConversationId="";deleteConversationButton.disabled=true;conversationMessages.replaceChildren();conversationDetail.hidden=true;conversationList.hidden=false;
     setProfileEnabled(false);profileReady=false;businessId=id||"";setLink();statusEl.textContent="Loading selected business…";
     if(!businessId){clearFields();syncBusinessStatus();statusEl.textContent="Create your first business profile to get started.";profileReady=true;setProfileEnabled(true);return;}
     try{
