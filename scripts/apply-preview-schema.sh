@@ -6,6 +6,7 @@ set -euo pipefail
 
 readonly DATABASE="botnexa-preview-db"
 readonly ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+readonly WRANGLER_CONFIG="${ROOT_DIR}/wrangler.preview.jsonc"
 
 if ! command -v npx >/dev/null 2>&1; then
   echo "Error: Node.js/npm (npx) is required." >&2
@@ -21,14 +22,14 @@ if [[ "${confirmation}" != "PREVIEW" ]]; then
 fi
 
 echo "Applying schema.sql to ${DATABASE}..."
-npx wrangler d1 execute "${DATABASE}" --remote --file="${ROOT_DIR}/schema.sql"
+npx wrangler d1 execute "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --file="${ROOT_DIR}/schema.sql"
 
 echo
 echo "Checking for messages linked to another business."
 echo "The script will continue only when the machine-readable result confirms zero orphan rows."
 orphan_output="$(mktemp)"
 trap 'rm -f "${orphan_output}"' EXIT
-npx wrangler d1 execute "${DATABASE}" --remote --json --command="
+npx wrangler d1 execute "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --json --command="
 SELECT COUNT(*) AS orphan_count
 FROM messages m
 LEFT JOIN conversations c
@@ -81,11 +82,11 @@ for migration in \
   "site-settings-migration.sql"
 do
   echo "Applying ${migration} to ${DATABASE}..."
-  npx wrangler d1 execute "${DATABASE}" --remote --file="${ROOT_DIR}/${migration}"
+  npx wrangler d1 execute "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --file="${ROOT_DIR}/${migration}"
 done
 
 echo "Verifying required preview tables and tenant-integrity triggers..."
-verification_output="$(npx wrangler d1 execute "${DATABASE}" --remote --command="
+verification_output="$(npx wrangler d1 execute "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --command="
 SELECT CASE
   WHEN (
     SELECT COUNT(*) FROM sqlite_master
