@@ -326,7 +326,9 @@ test("Hosted and public workspace HTML load the final contrast guard after legac
     const html = read(path);
     assert.match(html, /id="bnx-final-workspace-contrast-guard"/);
     assert.match(html, /id="bnx-final-blue-neutralization"/);
-    assert.ok(html.indexOf('id="bnx-neutral-silver-final-override"') > html.lastIndexOf("<style"));
+    assert.ok(html.indexOf('id="bnx-remsy-arrow-contrast-fix"') > html.lastIndexOf("<style"));
+    assert.ok(html.indexOf('id="bnx-neutral-silver-final-override"') < html.indexOf('id="bnx-remsy-arrow-contrast-fix"'));
+    assert.match(html, /\.bnx-module-card > i[\s\S]*?color:#d91e46!important/);
     assert.match(html, /color:#d7dde5!important/);
     assert.match(html, /background:#d91e46!important/);
   }
