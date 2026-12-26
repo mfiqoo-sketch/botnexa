@@ -622,7 +622,7 @@ function dashboard() {
     finally{exportingInbox=false;exportInboxButton.disabled=!businessId||!inboxItems.length;}
   }
   exportInboxButton.addEventListener("click",exportConversations);
-  document.getElementById("backToConversations").addEventListener("click",()=>{conversationDetail.hidden=true;conversationList.hidden=false;selectedConversationId="";deleteConversationButton.disabled=true;});
+  document.getElementById("backToConversations").addEventListener("click",()=>{++inboxRequest;conversationDetail.hidden=true;conversationList.hidden=false;selectedConversationId="";deleteConversationButton.disabled=true;});
   deleteConversationButton.addEventListener("click",async()=>{
     const id=selectedConversationId,selectedBusiness=businessId;
     if(!id||!selectedBusiness||deleteConversationButton.disabled)return;
