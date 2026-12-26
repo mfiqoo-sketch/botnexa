@@ -2888,5 +2888,18 @@ html body .bnx-mobile-bottom-nav{display:none!important}
  html body .bnx-mobile-bottom-nav{display:flex!important}
 }
 </style>
+
+<style id="bnx-desktop-sidebar-position-fix">
+@media(min-width:901px){
+ html body .app{display:block!important;min-height:100vh!important}
+ html body .side{position:fixed!important;left:0!important;top:0!important;bottom:0!important;width:248px!important;height:100vh!important;min-height:100vh!important;z-index:30!important;overflow-y:auto!important}
+ html body .main{display:block!important;margin-left:248px!important;width:calc(100% - 248px)!important;min-width:0!important;padding:0 clamp(18px,2.8vw,40px) 60px!important}
+ html body .bnx-reference-header{position:relative!important}
+}
+@media(max-width:900px){
+ html body .side{display:none!important}
+ html body .main{margin-left:0!important;width:100%!important;padding:0 14px 96px!important}
+}
+</style>
 </body>
 </html>
