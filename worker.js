@@ -633,7 +633,9 @@ function dashboard() {
       const data=await readJson(response);if(!response.ok)throw Error(data.error||"Could not delete conversation.");
       if(businessId!==selectedBusiness){inboxStatus.textContent="Conversation deleted. The selected business has changed; refresh its inbox.";return;}
       inboxItems=inboxItems.filter(item=>String(item.id)!==id);
-      selectedConversationId="";conversationMessages.replaceChildren();conversationDetail.hidden=true;conversationList.hidden=false;
+      if(selectedConversationId===id){
+        selectedConversationId="";deleteConversationButton.disabled=true;conversationMessages.replaceChildren();conversationDetail.hidden=true;conversationList.hidden=false;
+      }
       exportInboxButton.disabled=!inboxItems.length||exportingInbox;renderConversationList();
       inboxStatus.textContent="Conversation and its messages deleted.";
     }catch(error){inboxStatus.textContent=error.message||"Could not delete conversation.";deleteConversationButton.disabled=false;}
