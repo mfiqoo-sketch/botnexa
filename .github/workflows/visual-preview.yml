@@ -87,6 +87,30 @@ jobs:
           await mobile.goto("http://127.0.0.1:4173/welcome.html", { waitUntil: "networkidle", timeout: 60000 });
           await mobile.waitForTimeout(1600);
           await mobile.screenshot({ path: "visual-preview/mobile.png", fullPage: true });
+
+          const dashboardDesktop = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
+          dashboardDesktop.on("pageerror", error => errors.push("dashboard desktop: " + error.message));
+          await dashboardDesktop.goto("http://127.0.0.1:4173/workspace.html", { waitUntil: "networkidle", timeout: 60000 });
+          await dashboardDesktop.waitForTimeout(500);
+          await dashboardDesktop.screenshot({ path: "visual-preview/dashboard-desktop.png", fullPage: true });
+          const dashboardDesktopInfo = await dashboardDesktop.evaluate(() => ({
+            title: document.title,
+            overviewActive: document.querySelector("#page-overview")?.classList.contains("active") || false,
+            visibleNavigation: [...document.querySelectorAll(".nav")].filter(el => getComputedStyle(el).display !== "none").length,
+            horizontalOverflow: document.documentElement.scrollWidth > innerWidth
+          }));
+
+          const dashboardMobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+          dashboardMobile.on("pageerror", error => errors.push("dashboard mobile: " + error.message));
+          await dashboardMobile.goto("http://127.0.0.1:4173/workspace.html", { waitUntil: "networkidle", timeout: 60000 });
+          await dashboardMobile.waitForTimeout(500);
+          await dashboardMobile.screenshot({ path: "visual-preview/dashboard-mobile.png", fullPage: true });
+          const dashboardMobileInfo = await dashboardMobile.evaluate(() => ({
+            overviewActive: document.querySelector("#page-overview")?.classList.contains("active") || false,
+            viewportWidth: innerWidth,
+            documentWidth: document.documentElement.scrollWidth,
+            horizontalOverflow: document.documentElement.scrollWidth > innerWidth
+          }));
           const mobileInfo = await mobile.evaluate(() => {
             const visible = el => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden";
             const apps = [...document.querySelectorAll(".reference-app")].filter(visible);
@@ -102,7 +126,7 @@ jobs:
             };
           });
           await browser.close();
-          const report = { desktop: desktopInfo, mobile: mobileInfo, privacyPassed, pageErrors: errors };
+          const report = { desktop: desktopInfo, mobile: mobileInfo, dashboardDesktop: dashboardDesktopInfo, dashboardMobile: dashboardMobileInfo, privacyPassed, pageErrors: errors };
           await import("node:fs/promises").then(fs => fs.writeFile("visual-preview/report.json", JSON.stringify(report, null, 2)));
           console.log(JSON.stringify(report, null, 2));
           const expectedDesktop = ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "file-analysis"].sort();
@@ -121,6 +145,8 @@ jobs:
           if (mobileInfo.horizontalOverflow) throw new Error("Mobile layout has horizontal overflow.");
           if (mobileInfo.heroHeight < 100 || mobileInfo.heroHeight > 420) throw new Error("Mobile reference hero height is outside the expected responsive range.");
           if (!mobileInfo.brandLoaded) throw new Error("Mobile BOTNEXA emblem did not load.");
+          if (!dashboardDesktopInfo.overviewActive || !dashboardMobileInfo.overviewActive) throw new Error("Workspace dashboard did not open on its overview panel.");
+          if (dashboardDesktopInfo.horizontalOverflow || dashboardMobileInfo.horizontalOverflow) throw new Error("Workspace dashboard has horizontal overflow.");
           if (errors.length) throw new Error("Browser runtime errors were detected.");
           NODE
 
