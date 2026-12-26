@@ -274,3 +274,19 @@ test("File Analysis is a local text inspection tool and enforces file size and t
   assert.ok(handler.includes("Read locally"));
   assert.doesNotMatch(handler, /fetch\s*\(|XMLHttpRequest|sendBeacon/);
 });
+
+
+test("Dashboard KPI cards are wired to the local business-record counters and net balance", () => {
+  for (const path of ["workspace.html", "public/workspace.html"]) {
+    const html = read(path);
+    for (const id of ["dashboardCustomerCount", "dashboardOrderCount", "dashboardNetFinance", "dashboardStockCount"]) {
+      assert.ok(html.includes('id="' + id + '"'), path + " is missing KPI target " + id);
+    }
+    assert.ok(html.includes("<span>Open orders</span>"));
+    assert.ok(html.includes("<span>Net balance</span>"));
+    assert.ok(html.includes('setText("dashboardCustomerCount",businessRecords.customers.length.toLocaleString())'));
+    assert.ok(html.includes('setText("dashboardOrderCount",businessRecords.orders.filter(x=>!["completed","cancelled"].includes(x.status)).length.toLocaleString())'));
+    assert.ok(html.includes('setText("dashboardStockCount",businessRecords.inventory.length.toLocaleString())'));
+    assert.ok(html.includes('setText("dashboardNetFinance",money(income-expenses))'));
+  }
+});
