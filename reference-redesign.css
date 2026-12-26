@@ -156,19 +156,19 @@ body.assistant-direct .window.open #sendBtn{
   touch-action:manipulation!important;-webkit-tap-highlight-color:transparent;
 }
 body.assistant-direct .window.open #sendBtn:disabled{pointer-events:none!important}
-.window{background:#101216!important;border-color:#78818b!important;box-shadow:0 28px 85px #000d!important}
-.window-head{background:#171b20!important;border-bottom-color:#aab5c333!important}
-.chat-body{background:#101318!important}
-.welcome{background:#1b1f24!important;border-color:#9ba8b833!important;color:#f1f3f6!important}
-.message.bot{background:#20252b!important;border-color:#8995a344!important;color:#f0f2f5!important}
-.message.user{background:#d6dbe1!important;border-color:#f4f6f8!important;color:#10151b!important}
-.composer-wrap{background:#11151a!important;border-top-color:#aab5c32b!important}
-.composer{background:#1b2026!important;border-color:#8995a366!important}
+.window{background:#101010!important;border-color:#77797c!important;box-shadow:0 28px 85px #000d!important}
+.window-head{background:#171717!important;border-bottom-color:#a8a8a833!important}
+.chat-body{background:#101010!important}
+.welcome{background:#1c1c1c!important;border-color:#a0a0a033!important;color:#f1f3f6!important}
+.message.bot{background:#202020!important;border-color:#99999944!important;color:#f0f2f5!important}
+.message.user{background:#d6d6d6!important;border-color:#f4f4f4!important;color:#151515!important}
+.composer-wrap{background:#111111!important;border-top-color:#aaaaaa2b!important}
+.composer{background:#1b1b1b!important;border-color:#99999966!important}
 textarea{color:#f4f6f8!important}
-textarea::placeholder{color:#9ca7b4!important}
-.tool{color:#d6dde5!important}
-.send{background:#d6dbe1!important;color:#10151b!important}
-.close,.new-chat{border-color:#9ba8b844!important;background:#ffffff0a!important;color:#e8edf2!important}
+textarea::placeholder{color:#a1a1a1!important}
+.tool{color:#d6d6d6!important}
+.send{background:#d6d6d6!important;color:#151515!important}
+.close,.new-chat{border-color:#aaaaaa44!important;background:#ffffff0a!important;color:#eeeeee!important}
 
 /* Entrance and focus states */
 @media(prefers-reduced-motion:no-preference){
