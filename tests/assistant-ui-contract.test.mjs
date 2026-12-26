@@ -305,3 +305,18 @@ test("assistant chat stream rejects malformed and unsupported event packets", ()
   assert.match(html, /catch\(e\)\{throw new Error\("The assistant stream returned malformed data\. Please try again\."\);\}/);
   assert.match(html, /else throw new Error\("The assistant stream returned an unsupported event\."\);/);
 });
+
+
+test("Workspace and privacy pages use the exact Remsy assistant casing", () => {
+  const workspace = fs.readFileSync("workspace.html", "utf8");
+  const privacy = fs.readFileSync("privacy.html", "utf8");
+  const publicWorkspace = fs.readFileSync("public/workspace.html", "utf8");
+  const publicPrivacy = fs.readFileSync("public/privacy.html", "utf8");
+  assert.match(workspace, /aria-label="Open Remsy AI assistant"><span>Remsy AI<\/span>/);
+  assert.match(privacy, /chat with Remsy,/);
+  for (const page of [workspace, privacy, publicWorkspace, publicPrivacy]) {
+    assert.doesNotMatch(page, /REMSY AI|chat with REMSY/);
+  }
+  assert.equal(publicWorkspace, workspace);
+  assert.equal(publicPrivacy, privacy);
+});
