@@ -323,6 +323,50 @@ BEGIN
   ) THEN RAISE(ABORT, 'payment_finance_entry_mismatch') END;
 END;
 
+-- Issued invoices are immutable financial documents, including their
+-- customer/order references, numbering, terms, notes, and line-item snapshots.
+CREATE TRIGGER IF NOT EXISTS business_invoices_prevent_issued_content_changes
+BEFORE UPDATE OF invoice_number, customer_id, order_id, currency,
+  subtotal_minor, discount_minor, tax_minor, total_minor, notes, due_at
+ON business_invoices
+WHEN OLD.status <> 'draft' AND (
+  NEW.invoice_number IS NOT OLD.invoice_number OR
+  NEW.customer_id IS NOT OLD.customer_id OR
+  NEW.order_id IS NOT OLD.order_id OR
+  NEW.currency IS NOT OLD.currency OR
+  NEW.subtotal_minor IS NOT OLD.subtotal_minor OR
+  NEW.discount_minor IS NOT OLD.discount_minor OR
+  NEW.tax_minor IS NOT OLD.tax_minor OR
+  NEW.total_minor IS NOT OLD.total_minor OR
+  NEW.notes IS NOT OLD.notes OR
+  NEW.due_at IS NOT OLD.due_at
+)
+BEGIN
+  SELECT RAISE(ABORT, 'issued_invoice_is_immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS business_invoice_items_prevent_issued_update
+BEFORE UPDATE ON business_invoice_items
+WHEN EXISTS (
+  SELECT 1 FROM business_invoices i
+  WHERE i.business_id = OLD.business_id AND i.id = OLD.invoice_id
+    AND i.status <> 'draft'
+)
+BEGIN
+  SELECT RAISE(ABORT, 'issued_invoice_items_are_immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS business_invoice_items_prevent_issued_delete
+BEFORE DELETE ON business_invoice_items
+WHEN EXISTS (
+  SELECT 1 FROM business_invoices i
+  WHERE i.business_id = OLD.business_id AND i.id = OLD.invoice_id
+    AND i.status <> 'draft'
+)
+BEGIN
+  SELECT RAISE(ABORT, 'issued_invoice_items_are_immutable');
+END;
+
 -- Once any payment is captured, freeze the invoice's monetary snapshot.
 -- This prevents direct database updates from making receipts exceed the invoice.
 CREATE TRIGGER IF NOT EXISTS business_invoices_prevent_paid_amount_changes
