@@ -2068,22 +2068,22 @@ export default {
           return json({ error: "Payment exceeds the remaining invoice balance." }, 409);
         }
 
-        const paymentId = crypto.randomUUID();
+        const newPaymentId = crypto.randomUUID();
         const financeEntryId = crypto.randomUUID();
-        const reference = externalReference || ("payment:" + paymentId);
+        const reference = externalReference || ("payment:" + newPaymentId);
         const statements = [
           env.BOTNEXA_DB.prepare(
             "INSERT INTO business_finance_entries (id, business_id, created_by_user_id, entry_type, category, description, amount_minor, currency, reference, occurred_at) SELECT ?, ?, ?, 'income', 'invoice_payment', ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
           ).bind(financeEntryId, businessId, membership.userId, "Invoice payment " + invoice.invoiceNumber, amountMinor, invoice.currency, reference, paidAt, businessId),
           env.BOTNEXA_DB.prepare(
             "INSERT INTO business_payments (id, business_id, invoice_id, finance_entry_id, created_by_user_id, amount_minor, currency, payment_method, external_reference, paid_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM business_finance_entries WHERE id = ? AND business_id = ?)"
-          ).bind(paymentId, businessId, invoiceId, financeEntryId, membership.userId, amountMinor, invoice.currency, paymentMethod, externalReference, paidAt, financeEntryId, businessId)
+          ).bind(newPaymentId, businessId, invoiceId, financeEntryId, membership.userId, amountMinor, invoice.currency, paymentMethod, externalReference, paidAt, financeEntryId, businessId)
         ];
         const writes = await env.BOTNEXA_DB.batch(statements);
         const inserted = writes?.[0]?.meta?.changes ?? writes?.[0]?.changes ?? 0;
         const receiptInserted = writes?.[1]?.meta?.changes ?? writes?.[1]?.changes ?? 0;
         if (inserted !== 1 || receiptInserted !== 1) return json({ error: "Payment could not be recorded." }, 409);
-        return json({ success: true, paymentId, financeEntryId, amountMinor, currency: invoice.currency, paidMinor: paidMinor + amountMinor, remainingMinor: Number(invoice.totalMinor) - paidMinor - amountMinor }, 201);
+        return json({ success: true, paymentId: newPaymentId, financeEntryId, amountMinor, currency: invoice.currency, paidMinor: paidMinor + amountMinor, remainingMinor: Number(invoice.totalMinor) - paidMinor - amountMinor }, 201);
       } catch (error) {
         const message = String(error?.message || "");
         if (/payment_exceeds_invoice_balance|UNIQUE constraint failed: business_payments/i.test(message)) {
