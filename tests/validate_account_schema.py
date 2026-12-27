@@ -652,6 +652,15 @@ must_reject(
     "Payment receipt cannot be deleted",
     lambda: db.execute("DELETE FROM business_payments WHERE id = 'payment-a'"),
 )
+must_reject(
+    "Finance ledger entries cannot be updated",
+    lambda: db.execute("UPDATE business_finance_entries SET amount_minor = 999 WHERE id = 'finance-payment-a'"),
+)
+must_reject(
+    "Finance ledger entries cannot be deleted",
+    lambda: db.execute("DELETE FROM business_finance_entries WHERE id = 'finance-payment-a'"),
+)
+
 print("Invoice and payment financial-integrity constraints passed.")
 
 
