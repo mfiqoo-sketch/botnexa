@@ -310,6 +310,25 @@ BEGIN
   ) THEN RAISE(ABORT, 'payment_finance_entry_mismatch') END;
 END;
 
+-- Once any payment is captured, freeze the invoice's monetary snapshot.
+-- This prevents direct database updates from making receipts exceed the invoice.
+CREATE TRIGGER IF NOT EXISTS business_invoices_prevent_paid_amount_changes
+BEFORE UPDATE OF currency, subtotal_minor, discount_minor, tax_minor, total_minor
+ON business_invoices
+WHEN EXISTS (
+  SELECT 1 FROM business_payments p
+  WHERE p.business_id = OLD.business_id AND p.invoice_id = OLD.id
+) AND (
+  NEW.currency <> OLD.currency OR
+  NEW.subtotal_minor <> OLD.subtotal_minor OR
+  NEW.discount_minor <> OLD.discount_minor OR
+  NEW.tax_minor <> OLD.tax_minor OR
+  NEW.total_minor <> OLD.total_minor
+)
+BEGIN
+  SELECT RAISE(ABORT, 'invoice_has_payments');
+END;
+
 -- An issued invoice with captured payments cannot be voided, even if a
 -- future API path bypasses the application-level balance check.
 CREATE TRIGGER IF NOT EXISTS business_invoices_prevent_void_with_payments
