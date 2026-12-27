@@ -740,3 +740,50 @@ test("admin profile writes return a controlled 503 when the business lookup fail
     error: "Business profile could not be saved. Please try again."
   });
 });
+
+
+test("business status lookup failures return a controlled 503", async () => {
+  const cookie = await loginCookie();
+  const unavailableDb = { prepare() { throw new Error("D1 unavailable"); } };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+    method: "PUT",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "business-2", status: "inactive" })
+  }), { ...admin, BOTNEXA_DB: unavailableDb });
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business status could not be updated. Please try again."
+  });
+});
+
+test("business status write failures return a controlled 503", async () => {
+  const cookie = await loginCookie();
+  const db = {
+    prepare(query) {
+      return {
+        bind() { return this; },
+        async first() { return { id: "business-2" }; },
+        async run() { throw new Error("D1 unavailable"); }
+      };
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+    method: "PUT",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "business-2", status: "inactive" })
+  }), { ...admin, BOTNEXA_DB: db });
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business status could not be updated. Please try again."
+  });
+});
