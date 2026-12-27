@@ -31,7 +31,11 @@ function makeDatabase(options = {}) {
           if (query.includes("FROM business_order_items")) return { results:[] };
           return { results:[] };
         },
-        async run() { calls.push({kind:"run",query,args:this.args}); return {meta:{changes:1}}; }
+        async run() {
+          calls.push({kind:"run",query,args:this.args});
+          if (options.updateError && query.includes("UPDATE business_orders")) throw new Error(options.updateError);
+          return {meta:{changes:1}};
+        }
       };
       return statement;
     },
@@ -92,4 +96,11 @@ test("staff cannot create or update orders",async()=>{
   const {response,db}=await request("/account/businesses/"+businessId+"/orders","POST",{orderNumber:"A-4",items:[{description:"Item",quantity:1,unitPriceMinor:10}]},{membership});
   assert.equal(response.status,403);
   assert.equal(db.calls.some(x=>x.kind==="batch"),false);
+});
+
+test("orders PUT maps database lifecycle rejection to conflict",async()=>{
+  const {response}=await request("/account/businesses/"+businessId+"/orders/"+orderId,"PUT",
+    {status:"completed",notes:"Skip not allowed"},{updateError:"invalid_order_status_transition"});
+  assert.equal(response.status,409);
+  assert.match((await response.json()).error,/transition/i);
 });
