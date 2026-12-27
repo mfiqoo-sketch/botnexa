@@ -578,6 +578,21 @@ db.execute(
      2000, 0, 0, 2000, 1000),
 )
 db.execute(
+    """INSERT INTO business_invoices
+       (id, business_id, created_by_user_id, invoice_number, status, currency,
+        subtotal_minor, total_minor, issued_at, notes, due_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+    ("invoice-issued-no-payment", "biz-a", "user-a", "INV-A-002", "issued",
+     "PKR", 3000, 3000, 1050, "Original terms", 9000),
+)
+db.execute(
+    """INSERT INTO business_invoice_items
+       (id, business_id, invoice_id, description, quantity, unit_price_minor, line_total_minor)
+       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+    ("invoice-item-a", "biz-a", "invoice-issued-no-payment", "Consultation", 1, 3000, 3000),
+)
+
+db.execute(
     """INSERT INTO business_finance_entries
        (id, business_id, created_by_user_id, entry_type, category,
         amount_minor, currency, occurred_at)
@@ -635,6 +650,18 @@ must_reject(
         ("payment-mismatch", "biz-a", "invoice-a", "finance-payment-a", "user-a",
          100, "PKR", "cash", 1400),
     ),
+)
+must_reject(
+    "Issued invoice terms and references cannot be changed",
+    lambda: db.execute("UPDATE business_invoices SET notes = 'Changed terms' WHERE id = 'invoice-issued-no-payment'"),
+)
+must_reject(
+    "Issued invoice line-item snapshot cannot be updated",
+    lambda: db.execute("UPDATE business_invoice_items SET unit_price_minor = 1 WHERE id = 'invoice-item-a'"),
+)
+must_reject(
+    "Issued invoice line-item snapshot cannot be deleted",
+    lambda: db.execute("DELETE FROM business_invoice_items WHERE id = 'invoice-item-a'"),
 )
 must_reject(
     "Paid invoice monetary snapshot cannot be changed",
