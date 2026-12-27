@@ -455,6 +455,36 @@ must_reject(
         ("order-invalid", "biz-a", "user-a", "A-002", "shipped"),
     ),
 )
+
+# Order status changes follow the allowed forward-only lifecycle.
+db.execute(
+    """INSERT INTO business_orders
+       (id, business_id, created_by_user_id, order_number, status)
+       VALUES (?, ?, ?, ?, ?)""",
+    ("order-lifecycle", "biz-a", "user-a", "A-LIFE", "new"),
+)
+must_reject(
+    "Order cannot skip directly from new to completed",
+    lambda: db.execute("UPDATE business_orders SET status = 'completed' WHERE id = 'order-lifecycle'"),
+)
+db.execute("UPDATE business_orders SET status = 'confirmed' WHERE id = 'order-lifecycle'")
+db.execute("UPDATE business_orders SET status = 'in_progress' WHERE id = 'order-lifecycle'")
+db.execute("UPDATE business_orders SET status = 'completed' WHERE id = 'order-lifecycle'")
+must_reject(
+    "Completed order cannot be reopened",
+    lambda: db.execute("UPDATE business_orders SET status = 'in_progress' WHERE id = 'order-lifecycle'"),
+)
+db.execute(
+    """INSERT INTO business_orders
+       (id, business_id, created_by_user_id, order_number, status)
+       VALUES (?, ?, ?, ?, ?)""",
+    ("order-cancelled", "biz-a", "user-a", "A-CANCEL", "new"),
+)
+db.execute("UPDATE business_orders SET status = 'cancelled' WHERE id = 'order-cancelled'")
+must_reject(
+    "Cancelled order cannot be reopened",
+    lambda: db.execute("UPDATE business_orders SET status = 'confirmed' WHERE id = 'order-cancelled'"),
+)
 must_reject(
     "Negative inventory quantity",
     lambda: db.execute(
