@@ -1750,6 +1750,97 @@ export default {
       return handleAiStudioRequest(request, env.BOTNEXA_DB, businessId, cloneId);
     }
 
+    const accountCustomersMatch = path.match(/^\/account\/businesses\/([^/]+)\/customers(?:\/([^/]+))?$/);
+    if (accountCustomersMatch) {
+      if (!["GET", "POST", "PUT"].includes(method)) {
+        return json({ error: "Method not allowed." }, 405);
+      }
+      if (!env.BOTNEXA_DB) {
+        return json({ error: "Customers cloud service is temporarily unavailable." }, 503);
+      }
+      let businessId;
+      let customerId;
+      try {
+        businessId = decodeURIComponent(accountCustomersMatch[1]);
+        customerId = accountCustomersMatch[2] ? decodeURIComponent(accountCustomersMatch[2]) : null;
+      } catch {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      if (!businessId || (customerId !== null && !customerId)) {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      if ((method === "GET" && customerId !== null) ||
+          (method === "POST" && customerId !== null) ||
+          (method === "PUT" && customerId === null)) {
+        return json({ error: "Invalid resource path." }, 404);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT id, name, email, phone, notes, created_at AS createdAt, updated_at AS updatedAt " +
+            "FROM business_customers WHERE business_id = ? ORDER BY updated_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          return json({ customers: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Customer data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return json({ error: "Invalid customer format." }, 400);
+        }
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        const email = typeof body.email === "string" ? body.email.trim() : "";
+        const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+        const notes = typeof body.notes === "string" ? body.notes.trim() : "";
+        if (!name || name.length > 160 || email.length > 320 || phone.length > 40 || notes.length > 4000) {
+          return json({ error: "Invalid or oversized customer fields." }, 400);
+        }
+
+        if (method === "POST") {
+          const id = crypto.randomUUID();
+          const result = await env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_customers (id, business_id, created_by_user_id, name, email, phone, notes) " +
+            "SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (" +
+            "SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+          ).bind(id, businessId, membership.userId, name, email, phone, notes, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Business not found or inactive." }, 404);
+          return json({ success: true, customerId: id }, 201);
+        }
+
+        const result = await env.BOTNEXA_DB.prepare(
+          "UPDATE business_customers SET name = ?, email = ?, phone = ?, notes = ?, updated_at = ? " +
+          "WHERE id = ? AND business_id = ? AND EXISTS (" +
+          "SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+        ).bind(name, email, phone, notes, Date.now(), customerId, businessId, businessId).run();
+        const changes = result?.meta?.changes ?? result?.changes ?? 0;
+        if (changes !== 1) return json({ error: "Customer not found." }, 404);
+        return json({ success: true, customerId });
+      } catch (error) {
+        console.error("Account business customers request failed:", error?.message || "DatabaseError");
+        return json({ error: "Customers cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountServicesMatch = path.match(/^\/account\/businesses\/([^/]+)\/services(?:\/([^/]+))?$/);
     if (accountServicesMatch) {
       if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
