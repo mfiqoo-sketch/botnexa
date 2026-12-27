@@ -637,6 +637,10 @@ must_reject(
     ),
 )
 must_reject(
+    "Paid invoice cannot be voided",
+    lambda: db.execute("UPDATE business_invoices SET status = 'void' WHERE id = 'invoice-a'"),
+)
+must_reject(
     "Payment receipt cannot be updated",
     lambda: db.execute("UPDATE business_payments SET amount_minor = 1100 WHERE id = 'payment-a'"),
 )
