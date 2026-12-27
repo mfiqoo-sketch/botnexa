@@ -95,6 +95,16 @@ test("payment POST returns controlled service error when atomic batch fails",asy
   assert.match((await response.json()).error,/temporarily unavailable/);
   assert.equal(db.calls.filter(x=>x.kind==="batch").length,1);
 });
+test("payment POST maps database overpayment race to conflict",async()=>{
+  const {response}=await request(path,"POST",{invoiceId,amountMinor:100,paymentMethod:"cash"},{batchError:new Error("payment_exceeds_invoice_balance")});
+  assert.equal(response.status,409);
+  assert.match((await response.json()).error,/exceeds the remaining balance/);
+});
+test("payment POST maps invoice state race to conflict",async()=>{
+  const {response}=await request(path,"POST",{invoiceId,amountMinor:100,paymentMethod:"cash"},{batchError:new Error("payment_invoice_not_payable")});
+  assert.equal(response.status,409);
+  assert.match((await response.json()).error,/changed; reload and try again/);
+});
 test("payment POST rejects overpayment before writing",async()=>{
   const {response,db}=await request(path,"POST",{invoiceId,amountMinor:2001,paymentMethod:"cash"},{paidMinor:500});
   assert.equal(response.status,409);
