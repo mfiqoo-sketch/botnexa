@@ -663,6 +663,7 @@ must_reject(
     "Issued invoice cannot be reopened as draft",
     lambda: db.execute("UPDATE business_invoices SET status = 'draft', issued_at = NULL WHERE id = 'invoice-issued-no-payment'"),
 )
+db.execute("UPDATE business_invoices SET status = 'void' WHERE id = 'invoice-issued-no-payment'")
 must_reject(
     "Voided invoice cannot be reissued",
     lambda: db.execute("UPDATE business_invoices SET status = 'issued' WHERE id = 'invoice-issued-no-payment'"),
