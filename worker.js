@@ -2056,7 +2056,7 @@ export default {
           return json({ error: "Invalid payment fields." }, 400);
         }
         const invoice = await env.BOTNEXA_DB.prepare(
-          "SELECT id, status, currency, total_minor AS totalMinor FROM business_invoices WHERE id = ? AND business_id = ?"
+          "SELECT id, invoice_number AS invoiceNumber, status, currency, total_minor AS totalMinor FROM business_invoices WHERE id = ? AND business_id = ?"
         ).bind(invoiceId, businessId).first();
         if (!invoice) return json({ error: "Invoice not found in this business." }, 404);
         if (invoice.status !== "issued") return json({ error: "Only issued invoices can receive payments." }, 409);
