@@ -178,3 +178,99 @@ CREATE INDEX IF NOT EXISTS idx_business_projects_business_updated
   ON business_projects(business_id, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_business_projects_business_status
   ON business_projects(business_id, status, due_date);
+
+-- Invoice and payment schema (preparation only; APIs and isolated D1 validation
+-- must be completed before this migration is applied to any live database).
+-- Invoice lines snapshot their descriptions and prices so later catalogue edits
+-- cannot rewrite issued financial documents.
+CREATE TABLE IF NOT EXISTS business_invoices (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL,
+  created_by_user_id TEXT NOT NULL,
+  customer_id TEXT,
+  order_id TEXT,
+  invoice_number TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft'
+    CHECK (status IN ('draft', 'issued', 'void')),
+  currency TEXT NOT NULL DEFAULT 'PKR'
+    CHECK (length(currency) = 3 AND currency = upper(currency)),
+  subtotal_minor INTEGER NOT NULL DEFAULT 0 CHECK (subtotal_minor >= 0),
+  discount_minor INTEGER NOT NULL DEFAULT 0 CHECK (discount_minor >= 0),
+  tax_minor INTEGER NOT NULL DEFAULT 0 CHECK (tax_minor >= 0),
+  total_minor INTEGER NOT NULL DEFAULT 0 CHECK (total_minor >= 0),
+  notes TEXT NOT NULL DEFAULT '',
+  issued_at INTEGER,
+  due_at INTEGER,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+  updated_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+  CHECK (length(invoice_number) BETWEEN 1 AND 64),
+  CHECK (length(notes) <= 4000),
+  CHECK (discount_minor <= subtotal_minor),
+  CHECK (total_minor = subtotal_minor - discount_minor + tax_minor),
+  CHECK ((status = 'draft' AND issued_at IS NULL) OR
+         (status IN ('issued', 'void') AND issued_at IS NOT NULL)),
+  UNIQUE (business_id, id),
+  UNIQUE (business_id, invoice_number),
+  FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+  FOREIGN KEY (created_by_user_id, business_id)
+    REFERENCES business_memberships(user_id, business_id) ON DELETE RESTRICT,
+  FOREIGN KEY (business_id, customer_id)
+    REFERENCES business_customers(business_id, id) ON DELETE RESTRICT,
+  FOREIGN KEY (business_id, order_id)
+    REFERENCES business_orders(business_id, id) ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS idx_business_invoices_business_issued
+  ON business_invoices(business_id, issued_at DESC, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_business_invoices_business_status
+  ON business_invoices(business_id, status, due_at);
+
+CREATE TABLE IF NOT EXISTS business_invoice_items (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL,
+  invoice_id TEXT NOT NULL,
+  description TEXT NOT NULL,
+  quantity REAL NOT NULL CHECK (quantity > 0),
+  unit_price_minor INTEGER NOT NULL CHECK (unit_price_minor >= 0),
+  line_total_minor INTEGER NOT NULL CHECK (line_total_minor >= 0),
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+  CHECK (length(description) BETWEEN 1 AND 240),
+  UNIQUE (business_id, invoice_id, id),
+  FOREIGN KEY (business_id, invoice_id)
+    REFERENCES business_invoices(business_id, id) ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS idx_business_invoice_items_invoice
+  ON business_invoice_items(business_id, invoice_id);
+
+-- Payments are immutable captured receipts. A linked finance entry is written
+-- in the same D1 batch by the future API to avoid double-counted income.
+-- Refunds/corrections must use compensating finance entries, not mutate receipts.
+CREATE TABLE IF NOT EXISTS business_payments (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL,
+  invoice_id TEXT NOT NULL,
+  finance_entry_id TEXT NOT NULL,
+  created_by_user_id TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+  currency TEXT NOT NULL DEFAULT 'PKR'
+    CHECK (length(currency) = 3 AND currency = upper(currency)),
+  payment_method TEXT NOT NULL
+    CHECK (payment_method IN ('cash', 'card', 'bank_transfer', 'mobile_wallet', 'other')),
+  external_reference TEXT NOT NULL DEFAULT '',
+  paid_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+  CHECK (length(external_reference) <= 120),
+  UNIQUE (business_id, id),
+  UNIQUE (business_id, finance_entry_id),
+  FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+  FOREIGN KEY (business_id, invoice_id)
+    REFERENCES business_invoices(business_id, id) ON DELETE RESTRICT,
+  FOREIGN KEY (business_id, finance_entry_id)
+    REFERENCES business_finance_entries(business_id, id) ON DELETE RESTRICT,
+  FOREIGN KEY (created_by_user_id, business_id)
+    REFERENCES business_memberships(user_id, business_id) ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS idx_business_payments_invoice_paid
+  ON business_payments(business_id, invoice_id, paid_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_business_payments_external_reference
+  ON business_payments(business_id, external_reference)
+  WHERE external_reference <> '';
