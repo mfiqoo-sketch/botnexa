@@ -645,3 +645,30 @@ must_reject(
     lambda: db.execute("DELETE FROM business_payments WHERE id = 'payment-a'"),
 )
 print("Invoice and payment financial-integrity constraints passed.")
+
+
+def insert_duplicate_payment_reference():
+    db.execute(
+        """INSERT INTO business_finance_entries
+           (id, business_id, created_by_user_id, entry_type, category,
+            amount_minor, currency, occurred_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        ("finance-payment-duplicate", "biz-a", "user-a", "income",
+         "invoice_payment", 100, "PKR", 1500),
+    )
+    db.execute(
+        """INSERT INTO business_payments
+           (id, business_id, invoice_id, finance_entry_id, created_by_user_id,
+            amount_minor, currency, payment_method, external_reference, paid_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        ("payment-duplicate-ref", "biz-a", "invoice-a",
+         "finance-payment-duplicate", "user-a", 100, "PKR", "cash",
+         "receipt-a", 1500),
+    )
+
+
+must_reject(
+    "Duplicate external payment reference within one business",
+    insert_duplicate_payment_reference,
+)
+print("Payment duplicate-reference constraint passed.")
