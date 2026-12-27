@@ -274,3 +274,51 @@ CREATE INDEX IF NOT EXISTS idx_business_payments_invoice_paid
 CREATE UNIQUE INDEX IF NOT EXISTS idx_business_payments_external_reference
   ON business_payments(business_id, external_reference)
   WHERE external_reference <> '';
+
+-- Enforce payment invariants inside SQLite as well as in the API. This closes
+-- overpayment races between concurrent requests and guarantees the linked
+-- finance entry is an income row for the exact same amount and currency.
+CREATE TRIGGER IF NOT EXISTS business_payments_validate_insert
+BEFORE INSERT ON business_payments
+BEGIN
+  SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM business_invoices i
+    WHERE i.id = NEW.invoice_id
+      AND i.business_id = NEW.business_id
+      AND i.status = 'issued'
+      AND i.currency = NEW.currency
+  ) THEN RAISE(ABORT, 'payment_invoice_not_payable') END;
+
+  SELECT CASE WHEN COALESCE((
+    SELECT SUM(p.amount_minor)
+    FROM business_payments p
+    WHERE p.business_id = NEW.business_id
+      AND p.invoice_id = NEW.invoice_id
+  ), 0) + NEW.amount_minor > (
+    SELECT i.total_minor
+    FROM business_invoices i
+    WHERE i.id = NEW.invoice_id AND i.business_id = NEW.business_id
+  ) THEN RAISE(ABORT, 'payment_exceeds_invoice_balance') END;
+
+  SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM business_finance_entries f
+    WHERE f.id = NEW.finance_entry_id
+      AND f.business_id = NEW.business_id
+      AND f.entry_type = 'income'
+      AND f.amount_minor = NEW.amount_minor
+      AND f.currency = NEW.currency
+  ) THEN RAISE(ABORT, 'payment_finance_entry_mismatch') END;
+END;
+
+-- Receipts are append-only. Corrections/refunds must use compensating ledger
+-- entries rather than rewriting payment history.
+CREATE TRIGGER IF NOT EXISTS business_payments_prevent_update
+BEFORE UPDATE ON business_payments
+BEGIN
+  SELECT RAISE(ABORT, 'payments_are_immutable');
+END;
+CREATE TRIGGER IF NOT EXISTS business_payments_prevent_delete
+BEFORE DELETE ON business_payments
+BEGIN
+  SELECT RAISE(ABORT, 'payments_are_immutable');
+END;
