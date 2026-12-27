@@ -1862,6 +1862,88 @@ export default {
       }
     }
 
+    const accountFinanceMatch = path.match(/^\/account\/businesses\/([^/]+)\/finance(?:\/([^/]+))?$/);
+    if (accountFinanceMatch) {
+      if (!["GET", "POST"].includes(method)) return json({ error: "Method not allowed. Financial entries are append-only." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Finance cloud service is temporarily unavailable." }, 503);
+      let businessId, entryId;
+      try {
+        businessId = decodeURIComponent(accountFinanceMatch[1]);
+        entryId = accountFinanceMatch[2] ? decodeURIComponent(accountFinanceMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountFinanceMatch[2] && !entryId) || (method === "POST" && entryId !== null)) {
+        return json({ error: "Invalid resource path." }, 404);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          if (entryId) {
+            const entry = await env.BOTNEXA_DB.prepare(
+              "SELECT id, entry_type AS entryType, category, description, amount_minor AS amountMinor, currency, reference, occurred_at AS occurredAt, created_at AS createdAt FROM business_finance_entries WHERE id = ? AND business_id = ?"
+            ).bind(entryId, businessId).first();
+            return entry ? json({ entry }) : json({ error: "Finance entry not found." }, 404);
+          }
+          const [entries, totals] = await Promise.all([
+            env.BOTNEXA_DB.prepare(
+              "SELECT id, entry_type AS entryType, category, description, amount_minor AS amountMinor, currency, reference, occurred_at AS occurredAt, created_at AS createdAt FROM business_finance_entries WHERE business_id = ? ORDER BY occurred_at DESC, created_at DESC LIMIT 500"
+            ).bind(businessId).all(),
+            env.BOTNEXA_DB.prepare(
+              "SELECT COALESCE(SUM(CASE WHEN entry_type = 'income' THEN amount_minor ELSE 0 END), 0) AS incomeMinor, COALESCE(SUM(CASE WHEN entry_type = 'expense' THEN amount_minor ELSE 0 END), 0) AS expenseMinor FROM business_finance_entries WHERE business_id = ?"
+            ).bind(businessId).first()
+          ]);
+          const incomeMinor = Number(totals?.incomeMinor || 0), expenseMinor = Number(totals?.expenseMinor || 0);
+          return json({
+            entries: Array.isArray(entries?.results) ? entries.results : [],
+            summary: { incomeMinor, expenseMinor, balanceMinor: incomeMinor - expenseMinor, currency: "PKR" }
+          });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Finance entry is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid finance entry." }, 400);
+        const entryType = body.entryType;
+        const category = typeof body.category === "string" ? body.category.trim() : "";
+        const description = typeof body.description === "string" ? body.description.trim() : "";
+        const reference = typeof body.reference === "string" ? body.reference.trim() : "";
+        const amountMinor = body.amountMinor;
+        const occurredAt = body.occurredAt === undefined ? Date.now() : body.occurredAt;
+        if (!["income", "expense"].includes(entryType) || !category || category.length > 80 ||
+            description.length > 1000 || reference.length > 120 ||
+            !Number.isSafeInteger(amountMinor) || amountMinor <= 0 ||
+            !Number.isSafeInteger(occurredAt) || occurredAt < 0) {
+          return json({ error: "Invalid finance entry fields." }, 400);
+        }
+        const id = crypto.randomUUID();
+        const result = await env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_finance_entries (id, business_id, created_by_user_id, entry_type, category, description, amount_minor, currency, reference, occurred_at) " +
+          "SELECT ?, ?, ?, ?, ?, ?, ?, 'PKR', ?, ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+        ).bind(id, businessId, membership.userId, entryType, category, description, amountMinor, reference, occurredAt, businessId).run();
+        const changes = result?.meta?.changes ?? result?.changes ?? 0;
+        if (changes !== 1) return json({ error: "Business not found or inactive." }, 404);
+        return json({ success: true, entryId: id }, 201);
+      } catch (error) {
+        console.error("Account business finance request failed:", error?.message || "DatabaseError");
+        return json({ error: "Finance cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountInventoryMatch = path.match(/^\/account\/businesses\/([^/]+)\/inventory(?:\/([^/]+))?$/);
     if (accountInventoryMatch) {
       if (!["GET", "POST", "PUT", "DELETE"].includes(method)) return json({ error: "Method not allowed." }, 405);
