@@ -664,6 +664,10 @@ must_reject(
     lambda: db.execute("UPDATE business_invoices SET status = 'draft', issued_at = NULL WHERE id = 'invoice-issued-no-payment'"),
 )
 must_reject(
+    "Voided invoice cannot be reissued",
+    lambda: db.execute("UPDATE business_invoices SET status = 'issued' WHERE id = 'invoice-issued-no-payment'"),
+)
+must_reject(
     "Cannot add line items to an issued invoice",
     lambda: db.execute(
         """INSERT INTO business_invoice_items
