@@ -656,6 +656,19 @@ must_reject(
     lambda: db.execute("UPDATE business_invoices SET notes = 'Changed terms' WHERE id = 'invoice-issued-no-payment'"),
 )
 must_reject(
+    "Issued invoice cannot be reopened as draft",
+    lambda: db.execute("UPDATE business_invoices SET status = 'draft', issued_at = NULL WHERE id = 'invoice-issued-no-payment'"),
+)
+must_reject(
+    "Cannot add line items to an issued invoice",
+    lambda: db.execute(
+        """INSERT INTO business_invoice_items
+           (id, business_id, invoice_id, description, quantity, unit_price_minor, line_total_minor)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        ("invoice-item-late", "biz-a", "invoice-issued-no-payment", "Late item", 1, 100, 100),
+    ),
+)
+must_reject(
     "Issued invoice line-item snapshot cannot be updated",
     lambda: db.execute("UPDATE business_invoice_items SET unit_price_minor = 1 WHERE id = 'invoice-item-a'"),
 )
