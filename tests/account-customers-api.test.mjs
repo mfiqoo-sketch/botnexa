@@ -142,3 +142,24 @@ test("customer database failures return a controlled unavailable response", asyn
     error: "Customers cloud service is temporarily unavailable."
   });
 });
+
+test("customers DELETE is scoped to the customer and tenant and preserves linked orders", async () => {
+  const { response, db } = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/customers/" + customerId,
+    "DELETE", undefined
+  );
+  assert.equal(response.status, 200);
+  const deletion = db.calls.find(call => call.query.includes("DELETE FROM business_customers"));
+  assert.deepEqual(deletion.args, [customerId, businessId, customerId, businessId]);
+  assert.match(deletion.query, /NOT EXISTS \(SELECT 1 FROM business_orders/);
+});
+
+test("customers DELETE rejects staff and does not write", async () => {
+  const { response, db } = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/customers/" + customerId,
+    "DELETE", undefined,
+    { membership: { user_id: "user-alpha", business_id: businessId, role: "staff" } }
+  );
+  assert.equal(response.status, 403);
+  assert.equal(db.calls.some(call => call.kind === "run"), false);
+});
