@@ -1857,6 +1857,9 @@ export default {
         if (inserted !== 1) return json({ error: "Business not found or inactive." }, 404);
         return json({ success: true, orderId: id, totalMinor }, 201);
       } catch (error) {
+        if (String(error?.message || "").includes("invalid_order_status_transition")) {
+          return json({ error: "Invalid order status transition." }, 409);
+        }
         console.error("Account business orders request failed:", error?.message || "DatabaseError");
         return json({ error: "Orders cloud service is temporarily unavailable." }, 503);
       }
