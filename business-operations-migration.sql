@@ -241,6 +241,19 @@ CREATE TABLE IF NOT EXISTS business_invoice_items (
 CREATE INDEX IF NOT EXISTS idx_business_invoice_items_invoice
   ON business_invoice_items(business_id, invoice_id);
 
+-- Finance ledger entries are append-only. Corrections and refunds must be
+-- represented by compensating entries so linked payment receipts stay auditable.
+CREATE TRIGGER IF NOT EXISTS business_finance_entries_prevent_update
+BEFORE UPDATE ON business_finance_entries
+BEGIN
+  SELECT RAISE(ABORT, 'finance_entries_are_immutable');
+END;
+CREATE TRIGGER IF NOT EXISTS business_finance_entries_prevent_delete
+BEFORE DELETE ON business_finance_entries
+BEGIN
+  SELECT RAISE(ABORT, 'finance_entries_are_immutable');
+END;
+
 -- Payments are immutable captured receipts. A linked finance entry is written
 -- in the same D1 batch by the future API to avoid double-counted income.
 -- Refunds/corrections must use compensating finance entries, not mutate receipts.
