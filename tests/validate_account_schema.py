@@ -768,3 +768,10 @@ must_reject(
     insert_duplicate_payment_reference,
 )
 print("Payment duplicate-reference constraint passed.")
+
+
+must_reject(
+    "Inventory item referenced by order history cannot be deleted",
+    lambda: db.execute("DELETE FROM business_inventory WHERE id = 'stock-a'"),
+)
+print("Inventory order-history protection passed.")
