@@ -1996,6 +1996,107 @@ export default {
       }
     }
 
+    const accountPaymentsMatch = path.match(/^\/account\/businesses\/([^/]+)\/payments(?:\/([^/]+))?$/);
+    if (accountPaymentsMatch) {
+      if (!["GET", "POST"].includes(method)) return json({ error: "Method not allowed. Payment receipts are append-only." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Payments cloud service is temporarily unavailable." }, 503);
+      let businessId, paymentId;
+      try {
+        businessId = decodeURIComponent(accountPaymentsMatch[1]);
+        paymentId = accountPaymentsMatch[2] ? decodeURIComponent(accountPaymentsMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountPaymentsMatch[2] && !paymentId) ||
+          (method === "POST" && paymentId !== null)) return json({ error: "Invalid resource path." }, 404);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          if (paymentId) {
+            const payment = await env.BOTNEXA_DB.prepare(
+              "SELECT id, invoice_id AS invoiceId, finance_entry_id AS financeEntryId, amount_minor AS amountMinor, currency, payment_method AS paymentMethod, external_reference AS externalReference, paid_at AS paidAt, created_at AS createdAt FROM business_payments WHERE id = ? AND business_id = ?"
+            ).bind(paymentId, businessId).first();
+            return payment ? json({ payment }) : json({ error: "Payment not found." }, 404);
+          }
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT id, invoice_id AS invoiceId, finance_entry_id AS financeEntryId, amount_minor AS amountMinor, currency, payment_method AS paymentMethod, external_reference AS externalReference, paid_at AS paidAt, created_at AS createdAt FROM business_payments WHERE business_id = ? ORDER BY paid_at DESC, created_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          return json({ payments: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Payment data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid payment format." }, 400);
+
+        const invoiceId = typeof body.invoiceId === "string" ? body.invoiceId.trim() : "";
+        const amountMinor = body.amountMinor;
+        const paymentMethod = body.paymentMethod;
+        const externalReference = typeof body.externalReference === "string" ? body.externalReference.trim() : "";
+        const paidAt = body.paidAt === undefined ? Date.now() : body.paidAt;
+        if (!invoiceId || invoiceId.length > 128 ||
+            !Number.isSafeInteger(amountMinor) || amountMinor <= 0 ||
+            !["cash", "card", "bank_transfer", "mobile_wallet", "other"].includes(paymentMethod) ||
+            externalReference.length > 120 ||
+            !Number.isSafeInteger(paidAt) || paidAt < 0) {
+          return json({ error: "Invalid payment fields." }, 400);
+        }
+        const invoice = await env.BOTNEXA_DB.prepare(
+          "SELECT id, status, currency, total_minor AS totalMinor FROM business_invoices WHERE id = ? AND business_id = ?"
+        ).bind(invoiceId, businessId).first();
+        if (!invoice) return json({ error: "Invoice not found in this business." }, 404);
+        if (invoice.status !== "issued") return json({ error: "Only issued invoices can receive payments." }, 409);
+        const paid = await env.BOTNEXA_DB.prepare(
+          "SELECT COALESCE(SUM(amount_minor), 0) AS paidMinor FROM business_payments WHERE business_id = ? AND invoice_id = ?"
+        ).bind(businessId, invoiceId).first();
+        const paidMinor = Number(paid?.paidMinor || 0);
+        if (!Number.isSafeInteger(paidMinor) || paidMinor + amountMinor > Number(invoice.totalMinor)) {
+          return json({ error: "Payment exceeds the remaining invoice balance." }, 409);
+        }
+
+        const paymentId = crypto.randomUUID();
+        const financeEntryId = crypto.randomUUID();
+        const reference = externalReference || ("payment:" + paymentId);
+        const statements = [
+          env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_finance_entries (id, business_id, created_by_user_id, entry_type, category, description, amount_minor, currency, reference, occurred_at) SELECT ?, ?, ?, 'income', 'invoice_payment', ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+          ).bind(financeEntryId, businessId, membership.userId, "Invoice payment " + invoice.invoiceNumber, amountMinor, invoice.currency, reference, paidAt, businessId),
+          env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_payments (id, business_id, invoice_id, finance_entry_id, created_by_user_id, amount_minor, currency, payment_method, external_reference, paid_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM business_finance_entries WHERE id = ? AND business_id = ?)"
+          ).bind(paymentId, businessId, invoiceId, financeEntryId, membership.userId, amountMinor, invoice.currency, paymentMethod, externalReference, paidAt, financeEntryId, businessId)
+        ];
+        const writes = await env.BOTNEXA_DB.batch(statements);
+        const inserted = writes?.[0]?.meta?.changes ?? writes?.[0]?.changes ?? 0;
+        const receiptInserted = writes?.[1]?.meta?.changes ?? writes?.[1]?.changes ?? 0;
+        if (inserted !== 1 || receiptInserted !== 1) return json({ error: "Payment could not be recorded." }, 409);
+        return json({ success: true, paymentId, financeEntryId, amountMinor, currency: invoice.currency, paidMinor: paidMinor + amountMinor, remainingMinor: Number(invoice.totalMinor) - paidMinor - amountMinor }, 201);
+      } catch (error) {
+        const message = String(error?.message || "");
+        if (/payment_exceeds_invoice_balance|UNIQUE constraint failed: business_payments/i.test(message)) {
+          return json({ error: "Payment exceeds the remaining balance or duplicates an external reference." }, 409);
+        }
+        if (/payment_invoice_not_payable|payment_finance_entry_mismatch/i.test(message)) {
+          return json({ error: "Invoice or finance record changed; reload and try again." }, 409);
+        }
+        console.error("Account business payments request failed:", error?.message || "DatabaseError");
+        return json({ error: "Payments cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountFinanceMatch = path.match(/^\/account\/businesses\/([^/]+)\/finance(?:\/([^/]+))?$/);
     if (accountFinanceMatch) {
       if (!["GET", "POST"].includes(method)) return json({ error: "Method not allowed. Financial entries are append-only." }, 405);
