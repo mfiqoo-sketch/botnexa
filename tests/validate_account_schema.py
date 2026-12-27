@@ -604,22 +604,26 @@ must_reject(
          801, "PKR", "cash", "receipt-over", 1200),
     ),
 )
-must_reject(
-    "Payment cannot be recorded against a draft invoice",
-    lambda: db.execute(
+def insert_payment_for_draft_invoice():
+    db.execute(
         """INSERT INTO business_invoices
            (id, business_id, created_by_user_id, invoice_number, status, currency,
             subtotal_minor, total_minor)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
         ("invoice-draft", "biz-a", "user-a", "INV-A-DRAFT", "draft", "PKR", 500, 500),
-    ) or db.execute(
+    )
+    db.execute(
         """INSERT INTO business_payments
            (id, business_id, invoice_id, finance_entry_id, created_by_user_id,
             amount_minor, currency, payment_method, paid_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         ("payment-draft", "biz-a", "invoice-draft", "finance-payment-a", "user-a",
          100, "PKR", "cash", 1300),
-    ),
+    )
+
+must_reject(
+    "Payment cannot be recorded against a draft invoice",
+    insert_payment_for_draft_invoice,
 )
 must_reject(
     "Payment must match its linked finance income amount",
