@@ -582,14 +582,18 @@ db.execute(
        (id, business_id, created_by_user_id, invoice_number, status, currency,
         subtotal_minor, total_minor, issued_at, notes, due_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-    ("invoice-issued-no-payment", "biz-a", "user-a", "INV-A-002", "issued",
-     "PKR", 3000, 3000, 1050, "Original terms", 9000),
+    ("invoice-issued-no-payment", "biz-a", "user-a", "INV-A-002", "draft",
+     "PKR", 3000, 3000, None, "Original terms", 9000),
 )
 db.execute(
     """INSERT INTO business_invoice_items
        (id, business_id, invoice_id, description, quantity, unit_price_minor, line_total_minor)
        VALUES (?, ?, ?, ?, ?, ?, ?)""",
     ("invoice-item-a", "biz-a", "invoice-issued-no-payment", "Consultation", 1, 3000, 3000),
+)
+db.execute(
+    "UPDATE business_invoices SET status = 'issued', issued_at = ? WHERE id = ?",
+    (1050, "invoice-issued-no-payment"),
 )
 
 db.execute(
