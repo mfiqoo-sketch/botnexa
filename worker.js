@@ -1760,7 +1760,7 @@ export default {
         orderId = accountOrdersMatch[2] ? decodeURIComponent(accountOrdersMatch[2]) : null;
       } catch { return json({ error: "Invalid resource path." }, 400); }
       if (!businessId || (accountOrdersMatch[2] && !orderId) ||
-          ((method === "POST" || method === "GET") && orderId !== null) ||
+          (method === "POST" && orderId !== null) ||
           (method === "PUT" && orderId === null)) return json({ error: "Invalid resource path." }, 404);
       try {
         const membership = await authorizeAccountBusiness(
