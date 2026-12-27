@@ -1862,6 +1862,140 @@ export default {
       }
     }
 
+    const accountInvoicesMatch = path.match(/^\\/account\\/businesses\\/([^/]+)\\/invoices(?:\\/([^/]+))?$/);
+    if (accountInvoicesMatch) {
+      if (!["GET", "POST", "PUT"].includes(method)) return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Invoices cloud service is temporarily unavailable." }, 503);
+      let businessId, invoiceId;
+      try {
+        businessId = decodeURIComponent(accountInvoicesMatch[1]);
+        invoiceId = accountInvoicesMatch[2] ? decodeURIComponent(accountInvoicesMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountInvoicesMatch[2] && !invoiceId) ||
+          (method === "POST" && invoiceId !== null) ||
+          (method === "PUT" && invoiceId === null)) return json({ error: "Invalid resource path." }, 404);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          if (invoiceId) {
+            const invoice = await env.BOTNEXA_DB.prepare(
+              "SELECT i.id, i.customer_id AS customerId, i.order_id AS orderId, i.invoice_number AS invoiceNumber, i.status, i.currency, i.subtotal_minor AS subtotalMinor, i.discount_minor AS discountMinor, i.tax_minor AS taxMinor, i.total_minor AS totalMinor, i.notes, i.issued_at AS issuedAt, i.due_at AS dueAt, i.created_at AS createdAt, COALESCE((SELECT SUM(p.amount_minor) FROM business_payments p WHERE p.business_id = i.business_id AND p.invoice_id = i.id), 0) AS paidMinor FROM business_invoices i WHERE i.id = ? AND i.business_id = ?"
+            ).bind(invoiceId, businessId).first();
+            if (!invoice) return json({ error: "Invoice not found." }, 404);
+            const items = await env.BOTNEXA_DB.prepare(
+              "SELECT id, description, quantity, unit_price_minor AS unitPriceMinor, line_total_minor AS lineTotalMinor FROM business_invoice_items WHERE invoice_id = ? AND business_id = ? ORDER BY created_at ASC"
+            ).bind(invoiceId, businessId).all();
+            return json({ invoice, items: Array.isArray(items?.results) ? items.results : [] });
+          }
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT i.id, i.customer_id AS customerId, i.order_id AS orderId, i.invoice_number AS invoiceNumber, i.status, i.currency, i.subtotal_minor AS subtotalMinor, i.discount_minor AS discountMinor, i.tax_minor AS taxMinor, i.total_minor AS totalMinor, i.issued_at AS issuedAt, i.due_at AS dueAt, i.created_at AS createdAt, COALESCE((SELECT SUM(p.amount_minor) FROM business_payments p WHERE p.business_id = i.business_id AND p.invoice_id = i.id), 0) AS paidMinor FROM business_invoices i WHERE i.business_id = ? ORDER BY i.created_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          return json({ invoices: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 24 * 1024);
+        if (bounded.tooLarge) return json({ error: "Invoice data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid invoice format." }, 400);
+
+        if (method === "PUT") {
+          if (!["issued", "void"].includes(body.status)) return json({ error: "Only issue or void transitions are supported." }, 400);
+          const current = await env.BOTNEXA_DB.prepare(
+            "SELECT status, total_minor AS totalMinor FROM business_invoices WHERE id = ? AND business_id = ?"
+          ).bind(invoiceId, businessId).first();
+          if (!current) return json({ error: "Invoice not found." }, 404);
+          if (body.status === "issued" && current.status !== "draft") return json({ error: "Only draft invoices can be issued." }, 409);
+          if (body.status === "void" && current.status !== "issued") return json({ error: "Only issued invoices can be voided." }, 409);
+          if (body.status === "void") {
+            const paid = await env.BOTNEXA_DB.prepare(
+              "SELECT COALESCE(SUM(amount_minor), 0) AS paidMinor FROM business_payments WHERE business_id = ? AND invoice_id = ?"
+            ).bind(businessId, invoiceId).first();
+            if (Number(paid?.paidMinor || 0) > 0) return json({ error: "Invoices with payments cannot be voided; record a compensating transaction." }, 409);
+          }
+          const now = Date.now();
+          const result = await env.BOTNEXA_DB.prepare(
+            "UPDATE business_invoices SET status = ?, issued_at = CASE WHEN ? = 'issued' THEN ? ELSE issued_at END, updated_at = ? WHERE id = ? AND business_id = ? AND status = ?"
+          ).bind(body.status, body.status, now, now, invoiceId, businessId, current.status).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Invoice state changed; reload and try again." }, 409);
+          return json({ success: true, invoiceId, status: body.status });
+        }
+
+        const invoiceNumber = typeof body.invoiceNumber === "string" ? body.invoiceNumber.trim() : "";
+        const notes = typeof body.notes === "string" ? body.notes.trim() : "";
+        const customerId = body.customerId == null || body.customerId === "" ? null : String(body.customerId);
+        const orderId = body.orderId == null || body.orderId === "" ? null : String(body.orderId);
+        const items = Array.isArray(body.items) ? body.items : [];
+        const discountMinor = body.discountMinor === undefined ? 0 : body.discountMinor;
+        const taxMinor = body.taxMinor === undefined ? 0 : body.taxMinor;
+        const dueAt = body.dueAt === undefined || body.dueAt === null ? null : body.dueAt;
+        if (!invoiceNumber || invoiceNumber.length > 64 || notes.length > 4000 ||
+            !items.length || items.length > 100 ||
+            !Number.isSafeInteger(discountMinor) || discountMinor < 0 ||
+            !Number.isSafeInteger(taxMinor) || taxMinor < 0 ||
+            (dueAt !== null && (!Number.isSafeInteger(dueAt) || dueAt < 0))) {
+          return json({ error: "Invalid invoice fields." }, 400);
+        }
+        if (customerId && !await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM business_customers WHERE id = ? AND business_id = ?"
+        ).bind(customerId, businessId).first()) return json({ error: "Customer not found in this business." }, 400);
+        if (orderId && !await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM business_orders WHERE id = ? AND business_id = ?"
+        ).bind(orderId, businessId).first()) return json({ error: "Order not found in this business." }, 400);
+
+        let subtotalMinor = 0;
+        const normalized = [];
+        for (const item of items) {
+          const description = typeof item?.description === "string" ? item.description.trim() : "";
+          const quantity = Number(item?.quantity);
+          const unitPriceMinor = item?.unitPriceMinor;
+          if (!description || description.length > 240 || !Number.isFinite(quantity) || quantity <= 0 ||
+              !Number.isSafeInteger(unitPriceMinor) || unitPriceMinor < 0 ||
+              !Number.isSafeInteger(Math.round(quantity * unitPriceMinor))) {
+            return json({ error: "Invalid invoice line item." }, 400);
+          }
+          const lineTotalMinor = Math.round(quantity * unitPriceMinor);
+          subtotalMinor += lineTotalMinor;
+          if (!Number.isSafeInteger(subtotalMinor)) return json({ error: "Invoice subtotal is too large." }, 400);
+          normalized.push({ description, quantity, unitPriceMinor, lineTotalMinor });
+        }
+        if (discountMinor > subtotalMinor || !Number.isSafeInteger(subtotalMinor - discountMinor + taxMinor)) {
+          return json({ error: "Invoice total is invalid or too large." }, 400);
+        }
+        const totalMinor = subtotalMinor - discountMinor + taxMinor;
+        const id = crypto.randomUUID();
+        const statements = [env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_invoices (id, business_id, created_by_user_id, customer_id, order_id, invoice_number, status, currency, subtotal_minor, discount_minor, tax_minor, total_minor, notes, due_at) SELECT ?, ?, ?, ?, ?, ?, 'draft', 'PKR', ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+        ).bind(id, businessId, membership.userId, customerId, orderId, invoiceNumber, subtotalMinor, discountMinor, taxMinor, totalMinor, notes, dueAt, businessId)];
+        for (const item of normalized) statements.push(env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_invoice_items (id, business_id, invoice_id, description, quantity, unit_price_minor, line_total_minor) SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM business_invoices WHERE id = ? AND business_id = ?)"
+        ).bind(crypto.randomUUID(), businessId, id, item.description, item.quantity, item.unitPriceMinor, item.lineTotalMinor, id, businessId));
+        const writes = await env.BOTNEXA_DB.batch(statements);
+        const inserted = writes?.[0]?.meta?.changes ?? writes?.[0]?.changes ?? 0;
+        if (inserted !== 1) return json({ error: "Business not found or inactive." }, 404);
+        return json({ success: true, invoiceId: id, status: "draft", subtotalMinor, totalMinor }, 201);
+      } catch (error) {
+        console.error("Account business invoices request failed:", error?.message || "DatabaseError");
+        return json({ error: "Invoices cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountFinanceMatch = path.match(/^\/account\/businesses\/([^/]+)\/finance(?:\/([^/]+))?$/);
     if (accountFinanceMatch) {
       if (!["GET", "POST"].includes(method)) return json({ error: "Method not allowed. Financial entries are append-only." }, 405);
