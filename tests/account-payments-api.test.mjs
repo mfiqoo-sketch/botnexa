@@ -19,6 +19,7 @@ function makeDatabase(options={}) {
           if(query.includes("FROM business_memberships"))
             return options.membership===undefined?{user_id:"user-alpha",business_id:businessId,role:"owner"}:options.membership;
           if(query.includes("SELECT id FROM businesses")) return {id:businessId};
+          if(query.includes("FROM business_payments WHERE id")) return {id:"payment-1",amountMinor:1000};
           if(query.includes("FROM business_invoices WHERE id"))
             return options.invoice===false?null:(options.invoice||{id:invoiceId,invoiceNumber:"INV-1",status:"issued",currency:"PKR",totalMinor:2500});
           if(query.includes("SUM(amount_minor)")&&query.includes("business_payments"))
@@ -62,7 +63,7 @@ test("payments GET list is scoped to selected business",async()=>{
 });
 test("payments GET detail is tenant-scoped",async()=>{
   const {response,db}=await request(path+"/payment-1","GET");
-  assert.equal(response.status,404);
+  assert.equal(response.status,200);
   assert.deepEqual(db.calls.find(x=>x.query?.includes("FROM business_payments WHERE id")).args,["payment-1",businessId]);
 });
 test("payment POST atomically creates finance income and immutable receipt",async()=>{
