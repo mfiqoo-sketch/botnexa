@@ -107,6 +107,19 @@ CREATE INDEX IF NOT EXISTS idx_business_orders_business_created
 CREATE INDEX IF NOT EXISTS idx_business_orders_business_status
   ON business_orders(business_id, status, updated_at DESC);
 
+-- Order progress is monotonic. Terminal orders cannot be reopened, and an
+-- order cannot skip operational stages through a direct database/API update.
+CREATE TRIGGER IF NOT EXISTS business_orders_validate_status_transition
+BEFORE UPDATE OF status ON business_orders
+WHEN NEW.status <> OLD.status AND NOT (
+  (OLD.status = 'new' AND NEW.status IN ('confirmed', 'cancelled')) OR
+  (OLD.status = 'confirmed' AND NEW.status IN ('in_progress', 'cancelled')) OR
+  (OLD.status = 'in_progress' AND NEW.status IN ('completed', 'cancelled'))
+)
+BEGIN
+  SELECT RAISE(ABORT, 'invalid_order_status_transition');
+END;
+
 CREATE TABLE IF NOT EXISTS business_order_items (
   id TEXT PRIMARY KEY,
   business_id TEXT NOT NULL,
