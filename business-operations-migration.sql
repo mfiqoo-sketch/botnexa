@@ -358,9 +358,11 @@ END;
 
 CREATE TRIGGER IF NOT EXISTS business_invoices_prevent_reopen
 BEFORE UPDATE OF status ON business_invoices
-WHEN OLD.status <> 'draft' AND NEW.status = 'draft'
+WHEN (OLD.status <> 'draft' AND NEW.status = 'draft')
+  OR (OLD.status = 'void' AND NEW.status = 'issued')
+  OR (OLD.status = 'draft' AND NEW.status = 'void')
 BEGIN
-  SELECT RAISE(ABORT, 'issued_invoice_cannot_be_reopened');
+  SELECT RAISE(ABORT, 'invalid_invoice_status_transition');
 END;
 
 CREATE TRIGGER IF NOT EXISTS business_invoice_items_prevent_issued_update
