@@ -637,6 +637,10 @@ must_reject(
     ),
 )
 must_reject(
+    "Paid invoice monetary snapshot cannot be changed",
+    lambda: db.execute("UPDATE business_invoices SET total_minor = 1000 WHERE id = 'invoice-a'"),
+)
+must_reject(
     "Paid invoice cannot be voided",
     lambda: db.execute("UPDATE business_invoices SET status = 'void' WHERE id = 'invoice-a'"),
 )
