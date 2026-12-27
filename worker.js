@@ -1862,7 +1862,7 @@ export default {
       }
     }
 
-    const accountInvoicesMatch = path.match(/^\\/account\\/businesses\\/([^/]+)\\/invoices(?:\\/([^/]+))?$/);
+    const accountInvoicesMatch = path.match(/^\/account\/businesses\/([^/]+)\/invoices(?:\/([^/]+))?$/);
     if (accountInvoicesMatch) {
       if (!["GET", "POST", "PUT"].includes(method)) return json({ error: "Method not allowed." }, 405);
       if (!env.BOTNEXA_DB) return json({ error: "Invoices cloud service is temporarily unavailable." }, 503);
