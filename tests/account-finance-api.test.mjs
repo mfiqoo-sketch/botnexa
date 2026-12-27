@@ -45,8 +45,9 @@ test("finance POST stores authenticated creator and PKR amount",async()=>{
  const insert=db.calls.find(x=>x.query?.includes("INSERT INTO business_finance_entries"));
  assert.deepEqual(insert.args.slice(1,4),[businessId,"user-alpha","income"]);
  assert.equal(insert.args[6],12500);
- assert.equal(insert.args[7],"PKR");
- assert.equal(insert.args[8],"");
+ assert.equal(insert.args[7],"");
+ assert.equal(insert.args[8],1000);
+ assert.equal(insert.query.includes("'PKR'"),true);
  assert.equal(insert.args[5],"Order settlement");
 });
 test("finance rejects invalid type and unsafe amount",async()=>{
