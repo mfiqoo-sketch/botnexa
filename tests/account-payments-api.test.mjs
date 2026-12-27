@@ -40,6 +40,7 @@ function makeDatabase(options={}) {
     },
     async batch(statements) {
       calls.push({kind:"batch",statements:statements.map(x=>({query:x.query,args:x.args}))});
+      if (options.batchError) throw options.batchError;
       return statements.map(()=>({meta:{changes:1}}));
     }
   };
@@ -80,6 +81,19 @@ test("payment POST atomically creates finance income and immutable receipt",asyn
   assert.deepEqual(batch.statements[1].args.slice(1,3),[businessId,invoiceId]);
   assert.equal(batch.statements[1].args[4],"user-alpha");
   assert.equal(batch.statements[1].args[5],1000);
+});
+test("payment POST maps duplicate external reference constraint to conflict",async()=>{
+  const duplicateError=new Error("UNIQUE constraint failed: business_payments.business_id, business_payments.external_reference");
+  const {response,db}=await request(path,"POST",{invoiceId,amountMinor:100,paymentMethod:"cash",externalReference:"cash-001"},{batchError:duplicateError});
+  assert.equal(response.status,409);
+  assert.match((await response.json()).error,/duplicates an external reference/);
+  assert.equal(db.calls.filter(x=>x.kind==="batch").length,1);
+});
+test("payment POST returns controlled service error when atomic batch fails",async()=>{
+  const {response,db}=await request(path,"POST",{invoiceId,amountMinor:100,paymentMethod:"cash"},{batchError:new Error("D1 batch transaction failed")});
+  assert.equal(response.status,503);
+  assert.match((await response.json()).error,/temporarily unavailable/);
+  assert.equal(db.calls.filter(x=>x.kind==="batch").length,1);
 });
 test("payment POST rejects overpayment before writing",async()=>{
   const {response,db}=await request(path,"POST",{invoiceId,amountMinor:2001,paymentMethod:"cash"},{paidMinor:500});
