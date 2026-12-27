@@ -23,6 +23,8 @@ function makeDatabase(options = {}) {
           if (query.includes("SELECT id FROM businesses")) return { id:businessId };
           if (query.includes("FROM business_customers")) return options.customer === false ? null : { id:"customer-1" };
           if (query.includes("FROM business_orders")) return options.order === false ? null : { id:"order-1" };
+          if (query.includes("FROM business_invoices i WHERE i.id"))
+            return { id:invoiceId, invoiceNumber:"INV-1", status:"draft", totalMinor:2500, paidMinor:0 };
           if (query.includes("FROM business_invoices WHERE id") && query.includes("SELECT status"))
             return options.invoice || { status:"draft", totalMinor:2500 };
           if (query.includes("SUM(amount_minor)") && query.includes("business_payments"))
