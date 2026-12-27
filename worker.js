@@ -1991,6 +1991,10 @@ export default {
         if (inserted !== 1) return json({ error: "Business not found or inactive." }, 404);
         return json({ success: true, invoiceId: id, status: "draft", subtotalMinor, totalMinor }, 201);
       } catch (error) {
+        const message = String(error?.message || "");
+        if (/invoice_has_payments/i.test(message)) {
+          return json({ error: "Invoices with payments cannot be voided; record a compensating transaction." }, 409);
+        }
         console.error("Account business invoices request failed:", error?.message || "DatabaseError");
         return json({ error: "Invoices cloud service is temporarily unavailable." }, 503);
       }
