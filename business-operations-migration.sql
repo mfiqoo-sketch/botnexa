@@ -345,6 +345,24 @@ BEGIN
   SELECT RAISE(ABORT, 'issued_invoice_is_immutable');
 END;
 
+CREATE TRIGGER IF NOT EXISTS business_invoice_items_prevent_issued_insert
+BEFORE INSERT ON business_invoice_items
+WHEN EXISTS (
+  SELECT 1 FROM business_invoices i
+  WHERE i.business_id = NEW.business_id AND i.id = NEW.invoice_id
+    AND i.status <> 'draft'
+)
+BEGIN
+  SELECT RAISE(ABORT, 'issued_invoice_items_are_immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS business_invoices_prevent_reopen
+BEFORE UPDATE OF status ON business_invoices
+WHEN OLD.status <> 'draft' AND NEW.status = 'draft'
+BEGIN
+  SELECT RAISE(ABORT, 'issued_invoice_cannot_be_reopened');
+END;
+
 CREATE TRIGGER IF NOT EXISTS business_invoice_items_prevent_issued_update
 BEFORE UPDATE ON business_invoice_items
 WHEN EXISTS (
