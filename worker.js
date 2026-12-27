@@ -1752,7 +1752,7 @@ export default {
 
     const accountCustomersMatch = path.match(/^\/account\/businesses\/([^/]+)\/customers(?:\/([^/]+))?$/);
     if (accountCustomersMatch) {
-      if (!["GET", "POST", "PUT"].includes(method)) {
+      if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
         return json({ error: "Method not allowed." }, 405);
       }
       if (!env.BOTNEXA_DB) {
@@ -1771,7 +1771,7 @@ export default {
       }
       if ((method === "GET" && customerId !== null) ||
           (method === "POST" && customerId !== null) ||
-          (method === "PUT" && customerId === null)) {
+          ((method === "PUT" || method === "DELETE") && customerId === null)) {
         return json({ error: "Invalid resource path." }, 404);
       }
       try {
@@ -1796,6 +1796,19 @@ export default {
 
         if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
           return json({ error: "Request origin is not allowed." }, 403);
+        }
+        if (method === "DELETE") {
+          const result = await env.BOTNEXA_DB.prepare(
+            "DELETE FROM business_customers WHERE id = ? AND business_id = ? " +
+            "AND NOT EXISTS (SELECT 1 FROM business_orders WHERE customer_id = ? AND business_id = ?)"
+          ).bind(customerId, businessId, customerId, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes === 1) return json({ success: true, customerId });
+          const linked = await env.BOTNEXA_DB.prepare(
+            "SELECT id FROM business_orders WHERE customer_id = ? AND business_id = ? LIMIT 1"
+          ).bind(customerId, businessId).first();
+          if (linked) return json({ error: "Customer has existing orders and cannot be deleted." }, 409);
+          return json({ error: "Customer not found." }, 404);
         }
         const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
         if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
