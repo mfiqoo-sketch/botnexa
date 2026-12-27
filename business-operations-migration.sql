@@ -310,6 +310,18 @@ BEGIN
   ) THEN RAISE(ABORT, 'payment_finance_entry_mismatch') END;
 END;
 
+-- An issued invoice with captured payments cannot be voided, even if a
+-- future API path bypasses the application-level balance check.
+CREATE TRIGGER IF NOT EXISTS business_invoices_prevent_void_with_payments
+BEFORE UPDATE OF status ON business_invoices
+WHEN NEW.status = 'void' AND OLD.status <> 'void'
+BEGIN
+  SELECT CASE WHEN EXISTS (
+    SELECT 1 FROM business_payments p
+    WHERE p.business_id = OLD.business_id AND p.invoice_id = OLD.id
+  ) THEN RAISE(ABORT, 'invoice_has_payments') END;
+END;
+
 -- Receipts are append-only. Corrections/refunds must use compensating ledger
 -- entries rather than rewriting payment history.
 CREATE TRIGGER IF NOT EXISTS business_payments_prevent_update
