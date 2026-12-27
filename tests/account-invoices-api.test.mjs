@@ -39,6 +39,7 @@ function makeDatabase(options = {}) {
         },
         async run() {
           calls.push({kind:"run",query,args:this.args});
+          if (options.invoiceUpdateError && query.includes("UPDATE business_invoices")) throw new Error(options.invoiceUpdateError);
           return {meta:{changes:1}};
         }
       };
@@ -136,4 +137,12 @@ test("invoices with payments cannot be voided",async()=>{
   const {response,db}=await request("/account/businesses/"+businessId+"/invoices/"+invoiceId,"PUT",{status:"void"},{invoice:{status:"issued",totalMinor:2500},paidMinor:500});
   assert.equal(response.status,409);
   assert.equal(db.calls.some(x=>x.query?.includes("UPDATE business_invoices")),false);
+});
+
+
+test("database blocks paid-invoice void race with conflict response",async()=>{
+  const {response,db}=await request("/account/businesses/"+businessId+"/invoices/"+invoiceId,"PUT",{status:"void"},{invoice:{status:"issued",totalMinor:2500},paidMinor:0,invoiceUpdateError:"invoice_has_payments"});
+  assert.equal(response.status,409);
+  assert.match((await response.json()).error,/cannot be voided/);
+  assert.equal(db.calls.some(x=>x.query?.includes("UPDATE business_invoices")),true);
 });
