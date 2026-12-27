@@ -663,11 +663,6 @@ must_reject(
     "Issued invoice cannot be reopened as draft",
     lambda: db.execute("UPDATE business_invoices SET status = 'draft', issued_at = NULL WHERE id = 'invoice-issued-no-payment'"),
 )
-db.execute("UPDATE business_invoices SET status = 'void' WHERE id = 'invoice-issued-no-payment'")
-must_reject(
-    "Voided invoice cannot be reissued",
-    lambda: db.execute("UPDATE business_invoices SET status = 'issued' WHERE id = 'invoice-issued-no-payment'"),
-)
 must_reject(
     "Cannot add line items to an issued invoice",
     lambda: db.execute(
@@ -684,6 +679,11 @@ must_reject(
 must_reject(
     "Issued invoice line-item snapshot cannot be deleted",
     lambda: db.execute("DELETE FROM business_invoice_items WHERE id = 'invoice-item-a'"),
+)
+db.execute("UPDATE business_invoices SET status = 'void' WHERE id = 'invoice-issued-no-payment'")
+must_reject(
+    "Voided invoice cannot be reissued",
+    lambda: db.execute("UPDATE business_invoices SET status = 'issued' WHERE id = 'invoice-issued-no-payment'"),
 )
 must_reject(
     "Paid invoice monetary snapshot cannot be changed",
