@@ -1750,6 +1750,118 @@ export default {
       return handleAiStudioRequest(request, env.BOTNEXA_DB, businessId, cloneId);
     }
 
+    const accountOrdersMatch = path.match(/^\/account\/businesses\/([^/]+)\/orders(?:\/([^/]+))?$/);
+    if (accountOrdersMatch) {
+      if (!["GET", "POST", "PUT"].includes(method)) return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Orders cloud service is temporarily unavailable." }, 503);
+      let businessId, orderId;
+      try {
+        businessId = decodeURIComponent(accountOrdersMatch[1]);
+        orderId = accountOrdersMatch[2] ? decodeURIComponent(accountOrdersMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountOrdersMatch[2] && !orderId) ||
+          ((method === "POST" || method === "GET") && orderId !== null) ||
+          (method === "PUT" && orderId === null)) return json({ error: "Invalid resource path." }, 404);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          if (orderId) {
+            const order = await env.BOTNEXA_DB.prepare(
+              "SELECT id, customer_id AS customerId, order_number AS orderNumber, status, total_minor AS totalMinor, currency, notes, created_at AS createdAt, updated_at AS updatedAt FROM business_orders WHERE id = ? AND business_id = ?"
+            ).bind(orderId, businessId).first();
+            if (!order) return json({ error: "Order not found." }, 404);
+            const items = await env.BOTNEXA_DB.prepare(
+              "SELECT id, inventory_id AS inventoryId, description, quantity, unit_price_minor AS unitPriceMinor, line_total_minor AS lineTotalMinor FROM business_order_items WHERE order_id = ? AND business_id = ? ORDER BY created_at ASC"
+            ).bind(orderId, businessId).all();
+            return json({ order, items: Array.isArray(items?.results) ? items.results : [] });
+          }
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT id, customer_id AS customerId, order_number AS orderNumber, status, total_minor AS totalMinor, currency, notes, created_at AS createdAt, updated_at AS updatedAt FROM business_orders WHERE business_id = ? ORDER BY created_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          return json({ orders: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 24 * 1024);
+        if (bounded.tooLarge) return json({ error: "Order data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid order format." }, 400);
+
+        if (method === "PUT") {
+          const allowed = ["new", "confirmed", "in_progress", "completed", "cancelled"];
+          if (!allowed.includes(body.status)) return json({ error: "Invalid order status." }, 400);
+          const result = await env.BOTNEXA_DB.prepare(
+            "UPDATE business_orders SET status = ?, notes = ?, updated_at = ? WHERE id = ? AND business_id = ?"
+          ).bind(body.status, typeof body.notes === "string" ? body.notes.trim().slice(0, 4000) : "", Date.now(), orderId, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Order not found." }, 404);
+          return json({ success: true, orderId });
+        }
+
+        const items = Array.isArray(body.items) ? body.items : [];
+        if (!items.length || items.length > 100) return json({ error: "An order must contain 1 to 100 items." }, 400);
+        const orderNumber = typeof body.orderNumber === "string" ? body.orderNumber.trim() : "";
+        const notes = typeof body.notes === "string" ? body.notes.trim() : "";
+        if (!orderNumber || orderNumber.length > 64 || notes.length > 4000) return json({ error: "Invalid order number or notes." }, 400);
+        const customerId = body.customerId == null || body.customerId === "" ? null : String(body.customerId);
+        if (customerId && !await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM business_customers WHERE id = ? AND business_id = ?"
+        ).bind(customerId, businessId).first()) return json({ error: "Customer not found in this business." }, 400);
+
+        let totalMinor = 0;
+        const normalized = [];
+        for (const item of items) {
+          const description = typeof item?.description === "string" ? item.description.trim() : "";
+          const quantity = Number(item?.quantity);
+          const unitPriceMinor = item?.unitPriceMinor;
+          const inventoryId = item?.inventoryId == null || item.inventoryId === "" ? null : String(item.inventoryId);
+          if (!description || description.length > 240 || !Number.isFinite(quantity) || quantity <= 0 ||
+              !Number.isSafeInteger(unitPriceMinor) || unitPriceMinor < 0 ||
+              !Number.isSafeInteger(Math.round(quantity * unitPriceMinor)) ||
+              (inventoryId && !await env.BOTNEXA_DB.prepare(
+                "SELECT id FROM business_inventory WHERE id = ? AND business_id = ?"
+              ).bind(inventoryId, businessId).first())) {
+            return json({ error: "Invalid order item or item belongs to another business." }, 400);
+          }
+          const lineTotal = Math.round(quantity * unitPriceMinor);
+          totalMinor += lineTotal;
+          if (!Number.isSafeInteger(totalMinor)) return json({ error: "Order total is too large." }, 400);
+          normalized.push({ description, quantity, unitPriceMinor, lineTotal, inventoryId });
+        }
+        const id = crypto.randomUUID();
+        const statements = [env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_orders (id, business_id, created_by_user_id, customer_id, order_number, total_minor, currency, notes) " +
+          "SELECT ?, ?, ?, ?, ?, ?, 'PKR', ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+        ).bind(id, businessId, membership.userId, customerId, orderNumber, totalMinor, notes, businessId)];
+        for (const item of normalized) statements.push(env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_order_items (id, business_id, order_id, inventory_id, description, quantity, unit_price_minor, line_total_minor) " +
+          "SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM business_orders WHERE id = ? AND business_id = ?)"
+        ).bind(crypto.randomUUID(), businessId, id, item.inventoryId, item.description, item.quantity, item.unitPriceMinor, item.lineTotal, id, businessId));
+        const writes = await env.BOTNEXA_DB.batch(statements);
+        const inserted = writes?.[0]?.meta?.changes ?? writes?.[0]?.changes ?? 0;
+        if (inserted !== 1) return json({ error: "Business not found or inactive." }, 404);
+        return json({ success: true, orderId: id, totalMinor }, 201);
+      } catch (error) {
+        console.error("Account business orders request failed:", error?.message || "DatabaseError");
+        return json({ error: "Orders cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountCustomersMatch = path.match(/^\/account\/businesses\/([^/]+)\/customers(?:\/([^/]+))?$/);
     if (accountCustomersMatch) {
       if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
