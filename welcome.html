@@ -2302,3 +2302,24 @@ body{background-color:#0f1216!important;background-image:linear-gradient(rgba(25
 .composer-wrap{background:#14181d!important;border-top:1px solid rgba(255,255,255,.1)!important}
 .composer{background:#1c2229!important;border-color:rgba(255,255,255,.15)!important}
 .send{background:#d91e46!important;color:#fff!important;box-shadow:0 0 12px rgba(217,30,70,.2)!important}
+
+/* BotNexa Remsy launcher: restrained graphite, silver and crimson; remove legacy cyan/violet neon. */
+.launcher{
+  width:48px!important;height:48px!important;right:18px!important;bottom:18px!important;
+  border:1px solid #d91e46!important;border-radius:14px!important;
+  background:#171b21!important;color:#f5f7fa!important;
+  box-shadow:0 8px 22px #000a,0 0 0 1px #d91e4626!important;
+  animation:none!important;
+}
+.launcher:hover{transform:translateY(-2px)!important;box-shadow:0 8px 22px #000a,0 0 12px #d91e4633!important}
+.launcher:focus,.launcher:focus-visible{outline:2px solid #d91e46!important;outline-offset:3px!important}
+.launcher-ai-mark{background:transparent!important}
+.launcher-ai-mark svg{filter:drop-shadow(0 0 4px #d91e4666)!important}
+.launcher-ai-mark .ai-orbit{stroke:#d91e46!important}
+.launcher-ai-mark .ai-orbit-two{stroke:#9aa5b4!important}
+.launcher-ai-mark .ai-core{fill:#d91e46!important;stroke:#f5f7fa!important}
+.launcher-ai-mark .ai-node{fill:#f5f7fa!important;stroke:#d91e46!important}
+.launcher[aria-expanded="true"]{background:#171b21!important;color:#f5f7fa!important;border:1px solid #9aa5b4!important}
+@media(max-width:620px){
+  .launcher{width:46px!important;height:46px!important;right:14px!important;bottom:14px!important}
+}
