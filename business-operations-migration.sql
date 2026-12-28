@@ -140,6 +140,24 @@ CREATE TABLE IF NOT EXISTS business_order_items (
 CREATE INDEX IF NOT EXISTS idx_business_order_items_order
   ON business_order_items(business_id, order_id);
 
+-- Order line items are historical snapshots. They may only disappear as part
+-- of deleting their parent order; direct edits or deletion would rewrite history.
+CREATE TRIGGER IF NOT EXISTS business_order_items_prevent_update
+BEFORE UPDATE ON business_order_items
+BEGIN
+  SELECT RAISE(ABORT, 'order_items_are_immutable');
+END;
+
+CREATE TRIGGER IF NOT EXISTS business_order_items_prevent_delete
+BEFORE DELETE ON business_order_items
+WHEN EXISTS (
+  SELECT 1 FROM business_orders o
+  WHERE o.business_id = OLD.business_id AND o.id = OLD.order_id
+)
+BEGIN
+  SELECT RAISE(ABORT, 'order_items_are_immutable');
+END;
+
 CREATE TABLE IF NOT EXISTS business_finance_entries (
   id TEXT PRIMARY KEY,
   business_id TEXT NOT NULL,
