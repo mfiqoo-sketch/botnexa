@@ -1805,9 +1805,14 @@ export default {
         if (method === "PUT") {
           const allowed = ["new", "confirmed", "in_progress", "completed", "cancelled"];
           if (!allowed.includes(body.status)) return json({ error: "Invalid order status." }, 400);
+          if (body.notes !== undefined && (typeof body.notes !== "string" || body.notes.length > 4000)) {
+            return json({ error: "Invalid order notes." }, 400);
+          }
+          const updateNotes = body.notes !== undefined;
+          const notes = updateNotes ? body.notes.trim() : "";
           const result = await env.BOTNEXA_DB.prepare(
-            "UPDATE business_orders SET status = ?, notes = ?, updated_at = ? WHERE id = ? AND business_id = ?"
-          ).bind(body.status, typeof body.notes === "string" ? body.notes.trim().slice(0, 4000) : "", Date.now(), orderId, businessId).run();
+            "UPDATE business_orders SET status = ?, notes = CASE WHEN ? = 1 THEN ? ELSE notes END, updated_at = ? WHERE id = ? AND business_id = ?"
+          ).bind(body.status, updateNotes ? 1 : 0, notes, Date.now(), orderId, businessId).run();
           const changes = result?.meta?.changes ?? result?.changes ?? 0;
           if (changes !== 1) return json({ error: "Order not found." }, 404);
           return json({ success: true, orderId });
