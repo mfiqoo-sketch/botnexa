@@ -48,6 +48,11 @@ test("inventory DELETE protects order history",async()=>{
  assert.match(deletion.query,/NOT EXISTS/);
  assert.deepEqual(deletion.args,[itemId,businessId,itemId,businessId]);
 });
+test("inventory DELETE returns not found for a missing item",async()=>{
+ const {response,db}=await call("/account/businesses/"+businessId+"/inventory/"+itemId,"DELETE",undefined,{changes:0,itemExists:false});
+ assert.equal(response.status,404);
+ assert.equal(db.calls.some(x=>x.query?.includes("DELETE FROM business_inventory")),true);
+});
 test("staff cannot mutate inventory",async()=>{
  const membership={user_id:"user-alpha",business_id:businessId,role:"staff"};
  const {response,db}=await call("/account/businesses/"+businessId+"/inventory","POST",{name:"Panel"},{membership});
