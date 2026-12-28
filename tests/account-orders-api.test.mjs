@@ -85,6 +85,14 @@ test("orders POST rejects a customer outside the business",async()=>{
   assert.equal(response.status,400);
   assert.equal(db.calls.some(x=>x.kind==="batch"),false);
 });
+test("orders PUT preserves existing notes when notes are omitted",async()=>{
+  const {response,db}=await request("/account/businesses/"+businessId+"/orders/"+orderId,"PUT",{status:"confirmed"});
+  assert.equal(response.status,200);
+  const update=db.calls.find(x=>x.query?.includes("UPDATE business_orders"));
+  assert.equal(update.args[1],0);
+  assert.equal(update.args[2],"");
+  assert.match(update.query,/CASE WHEN \? = 1 THEN \? ELSE notes END/);
+});
 test("orders PUT only updates the selected tenant order",async()=>{
   const {response,db}=await request("/account/businesses/"+businessId+"/orders/"+orderId,"PUT",{status:"confirmed",notes:"Ready"});
   assert.equal(response.status,200);
