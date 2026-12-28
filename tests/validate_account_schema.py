@@ -775,3 +775,18 @@ must_reject(
     lambda: db.execute("DELETE FROM business_inventory WHERE id = 'stock-a'"),
 )
 print("Inventory order-history protection passed.")
+
+must_reject(
+    "Order line-item history cannot be directly updated",
+    lambda: db.execute("UPDATE business_order_items SET unit_price_minor = 1 WHERE id = 'order-item-a'"),
+)
+must_reject(
+    "Order line-item history cannot be directly deleted",
+    lambda: db.execute("DELETE FROM business_order_items WHERE id = 'order-item-a'"),
+)
+# Parent-order deletion remains possible and performs the intended cascade.
+db.execute("DELETE FROM business_orders WHERE id = 'order-a'")
+if db.execute("SELECT COUNT(*) FROM business_order_items WHERE order_id = 'order-a'").fetchone()[0] != 0:
+    raise AssertionError("Deleting an order must cascade its line items.")
+print("Order line-item history protection passed.")
+
