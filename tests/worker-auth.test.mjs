@@ -1541,3 +1541,49 @@ test("admin site-settings cancels oversized streamed writes before D1 access", a
   assert.equal(cancelled, true);
   assert.equal(databaseCalls, 0);
 });
+
+test("account login rejects non-JSON content types before database access", async () => {
+  let databaseCalls = 0;
+  const response = await worker.fetch(new Request("https://botnexa.test/account/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "Content-Type": "text/plain"
+    },
+    body: "email=owner%40example.com"
+  }), {
+    ...env,
+    BOTNEXA_DB: { prepare() { databaseCalls++; throw new Error("must not query unsupported content types"); } }
+  });
+  assert.equal(response.status, 415);
+  assert.deepEqual(await response.json(), { error: "Unsupported content type." });
+  assert.equal(databaseCalls, 0);
+});
+
+test("account login cancels oversized streamed JSON bodies before database access", async () => {
+  let cancelled = false;
+  let databaseCalls = 0;
+  const body = new ReadableStream({
+    pull(controller) {
+      controller.enqueue(new Uint8Array(8 * 1024));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; }
+  });
+  const response = await worker.fetch(new Request("https://botnexa.test/account/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body,
+    duplex: "half"
+  }), {
+    ...env,
+    BOTNEXA_DB: { prepare() { databaseCalls++; throw new Error("must not query oversized requests"); } }
+  });
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: "Login request is too large." });
+  assert.equal(cancelled, true);
+  assert.equal(databaseCalls, 0);
+});
