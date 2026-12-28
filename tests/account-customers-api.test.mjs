@@ -28,6 +28,7 @@ function makeDatabase(options = {}) {
               : options.membership;
           }
           if (query.includes("SELECT id FROM businesses")) return options.business || { id: businessId };
+          if (query.includes("FROM business_orders")) return options.linkedOrder ? { id: "order-linked" } : null;
           return null;
         },
         async all() {
@@ -40,6 +41,9 @@ function makeDatabase(options = {}) {
         async run() {
           calls.push({ kind: "run", query, args: this.args });
           if (options.writeError) throw new Error("D1 write failure");
+          if (query.includes("DELETE FROM business_customers") && options.deleteChanges !== undefined) {
+            return { meta: { changes: options.deleteChanges } };
+          }
           return { meta: { changes: 1 } };
         }
       };
@@ -152,6 +156,26 @@ test("customers DELETE is scoped to the customer and tenant and preserves linked
   const deletion = db.calls.find(call => call.query.includes("DELETE FROM business_customers"));
   assert.deepEqual(deletion.args, [customerId, businessId, customerId, businessId]);
   assert.match(deletion.query, /NOT EXISTS \(SELECT 1 FROM business_orders/);
+});
+
+test("customers DELETE returns conflict when orders are linked", async () => {
+  const { response, db } = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/customers/" + customerId,
+    "DELETE", undefined, { deleteChanges: 0, linkedOrder: true }
+  );
+  assert.equal(response.status, 409);
+  assert.deepEqual(await response.json(), {
+    error: "Customer has existing orders and cannot be deleted."
+  });
+  assert.equal(db.calls.some(call => call.query.includes("FROM business_orders")), true);
+});
+
+test("customers DELETE returns not found when no customer is deleted or linked", async () => {
+  const { response } = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/customers/" + customerId,
+    "DELETE", undefined, { deleteChanges: 0 }
+  );
+  assert.equal(response.status, 404);
 });
 
 test("customers DELETE rejects staff and does not write", async () => {
