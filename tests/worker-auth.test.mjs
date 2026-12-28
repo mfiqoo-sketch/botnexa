@@ -1011,6 +1011,65 @@ test("untrusted origins remain blocked from Worker preflight", async () => {
 });
 
 
+test("account login route stays disabled by default without touching D1", async () => {
+  let databaseCalls = 0;
+  const response = await worker.fetch(new Request("https://botnexa.test/account/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ email: "owner@example.com", password: "A-long-password-2026!" })
+  }), {
+    ...env,
+    ACCOUNT_AUTH_ENABLED: undefined,
+    BOTNEXA_DB: { prepare() { databaseCalls++; throw new Error("must not query while disabled"); } }
+  });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "Account services are not enabled." });
+  assert.equal(databaseCalls, 0);
+});
+
+test("account login rejects a foreign Origin before database access", async () => {
+  let databaseCalls = 0;
+  const response = await worker.fetch(new Request("https://botnexa.test/account/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://attacker.example",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ email: "owner@example.com", password: "A-long-password-2026!" })
+  }), {
+    ...env,
+    BOTNEXA_DB: { prepare() { databaseCalls++; throw new Error("must not query for a foreign origin"); } }
+  });
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "Request origin is not allowed." });
+  assert.equal(databaseCalls, 0);
+});
+
+test("account login rejects unexpected payload keys before database access", async () => {
+  let databaseCalls = 0;
+  const response = await worker.fetch(new Request("https://botnexa.test/account/login", {
+    method: "POST",
+    headers: {
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      email: "owner@example.com",
+      password: "A-long-password-2026!",
+      role: "owner"
+    })
+  }), {
+    ...env,
+    BOTNEXA_DB: { prepare() { databaseCalls++; throw new Error("must not query invalid payloads"); } }
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), { error: "Invalid login request." });
+  assert.equal(databaseCalls, 0);
+});
+
 test("account and tenant cloud routes remain disabled unless explicitly enabled", async () => {
   let databaseCalls = 0;
   const db = { prepare() { databaseCalls++; throw new Error("must not query while disabled"); } };
