@@ -24,9 +24,15 @@ Keep the dedicated website-scan feature gate disabled until a controlled staging
 1. Add a deployed staging verification plan covering the special-use ranges Cloudflare documents: IPv4 unspecified, private, loopback, link-local, broadcast; IPv6 loopback, unique-local, and link-local; plus internal Cloudflare destinations. Include direct IP literals and hostnames whose DNS answers change between requests.
 2. Verify the platform protections on the actual deployed Worker, not only local unit tests, for both the first URL and every manually followed redirect. Retain the same-host redirect restriction.
 3. Add deterministic unit tests for URL normalization and redirect policy, including IPv4-mapped IPv6, alternate numeric IP spellings, cross-host redirects, and redirects to special-use targets. Treat these as application-policy tests, not proof of edge IP blocking.
-4. Verify `AbortSignal.timeout` against the deployed Workers compatibility date, or use a tested compatibility-safe abort-controller implementation.
+4. `AbortSignal.timeout()` is documented to require an active Workers request context; this scanner calls it from the request handler, so the documented context requirement is met. Still verify that the 10-second timeout actually aborts an upstream request in deployed staging and that response-body reads stop promptly.
 5. Re-test tenant isolation, draft-only persistence, prompt-injection treatment, and review-before-publish behavior.
 
 ## Operational boundary
 
 This review does not authorize production deployment, account-release enablement, D1 migrations, secret changes, or enabling website scanning. Keep `ACCOUNT_AUTH_ENABLED` off until the complete account and email-delivery release contract is satisfied.
+
+## Platform references
+
+- Cloudflare Workers Fetch API, outbound IP protections: https://developers.cloudflare.com/workers/runtime-apis/fetch/
+- Cloudflare Workers Request API, `AbortSignal.timeout()` request-context requirement and redirect behavior: https://developers.cloudflare.com/workers/runtime-apis/request/
+
