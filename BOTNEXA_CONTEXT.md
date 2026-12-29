@@ -448,3 +448,11 @@ No provider has been selected or configured. Do not select one without user appr
 - Added a regression test covering unauthenticated GET/POST/PUT/DELETE access to legacy business profile, business management and conversation routes. Each request must return 401 before any D1 prepare/batch call. Test commit: `65c55ad8ee198227932af11e12b6a32e461f1885`.
 - This strengthens source-level route guard coverage; it does not establish deployed behavior or a live tenant-membership authorization path for the new account routes. Existing Admin remains the legacy global operator, while new account membership routes remain default-off.
 - The new test commit requires its own validation and visual preview. No production migration, preview deployment, merge, account gate enablement, or live data change occurred.
+
+## Continuation checkpoint — validation and tenant schema review (2026-12-29)
+
+- Latest PR head `8d56b5514050b6d82fffe3b4423ab94077526daf`: Validation #1640 succeeded and visual preview #324 succeeded.
+- The legacy Admin unauthenticated-route regression test commit `65c55ad8ee198227932af11e12b6a32e461f1885` passed Validation #1638. Its separate visual preview #322 was cancelled after a newer branch head superseded it; the later current-head preview #324 succeeded.
+- Reviewed the combined SQLite schema validator. It applies base schema, business-profile, tenant-integrity, account-foundation, AI Studio and business-operations migrations in an isolated in-memory SQLite database with foreign keys enabled. It exercises cross-tenant reference rejection, membership ownership constraints, AI Studio clone/knowledge isolation, operations records, order lifecycle, invoice snapshots, and payment integrity.
+- Confirmed account foundation migration creates no users and assigns no ownership to existing businesses. Business operations tables rely on explicit business memberships for creator foreign keys; migration remains preparation-only.
+- No production D1 inventory, migration, backup, account gate change, email provider setup, preview deployment, merge or production deployment occurred.
