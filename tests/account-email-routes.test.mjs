@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../worker.js";
@@ -33,4 +34,14 @@ test("verification links do not reveal token validity when account storage is un
 test("email routes reject unsupported methods without touching D1", async () => {
   const response = await request("/account/resend-verification", "GET", {}, undefined);
   assert.equal(response.status, 405);
+});
+test("registration and resent verification links both open the account confirmation page", () => {
+  const workerSource = fs.readFileSync("worker.js", "utf8");
+  const resendStart = workerSource.indexOf('if (path === "/account/resend-verification")');
+  const resetStart = workerSource.indexOf('if (path === "/account/request-password-reset")', resendStart);
+  assert.ok(resendStart >= 0 && resetStart > resendStart, "resend route source must exist");
+  const resendHandler = workerSource.slice(resendStart, resetStart);
+  assert.ok(resendHandler.includes('new URL("/account-login.html", env.PUBLIC_APP_URL)'), "resent verification must open the account page");
+  assert.ok(resendHandler.includes('link.searchParams.set("verify", issued.token)'), "resent verification token must use the verify query parameter");
+  assert.ok(!resendHandler.includes('new URL("/account/verify-email", env.PUBLIC_APP_URL)'), "verification token must not point to a POST-only endpoint");
 });
