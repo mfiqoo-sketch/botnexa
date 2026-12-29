@@ -1591,3 +1591,12 @@ test("account login cancels oversized streamed JSON bodies before database acces
   assert.equal(cancelled, true);
   assert.equal(databaseCalls, 0);
 });
+
+test("website scanning stays disabled unless its dedicated feature flag is enabled", async () => {
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/account/businesses/business-a/ai-clones/clone-a/scan",
+    { method: "POST", headers: { Origin: "https://botnexa.test" } }
+  ), env);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "Website scanning is not enabled." });
+});
