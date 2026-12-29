@@ -191,9 +191,10 @@ export async function handleAiStudioRequest(request, db, businessId, cloneId = n
     }
 
     if (method === "DELETE") {
-      const result = await db.prepare("DELETE FROM ai_clones WHERE business_id = ? AND id = ?")
-        .bind(businessId, cloneId).run();
-      if (changes(result) !== 1) return reply({ error: "Assistant not found." }, 404);
+      const result = await db.prepare(
+        "DELETE FROM ai_clones WHERE business_id = ? AND id = ? AND status = 'draft'"
+      ).bind(businessId, cloneId).run();
+      if (changes(result) !== 1) return reply({ error: "Draft assistant not found or cannot be deleted." }, 404);
       return reply({ success: true });
     }
 
@@ -207,15 +208,17 @@ export async function handleAiStudioRequest(request, db, businessId, cloneId = n
     const now = Date.now();
     const statements = [
       db.prepare(
-        "UPDATE ai_clones SET name = ?, website_name = ?, website_url = ?, updated_at = ? WHERE business_id = ? AND id = ?"
+        "UPDATE ai_clones SET name = ?, website_name = ?, website_url = ?, updated_at = ? WHERE business_id = ? AND id = ? AND status = 'draft'"
       ).bind(data.name, data.websiteName, data.websiteUrl, now, businessId, cloneId),
-      db.prepare("DELETE FROM ai_knowledge_sources WHERE business_id = ? AND clone_id = ?")
-        .bind(businessId, cloneId)
+      db.prepare(
+        "DELETE FROM ai_knowledge_sources WHERE business_id = ? AND clone_id = ? AND EXISTS (SELECT 1 FROM ai_clones WHERE business_id = ? AND id = ? AND status = 'draft')"
+      ).bind(businessId, cloneId, businessId, cloneId)
     ];
     for (const source of data.sources) {
       statements.push(db.prepare(
-        "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-      ).bind(crypto.randomUUID(), businessId, cloneId, source.sourceType, source.title, source.content, now, now));
+        "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content, created_at, updated_at) " +
+        "SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM ai_clones WHERE business_id = ? AND id = ? AND status = 'draft')"
+      ).bind(crypto.randomUUID(), businessId, cloneId, source.sourceType, source.title, source.content, now, now, businessId, cloneId));
     }
     const result = await db.batch(statements);
     if (changes(result?.[0]) !== 1) return reply({ error: "Assistant not found." }, 404);
