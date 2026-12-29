@@ -3244,7 +3244,7 @@ html body .app header.workspace-topbar.bnx-reference-header .workspace-topbar-ri
   const id=selected();if(!id)return;
   const data=await call("/account/businesses/"+encodeURIComponent(id)+"/workspace-state");
   revision=Number.isSafeInteger(data.revision)?data.revision:0;
-  hasCloudData=!!data.state;loaded=false;
+  hasCloudData=!!data.state;loaded=false;try{loaded=sessionStorage.getItem("botnexa-cloud-loaded-business")===id;}catch(_){}
   load.disabled=!hasCloudData;save.disabled=false;
   say(hasCloudData?"Cloud data found (revision "+revision+"). Load it before replacing it.":"No cloud backup yet. You can save this device’s workspace.");
  };
@@ -3274,6 +3274,7 @@ html body .app header.workspace-topbar.bnx-reference-header .workspace-topbar-ri
    localStorage.setItem("botnexa-business-profile",JSON.stringify(data.state.profile));
    localStorage.setItem("botnexa-business-records-v1",JSON.stringify(data.state.records));
    localStorage.setItem("botnexa-ai-clones-v1",JSON.stringify(data.state.assistants));
+   try{sessionStorage.setItem("botnexa-cloud-loaded-business",selected());}catch(_){}
    say("Cloud data loaded. Refreshing workspace…");location.reload();
   }catch(error){say(error.message||"Could not load cloud data.");load.disabled=false;save.disabled=false;}
  });
