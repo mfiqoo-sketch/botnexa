@@ -58,3 +58,10 @@ Source of truth: GitHub main and verified workflow results.
 4. Do not enable account routes until email delivery, account schema, rate limiting, same-site/auth design and ownership mapping are ready.
 5. Do not advertise a widget, RAG, handoff, billing, cost analytics or voice-call capability until it is live and verified.
 6. Update every row after implementation and tests; keep evidence and deployment commit with each green status.
+
+## Latest audit checkpoint — 2026-12-29
+
+- PR #258 head `8d56b5514050b6d82fffe3b4423ab94077526daf`: validation #1640 and visual preview #324 both succeeded.
+- Legacy Admin route guard regression coverage is included: unauthenticated profile, business-management and conversation requests must return 401 before D1 access. Validation #1638 passed for the test commit; the superseded preview #322 was cancelled, then the newer head preview #324 passed.
+- The isolated schema validator exercises the full migration sequence with SQLite foreign keys enabled and checks tenant-crossing references across conversations/messages, memberships, AI Studio, customers, inventory, orders, finance, invoices and payments.
+- This does not verify production data or deployed tenant behavior. Existing-business ownership remains unmapped; account and business-operations migrations remain preparation-only; `ACCOUNT_AUTH_ENABLED` remains a separate default-off release gate.
