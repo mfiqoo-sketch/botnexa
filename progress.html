@@ -35,7 +35,7 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px}
 <main>
 <header>
 <h1>BotNexa / Remsy — Project Progress</h1>
-<p class="meta">Updated: 29 December 2026 · Active workstream: website scan safety hardening and branch synchronization</p>
+<p class="meta">Updated: 29 December 2026 · Active workstream: verified website scan hardening; synchronized draft PR</p>
 <div class="progress-top"><strong>📊 Total progress: 20% mukammal</strong><span class="percent">20%</span></div>
 <div class="track" role="progressbar" aria-label="Overall verified website completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20"><div class="fill"></div></div>
 </header>
@@ -47,15 +47,18 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px}
 <li>Website import tenant ke andar draft knowledge ke taur par save hota hai; live chat mein auto-publish nahi hota.</li>
 <li>Cross-host redirects, active assistant protection, timeout fail-closed behavior, aur oversized, HTTP-error, non-HTML response body cancellation tests CI mein pass hue.</li>
 <li>GitHub Actions par 440 tests pass, 0 fail; Workers AI provider ke 17 tests pass, 0 fail (checkpoint commit 696fcbe). Naye dashboard validation samet workflow ke tamam 19 steps bhi pass hue (run #52576956095).</li>
-<li>Project reporting aur safe-release instructions AGENTS.md mein add ki gayi hain.</li>
+<li>Project reporting aur safe-release instructions AGENTS.md mein add ki gayi hain.
+<li>PR #266 ko latest base par sync kiya; 0 commits behind, mergeable true, aur CI run #52580901944 ke tamam validation steps pass hue.</li>
+<li>Purana divergent PR #262 close karke PR #266 ko active synchronized draft banaya.</li>
+<li>HTTP 5xx aur non-HTML website responses ke body cancellation ke 2 naye regression tests pass hue (CI run #52580381100).</li>
 <li>Progress dashboard ke mobile layout, RGB headings, accessibility progress bar aur report headings ki CI validation pass hui (run #52576956095).</li>
-<li>Isolated Preview Worker workflow ka branch guard active sync branch ke saath align kiya ja raha hai. Deployment ab bhi manual confirmation aur preview-only configuration ke baghair run nahi hoti.</li>
+<li>Isolated Preview Worker workflow ka branch guard sync branch ke saath align aur CI-verified hai. Deployment ab bhi manual confirmation aur preview-only configuration ke baghair run nahi hoti.</li>
 </ul>
 </section>
 <section class="section active">
 <h2 class="rgb">🟡 Abhi ho raha hai</h2>
 <ul>
-<li>Website scan response cleanup ke 2 naye regression tests CI run #52580381100 mein pass hue. Branch ko latest website-knowledge base par sync karne ke baad CI dobara chalaya ja raha hai; preview deploy nahi ki gayi.</li>
+<li>Branch sync mukammal: latest knowledge-import base se 0 commits behind. Synchronized PR #266 mergeable hai aur CI run #52580901944 ke tamam 19 validation steps pass hue. Preview deploy abhi nahi ki gayi.</li>
 </ul>
 </section>
 <section class="section todo">
