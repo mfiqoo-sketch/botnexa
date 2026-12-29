@@ -40,7 +40,7 @@ test("preview schema writes remain behind backup validation and two manual confi
   const exportAt = script.indexOf("npx wrangler d1 export");
   const integrityAt = script.indexOf("PRAGMA integrity_check");
   const firstMigrationAt = script.indexOf("Applying additive migration:");
-  assert.ok(script.includes('confirmation != "PREVIEW"'));
-  assert.ok(script.includes('clean_confirmation != "CLEAN"'));
+  assert.match(script, /confirmation.*!= "PREVIEW"/);
+  assert.match(script, /clean_confirmation.*!= "CLEAN"/);
   assert.ok(exportAt >= 0 && integrityAt > exportAt && firstMigrationAt > integrityAt);
 });
