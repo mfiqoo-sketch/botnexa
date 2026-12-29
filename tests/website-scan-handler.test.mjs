@@ -186,3 +186,51 @@ test("website scan cancels cross-host redirect bodies and does not save knowledg
     globalThis.fetch = originalFetch;
   }
 });
+
+test("website scan enforces a ten-second outbound fetch timeout", async () => {
+  const { db, cookie, writes } = await setup();
+  const originalFetch = globalThis.fetch;
+  const originalTimeout = AbortSignal.timeout;
+  let timeoutMs = 0;
+  let capturedOptions;
+  AbortSignal.timeout = (milliseconds) => {
+    timeoutMs = milliseconds;
+    return new AbortController().signal;
+  };
+  globalThis.fetch = async (_url, options) => {
+    capturedOptions = options;
+    return new Response(pageHtml, { status: 200, headers: { "Content-Type": "text/html" } });
+  };
+  try {
+    const response = await handleWebsiteScanRequest(makeRequest(cookie), db, "business-a", "clone-a");
+    assert.equal(response.status, 201);
+    assert.equal(timeoutMs, 10_000);
+    assert.equal(capturedOptions.method, "GET");
+    assert.equal(capturedOptions.redirect, "manual");
+    assert.ok(capturedOptions.signal instanceof AbortSignal);
+    assert.equal(writes.length, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    AbortSignal.timeout = originalTimeout;
+  }
+});
+
+test("website scan fails closed when the outbound fetch times out", async () => {
+  const { db, cookie, writes } = await setup();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    const error = new Error("The operation was aborted.");
+    error.name = "TimeoutError";
+    throw error;
+  };
+  try {
+    const response = await handleWebsiteScanRequest(makeRequest(cookie), db, "business-a", "clone-a");
+    assert.equal(response.status, 502);
+    assert.equal(writes.length, 0);
+    const result = await response.json();
+    assert.match(result.error, /could not be reached/i);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
