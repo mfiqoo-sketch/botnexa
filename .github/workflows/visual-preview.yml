@@ -398,7 +398,7 @@ jobs:
 
       - name: Upload visual preview artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: botnexa-visual-preview-${{ github.event.pull_request.number || github.run_number }}
           path: visual-preview/
