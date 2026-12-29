@@ -11,7 +11,7 @@ const pageHtml = "<html><head><title>Example Services</title><meta name=\"descri
   "We provide reliable repair, installation and customer support services. ".repeat(3) +
   "</p><script>ignoreThis()</script></body></html>";
 
-async function setup({ role = "owner", cloneUrl = "https://example.com/about" } = {}) {
+async function setup({ role = "owner", cloneUrl = "https://example.com/about", cloneStatus = "draft" } = {}) {
   const token = createSessionToken();
   const tokenHash = await hashSessionToken(token);
   const writes = [];
@@ -40,7 +40,7 @@ async function setup({ role = "owner", cloneUrl = "https://example.com/about" } 
           }
           if (sql.includes("FROM ai_clones WHERE business_id = ? AND id = ?")) {
             return values[0] === "business-a" && values[1] === "clone-a"
-              ? { id: "clone-a", website_url: cloneUrl }
+              ? { id: "clone-a", website_url: cloneUrl, status: cloneStatus }
               : null;
           }
           return null;
@@ -110,6 +110,21 @@ test("website scan stores bounded extracted content as tenant-scoped draft knowl
     assert.match(writes[0].sql, /source_type\s*,\s*title\s*,\s*content/);
     assert.match(writes[0].sql, /\x27text\x27/);
     assert.match(writes[0].values.find(value => typeof value === "string" && value.includes("Page text:")), /Welcome/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("website scan refuses to modify an active assistant", async () => {
+  const { db, cookie, writes } = await setup({ cloneStatus: "active" });
+  let fetchCalls = 0;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { fetchCalls++; return new Response("should not fetch"); };
+  try {
+    const response = await handleWebsiteScanRequest(makeRequest(cookie), db, "business-a", "clone-a");
+    assert.equal(response.status, 409);
+    assert.equal(fetchCalls, 0);
+    assert.equal(writes.length, 0);
   } finally {
     globalThis.fetch = originalFetch;
   }
