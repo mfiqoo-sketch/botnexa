@@ -29,7 +29,7 @@ async function fetchWebsite(url){
  for(let redirects=0;redirects<=MAX_REDIRECTS;redirects++){
   const response=await fetch(current.href,{method:"GET",redirect:"manual",headers:{Accept:"text/html","User-Agent":"BotNexa-RemsyKnowledgeBot/1.0"},signal:AbortSignal.timeout(10000)});
   if([301,302,303,307,308].includes(response.status)){const location=response.headers.get("Location");try{await response.body?.cancel();}catch{}if(!location||redirects===MAX_REDIRECTS)throw new Error("REDIRECT_LIMIT");const next=validatePublicWebsiteUrl(new URL(location,current).href);if(!next||next.hostname!==url.hostname)throw new Error("UNSAFE_REDIRECT");current=next;continue;}
-  if(!response.ok)throw new Error("UPSTREAM_STATUS");const type=(response.headers.get("Content-Type")||"").toLowerCase();if(!type.includes("text/html")&&!type.includes("application/xhtml+xml"))throw new Error("NOT_HTML");return{html:await readLimited(response),finalUrl:current.href};
+  if(!response.ok){try{await response.body?.cancel();}catch{}throw new Error("UPSTREAM_STATUS");}const type=(response.headers.get("Content-Type")||"").toLowerCase();if(!type.includes("text/html")&&!type.includes("application/xhtml+xml")){try{await response.body?.cancel();}catch{}throw new Error("NOT_HTML");}return{html:await readLimited(response),finalUrl:current.href};
  }throw new Error("REDIRECT_LIMIT");
 }
 export async function handleWebsiteScanRequest(request,db,businessId,cloneId){
