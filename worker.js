@@ -1733,7 +1733,7 @@ export default {
       }
     }
 
-    const websiteScanMatch = path.match(/^\\/account\\/businesses\\/([^/]+)\\/ai-clones\\/([^/]+)\\/scan$/);
+    const websiteScanMatch = path.match(new RegExp("^/account/businesses/([^/]+)/ai-clones/([^/]+)/scan$"));
     if (websiteScanMatch) {
       if (method !== "POST") return json({ error: "Method not allowed." }, 405);
       if (!env.BOTNEXA_DB) return json({ error: "Website scan service is not available." }, 503);
