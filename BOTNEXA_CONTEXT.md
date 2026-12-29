@@ -409,3 +409,13 @@ No provider has been selected or configured. Do not select one without user appr
 - Latest documentation revision: `0322e3b0c78d0c488196c34b381a851080eda91f`; full CI run #1628 passed; browser preview #312 passed and uploaded its visual artifacts.
 - PR #258 remains open, draft and unmerged. Account schema migration is preparation-only; email delivery is not integrated; account release flag, D1 schema and secret configuration were not inspected or changed.
 - No deployment, migration, merge, secret change, public URL switch or paid service activation was performed.
+
+## Continuation checkpoint — account release-gate regression (2026-12-29)
+
+- Audited the existing registration helper and account release boundaries. Registration helper already atomically prepares a pending user, initial business, owner membership and hashed verification token; registration/verification/recovery HTTP endpoints remain intentionally unexposed because email delivery and release prerequisites are incomplete.
+- Added a Worker route regression test proving that, when `ACCOUNT_AUTH_ENABLED` is absent, login, identity, business, profile, registration, verification and password-reset paths all return 503 with no-store and never touch the D1 binding.
+- Code/test commit: `5a495184d8ca5f6c75824d4e016ebf293f959a26`.
+- GitHub validation run #1630 passed. The run executed the full test/syntax/SQL/configuration workflow with no failures.
+- Browser preview run #314 passed for desktop/mobile and uploaded visual artifacts. This remains a static local preview, not a deployed Worker/API integration test.
+- PR #258 remains open, draft and unmerged. No email sent, no provider account or API key configured, no account schema migration applied, no account gate enabled, and no preview/production deployment performed.
+- Next safe work: strengthen email delivery design and verification/recovery route contracts without exposing endpoints until an approved provider/domain, schema, rate-limit secret, and explicit release authorization exist.
