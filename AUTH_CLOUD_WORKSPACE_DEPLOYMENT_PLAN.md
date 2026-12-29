@@ -75,3 +75,12 @@ The no-purchase staging path is now implemented in the PR branch as a static-ass
 Release constraints remain unchanged: GitHub Pages remains the existing public fallback; do not switch the primary public URL until preview browser testing is complete. Keep `bn_account` as `Secure; HttpOnly; SameSite=Strict`, keep `ACCOUNT_AUTH_ENABLED` default-off, and do not apply account migrations or enable account routes. No deployment, D1 migration, merge, or production change has been performed.
 
 - Static asset security headers are now defined in `public/_headers` and covered by `tests/static-hosting.test.mjs`: MIME sniffing protection, frame denial, no-referrer, a restrictive Permissions Policy that still permits same-origin microphone use, same-origin resource policy, and noindex on Workers version URLs. Worker-generated API/admin responses continue to use their own response security headers.
+
+
+## Workspace cloud API source audit clarification — 2026-12-29
+
+The current PR branch now includes a tenant-scoped workspace snapshot API at `GET/PUT /account/businesses/:businessId/workspace-state`, a corresponding additive migration (`account-workspace-sync-migration.sql`), and focused tests in `tests/workspace-cloud-sync.test.mjs`. The tests cover membership isolation, empty revision-zero reads, owner/admin-only writes, same-origin JSON validation, bounded schema/revision checks, optimistic compare-and-swap writes, and stale-revision conflicts.
+
+This supersedes the earlier broad statement that the workspace is local-only as a description of the entire current source tree: the browser workspace still has local-first behavior, while a cloud-sync API foundation is present in the PR source. It does **not** establish that cloud sync is enabled, deployed, migrated, connected by the browser UI, or verified against a persistent Preview D1 database. The API is under the default-off `ACCOUNT_AUTH_ENABLED` gate and depends on the account schema and membership records. Do not store real customer or financial data in it until the isolated migration, authenticated browser integration, persistence/reload, backup/restore, and cross-tenant tests are verified.
+
+This was a source and test review only. No D1 migration, database write, secret change, deployment, or merge occurred.
