@@ -35,7 +35,7 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px}
 <main>
 <header>
 <h1>BotNexa / Remsy — Project Progress</h1>
-<p class="meta">Updated: 29 December 2026 · Active workstream: website scan safety, cloud workspace readiness and progress-report validation</p>
+<p class="meta">Updated: 29 December 2026 · Active workstream: preview deployment readiness and cloud workspace security</p>
 <div class="progress-top"><strong>📊 Total progress: 20% mukammal</strong><span class="percent">20%</span></div>
 <div class="track" role="progressbar" aria-label="Overall verified website completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20"><div class="fill"></div></div>
 </header>
@@ -48,18 +48,19 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px}
 <li>GitHub Actions par 440 tests pass, 0 fail; Workers AI provider ke 17 tests pass, 0 fail (checkpoint commit 696fcbe). Naye dashboard validation samet workflow ke tamam 19 steps bhi pass hue (run #52576956095).</li>
 <li>Project reporting aur safe-release instructions AGENTS.md mein add ki gayi hain.</li>
 <li>Progress dashboard ke mobile layout, RGB headings, accessibility progress bar aur report headings ki CI validation pass hui (run #52576956095).</li>
+<li>Isolated Preview Worker workflow ka branch guard active feature branch ke saath align kiya; deployment ab bhi manual confirmation aur preview-only configuration ke baghair run nahi hoti.</li>
 </ul>
 </section>
 <section class="section active">
 <h2 class="rgb">🟡 Abhi ho raha hai</h2>
 <ul>
-<li>Filhal koi kaam run nahi ho raha. Agla engineering task Cloudflare preview runtime validation hai; yeh abhi pending hai.</li>
+<li>Filhal koi kaam run nahi ho raha. Preview deployment workflow current feature branch ke liye tayyar hai, lekin manual approval ke baghair deploy nahi kiya gaya.</li>
 </ul>
 </section>
 <section class="section todo">
 <h2 class="rgb">🔴 Baqi hai</h2>
 <ul>
-<li>Cloudflare preview Worker aur alag preview D1 par authorized runtime validation.</li>
+<li>Explicit approval ke baad isolated Cloudflare preview Worker deploy karna aur preview D1 par runtime validation.</li>
 <li>Account sign-in/session, email verification aur recovery flow ko secure tareeqe se complete aur test karna.</li>
 <li>AI Studio ko tenant-scoped cloud account se connect karna; local browser data ke liye user-approved migration flow banana.</li>
 <li>Website scan ko review/publish workflow ke baad grounded live chat retrieval se jorna.</li>
@@ -70,7 +71,7 @@ footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px}
 </section>
 <section class="section">
 <h2 class="rgb">👉 Mujhe kya karna hai</h2>
-<p class="callout">Kuch nahi.</p>
+<p class="callout">Kuch nahi. Preview deployment chalane ke liye alag se wazeh approval zaroori hai.</p>
 </section>
 <footer>Percentage conservative estimate hai; sirf verified kaam count kiya gaya hai. CI pass hona live deployment ka saboot nahi.</footer>
 </main>
