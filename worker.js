@@ -1724,7 +1724,7 @@ export default {
           return json({ error: "Account service is temporarily unavailable." }, 503);
         }
         const account = await loginAccount(body.email, body.password, env.BOTNEXA_DB);
-        if (!account) return json({ error: "Email or password is incorrect, or the account is not active." }, 401);
+        if (!account) return json({ error: "Email or password is incorrect." }, 401);
         const response = json({ authenticated: true, userId: account.userId });
         response.headers.set("Set-Cookie", account.cookie);
         return response;
