@@ -1,6 +1,6 @@
 # BotNexa — Master Feature Tracker
 
-Audit snapshot: 2026-12-23
+Audit snapshot: 2026-12-29
 Source of truth: GitHub main and verified workflow results.
 
 ## Status rules
@@ -30,13 +30,13 @@ Source of truth: GitHub main and verified workflow results.
 | 16 | Multi-source knowledge ingestion and retrieval/RAG | 🔴 | Current business profile fields and local text drafts are not a multi-source retrieval system. |
 | 17 | Website embed/widget loader and per-site public agent endpoint | 🔴 | No production loader, public widget ID/domain allowlist or tenant-specific widget chat endpoint verified. |
 | 18 | Cloud business-services CRUD | 🔵 | Tenant-scoped service API source exists behind the default-off account gate. PR #234 adds passing regression tests for tenant-scoped updates, staff write restrictions, membership denial, price validation, and gate-off/no-D1 behavior. The business-operations migration remains preparation-only; no production activation or live CRUD is verified. |
-| 19 | Business customer records | 🔴 | Workspace is local preview; operations schema is preparation-only and no production CRUD API is present. |
-| 20 | Inventory management | 🔴 | Workspace preview/local records only; operations schema is preparation-only, no production API. |
-| 21 | Orders and order items | 🔴 | Schema draft only; no production order API or workflow. |
-| 22 | Income/expense bookkeeping | 🔴 | Schema draft only; no production finance API or verified accounting workflow. |
+| 19 | Business customer records | 🔵 | Tenant-scoped customer API source and regression tests exist in the identity branch. Account routes remain default-off; the business-operations migration is preparation-only and no live cloud CRUD is verified. |
+| 20 | Inventory management | 🔵 | Tenant-scoped inventory API source and regression tests exist in the identity branch. Account routes remain default-off; the business-operations migration is preparation-only and no live cloud CRUD is verified. |
+| 21 | Orders and order items | 🔵 | Tenant-scoped orders and order-items API source and regression tests exist in the identity branch. Account routes remain default-off; the business-operations migration is preparation-only and no live cloud workflow is verified. |
+| 22 | Income/expense bookkeeping | 🔵 | Tenant-scoped finance API source and regression tests exist in the identity branch. Account routes remain default-off; the business-operations migration is preparation-only and no live accounting workflow is verified. |
 | 23 | Business projects/work tracking | 🔴 | Schema draft only; no production project API. |
 | 24 | Lead capture and sales CRM pipeline | 🔴 | Requirements documented; no verified lead ingestion, pipeline or outreach integration. |
-| 25 | Packages, trials, subscriptions, invoices and payments | 🔴 | Requirements documented; no verified billing/subscription implementation. |
+| 25 | Packages, trials, subscriptions, invoices and payments | 🔵 | Tenant-scoped invoice and payment API source plus regression tests exist in the identity branch. Packages, trials, subscriptions, customer billing activation and payment-provider integration remain unimplemented; account routes and migration are not activated. |
 | 26 | Human handoff and external CRM/booking actions | 🔴 | Behavior requirements exist; no configured live staff handoff/action integration verified. |
 | 27 | Browser voice input and reply speech | 🔵 | Browser microphone/TTS and local Urdu voice code exist; Android device quality remains unverified. Live phone-call mode remains disabled. |
 | 28 | Analytics, usage quotas and model-cost monitoring | 🔴 | Rate limiting is not a full tenant usage/cost analytics or spend-alert system. |
@@ -47,13 +47,14 @@ Source of truth: GitHub main and verified workflow results.
 
 ## Current counts
 - 🟢 Complete and verified: 4
-- 🔵 In progress / partially available: 15
-- 🔴 Not implemented / not released: 13
+- 🔵 In progress / partially available: 20
+- 🔴 Not implemented / not released: 8
 - Total tracked items: 32
 
 ## Release safeguards
-1. Do not promote localStorage drafts or UI placeholders as cloud features.
-2. Do not apply preparation-only migrations to production without schema inspection, backup/rollback planning, tests and explicit approval.
-3. Do not enable account routes until email delivery, account schema, rate limiting, same-site/auth design and ownership mapping are ready.
-4. Do not advertise a widget, RAG, handoff, billing, cost analytics or voice-call capability until it is live and verified.
-5. Update every row after implementation and tests; keep evidence and deployment commit with each green status.
+1. API source and passing unit tests do not equal a live cloud feature. Account routes remain behind `ACCOUNT_AUTH_ENABLED` and the business-operations migration remains preparation-only; do not describe customers, inventory, orders, finance, invoices or payments as active cloud modules.
+2. Do not promote localStorage drafts or UI placeholders as cloud features.
+3. Do not apply preparation-only migrations to production without schema inspection, backup/rollback planning, tests and explicit approval.
+4. Do not enable account routes until email delivery, account schema, rate limiting, same-site/auth design and ownership mapping are ready.
+5. Do not advertise a widget, RAG, handoff, billing, cost analytics or voice-call capability until it is live and verified.
+6. Update every row after implementation and tests; keep evidence and deployment commit with each green status.
