@@ -5,7 +5,7 @@ function reply(data,status=200){return new Response(JSON.stringify(data),{status
 export function validatePublicWebsiteUrl(value){
  if(typeof value!=="string"||value.length>300)return null;
  try{const url=new URL(value),host=url.hostname.toLowerCase().replace(/\.$/,"");
- if(url.protocol!=="https:"||url.username||url.password||!host||host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||host.endsWith(".internal")||host.endsWith(".test")||host.endsWith(".invalid")||host.endsWith(".example")||host.endsWith(".onion")||host.includes(":")||/^[0-9.]+$/.test(host)||!host.includes(".")||host.length>253)return null;
+ if(url.protocol!=="https:"||url.port&&url.port!=="443"||url.username||url.password||!host||host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||host.endsWith(".internal")||host.endsWith(".test")||host.endsWith(".invalid")||host.endsWith(".example")||host.endsWith(".onion")||host.endsWith(".home.arpa")||host.endsWith(".lan")||host.endsWith(".corp")||host.endsWith(".intranet")||host.endsWith(".private")||host.endsWith(".localdomain")||host.includes(":")||/^[0-9.]+$/.test(host)||!host.includes(".")||host.length>253)return null;
  return url;}catch{return null;}
 }
 function decodeEntities(v){return v.replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&#(\d{1,7});/g,(_,n)=>{const x=Number(n);return x>0&&x<=0x10ffff?String.fromCodePoint(x):" ";}).replace(/&#x([0-9a-f]{1,6});/gi,(_,n)=>{const x=parseInt(n,16);return x>0&&x<=0x10ffff?String.fromCodePoint(x):" ";});}
@@ -40,7 +40,8 @@ export async function handleWebsiteScanRequest(request,db,businessId,cloneId){
   const membership=await authorizeAccountBusiness(request,db,businessId,["owner","admin"]);if(!membership)return reply({error:"Business access denied."},403);
   const active=await db.prepare("SELECT id FROM businesses WHERE id = ? AND status = 'active'").bind(businessId).first();if(!active)return reply({error:"Business not found or inactive."},404);
   if(typeof cloneId!=="string"||!cloneId||cloneId.length>80)return reply({error:"Assistant not found."},404);
-  const clone=await db.prepare("SELECT id, website_url FROM ai_clones WHERE business_id = ? AND id = ?").bind(businessId,cloneId).first();if(!clone)return reply({error:"Assistant not found."},404);
+  const clone=await db.prepare("SELECT id, website_url, status FROM ai_clones WHERE business_id = ? AND id = ?").bind(businessId,cloneId).first();if(!clone)return reply({error:"Assistant not found."},404);
+  if(clone.status!=="draft")return reply({error:"Website knowledge can only be imported into a draft assistant."},409);
   const url=validatePublicWebsiteUrl(clone.website_url);if(!url)return reply({error:"Save a valid public HTTPS website address before scanning."},400);
   let fetched;try{fetched=await fetchWebsite(url);}catch(error){const code=error?.message;if(code==="PAGE_TOO_LARGE")return reply({error:"The website page is larger than the 1 MB scan limit."},413);if(code==="NOT_HTML")return reply({error:"The website address did not return an HTML page."},422);if(code==="UNSAFE_REDIRECT"||code==="REDIRECT_LIMIT")return reply({error:"The website redirected to an address that cannot be scanned safely."},422);console.error("Remsy website scan fetch failed:",code||"NetworkError");return reply({error:"The website could not be reached. Check that it is public and try again."},502);}
   const extracted=extractReadableWebsiteText(fetched.html);if(extracted.text.length<80)return reply({error:"The page did not contain enough readable text to create useful business knowledge."},422);
