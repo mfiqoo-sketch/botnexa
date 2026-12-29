@@ -26,14 +26,14 @@
 
 ## Current checkpoint (2026-12-29)
 - Active repository: `mfiqoo-sketch/botnexa`.
-- Active draft PR: #262, branch `remsy-website-scan-handler-tests-sync`.
-- Latest verified engineering baseline: `696fcbe91f0ea7b242ae60b6438312e53b705439`; 440 tests passed, 0 failed; Workers AI provider tests: 17 passed, 0 failed (run #52574793296).
-- Reporting instructions and the mobile `progress.html` dashboard were added on this branch. CI run #52576956095 passed all 19 workflow steps, including the dashboard checks.
-- Keep `progress.html` synchronized with the same conservative Roman Urdu report shown in chat; the current report estimates 20% overall completion.
+- Active draft PR: #266, branch `remsy-website-scan-handler-tests-sync`; PR #262 is closed as superseded.
+- PR #266 targets `remsy-website-knowledge-import`, is 0 commits behind its base, currently mergeable, draft, and unmerged.
+- Latest PR head: `65af1b4210bfe67566c6d1be2b4f3cb3ba306306`.
+- Latest CI run #52581073123 completed successfully on that head; all 19 substantive validation steps passed, including the mobile progress dashboard check.
+- Earlier engineering baseline: 440 tests passed, 0 failed; Workers AI provider tests: 17 passed, 0 failed (run #52574793296).
 - Website scan imports remain draft-only and are not connected to live chat retrieval.
 - AI Studio workspace data remains browser-local; authenticated cloud account/session integration and a deliberate migration flow are not complete.
-- The isolated preview deployment workflow is manually gated on the active `remsy-website-scan-handler-tests-sync` branch and still requires `confirm_preview_deploy=true`; no deployment was triggered. Latest CI run #52578747534 passed all 19 workflow steps, including the two new website scan oversized-response body cancellation regression tests.
-- The oversized-response implementation cancels the response body when Content-Length exceeds 1 MB or streamed bytes exceed the 1 MB cap. Both regression tests are now CI-verified.
-- Cloudflare deployed-preview runtime validation, DNS/private-address behavior proof, and Android Chrome validation remain outstanding.
+- Cloudflare preview Worker/D1 runtime validation and DNS/private-address behavior proof remain outstanding. A Cloudflare PR build status previously reported "Building / Not deployed yet"; this is not proof of a working preview.
+- Android Chrome validation and final security review remain outstanding.
 - No preview or production deployment, production D1 migration, secret change, customer-data mutation, or PR merge has been performed.
-- Latest CI-verified commit at this checkpoint: `bf4c64f43e41ca92197cea5bb472df5c471f6583`; report-only documentation updates may follow and require a fresh CI check.
+- Overall project completion remains conservatively estimated at 20%; CI validation and documentation are not counted as completed product features.
