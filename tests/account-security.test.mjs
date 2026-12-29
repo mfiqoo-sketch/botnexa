@@ -1315,3 +1315,78 @@ test("one-time token consume and issue fail closed on D1 errors", async () => {
     "user-1", "verify_email", readFailureDb, now
   ), null);
 });
+
+test("one-time token consumption atomically checks hash, purpose, expiry and unused state", async () => {
+  const { consumeOneTimeToken, createOneTimeToken, hashOneTimeToken } =
+    await import("../account-security.js");
+  const now = 1_800_000_000_000;
+  const token = createOneTimeToken();
+  const tokenHash = await hashOneTimeToken(token);
+  let sql = "";
+  let values = [];
+  const db = {
+    prepare(statement) {
+      sql = statement;
+      return {
+        bind(...bound) {
+          values = bound;
+          return {
+            first: async () => ({
+              user_id: "user-verified",
+              purpose: "verify_email",
+              created_at: now - 60_000,
+              expires_at: now + 60_000,
+              consumed_at: now
+            })
+          };
+        }
+      };
+    }
+  };
+
+  assert.deepEqual(
+    await consumeOneTimeToken(token, "verify_email", db, now),
+    { userId: "user-verified", purpose: "verify_email" }
+  );
+  assert.match(sql, /^UPDATE account_tokens SET consumed_at = \?/);
+  assert.match(sql, /token_hash = \?/);
+  assert.match(sql, /purpose = \?/);
+  assert.match(sql, /consumed_at IS NULL/);
+  assert.match(sql, /created_at <= \?/);
+  assert.match(sql, /expires_at > \?/);
+  assert.match(sql, /RETURNING user_id, purpose, created_at, expires_at, consumed_at/);
+  assert.deepEqual(values, [now, tokenHash, "verify_email", now, now, 86_400_000]);
+  assert.ok(!values.includes(token));
+});
+
+test("one-time token consumption rejects wrong purpose, malformed token and non-successful atomic updates", async () => {
+  const { consumeOneTimeToken, createOneTimeToken } = await import("../account-security.js");
+  const now = 1_800_000_000_000;
+  let queries = 0;
+  const wrongPurposeDb = {
+    prepare() {
+      queries++;
+      return { bind() {
+        return { first: async () => ({
+          user_id: "user-reset",
+          purpose: "password_reset",
+          created_at: now - 1_000,
+          expires_at: now + 1_000,
+          consumed_at: now
+        }) };
+      }};
+    }
+  };
+  const token = createOneTimeToken();
+  assert.equal(await consumeOneTimeToken(token, "verify_email", wrongPurposeDb, now), null);
+  assert.equal(queries, 1);
+  assert.equal(await consumeOneTimeToken("malformed", "verify_email", wrongPurposeDb, now), null);
+  assert.equal(queries, 1);
+
+  const noUpdateDb = {
+    prepare() {
+      return { bind() { return { first: async () => null }; } };
+    }
+  };
+  assert.equal(await consumeOneTimeToken(token, "verify_email", noUpdateDb, now), null);
+});
