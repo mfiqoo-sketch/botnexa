@@ -28,8 +28,8 @@
 - Active repository: `mfiqoo-sketch/botnexa`.
 - Active draft PR: #266, branch `remsy-website-scan-handler-tests-sync`; PR #262 is closed as superseded.
 - PR #266 targets `remsy-website-knowledge-import`, is 0 commits behind its base, currently mergeable, draft, and unmerged.
-- Latest PR head: `65af1b4210bfe67566c6d1be2b4f3cb3ba306306`.
-- Latest CI run #52581073123 completed successfully on that head; all 19 substantive validation steps passed, including the mobile progress dashboard check.
+- Latest code commit: `29d5a1d07c5547f3f156485b2fd697a904b17ac4`; CI run #52582022290 passed all 19 substantive validation steps.
+- Documentation checkpoint commit `403c24c6cb43ae9a92ad666df79bb3e92ec8995e` was also followed by successful CI run #52582162506; all 19 substantive validation steps passed.
 - Earlier engineering baseline: 440 tests passed, 0 failed; Workers AI provider tests: 17 passed, 0 failed (run #52574793296).
 - Website scan imports remain draft-only and are not connected to live chat retrieval.
 - AI Studio workspace data remains browser-local; authenticated cloud account/session integration and a deliberate migration flow are not complete.
@@ -42,4 +42,4 @@
 - AI Studio request-body guard now cancels the unread request stream when a numeric Content-Length declares a body larger than the 1 MiB limit.
 - Regression test covers both POST create and PUT update paths and asserts HTTP 413, stream cancellation, and no D1 batch writes.
 - CI run #52582022290 passed all 19 substantive validation steps on code commit `29d5a1d07c5547f3f156485b2fd697a904b17ac4`.
-- Latest documentation checkpoint commit: `403c24c6cb43ae9a92ad666df79bb3e92ec8995e`; documentation refresh CI is pending a new push-triggered run.
+- The documentation checkpoint commit `403c24c6cb43ae9a92ad666df79bb3e92ec8995e` passed CI run #52582162506.
