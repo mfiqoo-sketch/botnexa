@@ -115,3 +115,10 @@ Before any account migration is proposed for a live database:
 6. Only after the manifest, dry-run evidence, backup/rollback, owner acceptance and explicit release approval may a separately reviewed migration be applied. Keep `ACCOUNT_AUTH_ENABLED` off until post-migration verification passes.
 
 No live ownership mapping or production database inspection has been performed as part of this source-only review. Existing businesses must remain under the current Admin access model until this process is completed.
+
+
+## Legacy Admin route guard regression — 2026-12-29
+
+The existing global Admin API remains the compatibility path for current businesses until verified ownership migration is complete. The Worker must authenticate the existing Admin session before dispatching any legacy business/profile/conversation handler. Regression coverage now iterates unauthenticated GET, POST, PUT and DELETE requests across profile, business-management and conversation endpoints, asserting HTTP 401 and zero D1 prepare/batch calls. Conversation and message reads/deletes must continue to scope by both business ID and conversation ID.
+
+Test commit: `65c55ad8ee198227932af11e12b6a32e461f1885`. Validation and preview for this new commit were not yet available at the time this note was written. This is source-level regression coverage only, not deployed verification.
