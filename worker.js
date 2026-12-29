@@ -53,6 +53,13 @@ function page(html) {
   });
 }
 
+async function serveAsset(request, env) {
+  const response = await env.ASSETS.fetch(request);
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(securityHeaders)) headers.set(name, value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 async function readBoundedRequestBody(request, maxBytes) {
   const declaredLength = request.headers.get("Content-Length");
   if (declaredLength && /^[0-9]+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
@@ -1498,7 +1505,7 @@ export default {
       // Serve the actual landing page when the static asset binding is present.
       // Keep the JSON status response for isolated API/unit-test environments.
       if (env.ASSETS && typeof env.ASSETS.fetch === "function") {
-        return env.ASSETS.fetch(request);
+        return serveAsset(request, env);
       }
       return json({ name: "BotNexa", status: "online", ai: env.AI_PROVIDER === "workers-ai" ? "Cloudflare Workers AI" : "OpenRouter" });
     }
@@ -3018,6 +3025,9 @@ export default {
       return page(dashboard());
     }
 
+    if (env.ASSETS && typeof env.ASSETS.fetch === "function") {
+      return serveAsset(request, env);
+    }
     return json({ error: "Not found" }, 404);
   }
 };
