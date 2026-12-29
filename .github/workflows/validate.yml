@@ -286,6 +286,11 @@ jobs:
               'wrangler d1 export',
               'PRAGMA integrity_check',
               'sqlite_master',
+              "pragma_table_info('businesses')",
+              "pragma_table_info('conversations')",
+              "pragma_table_info('messages')",
+              "Incompatible core schema:",
+              "missing required columns",
               'Backup retained at:',
           ]
           for item in required:
