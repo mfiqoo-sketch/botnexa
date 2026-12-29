@@ -234,3 +234,46 @@ test("website scan fails closed when the outbound fetch times out", async () => 
   }
 });
 
+
+
+test("website scan cancels an oversized response body when Content-Length exceeds the limit", async () => {
+  const { db, cookie, writes } = await setup();
+  const originalFetch = globalThis.fetch;
+  let bodyCancelled = false;
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new Uint8Array([1, 2, 3])); },
+    cancel() { bodyCancelled = true; }
+  }), {
+    status: 200,
+    headers: { "Content-Type": "text/html", "Content-Length": String(1024 * 1024 + 1) }
+  });
+  try {
+    const response = await handleWebsiteScanRequest(makeRequest(cookie), db, "business-a", "clone-a");
+    assert.equal(response.status, 413);
+    assert.equal(bodyCancelled, true);
+    assert.equal(writes.length, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("website scan cancels a streamed response once its actual byte count exceeds the limit", async () => {
+  const { db, cookie, writes } = await setup();
+  const originalFetch = globalThis.fetch;
+  let bodyCancelled = false;
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(1024 * 1024));
+      controller.enqueue(new Uint8Array([1]));
+    },
+    cancel() { bodyCancelled = true; }
+  }), { status: 200, headers: { "Content-Type": "text/html" } });
+  try {
+    const response = await handleWebsiteScanRequest(makeRequest(cookie), db, "business-a", "clone-a");
+    assert.equal(response.status, 413);
+    assert.equal(bodyCancelled, true);
+    assert.equal(writes.length, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
