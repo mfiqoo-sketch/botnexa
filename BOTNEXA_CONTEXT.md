@@ -399,3 +399,13 @@ No provider has been selected or configured. Do not select one without user appr
 - GitHub validation run #1625 passed: 426 Node tests, 0 failures, plus Worker/frontend syntax, account security, Workers AI adapter, account schema, D1 tenant-isolation, preview binding and deployment-gate checks.
 - Browser preview run #309 passed for the same head. Preview is static/local with mocked Remsy chat; it is not a deployed Worker/API test.
 - PR #258 remains open, draft and unmerged. No deployment, migration, merge, secret change, or account-auth enablement occurred.
+
+## Continuation checkpoint — account release contract audit (2026-12-29)
+
+- Reviewed `account-security.js`, account Worker routes, account route tests, `ACCOUNT_AUTH_RELEASE_CONTRACT.md`, and the master feature tracker.
+- Found and corrected contradictory documentation: `POST /account/login` is implemented in Worker source and regression-tested, but it is behind the default-off `ACCOUNT_AUTH_ENABLED` gate and has not been verified deployed. Registration, verification, verification resend and password-reset HTTP routes are not exposed.
+- Updated the release contract to state source-only status clearly; passing tests do not prove a live deployment. Corrected tracker rows 11 and 12 to distinguish login source/tests from unimplemented public self-service flows.
+- Latest tested code revision: `2da7fbee2ef3ada38924b3762604961aeef69c6e`; full CI run #1625 passed (426 tests, zero failures) and browser preview #309 passed.
+- Latest documentation revision: `0322e3b0c78d0c488196c34b381a851080eda91f`; full CI run #1628 passed; browser preview #312 passed and uploaded its visual artifacts.
+- PR #258 remains open, draft and unmerged. Account schema migration is preparation-only; email delivery is not integrated; account release flag, D1 schema and secret configuration were not inspected or changed.
+- No deployment, migration, merge, secret change, public URL switch or paid service activation was performed.
