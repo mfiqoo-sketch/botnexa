@@ -1,4 +1,4 @@
-import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness, loginAccount, checkAccountRequestRateLimit, normalizeAccountEmail, isAccountPasswordLengthValid } from "./account-security.js";
+import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness, loginAccount, checkAccountRequestRateLimit, normalizeAccountEmail, isAccountPasswordLengthValid, registerAccount, verifyAccountEmail, issueEmailVerificationToken, issuePasswordResetToken, resetAccountPassword } from "./account-security.js";
 import { handleAiStudioRequest } from "./ai-studio-api.js";
 
 import { runWorkersAi } from "./workers-ai-provider.js";
@@ -1732,6 +1732,131 @@ export default {
         console.error("Account login failed:", error?.message || "AuthenticationError");
         return json({ error: "Account service is temporarily unavailable." }, 503);
       }
+    }
+
+
+    const accountEmailRoutes = new Set([
+      "/account/register", "/account/verify-email", "/account/resend-verification",
+      "/account/request-password-reset", "/account/reset-password"
+    ]);
+    if (accountEmailRoutes.has(path)) {
+      const noStore = (payload, status = 200) => {
+        const response = json(payload, status);
+        response.headers.set("Cache-Control", "no-store");
+        return response;
+      };
+      const emailConfigured = typeof env.RESEND_API_KEY === "string" &&
+        env.RESEND_API_KEY.length > 10 && typeof env.ACCOUNT_EMAIL_FROM === "string" &&
+        env.ACCOUNT_EMAIL_FROM.length <= 254 && typeof env.PUBLIC_APP_URL === "string";
+      const sendAccountEmail = async (to, subject, textBody, htmlBody) => {
+        if (!emailConfigured) return false;
+        let appUrl;
+        try {
+          appUrl = new URL(env.PUBLIC_APP_URL);
+          if (appUrl.protocol !== "https:" || appUrl.username || appUrl.password) return false;
+        } catch { return false; }
+        try {
+          const sent = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify({ from: env.ACCOUNT_EMAIL_FROM, to: [to], subject, text: textBody, html: htmlBody })
+          });
+          return sent.ok;
+        } catch { return false; }
+      };
+      if (method !== "POST" && !(path === "/account/verify-email" && method === "GET")) {
+        return noStore({ error: "Method not allowed." }, 405);
+      }
+      if (method === "POST" && !isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+        return noStore({ error: "Request origin is not allowed." }, 403);
+      }
+      if (method === "POST" && (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase() !== "application/json") {
+        return noStore({ error: "Unsupported content type." }, 415);
+      }
+      let body = {};
+      if (method === "POST") {
+        const bounded = await readBoundedRequestBody(request, 8 * 1024);
+        if (bounded.tooLarge) return noStore({ error: "Request is too large." }, 413);
+        if (bounded.invalidEncoding) return noStore({ error: "Invalid JSON encoding." }, 400);
+        try { body = JSON.parse(bounded.text); } catch { return noStore({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return noStore({ error: "Invalid request." }, 400);
+      }
+      if (!env.BOTNEXA_DB || typeof env.ACCOUNT_RATE_LIMIT_SECRET !== "string") {
+        return noStore({ error: "Account service is temporarily unavailable." }, 503);
+      }
+      if (path === "/account/verify-email" && method === "GET") {
+        const tokenValue = new URL(request.url).searchParams.get("token");
+        const verified = await verifyAccountEmail(tokenValue, env.BOTNEXA_DB);
+        return noStore(verified ? { verified: true, message: "Email address verified. You can now sign in." } :
+          { error: "This verification link is invalid, expired, or already used." }, verified ? 200 : 400);
+      }
+      const email = normalizeAccountEmail(body.email);
+      if (!email) return noStore({ error: "A valid email address is required." }, 400);
+      const scope = path === "/account/register" ? "register" :
+        path === "/account/resend-verification" ? "resend_verification" :
+        path === "/account/request-password-reset" || path === "/account/reset-password" ? "password_reset" : "verify_email";
+      const limit = await checkAccountRequestRateLimit(
+        request, email, env.BOTNEXA_DB, scope, env.ACCOUNT_RATE_LIMIT_SECRET,
+        Date.now(), 15 * 60 * 1000, scope === "register" ? 5 : 6
+      );
+      if (!limit.allowed) {
+        const limited = noStore({ error: "Too many requests. Please try again later." }, 429);
+        if (Number.isSafeInteger(limit.resetAt) && limit.resetAt > Date.now()) {
+          limited.headers.set("Retry-After", String(Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))));
+        }
+        return limited;
+      }
+      if (path === "/account/register") {
+        if (Object.keys(body).some(key => !["email", "password", "businessName"].includes(key)) ||
+            !isAccountPasswordLengthValid(body.password) ||
+            typeof body.businessName !== "string" || !body.businessName.trim() || body.businessName.trim().length > 160) {
+          return noStore({ error: "Please provide a valid email, password (12–256 characters), and business name." }, 400);
+        }
+        if (!emailConfigured) return noStore({ error: "Email delivery is not configured. Registration is unavailable." }, 503);
+        const created = await registerAccount(email, body.password, body.businessName, env.BOTNEXA_DB);
+        if (!created) return noStore({ accepted: true, message: "If this address can be registered, a verification email will be sent." }, 202);
+        const link = new URL("/account/verify-email", env.PUBLIC_APP_URL);
+        link.searchParams.set("token", created.verificationToken);
+        const sent = await sendAccountEmail(email, "Verify your BotNexa account", "Verify your email: " + link.toString(),
+          "<p>Verify your BotNexa account:</p><p><a href=\"" + link.toString() + "\">Verify email</a></p><p>This link expires automatically and can only be used once.</p>");
+        return sent ? noStore({ accepted: true, message: "If this address can be registered, a verification email will be sent." }, 202) :
+          noStore({ error: "Account created, but email delivery failed. Please use resend verification after email service is restored." }, 503);
+      }
+      if (path === "/account/resend-verification") {
+        if (!emailConfigured) return noStore({ error: "Email delivery is temporarily unavailable." }, 503);
+        const issued = await issueEmailVerificationToken(email, env.BOTNEXA_DB);
+        if (issued) {
+          const link = new URL("/account/verify-email", env.PUBLIC_APP_URL);
+          link.searchParams.set("token", issued.token);
+          const sent = await sendAccountEmail(email, "Verify your BotNexa account", "Verify your email: " + link.toString(),
+            "<p>Verify your BotNexa account:</p><p><a href=\"" + link.toString() + "\">Verify email</a></p>");
+          if (!sent) return noStore({ error: "Email delivery is temporarily unavailable." }, 503);
+        }
+        return noStore({ accepted: true, message: "If this account needs verification, an email will be sent." }, 202);
+      }
+      if (path === "/account/request-password-reset") {
+        if (!emailConfigured) return noStore({ error: "Email delivery is temporarily unavailable." }, 503);
+        const issued = await issuePasswordResetToken(email, env.BOTNEXA_DB);
+        if (issued) {
+          const link = new URL("/account/reset-password", env.PUBLIC_APP_URL);
+          link.searchParams.set("token", issued.token);
+          const sent = await sendAccountEmail(email, "Reset your BotNexa password", "Reset your password: " + link.toString(),
+            "<p>A password reset was requested for your BotNexa account.</p><p><a href=\"" + link.toString() + "\">Reset password</a></p><p>If you did not request this, you can ignore this email.</p>");
+          if (!sent) return noStore({ error: "Email delivery is temporarily unavailable." }, 503);
+        }
+        return noStore({ accepted: true, message: "If an eligible account exists, password reset instructions will be sent." }, 202);
+      }
+      if (path === "/account/reset-password") {
+        if (Object.keys(body).some(key => !["email", "token", "password"].includes(key)) ||
+            typeof body.token !== "string" || body.token.length > 256 ||
+            !isAccountPasswordLengthValid(body.password)) {
+          return noStore({ error: "A valid reset token and password (12–256 characters) are required." }, 400);
+        }
+        const reset = await resetAccountPassword(body.token, body.password, env.BOTNEXA_DB);
+        return noStore(reset ? { passwordReset: true, message: "Password updated. Please sign in again." } :
+          { error: "This password reset link is invalid, expired, or already used." }, reset ? 200 : 400);
+      }
+      return noStore({ error: "Invalid account request." }, 404);
     }
 
     const aiStudioMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones(?:\/([^/]+))?$/);
