@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { webcrypto } from "node:crypto";
-import { hashPassword } from "../account-security.js";
+import { hashPassword, createSessionToken, hashSessionToken } from "../account-security.js";
 import worker from "../worker.js";
 
 globalThis.crypto ??= webcrypto;
@@ -357,6 +357,58 @@ test("account identity route requires a session before querying D1", async () =>
   assert.deepEqual(await response.json(), {
     error: "Authentication required."
   });
+});
+
+
+test("account business list returns only active businesses linked to the authenticated user", async () => {
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const calls = [];
+  const now = Date.now();
+  const db = {
+    prepare(query) {
+      const statement = {
+        query, args: [],
+        bind(...args) { this.args = args; return this; },
+        async first() {
+          calls.push({ kind: "first", query, args: this.args });
+          if (query.includes("FROM account_sessions s JOIN users u")) {
+            return {
+              user_id: "user-alpha",
+              created_at: now - 1000,
+              expires_at: now + 60 * 60 * 1000,
+              revoked_at: null,
+              user_status: "active",
+              email_verified_at: now - 2000
+            };
+          }
+          return null;
+        },
+        async all() {
+          calls.push({ kind: "all", query, args: this.args });
+          assert.match(query, /JOIN businesses b ON b\.id = m\.business_id/);
+          assert.match(query, /WHERE m\.user_id = \? AND b\.status = 'active'/);
+          return { results: [
+            { id: "business-alpha", name: "Alpha", role: "owner" },
+            { id: "business-beta", name: "Beta", role: "staff" }
+          ] };
+        }
+      };
+      return statement;
+    }
+  };
+  const response = await worker.fetch(new Request(base + "/account/businesses", {
+    headers: { Cookie: "bn_account=" + token }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db, __testTokenHash: tokenHash });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    businesses: [
+      { id: "business-alpha", name: "Alpha", role: "owner" },
+      { id: "business-beta", name: "Beta", role: "staff" }
+    ]
+  });
+  const listQuery = calls.find(call => call.kind === "all");
+  assert.deepEqual(listQuery.args, ["user-alpha"]);
 });
 
 test("account business list requires a session before querying D1", async () => {
