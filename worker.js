@@ -1736,6 +1736,11 @@ export default {
     const websiteScanMatch = path.match(new RegExp("^/account/businesses/([^/]+)/ai-clones/([^/]+)/scan$"));
     if (websiteScanMatch) {
       if (method !== "POST") return json({ error: "Method not allowed." }, 405);
+      // Website fetching is a separate outbound-network capability. Keep it
+      // disabled unless its SSRF and runtime release gates are explicitly cleared.
+      if (env.WEBSITE_SCAN_ENABLED !== "true") {
+        return json({ error: "Website scanning is not enabled." }, 503);
+      }
       if (!env.BOTNEXA_DB) return json({ error: "Website scan service is not available." }, 503);
       let businessId, cloneId;
       try { businessId = decodeURIComponent(websiteScanMatch[1]); cloneId = decodeURIComponent(websiteScanMatch[2]); }
