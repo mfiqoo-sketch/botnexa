@@ -1495,7 +1495,15 @@ export default {
     }
 
     if (path === "/" && method === "GET") {
-      return json({ name: "BotNexa", status: "online", ai: env.AI_PROVIDER === "workers-ai" ? "Cloudflare Workers AI" : "OpenRouter" });
+      // Serve the actual BotNexa landing page from the isolated Worker asset bundle.
+      // The health endpoint remains available at /api/health for deployment checks.
+      if (env.ASSETS && typeof env.ASSETS.fetch === "function") {
+        return env.ASSETS.fetch(request);
+      }
+      return new Response("Preview site assets are unavailable.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", ...securityHeaders }
+      });
     }
 
     if (path === "/api/health" && method === "GET") {
