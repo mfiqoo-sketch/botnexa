@@ -1,69 +1,69 @@
 # BotNexa Preview D1 setup
 
-This procedure is for the isolated **preview** database only. Never select `botnexa-db` (production).
+This procedure is for the isolated **Preview** database only. It is not a production procedure. Never select or target `botnexa-db` (production).
 
-## 1. Open the preview database
+## Mandatory safety rule
 
-1. Open the Cloudflare dashboard.
-2. Go to **Workers & Pages → D1 SQL Database**.
-3. Select **botnexa-preview-db** (database ID: `f63b3fd2-a41a-4ee8-99c8-12478b6c0dc3`).
-4. Open its **Console**.
+Use the guarded script `scripts/apply-preview-schema.sh` as the only approved setup path. **Do not manually paste or run migration SQL in the Cloudflare dashboard Console.** Manual SQL bypasses the script's exact database-identity checks, backup integrity check, schema preflight, and two confirmation gates.
 
-## 2. Create the core tables
+No Preview database export or migration is performed by CI. A successful test run only verifies the script and its safeguards.
 
-Open [schema.sql](schema.sql), copy its complete SQL, and run it in the preview database Console. This creates the businesses, conversations and messages tables if they do not already exist.
+## Before starting
 
-## 3. Check existing message-to-business links
+The operator must have:
 
-Run this query after `schema.sql`:
+- An authorized Cloudflare account and Wrangler CLI login for the BotNexa Preview account.
+- A verified, approved, durable backup destination that is not temporary storage or an ephemeral CI runner.
+- A backup destination whose encryption, access controls, retention and recoverability have been independently confirmed by the operator. The script cannot verify these properties.
+- A local checkout of the exact reviewed project branch and its dependencies.
 
-```sql
-SELECT m.id, m.business_id, m.conversation_id
-FROM messages m
-LEFT JOIN conversations c
-  ON c.id = m.conversation_id AND c.business_id = m.business_id
-WHERE c.id IS NULL;
-```
+If any prerequisite is missing, stop. Do not export or migrate the database.
 
-Continue only if the query returns **zero rows**. If it returns any rows, stop and investigate; do not apply the tenant-integrity migration yet.
+## Guarded setup procedure
 
-## 4. Apply the remaining three migrations in order
+1. Confirm the target is the isolated Preview D1:
+   - Name: `botnexa-preview-db`
+   - Database ID: `f63b3fd2-a41a-4ee8-99c8-12478b6c0dc3`
+   - Worker: `botnexa-api-preview`
+2. Set `BOTNEXA_PREVIEW_BACKUP_DIR` to the approved absolute backup directory. Do not use `/tmp`, a CI runner filesystem, or any ephemeral location.
+3. Run `scripts/apply-preview-schema.sh` from the reviewed project checkout.
+4. The script verifies the exact Preview Worker and D1 identity before issuing a database command. It requires the operator to type `PREVIEW` before proceeding.
+5. The script exports the Preview database to the selected backup directory, verifies that the export is non-empty, imports it into a local in-memory SQLite database, and runs `PRAGMA integrity_check`.
+6. The script checks the live core schema and message-to-business references. A partial/incompatible schema or any orphan/cross-business message reference stops the procedure.
+7. Only after reviewing the successful preflight and verified backup should the operator type `CLEAN` to authorize the additive baseline migrations. Any other response stops without applying migrations.
+8. Retain the backup and verify the final schema/tenant-integrity result before any Preview application acceptance testing.
 
-Run each complete SQL file in the preview database Console. Wait for success before moving to the next file.
+The script is limited to these four baseline migrations, in order:
 
-1. [business-profile-migration.sql](business-profile-migration.sql)
-2. [tenant-integrity-migration.sql](tenant-integrity-migration.sql)
-3. [site-settings-migration.sql](site-settings-migration.sql)
+1. `schema.sql`
+2. `business-profile-migration.sql`
+3. `tenant-integrity-migration.sql`
+4. `site-settings-migration.sql`
 
-These add business-specific profile data, three tenant-isolation triggers, and the `site_settings` table used by the Worker’s global settings routes.
+It intentionally excludes:
 
-Do not apply `account-foundation-migration.sql`, `business-operations-migration.sql`, or `ai-studio-migration.sql` as part of this preview baseline. Those cloud features have separate account-ownership and release prerequisites; workspace records remain local-first until their complete authenticated APIs are released.
+- `account-foundation-migration.sql`
+- `account-workspace-sync-migration.sql`
+- `business-operations-migration.sql`
+- `ai-studio-migration.sql`
 
-## 5. Verify the preview schema
+Those features require separate account readiness, verified ownership mapping, migration/rollback planning, and explicit approval. Do not add them to this baseline procedure.
 
-Run:
+## After setup
 
-```sql
-SELECT name, type
-FROM sqlite_master
-WHERE type IN ('table', 'trigger')
-  AND name NOT LIKE 'sqlite_%'
-ORDER BY type, name;
-```
+Only after the guarded setup has completed successfully should the operator perform isolated Preview acceptance checks, including admin sign-in, AI chat, streaming, and tenant-isolation behavior. A successful schema setup is not proof of account registration, email delivery, cloud workspace persistence, or production readiness.
 
-Confirm that the core tables, `business_profiles`, `site_settings`, and three tenant-integrity triggers are listed.
+Preview Worker deployment is a separate gated operation. This database guide does not deploy the Worker, change Cloudflare secrets, enable account authentication, send email, merge the PR, or deploy production.
 
-## Safety exclusions
+## Stop conditions
 
-- Never select the production database for these steps.
-- Do **not** run `account-foundation-migration.sql`; customer registration and account authentication are not part of this setup.
-- The optional [guarded setup script](scripts/apply-preview-schema.sh) also pauses for a manual `CLEAN` confirmation after displaying the preflight query. Type it only when the query returned zero rows.
-- This guide does not deploy the Worker or alter Cloudflare secrets.
-- After setup, test preview admin login and AI chat before considering any production release.
+Stop immediately and do not apply migrations if:
 
-## Backup retention requirement for the guarded script
+- The Worker name, D1 name, or D1 ID differs from the exact Preview values above.
+- No approved durable backup destination is available.
+- Backup export is empty or SQLite integrity verification fails.
+- The existing schema is partial or incompatible.
+- The orphan/cross-business preflight is non-zero or ambiguous.
+- Any command or verification step fails.
 
-The optional script requires `BOTNEXA_PREVIEW_BACKUP_DIR` to point to an operator-selected approved durable backup directory before it exports anything. The directory must be an absolute path outside temporary storage; the script sets its directory permissions to owner-only (`700`), exports the database there, and locally verifies SQLite integrity before offering the migration confirmation. The script cannot independently prove that the storage is encrypted, backed up, or durable: the operator must select an approved secure destination. Do not use an ephemeral CI runner or temporary filesystem. If no approved secure backup destination is available, stop before export and do not apply migrations.
-
-The script intentionally applies only the four baseline migrations listed above. It must not be extended to include account, AI Studio, business-operations, or workspace-sync migrations as part of this procedure. Those require a separately reviewed ownership manifest, account release readiness, dedicated migration plan, rollback evidence, and explicit approval.
-
+Do not attempt to repair, delete, reassign, or migrate customer/business records as part of this procedure. Investigate separately and obtain explicit approval before any ownership or data changes.
