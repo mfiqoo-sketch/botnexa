@@ -67,6 +67,13 @@ test("voice input detects Pakistani Urdu by default without a manual language se
   assert.match(worker, /Detect the language of the latest user message/);
 });
 
+test("Remsy's server prompt defaults to Pakistani Urdu script and never forces Devanagari", () => {
+  assert.match(worker, /Pakistani Urdu, use natural Pakistani Urdu written in the Urdu script by default/);
+  assert.match(worker, /never switch it to Hindi or Devanagari/);
+  assert.match(worker, /Roman Urdu only when requested or when the user writes in Roman Urdu/);
+  assert.doesNotMatch(worker, /Never use Urdu\/Arabic script/);
+});
+
 test("voice recognition falls back to English when Urdu speech service is unavailable", () => {
   assert.match(html, /recognition\.lang==="ur-PK"[\s\S]*?recognition\.lang="en-US"/);
   assert.match(html, /if\(languageRestartPending\)/);
