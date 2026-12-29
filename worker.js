@@ -1859,6 +1859,90 @@ export default {
       return noStore({ error: "Invalid account request." }, 404);
     }
 
+
+    const workspaceStateMatch = path.match(/^\/account\/businesses\/([^/]+)\/workspace-state$/);
+    if (workspaceStateMatch) {
+      if (method !== "GET" && method !== "PUT") return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Workspace cloud sync is unavailable." }, 503);
+      let businessId;
+      try { businessId = decodeURIComponent(workspaceStateMatch[1]); }
+      catch { return json({ error: "Invalid business identifier." }, 400); }
+      if (!businessId || businessId.length > 128) return json({ error: "Invalid business identifier." }, 400);
+      if (method === "PUT") {
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        if ((request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase() !== "application/json") {
+          return json({ error: "Unsupported content type." }, 415);
+        }
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        if (method === "GET") {
+          const row = await env.BOTNEXA_DB.prepare(
+            "SELECT revision, payload_json, updated_at AS updatedAt FROM business_workspace_state WHERE business_id = ?"
+          ).bind(businessId).first();
+          if (!row) return json({ revision: 0, state: null, updatedAt: null });
+          let state;
+          try { state = JSON.parse(row.payload_json); } catch { return json({ error: "Stored workspace data is invalid." }, 500); }
+          return json({ revision: row.revision, state, updatedAt: row.updatedAt });
+        }
+        const bounded = await readBoundedRequestBody(request, 128 * 1024);
+        if (bounded.tooLarge) return json({ error: "Workspace sync payload is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body) ||
+            Object.keys(body).some(key => !["revision", "state"].includes(key)) ||
+            !Number.isSafeInteger(body.revision) || body.revision < 0 ||
+            !body.state || typeof body.state !== "object" || Array.isArray(body.state) ||
+            Object.keys(body.state).some(key => !["profile", "records", "assistants"].includes(key))) {
+          return json({ error: "Invalid workspace sync payload." }, 400);
+        }
+        const state = body.state;
+        const profile = state.profile;
+        const records = state.records;
+        const assistants = state.assistants;
+        if (!profile || typeof profile !== "object" || Array.isArray(profile) ||
+            Object.keys(profile).some(key => !["businessName", "businessType", "businessEmail", "businessPhone", "businessAbout"].includes(key)) ||
+            Object.values(profile).some(value => typeof value !== "string" || value.length > 1000) ||
+            !records || typeof records !== "object" || Array.isArray(records) ||
+            Object.keys(records).some(key => !["services", "customers", "orders", "inventory", "finance", "projects"].includes(key)) ||
+            Object.values(records).some(value => !Array.isArray(value) || value.length > 2000) ||
+            !Array.isArray(assistants) || assistants.length > 30 ||
+            records && Object.values(records).flat().some(item => !item || typeof item !== "object" || Array.isArray(item) || typeof item.id !== "string" || item.id.length > 128)) {
+          return json({ error: "Workspace data did not pass validation." }, 400);
+        }
+        const payload = JSON.stringify({ profile, records, assistants });
+        if (payload.length > 120 * 1024) return json({ error: "Workspace sync payload is too large." }, 413);
+        const now = Date.now();
+        const write = await env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_workspace_state (business_id, revision, payload_json, updated_at) " +
+          "VALUES (?, 1, ?, ?) ON CONFLICT(business_id) DO UPDATE SET " +
+          "revision = business_workspace_state.revision + 1, payload_json = excluded.payload_json, updated_at = excluded.updated_at " +
+          "WHERE business_workspace_state.revision = ?"
+        ).bind(businessId, payload, now, body.revision).run();
+        const changed = write?.meta?.changes ?? write?.changes ?? 0;
+        if (changed !== 1) {
+          const current = await env.BOTNEXA_DB.prepare(
+            "SELECT revision FROM business_workspace_state WHERE business_id = ?"
+          ).bind(businessId).first();
+          return json({ error: "Workspace changed elsewhere. Reload cloud data before saving.", revision: current?.revision ?? 0 }, 409);
+        }
+        const saved = await env.BOTNEXA_DB.prepare(
+          "SELECT revision, updated_at AS updatedAt FROM business_workspace_state WHERE business_id = ?"
+        ).bind(businessId).first();
+        return json({ success: true, revision: saved.revision, updatedAt: saved.updatedAt });
+      } catch (error) {
+        console.error("Workspace cloud sync failed:", error?.message || "DatabaseError");
+        return json({ error: "Workspace cloud sync is temporarily unavailable." }, 503);
+      }
+    }
+
     const aiStudioMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones(?:\/([^/]+))?$/);
     if (aiStudioMatch) {
       if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
