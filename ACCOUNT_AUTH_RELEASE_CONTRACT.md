@@ -2,9 +2,9 @@
 
 ## Status
 
-Release contract and implementation status. The current global `/admin` login remains the only production dashboard sign-in. The account foundation schema is still a draft and has not been applied to production D1. Account and tenant-cloud routes exist in Worker source, but are now protected by the `ACCOUNT_AUTH_ENABLED === "true"` release flag; when the flag is absent (the default production state), every `/account/*` route returns 503 before touching D1.
+Release contract and implementation status. The current global `/admin` login remains the only production dashboard sign-in. The account foundation schema is still a draft and has not been applied to production D1. Account and tenant-cloud routes exist in Worker source, but are protected by the `ACCOUNT_AUTH_ENABLED === "true"` release flag; when the flag is absent (the default configuration), every `/account/*` route returns 503 before touching D1. No deployment or production D1 migration is verified by this source review.
 
-Implemented in source and covered by automated tests: password hashing, session creation/authentication/revocation, one-time token generation/hash/consumption/issuance, email verification, password reset with session revocation, and membership authorization. Worker routes include `POST /account/login`, `GET /account/me`, `POST /account/logout`, `GET /account/businesses`, `GET/PUT /account/businesses/:businessId/profile`, tenant-scoped Services APIs, and tenant-scoped AI Studio APIs. The login route validates same-origin JSON requests, bounds request size, applies the dual-subject login rate limit, returns generic credential failures, and issues the secure account session cookie only after successful authentication. It remains behind the default-off account release gate. All `/account/*` routes are deployed behind the default-off `ACCOUNT_AUTH_ENABLED === "true"` release gate and return 503 before D1 access unless explicitly enabled.
+Implemented in source and covered by automated tests: password hashing, session creation/authentication/revocation, one-time token generation/hash/consumption/issuance, email verification, password reset with session revocation, and membership authorization. Worker routes include `POST /account/login`, `GET /account/me`, `POST /account/logout`, `GET /account/businesses`, `GET/PUT /account/businesses/:businessId/profile`, tenant-scoped Services APIs, and tenant-scoped AI Studio APIs. The login route validates same-origin JSON requests, bounds request size, applies the dual-subject login rate limit, returns generic credential failures, and issues the secure account session cookie only after successful authentication. It remains behind the default-off account release gate. All `/account/*` routes are guarded in source by the default-off `ACCOUNT_AUTH_ENABLED === "true"` release gate and return 503 before D1 access unless explicitly enabled. This does not establish that the current source revision is deployed.
 
 ## Decisions already encoded in reviewed helpers
 
@@ -45,18 +45,18 @@ All write endpoints must require JSON content type, strict request-size limits, 
 
 | Source route | Current implementation | Production status |
 |---|---|---|
-| `GET /account/me` | Returns only authenticated user ID after session validation. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
-| `POST /account/logout` | Revokes current D1 session and clears hardened cookie. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
-| `GET /account/businesses` | Lists only active businesses linked to the authenticated user. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
-| `GET /account/businesses/:businessId/profile` | Reads a profile only after exact membership authorization. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
-| `PUT /account/businesses/:businessId/profile` | Owner/admin only; same-origin, bounded JSON; updates only the authorized active business. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
+| `GET /account/me` | Returns only authenticated user ID after session validation. | Source implemented and tested behind default-off gate; deployment and production schema are unverified. |
+| `POST /account/logout` | Revokes current D1 session and clears hardened cookie. | Source implemented and tested behind default-off gate; deployment and production schema are unverified. |
+| `GET /account/businesses` | Lists only active businesses linked to the authenticated user. | Source implemented and tested behind default-off gate; deployment and production schema are unverified. |
+| `GET /account/businesses/:businessId/profile` | Reads a profile only after exact membership authorization. | Source implemented and tested behind default-off gate; deployment and production schema are unverified. |
+| `PUT /account/businesses/:businessId/profile` | Owner/admin only; same-origin, bounded JSON; updates only the authorized active business. | Source implemented and tested behind default-off gate; deployment and production schema are unverified. |
 
-The following self-service flows are not yet exposed as Worker routes:
+The following self-service flows are not yet exposed as Worker routes, except login which is already present in source:
 
 | Endpoint | Intended behavior | Release condition |
 |---|---|---|
 | `POST /account/register` | Validate and normalize email; hash password; create pending user, initial business, owner membership, and verification-token hash atomically; send verification email. | Email provider, rate limits, schema migration, abuse controls, and tenant tests ready. |
-| `POST /account/login` | Verify password; refuse pending/disabled/unverified users; create hashed server-side session and set hardened cookie. | Account schema deployed and login throttling active. |
+| `POST /account/login` | Verify password; refuse pending/disabled/unverified users; create hashed server-side session and set hardened cookie. | Source implemented and regression-tested behind default-off gate; production schema deployment, rate-limit secret configuration, and deployed end-to-end validation remain outstanding. |
 | `POST /account/verify-email` | Validate purpose, expiry and unused token; activate the account and consume the token transactionally. | Email delivery and production schema ready. |
 | `POST /account/request-password-reset` | Return the same public response whether or not the email exists; send a time-limited reset link only for eligible accounts. | Email delivery, abuse throttling and enumeration-safe tests ready. |
 | `POST /account/reset-password` | Validate and consume reset token; replace password hash and revoke all existing sessions. | Recovery flow and production schema ready. |
@@ -88,4 +88,4 @@ The following self-service flows are not yet exposed as Worker routes:
 
 ## Current boundary
 
-This file records source-level account helper/route implementation and the remaining release gates. It does not send email, create users, apply production D1 migrations, activate rate limiting, or deploy Cloudflare Worker code.
+This file records source-level account helper/route implementation and the remaining release gates. It does not send email, create users through a public registration route, apply production D1 migrations, activate rate limiting, or deploy Cloudflare Worker code. A passing local/CI test is not evidence of a live deployment.
