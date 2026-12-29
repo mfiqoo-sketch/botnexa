@@ -63,6 +63,18 @@ function makeRequest(cookie, headers = {}) {
   });
 }
 
+test("website scan rejects non-POST methods before account or D1 access", async () => {
+  let dbCalls = 0;
+  const db = { prepare() { dbCalls++; throw new Error("D1 must not be queried"); } };
+  const request = new Request(base + "/account/businesses/business-a/ai-clones/clone-a/scan", {
+    method: "GET",
+    headers: { Origin: base }
+  });
+  const response = await handleWebsiteScanRequest(request, db, "business-a", "clone-a");
+  assert.equal(response.status, 405);
+  assert.equal(dbCalls, 0);
+});
+
 test("website scan rejects a cross-origin request before account or website access", async () => {
   const { db, cookie, writes } = await setup();
   const response = await handleWebsiteScanRequest(makeRequest(cookie, { Origin: "https://attacker.example" }), db, "business-a", "clone-a");
