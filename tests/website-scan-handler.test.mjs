@@ -277,3 +277,40 @@ test("website scan cancels a streamed response once its actual byte count exceed
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("website scan cancels unsuccessful upstream response bodies", async () => {
+  const { db, cookie, writes } = await setup();
+  const originalFetch = globalThis.fetch;
+  let bodyCancelled = false;
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode("temporary upstream error")); },
+    cancel() { bodyCancelled = true; }
+  }), { status: 503, headers: { "Content-Type": "text/html" } });
+  try {
+    const response = await handleWebsiteScanRequest(makeRequest(cookie), db, "business-a", "clone-a");
+    assert.equal(response.status, 502);
+    assert.equal(bodyCancelled, true);
+    assert.equal(writes.length, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("website scan cancels non-HTML upstream response bodies", async () => {
+  const { db, cookie, writes } = await setup();
+  const originalFetch = globalThis.fetch;
+  let bodyCancelled = false;
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode("not html")); },
+    cancel() { bodyCancelled = true; }
+  }), { status: 200, headers: { "Content-Type": "application/pdf" } });
+  try {
+    const response = await handleWebsiteScanRequest(makeRequest(cookie), db, "business-a", "clone-a");
+    assert.equal(response.status, 422);
+    assert.equal(bodyCancelled, true);
+    assert.equal(writes.length, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
