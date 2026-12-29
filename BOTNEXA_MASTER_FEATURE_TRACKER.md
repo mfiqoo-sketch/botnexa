@@ -22,10 +22,10 @@ Source of truth: GitHub main and verified workflow results.
 | 8 | Admin customer-conversation inbox | 🔵 | Source and tests exist; live inbox use across two businesses was not manually verified. |
 | 9 | Core D1 schema, business profiles and tenant-integrity rules | 🔵 | SQL and automated isolation tests pass; live production table/migration inventory was not directly inspected. |
 | 10 | Public chat rate limiting | 🔵 | Worker binding and fail-closed tests exist; live threshold/429 behavior was not exercised in this audit. |
-| 11 | Public self-service registration, login, email verification and password recovery | 🔵 | Login route source, regression tests, and a responsive static sign-in interface exist behind the default-off `ACCOUNT_AUTH_ENABLED` gate. Registration, verification, resend and password-reset routes are not exposed. Email provider/domain, production schema, secret configuration and release gates remain incomplete. |
+| 11 | Public self-service registration, login, email verification and password recovery | 🔵 | Responsive account UI and same-origin registration, verification, resend and password-reset routes now exist behind the default-off `ACCOUNT_AUTH_ENABLED` gate. One-time token helpers and route-boundary tests are reused. Live delivery remains blocked on Resend credentials, verified sender/domain, D1 migration and release secrets; no live account acceptance test has run. |
 | 12 | Account sessions and business-membership APIs | 🔵 | Login, session validation/revocation, and tenant membership route source have regression coverage behind the default-off account release gate; the latest test covers successful login and hardened session creation. Account migration is preparation-only; live gate value and deployment were not inspected. |
-| 13 | AI Studio local draft experience | 🔵 | Drafts and knowledge are stored in this browser's localStorage; they are not cloud-synced or live agents. |
-| 14 | AI Studio cloud persistence | 🔵 | Cloud API source and schema draft exist, but migration is preparation-only and routes are behind the account release gate. |
+| 13 | AI Studio local draft experience | 🔵 | Draft editing remains local-first. The new explicit cloud snapshot flow includes AI drafts/knowledge but does not yet turn drafts into published live agents. |
+| 14 | AI Studio cloud persistence | 🔵 | Tenant-scoped workspace snapshot API and migration now cover profile, business records and AI drafts with optimistic revision checks; account gate and D1 migration remain off. |
 | 15 | Assistant publish, evaluation, versioning and rollback lifecycle | 🔴 | Draft CRUD is not a complete publish/test/rollback lifecycle; no verified live-agent publishing path. |
 | 16 | Multi-source knowledge ingestion and retrieval/RAG | 🔴 | Current business profile fields and local text drafts are not a multi-source retrieval system. |
 | 17 | Website embed/widget loader and per-site public agent endpoint | 🔴 | No production loader, public widget ID/domain allowlist or tenant-specific widget chat endpoint verified. |
@@ -86,6 +86,16 @@ Source of truth: GitHub main and verified workflow results.
 - Do not wire the current workspace forms to tenant-cloud APIs until account login UI, account release gates, D1 migration/ownership mapping, and explicit preview deployment approval are ready. Do not expose login as an available user flow while `ACCOUNT_AUTH_ENABLED` is default-off.
 - Current PR head `acde1ad8024ea61a13a1e3f4590205411272132b`: Validation #1648 and Visual Preview #332 both completed successfully. Preview artifacts are screenshot/automated UI evidence, not proof of a live cloud account service.
 
+
+## Account access, email recovery and workspace cloud sync checkpoint (2026-12-29)
+
+- Added `/account/register`, `/account/verify-email`, `/account/resend-verification`, `/account/request-password-reset`, and `/account/reset-password` Worker routes. They reuse hashed one-time tokens, enforce same-origin JSON for writes, use dedicated rate-limit scopes, return generic account-existence responses, and remain behind `ACCOUNT_AUTH_ENABLED`.
+- Email delivery is integrated with the Resend HTTP API but is intentionally fail-closed unless `RESEND_API_KEY`, `ACCOUNT_EMAIL_FROM`, and HTTPS `PUBLIC_APP_URL` are configured. No provider credentials or sender domain were configured and no email was sent.
+- Added a responsive account page for registration, sign-in, verification resend, and password recovery.
+- Added `business_workspace_state` preparation migration and tenant-scoped GET/PUT API for profile, business records, and AI drafts. Writes require owner/admin membership, same-origin JSON, strict payload bounds, and optimistic revision compare-and-swap.
+- Added an explicit workspace UI to select a linked business, load an existing cloud snapshot before replacing it, and save a revisioned snapshot. The default browser experience remains local-first until the account gate, migration and ownership mapping are enabled.
+- Added route-boundary and cloud-sync tests. Browser-preview checks use mocked account endpoints and do not prove live D1, email, or account availability.
+- No production D1 migration, account gate activation, email send, preview Worker deployment, PR merge, or production deployment was performed. A real isolated Worker/D1 account acceptance test remains outstanding.
 
 ## Account sign-in UI checkpoint (2026-12-29)
 
