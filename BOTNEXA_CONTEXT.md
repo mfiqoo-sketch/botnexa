@@ -439,3 +439,12 @@ No provider has been selected or configured. Do not select one without user appr
 - Added a mandatory preflight section to `ACCOUNT_AUTH_RELEASE_CONTRACT.md`: read-only live schema/data inventory, verified per-business owner manifest, orphan/duplicate/reference checks, isolated dry-run, backup and tested rollback, backward compatibility for Admin and public chat, and separate explicit migration approval.
 - Contract update commit: `2b4ea649096958117efb27043469192f47e054cf`. No production D1 inspection, export, migration, deployment, ownership assignment, or account gate change occurred.
 - Documentation head validation #1635 succeeded for prior head `77834e6b4aedb9d24980f9ce503c03f314579b35`; visual preview #319 was still in progress at the last poll. The new documentation commit requires its own CI and preview results.
+
+
+## Continuation checkpoint — legacy Admin route guard regression (2026-12-29)
+
+- Validation #1637 and visual preview #321 both succeeded for documentation head `0a0759c9ff35eb7be94c6dc642d0fe2e4eb7a22e`.
+- Reviewed the legacy Admin business/profile/conversation handlers. The Worker checks the existing authenticated Admin session before invoking these handlers; the handlers then keep conversation/message queries scoped by both business and conversation IDs.
+- Added a regression test covering unauthenticated GET/POST/PUT/DELETE access to legacy business profile, business management and conversation routes. Each request must return 401 before any D1 prepare/batch call. Test commit: `65c55ad8ee198227932af11e12b6a32e461f1885`.
+- This strengthens source-level route guard coverage; it does not establish deployed behavior or a live tenant-membership authorization path for the new account routes. Existing Admin remains the legacy global operator, while new account membership routes remain default-off.
+- The new test commit requires its own validation and visual preview. No production migration, preview deployment, merge, account gate enablement, or live data change occurred.
