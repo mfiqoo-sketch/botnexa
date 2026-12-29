@@ -34,7 +34,7 @@ Source of truth: GitHub main and verified workflow results.
 | 20 | Inventory management | 🔵 | Tenant-scoped inventory API source and regression tests exist in the identity branch. Account routes remain default-off; the business-operations migration is preparation-only and no live cloud CRUD is verified. |
 | 21 | Orders and order items | 🔵 | Tenant-scoped orders and order-items API source and regression tests exist in the identity branch. Account routes remain default-off; the business-operations migration is preparation-only and no live cloud workflow is verified. |
 | 22 | Income/expense bookkeeping | 🔵 | Tenant-scoped finance API source and regression tests exist in the identity branch. Account routes remain default-off; the business-operations migration is preparation-only and no live accounting workflow is verified. |
-| 23 | Business projects/work tracking | 🔴 | Schema draft only; no production project API. |
+| 23 | Business projects/work tracking | 🔵 | Tenant-scoped list/detail/create/update API and regression tests added on the identity branch; role checks, same-origin bounded JSON writes, validated status/date fields, and business-ID scoping are covered. Validation #1647 passed. Account routes remain default-off; no live cloud CRUD is verified. |
 | 24 | Lead capture and sales CRM pipeline | 🔴 | Requirements documented; no verified lead ingestion, pipeline or outreach integration. |
 | 25 | Packages, trials, subscriptions, invoices and payments | 🔵 | Tenant-scoped invoice and payment API source plus regression tests exist in the identity branch. Packages, trials, subscriptions, customer billing activation and payment-provider integration remain unimplemented; account routes and migration are not activated. |
 | 26 | Human handoff and external CRM/booking actions | 🔴 | Behavior requirements exist; no configured live staff handoff/action integration verified. |
@@ -65,3 +65,14 @@ Source of truth: GitHub main and verified workflow results.
 - Legacy Admin route guard regression coverage is included: unauthenticated profile, business-management and conversation requests must return 401 before D1 access. Validation #1638 passed for the test commit; the superseded preview #322 was cancelled, then the newer head preview #324 passed.
 - The isolated schema validator exercises the full migration sequence with SQLite foreign keys enabled and checks tenant-crossing references across conversations/messages, memberships, AI Studio, customers, inventory, orders, finance, invoices and payments.
 - This does not verify production data or deployed tenant behavior. Existing-business ownership remains unmapped; account and business-operations migrations remain preparation-only; `ACCOUNT_AUTH_ENABLED` remains a separate default-off release gate.
+
+
+## Business projects API checkpoint (2026-12-29)
+
+- Added `GET /account/businesses/:businessId/projects` and `GET /account/businesses/:businessId/projects/:projectId` for tenant-scoped reads.
+- Added `POST /account/businesses/:businessId/projects` and `PUT /account/businesses/:businessId/projects/:projectId` for owner/admin writes. Staff are read-only.
+- Writes enforce same-origin JSON, a 12 KiB body limit, project name/description limits, allow-listed statuses, and real calendar-date validation.
+- Every query is scoped by business ID; creates record the authenticated member, and updates require both project and business identifiers. No delete route is exposed.
+- Regression coverage includes list/detail scoping, creator identity, role restrictions, no-membership rejection, invalid dates/statuses, cross-origin/content-type rejection, default-off gate, and cross-tenant update rejection.
+- Validation #1647 succeeded; aggregate Node test run passed 442/442. The initial run exposed a due-date regex escaping defect; it was corrected and the full suite passed on the next commit.
+- This remains branch-only source. Account authentication is still default-off; no production migration, merge, or deployment occurred.
