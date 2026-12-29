@@ -444,6 +444,20 @@ test("AI Studio stops reading a streamed body as soon as it exceeds the byte lim
 });
 
 
+test("AI Studio cancels oversized request streams when Content-Length already exceeds the limit", async () => {
+  for (const method of ["POST", "PUT"]) {
+    const { db, state, cookie } = await authenticatedDb({ cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Before" }] });
+    let cancelled = false;
+    const body = new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode("{}")); }, cancel() { cancelled = true; } });
+    const path = method === "POST" ? "/account/businesses/business-a/ai-clones" : "/account/businesses/business-a/ai-clones/clone-a";
+    const request = new Request(base + path, { method, headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json", "Content-Length": String(1024 * 1024 + 1) }, body, duplex: "half" });
+    const response = await worker.fetch(request, { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+    assert.equal(response.status, 413, method);
+    assert.equal(cancelled, true, method);
+    assert.equal(state.batches, 0, method);
+  }
+});
+
 test("AI Studio update enforces the streamed body limit before D1 writes", async () => {
   const { db, state, cookie } = await authenticatedDb({
     cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Before" }]
