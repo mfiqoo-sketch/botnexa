@@ -419,3 +419,14 @@ No provider has been selected or configured. Do not select one without user appr
 - Browser preview run #314 passed for desktop/mobile and uploaded visual artifacts. This remains a static local preview, not a deployed Worker/API integration test.
 - PR #258 remains open, draft and unmerged. No email sent, no provider account or API key configured, no account schema migration applied, no account gate enabled, and no preview/production deployment performed.
 - Next safe work: strengthen email delivery design and verification/recovery route contracts without exposing endpoints until an approved provider/domain, schema, rate-limit secret, and explicit release authorization exist.
+
+
+## Continuation checkpoint — account security route audit (2026-12-29)
+
+- Rechecked exact PR #258 head `321541fb9416ddda1f9f4efc4f8c72c0fe9992a1`. GitHub validation run #1633 and browser preview run #317 both completed successfully for that exact commit.
+- Audited `worker.js` and `account-security.js`: `POST /account/login` is the only public self-service account route exposed in source. It remains behind default-off `ACCOUNT_AUTH_ENABLED`; it enforces exact same-origin Origin, JSON content type, bounded request body, normalized email/password validation, independent email + trusted Cloudflare-IP rate-limit buckets, and returns a hardened account cookie only after verified credentials and session creation.
+- Registration, email verification, verification resend and password-reset HTTP routes remain unexposed. Their helper functions exist for token issuance/consumption and account preparation, but no email delivery provider is configured and no live route should be added or enabled until the release prerequisites and explicit approval are met.
+- The security helper tests already cover hashed one-time tokens, purpose binding, expiry, single-use conditional updates, D1 failure handling, token replacement, and password-reset session revocation. Route tests cover origin/content-type/body validation, missing trusted IP, missing limiter secret, rate-limit exhaustion, default-off gate behavior and D1 non-access when disabled.
+- No new code change was necessary during this audit; no claim is made that any of these account routes are deployed or live.
+- PR #258 remains open, draft and unmerged. No email sent, provider selected/configured, D1 migration applied, account gate enabled, secret changed, preview/production deployment performed, or public URL switched.
+- Next safe work: continue reviewing the release contract and migration/tenant-ownership preflight requirements. Keep all account routes disabled until the complete release checklist and separate authorization are satisfied.
