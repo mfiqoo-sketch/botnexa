@@ -391,3 +391,11 @@ No provider has been selected or configured. Do not select one without user appr
 - Website scanning is tracked in a separate stacked PR chain: #261 (scanner), #262 (handler tests/hardening), #263 (security release-gate review), and #264 (dedicated `WEBSITE_SCAN_ENABLED` default-off gate). #263 and #264 remain open/draft/unmerged. Cloudflare documents outbound-fetch protections, but deployed staging verification across the initial request and every redirect is still required before enabling the scanner.
 - PR #265, a temporary standalone Urdu-script change, was closed as superseded; the same changes are now part of PR #258 so the main-target CI validates them.
 - No PR merge, production or Preview deployment, D1 migration, account-auth enablement, secret change, paid-service activation, or public URL switch was performed. Keep all existing explicit approval gates.
+
+## Latest continuation — 2026-12-29 (login route verification)
+
+- Added an integration-style regression test for successful `POST /account/login`: it verifies both email and trusted Cloudflare IP rate-limit buckets are incremented, only a verified active account can receive a session, the cookie is Secure/HttpOnly/SameSite=Strict, and the raw password/email are not included in the session insert.
+- Exact head: `2da7fbee2ef3ada38924b3762604961aeef69c6e`.
+- GitHub validation run #1625 passed: 426 Node tests, 0 failures, plus Worker/frontend syntax, account security, Workers AI adapter, account schema, D1 tenant-isolation, preview binding and deployment-gate checks.
+- Browser preview run #309 passed for the same head. Preview is static/local with mocked Remsy chat; it is not a deployed Worker/API test.
+- PR #258 remains open, draft and unmerged. No deployment, migration, merge, secret change, or account-auth enablement occurred.
