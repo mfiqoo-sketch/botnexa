@@ -9,6 +9,11 @@ on:
       - "public/welcome.html"
       - "workspace.html"
       - "public/workspace.html"
+      - "public/account-login.html"
+      - "account-workspace-sync-migration.sql"
+      - "tests/account-login-ui.test.mjs"
+      - "tests/account-email-routes.test.mjs"
+      - "tests/workspace-cloud-sync.test.mjs"
       - "privacy.html"
       - "premium-ui.css"
       - "reference-redesign.css"
@@ -310,6 +315,44 @@ jobs:
           }
           const navigationPassed = desktopNavigationChecks.length === 8 && mobileNavigationChecks.length === 5;
 
+          // Preview account entry screens and the workspace cloud-sync UI with a
+          // controlled fake session/API. The Worker API itself is covered by route tests.
+          const accountLoginPage = await browser.newPage({ viewport: { width: 430, height: 900 }, deviceScaleFactor: 1 });
+          accountLoginPage.on("pageerror", error => errors.push("account login: " + error.message));
+          await accountLoginPage.goto("http://127.0.0.1:4173/account-login.html", { waitUntil: "networkidle", timeout: 60000 });
+          await accountLoginPage.screenshot({ path: "visual-preview/account-login.png", fullPage: true });
+          const accountLoginPassed = await accountLoginPage.evaluate(() =>
+            ["login-form", "register-form", "resend-form", "reset-request-form", "reset-form"].every(id => !!document.getElementById(id))
+          );
+          if (!accountLoginPassed) throw new Error("Account sign-in, registration, verification-resend, or recovery UI is missing.");
+
+          const cloudPage = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+          cloudPage.on("pageerror", error => errors.push("cloud sync preview: " + error.message));
+          let cloudSavePayload = null;
+          await cloudPage.route("**/account/me", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ authenticated: true, userId: "preview-user" }) }));
+          await cloudPage.route("**/account/businesses", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ businesses: [{ id: "preview-business", name: "Preview Business", role: "owner" }] }) }));
+          await cloudPage.route("**/account/businesses/preview-business/workspace-state", async route => {
+            if (route.request().method() === "PUT") {
+              cloudSavePayload = route.request().postDataJSON();
+              await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, revision: 1, updatedAt: Date.now() }) });
+            } else {
+              await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ revision: 0, state: null, updatedAt: null }) });
+            }
+          });
+          await cloudPage.goto("http://127.0.0.1:4173/workspace.html", { waitUntil: "networkidle", timeout: 60000 });
+          await cloudPage.evaluate(() => window.openPage("profile"));
+          await cloudPage.locator("#workspaceCloudSync").waitFor({ timeout: 10000 });
+          await cloudPage.getByText("No cloud backup yet. You can save this device’s workspace.").waitFor({ timeout: 10000 });
+          await cloudPage.screenshot({ path: "visual-preview/workspace-cloud-sync.png", fullPage: true });
+          await cloudPage.locator("#cloudSave").click();
+          await cloudPage.getByText(/Cloud backup saved successfully/).waitFor({ timeout: 10000 });
+          const cloudSyncPassed = !!cloudSavePayload
+            && cloudSavePayload.revision === 0
+            && !!cloudSavePayload.state?.profile
+            && !!cloudSavePayload.state?.records
+            && Array.isArray(cloudSavePayload.state?.assistants);
+          if (!cloudSyncPassed) throw new Error("Workspace cloud-sync UI did not send the expected tenant-scoped data snapshot.");
+
           const mobileInfo = await mobile.evaluate(() => {
             const visible = el => getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden";
             const apps = [...document.querySelectorAll(".reference-app")].filter(visible);
@@ -325,7 +368,7 @@ jobs:
             };
           });
           await browser.close();
-          const report = { desktop: desktopInfo, mobile: mobileInfo, dashboardDesktop: dashboardDesktopInfo, dashboardMobile: dashboardMobileInfo, desktopNavigationChecks, mobileNavigationChecks, navigationPassed, remsyWidgetPassed, mockedChatRequests, privacyPassed, pageErrors: errors };
+          const report = { desktop: desktopInfo, mobile: mobileInfo, dashboardDesktop: dashboardDesktopInfo, dashboardMobile: dashboardMobileInfo, desktopNavigationChecks, mobileNavigationChecks, navigationPassed, remsyWidgetPassed, mockedChatRequests, privacyPassed, accountLoginPassed, cloudSyncPassed, pageErrors: errors };
           await import("node:fs/promises").then(fs => fs.writeFile("visual-preview/report.json", JSON.stringify(report, null, 2)));
           console.log(JSON.stringify(report, null, 2));
           const expectedDesktop = ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "file-analysis"].sort();
@@ -341,6 +384,7 @@ jobs:
             throw new Error("Reference hero, brand emblem, or navigation is missing.");
           }
           if (!privacyPassed) throw new Error("Privacy page destination verification failed.");
+          if (!accountLoginPassed || !cloudSyncPassed) throw new Error("Account login or workspace cloud-sync UI preview failed.");
           if (!remsyWidgetPassed) throw new Error("Remsy chat widget open/send/close/reset verification failed.");
           if (mobileInfo.horizontalOverflow) throw new Error("Mobile layout has horizontal overflow.");
           if (mobileInfo.heroHeight < 100 || mobileInfo.heroHeight > 420) throw new Error("Mobile reference hero height is outside the expected responsive range.");
