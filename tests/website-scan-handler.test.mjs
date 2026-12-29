@@ -1,0 +1,119 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
+import { createSessionToken, hashSessionToken } from "../account-security.js";
+import { handleWebsiteScanRequest } from "../website-scan.js";
+
+globalThis.crypto ??= webcrypto;
+
+const base = "https://botnexa-api.mfiqoo.workers.dev";
+const pageHtml = "<html><head><title>Example Services</title><meta name=\"description\" content=\"Trusted local support\"></head><body><nav>Menu</nav><h1>Welcome</h1><p>" +
+  "We provide reliable repair, installation and customer support services. ".repeat(3) +
+  "</p><script>ignoreThis()</script></body></html>";
+
+async function setup({ role = "owner", cloneUrl = "https://example.com/about" } = {}) {
+  const token = createSessionToken();
+  const tokenHash = await hashSessionToken(token);
+  const writes = [];
+  const db = {
+    prepare(sql) {
+      let values = [];
+      const statement = {
+        bind(...args) { values = args; return statement; },
+        async first() {
+          if (sql.includes("FROM account_sessions s JOIN users u")) {
+            assert.equal(values[0], tokenHash);
+            return {
+              user_id: "user-a",
+              created_at: Date.now() - 1000,
+              expires_at: Date.now() + 60_000,
+              revoked_at: null,
+              user_status: "active",
+              email_verified_at: Date.now() - 2000
+            };
+          }
+          if (sql.includes("FROM business_memberships")) {
+            return { user_id: "user-a", business_id: "business-a", role };
+          }
+          if (sql.includes("FROM businesses WHERE id = ? AND status = 'active'")) {
+            return values[0] === "business-a" ? { id: "business-a" } : null;
+          }
+          if (sql.includes("FROM ai_clones WHERE business_id = ? AND id = ?")) {
+            return values[0] === "business-a" && values[1] === "clone-a"
+              ? { id: "clone-a", website_url: cloneUrl }
+              : null;
+          }
+          return null;
+        },
+        async run() {
+          writes.push({ sql, values });
+          return { meta: { changes: 1 } };
+        }
+      };
+      return statement;
+    }
+  };
+  return { db, cookie: "bn_account=" + token, writes };
+}
+
+function makeRequest(cookie, headers = {}) {
+  return new Request(base + "/account/businesses/business-a/ai-clones/clone-a/scan", {
+    method: "POST",
+    headers: { Cookie: cookie, Origin: base, ...headers }
+  });
+}
+
+test("website scan rejects a cross-origin request before account or website access", async () => {
+  const { db, cookie, writes } = await setup();
+  const response = await handleWebsiteScanRequest(makeRequest(cookie, { Origin: "https://attacker.example" }), db, "business-a", "clone-a");
+  assert.equal(response.status, 403);
+  assert.equal(writes.length, 0);
+});
+
+test("website scan requires owner or admin membership", async () => {
+  const { db, cookie, writes } = await setup({ role: "staff" });
+  const response = await handleWebsiteScanRequest(makeRequest(cookie), db, "business-a", "clone-a");
+  assert.equal(response.status, 403);
+  assert.equal(writes.length, 0);
+});
+
+test("website scan stores bounded extracted content as tenant-scoped draft knowledge", async () => {
+  const { db, cookie, writes } = await setup();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    assert.equal(String(url), "https://example.com/about");
+    assert.equal(options.redirect, "manual");
+    return new Response(pageHtml, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } });
+  };
+  try {
+    const response = await handleWebsiteScanRequest(makeRequest(cookie), db, "business-a", "clone-a");
+    assert.equal(response.status, 201);
+    const result = await response.json();
+    assert.equal(result.success, true);
+    assert.equal(result.pageTitle, "Example Services");
+    assert.equal(writes.length, 1);
+    assert.match(writes[0].sql, /INSERT INTO ai_knowledge_sources/);
+    assert.ok(writes[0].values.includes("business-a"));
+    assert.ok(writes[0].values.includes("clone-a"));
+    assert.ok(writes[0].values.includes("text"));
+    assert.match(writes[0].values.find(value => typeof value === "string" && value.includes("Page text:")), /Welcome/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("website scan refuses cross-host redirects and does not save knowledge", async () => {
+  const { db, cookie, writes } = await setup();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(null, {
+    status: 302,
+    headers: { Location: "https://other.example/private" }
+  });
+  try {
+    const response = await handleWebsiteScanRequest(makeRequest(cookie), db, "business-a", "clone-a");
+    assert.equal(response.status, 422);
+    assert.equal(writes.length, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
