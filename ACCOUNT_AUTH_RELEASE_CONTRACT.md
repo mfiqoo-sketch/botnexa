@@ -99,3 +99,19 @@ This file records source-level account helper/route implementation and the remai
 - Registration, verification, resend, and password-reset helpers are present and tested, but their HTTP routes remain intentionally unexposed. Email delivery remains unconfigured. Do not expose these routes until provider/domain approval, migration and rollback review, rate-limit configuration, abuse controls, and explicit release authorization are complete.
 - Exact audited code head: `321541fb9416ddda1f9f4efc4f8c72c0fe9992a1`; validation #1633 and visual preview #317 both succeeded for that exact head. These are CI and static-preview results, not a deployed Worker/API test.
 - No D1 migration, secret change, account gate enablement, email send, Preview deployment, production deployment, merge, or public URL switch occurred.
+
+
+## Existing-business ownership migration preflight — mandatory
+
+The current production model creates businesses through the global Admin path and does not establish an authenticated user owner for every existing business. The account foundation migration adds membership tables but intentionally does not infer or assign ownership.
+
+Before any account migration is proposed for a live database:
+
+1. Read-only inventory the actual D1 schema, migration history, business rows, admin/operator access model, and all business-scoped tables. Record the database identity and environment; never infer production state from repository SQL alone.
+2. Produce an explicit owner-mapping manifest for every existing business. Each mapping must be confirmed by the authorized business owner through a separately approved process; do not map all existing businesses to the first account, repository owner, or a guessed email.
+3. Detect and resolve orphaned businesses, duplicate owner claims, inactive businesses, deleted records, and any existing business ID referenced by conversations, messages, orders, customers, invoices, payments, or other tenant-scoped records.
+4. Run a dry-run against a sanitized copy or isolated Preview D1 database. Verify exact membership cardinality, foreign keys, row counts, and that a user cannot access another business by changing any route or object identifier.
+5. Prepare a timestamped backup/export and tested rollback procedure. Define the cutover and compatibility plan so the current global Admin login and existing customer chat links continue to work.
+6. Only after the manifest, dry-run evidence, backup/rollback, owner acceptance and explicit release approval may a separately reviewed migration be applied. Keep `ACCOUNT_AUTH_ENABLED` off until post-migration verification passes.
+
+No live ownership mapping or production database inspection has been performed as part of this source-only review. Existing businesses must remain under the current Admin access model until this process is completed.
