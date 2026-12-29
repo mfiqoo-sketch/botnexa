@@ -64,15 +64,20 @@ finally:
     db.close()
 PY
 
-# Inspect the live schema before any migration. A partial core schema is ambiguous
-# and requires manual review rather than an automatic attempt to repair it.
-schema_output="$(npx wrangler d1 execute "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --json --command="
-SELECT name FROM sqlite_master
-WHERE type = 'table' AND name IN ('businesses', 'conversations', 'messages')
-ORDER BY name;
+# Inspect the live schema before any migration. Verify both table presence and
+# required columns; table names alone are not sufficient evidence of compatibility.
+schema_output="$(npx wrangler d1 execute "\${DATABASE}" --config "\${WRANGLER_CONFIG}" --remote --json --command="
+SELECT 'businesses' AS table_name, name AS column_name
+FROM pragma_table_info('businesses')
+UNION ALL
+SELECT 'conversations' AS table_name, name AS column_name
+FROM pragma_table_info('conversations')
+UNION ALL
+SELECT 'messages' AS table_name, name AS column_name
+FROM pragma_table_info('messages');
 ")"
 
-node - "${schema_output}" <<'NODE'
+node - "\${schema_output}" <<'NODE'
 const payload = JSON.parse(process.argv[2]);
 const rows = [];
 function visit(value) {
@@ -82,30 +87,49 @@ function visit(value) {
   for (const [key, child] of Object.entries(value)) if (key !== "results") visit(child);
 }
 visit(payload);
-const names = [...new Set(rows.map(row => row?.name).filter(Boolean))].sort();
-const expected = ["businesses", "conversations", "messages"];
-if (names.length !== 0 && (names.length !== 3 || expected.some(name => !names.includes(name)))) {
-  throw new Error("Partial core schema detected (" + names.join(", ") + "). No migrations were applied; manual review required.");
+const required = {
+  businesses: ["id", "name", "status", "created_at"],
+  conversations: ["id", "business_id", "status", "created_at"],
+  messages: ["id", "business_id", "conversation_id", "role", "content", "created_at"]
+};
+const columns = new Map(Object.keys(required).map(name => [name, new Set()]));
+for (const row of rows) {
+  if (columns.has(row?.table_name) && typeof row.column_name === "string") {
+    columns.get(row.table_name).add(row.column_name);
+  }
 }
-console.log(names.length ? "Existing core tables found: " + names.join(", ") : "No core tables exist; clean initial schema confirmed.");
+const present = [...columns].filter(([, names]) => names.size > 0).map(([name]) => name);
+if (present.length !== 0 && present.length !== Object.keys(required).length) {
+  throw new Error("Partial core schema detected (" + present.join(", ") + "). No migrations were applied; manual review required.");
+}
+if (present.length) {
+  for (const [table, expected] of Object.entries(required)) {
+    const actual = columns.get(table);
+    const missing = expected.filter(name => !actual.has(name));
+    if (missing.length) {
+      throw new Error("Incompatible core schema: " + table + " is missing required columns (" + missing.join(", ") + "). No migrations were applied.");
+    }
+  }
+  console.log("PASS: all core tables contain their required columns.");
+} else {
+  console.log("No core tables exist; clean initial schema confirmed.");
+}
 NODE
 
 # Existing data must pass a strict cross-business/orphan check before any writes.
-core_count="$(node - "${schema_output}" <<'NODE'
+core_count="$(node - "\${schema_output}" <<'NODE'
 const payload = JSON.parse(process.argv[2]);
-let count = 0;
+const names = new Set();
 function visit(value) {
   if (!value || typeof value !== "object") return;
   if (Array.isArray(value)) return value.forEach(visit);
-  if (Array.isArray(value.results)) for (const row of value.results) if (row?.name) count++;
+  if (Array.isArray(value.results)) {
+    for (const row of value.results) if (row?.table_name) names.add(row.table_name);
+  }
   for (const [key, child] of Object.entries(value)) if (key !== "results") visit(child);
 }
 visit(payload);
-process.stdout.write(String(new Set((() => {
-  const names = [];
-  function scan(v) { if (!v || typeof v !== "object") return; if (Array.isArray(v)) return v.forEach(scan); if (Array.isArray(v.results)) for (const r of v.results) if (r?.name) names.push(r.name); for (const [k,c] of Object.entries(v)) if (k !== "results") scan(c); }
-  scan(payload); return names;
-})()).size));
+process.stdout.write(String(names.size));
 NODE
 )"
 if [[ "${core_count}" == "3" ]]; then
