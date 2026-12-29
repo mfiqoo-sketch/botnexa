@@ -282,6 +282,45 @@ test("account business list rejects unsupported methods before database access",
   }
 });
 
+test("all account routes fail closed before D1 access when the account release flag is absent", async () => {
+  let databaseTouches = 0;
+  const guardedDb = {
+    prepare() {
+      databaseTouches++;
+      throw new Error("Disabled account routes must not touch D1.");
+    },
+    batch() {
+      databaseTouches++;
+      throw new Error("Disabled account routes must not touch D1.");
+    }
+  };
+  const paths = [
+    ["/account/login", "POST"],
+    ["/account/me", "GET"],
+    ["/account/businesses", "GET"],
+    ["/account/businesses/example/profile", "GET"],
+    ["/account/register", "POST"],
+    ["/account/verify-email", "POST"],
+    ["/account/request-password-reset", "POST"]
+  ];
+
+  for (const [path, method] of paths) {
+    const response = await worker.fetch(new Request(base + path, {
+      method,
+      headers: method === "POST" ? {
+        Origin: base,
+        "Content-Type": "application/json"
+      } : {}
+    }), { BOTNEXA_DB: guardedDb });
+    assert.equal(response.status, 503, path);
+    assert.equal(response.headers.get("Cache-Control"), "no-store", path);
+    assert.deepEqual(await response.json(), {
+      error: "Account services are not enabled."
+    }, path);
+  }
+  assert.equal(databaseTouches, 0);
+});
+
 test("self-service account endpoints remain unavailable until release gates are met", async () => {
   const endpoints = [
     "/account/register",
