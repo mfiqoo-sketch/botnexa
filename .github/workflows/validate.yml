@@ -300,6 +300,11 @@ jobs:
               raise SystemExit("Preview backup must be exported before the first schema migration.")
           if script.index("PRAGMA integrity_check") > script.index('read -r -p "Type CLEAN'):
               raise SystemExit("Backup integrity must be checked before migration approval.")
+          if r"\${DATABASE}" in script or r"\${WRANGLER_CONFIG}" in script or r"\${schema_output}" in script:
+              raise SystemExit("Preview D1 preflight contains escaped shell variables that would prevent target/schema expansion.")
+          for expression in ['"${DATABASE}" --config "${WRANGLER_CONFIG}"', 'node - "${schema_output}"']:
+              if expression not in script:
+                  raise SystemExit("Preview D1 preflight is missing required shell expansion: " + expression)
           if "account-foundation-migration.sql" in script:
               raise SystemExit("Account foundation migration must not be applied by preview setup.")
           if 'DATABASE="botnexa-db"' in script:
