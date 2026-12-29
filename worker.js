@@ -1927,6 +1927,13 @@ export default {
         }
         const payload = JSON.stringify({ profile, records, assistants });
         if (payload.length > 120 * 1024) return json({ error: "Workspace sync payload is too large." }, 413);
+        const existing = await env.BOTNEXA_DB.prepare(
+          "SELECT revision FROM business_workspace_state WHERE business_id = ?"
+        ).bind(businessId).first();
+        const currentRevision = Number.isSafeInteger(existing?.revision) ? existing.revision : 0;
+        if (currentRevision !== body.revision) {
+          return json({ error: "Workspace changed elsewhere. Reload cloud data before saving.", revision: currentRevision }, 409);
+        }
         const now = Date.now();
         const write = await env.BOTNEXA_DB.prepare(
           "INSERT INTO business_workspace_state (business_id, revision, payload_json, updated_at) " +
