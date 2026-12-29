@@ -88,6 +88,7 @@ test("Worker static assets receive baseline browser security headers", () => {
 test("Worker-hosted frontend stays synchronized with canonical source files", () => {
   const pairs = [
     ["privacy.html", "public/privacy.html"],
+    ["account-login.html", "public/account-login.html"],
     ["premium-ui.css", "public/premium-ui.css"],
     ["reference-redesign.css", "public/reference-redesign.css"],
     ["red-neon-workspace.css", "public/red-neon-workspace.css"],
