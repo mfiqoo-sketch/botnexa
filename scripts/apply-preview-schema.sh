@@ -37,10 +37,25 @@ if [[ "${confirmation}" != "PREVIEW" ]]; then
   exit 1
 fi
 
-# Export first. If export or local integrity validation fails, stop before writes.
-backup_dir="$(mktemp -d "${TMPDIR:-/tmp}/botnexa-preview-backup.XXXXXX")"
+# Require an operator-selected durable backup destination. Never silently use
+# an ephemeral temp directory or CI runner filesystem.
+if [[ -z "${BOTNEXA_PREVIEW_BACKUP_DIR:-}" || "${BOTNEXA_PREVIEW_BACKUP_DIR}" != /* ]]; then
+  echo "Error: set BOTNEXA_PREVIEW_BACKUP_DIR to an approved absolute secure backup directory." >&2
+  echo "No database export or schema change was run."
+  exit 1
+fi
+mkdir -p -- "${BOTNEXA_PREVIEW_BACKUP_DIR}"
+backup_dir="$(cd "${BOTNEXA_PREVIEW_BACKUP_DIR}" && pwd -P)"
+temp_root="$(cd "${TMPDIR:-/tmp}" && pwd -P)"
+case "${backup_dir}/" in
+  "${temp_root}/"*)
+    echo "Error: backup directory resolves inside temporary storage. Choose durable storage." >&2
+    exit 1
+    ;;
+esac
+chmod 700 -- "${backup_dir}"
 backup_file="${backup_dir}/${DATABASE}-$(date -u +%Y%m%dT%H%M%SZ).sql"
-echo "Exporting Preview D1 backup to: ${backup_file}"
+echo "Exporting Preview D1 backup to approved directory: ${backup_file}"
 npx wrangler d1 export "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --output "${backup_file}"
 if [[ ! -s "${backup_file}" ]]; then
   echo "FAIL: backup export is missing or empty. No schema changes were made." >&2
