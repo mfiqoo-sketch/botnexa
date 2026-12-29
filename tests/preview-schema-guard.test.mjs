@@ -17,9 +17,9 @@ test("preview schema script is pinned to the isolated Preview Worker and D1", ()
 });
 
 test("preview schema script applies only the four reviewed baseline migrations", () => {
-  const block = script.match(/for migration in \\\n([\\s\\S]*?)\\ndo\\n/);
+  const block = script.match(/for migration in \\\n([\s\S]*?)\ndo\n/);
   assert.ok(block, "migration allowlist must remain explicit");
-  const migrations = [...block[1].matchAll(/"([^"]+\\.sql)"/g)].map((match) => match[1]);
+  const migrations = [...block[1].matchAll(/"([^"]+\.sql)"/g)].map((match) => match[1]);
   assert.deepEqual(migrations, [
     "schema.sql",
     "business-profile-migration.sql",
@@ -37,9 +37,9 @@ test("preview schema script applies only the four reviewed baseline migrations",
 });
 
 test("preview schema writes remain behind backup validation and two manual confirmations", () => {
-  const exportAt = script.indexOf('npx wrangler d1 export');
-  const integrityAt = script.indexOf('PRAGMA integrity_check');
-  const firstMigrationAt = script.indexOf('Applying additive migration:');
+  const exportAt = script.indexOf("npx wrangler d1 export");
+  const integrityAt = script.indexOf("PRAGMA integrity_check");
+  const firstMigrationAt = script.indexOf("Applying additive migration:");
   assert.ok(script.includes('confirmation != "PREVIEW"'));
   assert.ok(script.includes('clean_confirmation != "CLEAN"'));
   assert.ok(exportAt >= 0 && integrityAt > exportAt && firstMigrationAt > integrityAt);
