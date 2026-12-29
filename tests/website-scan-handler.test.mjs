@@ -15,6 +15,7 @@ async function setup({ role = "owner", cloneUrl = "https://example.com/about", c
   const token = createSessionToken();
   const tokenHash = await hashSessionToken(token);
   const writes = [];
+  let currentCloneStatus = cloneStatus;
   const db = {
     prepare(sql) {
       let values = [];
@@ -40,20 +41,21 @@ async function setup({ role = "owner", cloneUrl = "https://example.com/about", c
           }
           if (sql.includes("FROM ai_clones WHERE business_id = ? AND id = ?")) {
             return values[0] === "business-a" && values[1] === "clone-a"
-              ? { id: "clone-a", website_url: cloneUrl, status: cloneStatus }
+              ? { id: "clone-a", website_url: cloneUrl, status: currentCloneStatus }
               : null;
           }
           return null;
         },
         async run() {
           writes.push({ sql, values });
-          return { meta: { changes: insertChanges } };
+          const draftGuard = sql.includes("status='draft'");
+          return { meta: { changes: draftGuard && currentCloneStatus !== "draft" ? 0 : insertChanges } };
         }
       };
       return statement;
     }
   };
-  return { db, cookie: "bn_account=" + token, writes };
+  return { db, cookie: "bn_account=" + token, writes, setCloneStatus(value) { currentCloneStatus = value; } };
 }
 
 function makeRequest(cookie, headers = {}) {
@@ -131,6 +133,24 @@ test("website scan reports a deleted assistant when draft persistence inserts no
   }
 });
 
+
+test("website scan does not save knowledge if assistant becomes active during fetch", async () => {
+  const { db, cookie, writes, setCloneStatus } = await setup();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => {
+    setCloneStatus("active");
+    return new Response(pageHtml, { status: 200, headers: { "Content-Type": "text/html" } });
+  };
+  try {
+    const response = await handleWebsiteScanRequest(makeRequest(cookie), db, "business-a", "clone-a");
+    assert.equal(response.status, 404);
+    assert.equal(writes.length, 1);
+    assert.match(writes[0].sql, /status='draft'/);
+    assert.deepEqual(writes[0].values.slice(-2), ["clone-a", "business-a"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
 test("website scan refuses to modify an active assistant", async () => {
   const { db, cookie, writes } = await setup({ cloneStatus: "active" });
   let fetchCalls = 0;
