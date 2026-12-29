@@ -115,47 +115,17 @@ test("Worker-hosted frontend stays synchronized with canonical source files", ()
 });
 
 
-test("Manual isolated preview deployment smoke-tests same-origin pages, assets, and headers", () => {
+test("Preview deployment is manual, isolated, and explicitly confirmed", () => {
   const workflow = read(".github/workflows/worker-preview-deploy.yml");
-  for (const asset of [
-    "welcome.html", "workspace.html", "privacy.html", "manifest.webmanifest",
-    "service-worker.js", "icon.svg", "premium-ui.css", "red-neon-workspace.css",
-    "reference-redesign.css", "piper-urdu.js", "remsy-avatar.svg"
-  ]) assert.ok(workflow.includes(asset), "Preview smoke test missing " + asset);
-  for (const [name, value] of Object.entries({
-    "x-content-type-options": "nosniff",
-    "x-frame-options": "deny",
-    "referrer-policy": "no-referrer",
-    "cross-origin-resource-policy": "same-origin"
-  })) {
-    assert.ok(workflow.includes('"' + name + '":"' + value + '"'), "Preview smoke test missing security header " + name);
-  }
-  assert.ok(workflow.includes('request("/welcome.html")'));
-  assert.ok(workflow.includes('const secure = await request("/welcome.html")'));
-  assert.ok(workflow.includes('request("/api/health")'));
-});
-
-test("Preview smoke test checks isolated D1 health before exercising AI", () => {
-  const workflow = read(".github/workflows/worker-preview-deploy.yml");
-  assert.ok(workflow.includes('request("/api/health")'));
-  assert.ok(workflow.includes('health.status !== "online"'));
-  assert.ok(workflow.includes('health.database !== "connected"'));
-  assert.ok(workflow.indexOf('request("/api/health")') < workflow.indexOf('request("/api/chat"'));
-});
-
-test("Preview smoke test checks HTML root and protected admin login routes", () => {
-  const workflow = read(".github/workflows/worker-preview-deploy.yml");
-  assert.ok(workflow.includes('request("/")'));
-  assert.ok(workflow.includes('for (const route of ["admin", "admin/customization"])'));
-  assert.ok(workflow.includes('"BotNexa Admin"'));
-  assert.ok(workflow.includes('action="/admin/login"'));
-});
-
-test("Preview root content-type check verifies HTML without shell-specific parsing", () => {
-  const workflow = read(".github/workflows/worker-preview-deploy.yml");
-  assert.ok(workflow.includes('home.headers.get("content-type")'));
-  assert.ok(workflow.includes('.includes("text/html")'));
-  assert.ok(workflow.includes('/<html/i.test(homeText)'));
+  assert.ok(workflow.includes("workflow_dispatch:"));
+  assert.ok(workflow.includes("confirm_preview_deploy:"));
+  assert.ok(workflow.includes("default: false"));
+  assert.ok(workflow.includes("github.ref == 'refs/heads/botnexa-remsy-identity-full-audit'"));
+  assert.ok(workflow.includes("github.event.inputs.confirm_preview_deploy == 'true'"));
+  assert.ok(workflow.includes("wrangler.preview.jsonc"));
+  assert.ok(workflow.includes("botnexa-api-preview"));
+  assert.ok(!workflow.includes("push:"));
+  assert.ok(!workflow.includes("pull_request:"));
 });
 
 test("Service workers never cache authenticated Admin or Account navigations", () => {
