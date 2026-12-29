@@ -60,3 +60,10 @@ Confirm that the core tables, `business_profiles`, `site_settings`, and three te
 - The optional [guarded setup script](scripts/apply-preview-schema.sh) also pauses for a manual `CLEAN` confirmation after displaying the preflight query. Type it only when the query returned zero rows.
 - This guide does not deploy the Worker or alter Cloudflare secrets.
 - After setup, test preview admin login and AI chat before considering any production release.
+
+## Backup retention requirement for the guarded script
+
+The optional script exports and locally integrity-checks a backup before it offers the migration confirmation. Its backup is written beneath the machine's temporary directory (`mktemp -d`); the script does not upload it to durable or encrypted storage. Run it only from a trusted operator-controlled machine with enough disk space, and copy the verified export to the approved secure backup location before typing `CLEAN`. Do not run the script in an ephemeral CI runner and assume its temporary backup is retained. If no approved secure backup destination is available, stop after preflight and do not apply migrations.
+
+The script intentionally applies only the four baseline migrations listed above. It must not be extended to include account, AI Studio, business-operations, or workspace-sync migrations as part of this procedure. Those require a separately reviewed ownership manifest, account release readiness, dedicated migration plan, rollback evidence, and explicit approval.
+
