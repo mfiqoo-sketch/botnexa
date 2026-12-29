@@ -95,7 +95,8 @@ test("website scan stores bounded extracted content as tenant-scoped draft knowl
     assert.match(writes[0].sql, /INSERT INTO ai_knowledge_sources/);
     assert.ok(writes[0].values.includes("business-a"));
     assert.ok(writes[0].values.includes("clone-a"));
-    assert.ok(writes[0].values.includes("text"));
+    assert.match(writes[0].sql, /source_type, title, content/);
+    assert.match(writes[0].sql, /\x27text\x27/);
     assert.match(writes[0].values.find(value => typeof value === "string" && value.includes("Page text:")), /Welcome/);
   } finally {
     globalThis.fetch = originalFetch;
