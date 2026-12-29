@@ -2,9 +2,9 @@ name: Validate BotNexa
 
 on:
   push:
-    branches: [main, "remsy-*", "botnexa-*"]
+    branches: [main]
   pull_request:
-    branches: [main, "remsy-*", "botnexa-*"]
+    branches: [main]
 
 jobs:
   syntax-and-sql:
