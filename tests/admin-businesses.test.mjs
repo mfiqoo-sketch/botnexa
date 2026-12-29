@@ -787,3 +787,48 @@ test("business status write failures return a controlled 503", async () => {
     error: "Business status could not be updated. Please try again."
   });
 });
+
+
+test("all legacy business-admin read and write routes reject unauthenticated requests before D1 access", async () => {
+  const routes = [
+    ["GET", "/admin/api/profile?businessId=business-2"],
+    ["POST", "/admin/api/profile"],
+    ["GET", "/admin/api/conversations?businessId=business-2"],
+    ["DELETE", "/admin/api/conversations?businessId=business-2&conversationId=conversation-1"],
+    ["POST", "/admin/api/businesses"],
+    ["PUT", "/admin/api/businesses"]
+  ];
+
+  for (const [method, path] of routes) {
+    let databaseCalls = 0;
+    const guardedDb = {
+      prepare() {
+        databaseCalls++;
+        throw new Error("Unauthenticated legacy admin requests must not access D1.");
+      },
+      batch() {
+        databaseCalls++;
+        throw new Error("Unauthenticated legacy admin requests must not access D1.");
+      }
+    };
+    const headers = method === "GET" ? {} : {
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    };
+    const response = await worker.fetch(new Request("https://botnexa.test" + path, {
+      method,
+      headers,
+      body: method === "GET" ? undefined : JSON.stringify({
+        businessId: "business-2",
+        conversationId: "conversation-1",
+        confirm: true,
+        name: "Unauthorized change",
+        status: "inactive"
+      })
+    }), { ...admin, BOTNEXA_DB: guardedDb });
+
+    assert.equal(response.status, 401, `${method} ${path} must require an admin session`);
+    assert.deepEqual(await response.json(), { error: "Unauthorized." });
+    assert.equal(databaseCalls, 0, `${method} ${path} must reject before D1 access`);
+  }
+});
