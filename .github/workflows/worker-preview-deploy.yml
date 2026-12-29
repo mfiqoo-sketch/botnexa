@@ -88,6 +88,19 @@ jobs:
             }
             return response;
           }
+          async function requestAi(path, options) {
+            let lastResponse;
+            for (let attempt = 0; attempt < 3; attempt++) {
+              lastResponse = await fetch(new URL(path, base), options);
+              if (![502, 503, 504].includes(lastResponse.status)) return lastResponse;
+              if (attempt < 2) {
+                console.warn("Workers AI transient HTTP " + lastResponse.status + "; retrying preview smoke test.");
+                await new Promise(resolve => setTimeout(resolve, 2000 * (attempt + 1)));
+              }
+            }
+            const detail = (await lastResponse.text()).slice(0, 800);
+            throw new Error(path + ": Workers AI remained unavailable after 3 attempts (HTTP " + lastResponse.status + "): " + detail);
+          }
           const home = await request("/");
           const homeText = await home.text();
           if (!(home.headers.get("content-type") || "").toLowerCase().includes("text/html") || !/<html/i.test(homeText)) throw new Error("Preview root did not serve HTML.");
@@ -114,10 +127,14 @@ jobs:
           console.log("PASS: isolated Preview D1 binding is reachable.");
           await request("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:"{}"},400);
           console.log("PASS: invalid chat payload is rejected.");
-          const ai = await (await request("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:[{role:"user",content:"Reply with exactly BOTNEXA_PREVIEW_AI_OK"}]})})).json();
+          const aiResponse = await requestAi("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:[{role:"user",content:"Reply with exactly BOTNEXA_PREVIEW_AI_OK"}]})});
+          if (!aiResponse.ok) throw new Error("Preview AI request failed with HTTP " + aiResponse.status);
+          const ai = await aiResponse.json();
           if (typeof ai.reply !== "string" || !ai.reply.trim()) throw new Error("Preview Workers AI returned an empty reply.");
           console.log("PASS: isolated Preview Worker returned an AI reply.");
-          const stream = await (await request("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({stream:true,messages:[{role:"user",content:"Reply briefly with PREVIEW_STREAM_OK"}]})})).text();
+          const streamResponse = await requestAi("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({stream:true,messages:[{role:"user",content:"Reply briefly with PREVIEW_STREAM_OK"}]})});
+          if (!streamResponse.ok) throw new Error("Preview streaming request failed with HTTP " + streamResponse.status);
+          const stream = await streamResponse.text();
           if (!stream.includes('"type":"delta"') || !stream.includes('"type":"done"')) throw new Error("Preview streaming contract check failed: " + stream.slice(0,800));
           console.log("PASS: Preview streaming emitted delta and done events.");
           console.log("All preview smoke tests passed; no business conversation records were created.");
