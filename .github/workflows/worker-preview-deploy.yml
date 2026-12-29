@@ -107,7 +107,7 @@ jobs:
           if (!pages.get("welcome.html").includes('const API_BASE="";') || !pages.get("welcome.html").includes('href="/admin"') || !pages.get("workspace.html").includes('href="/admin/customization"')) throw new Error("Preview same-origin links/API base check failed.");
           const secure = await request("/welcome.html");
           const required = {"x-content-type-options":"nosniff","x-frame-options":"DENY","referrer-policy":"no-referrer","cross-origin-resource-policy":"same-origin"};
-          for (const [name, expected] of Object.entries(required)) if ((secure.headers.get(name) || "").toLowerCase() !== expected) throw new Error("Missing security header: " + name);
+          for (const [name, expected] of Object.entries(required)) { const actual = secure.headers.get(name); if ((actual || "").toLowerCase() !== expected) throw new Error("Security header mismatch for " + name + ": expected " + expected + ", received " + JSON.stringify(actual) + "; all response headers: " + JSON.stringify(Object.fromEntries(secure.headers.entries()))); }
           console.log("PASS: app pages, assets, links, and security headers.");
           const health = await (await request("/api/health")).json();
           if (health.status !== "online" || health.database !== "connected") throw new Error("Preview D1 health check failed.");
