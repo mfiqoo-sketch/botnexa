@@ -210,9 +210,9 @@ function validateSiteSettings(value) {
   settings.logoUrl = value.logoUrl;
   if (!["compact", "wide"].includes(value.popupStyle)) return null;
   settings.popupStyle = value.popupStyle;
-  const languageAliases = { ur: "roman-ur", "ur-en": "en-roman-ur" };
+  const languageAliases = { "ur-en": "en-roman-ur" };
   const aiLanguage = languageAliases[value.aiLanguage] || value.aiLanguage;
-  if (!["auto", "roman-ur", "en", "en-roman-ur"].includes(aiLanguage)) return null;
+  if (!["auto", "ur", "roman-ur", "en", "en-ur", "en-roman-ur"].includes(aiLanguage)) return null;
   settings.aiLanguage = aiLanguage;
   if (typeof value.aiInstructions !== "string" || value.aiInstructions.length > 2000) return null;
   settings.aiInstructions = value.aiInstructions.trim();
@@ -392,7 +392,7 @@ function customizationPage() {
    <label><input id="animations" type="checkbox"> Enable website animations</label>
    <h2>Branding</h2><label for="logoUrl">Logo image URL (HTTPS)</label><input id="logoUrl" type="url" maxlength="500" placeholder="Add your BotNexa logo URL later">
    <small>Logo upload and visual preview will be added in a later stage.</small>
-   <h2>Remsy defaults</h2><label for="aiLanguage">Default reply language</label><select id="aiLanguage"><option value="auto">Automatic</option><option value="en">English</option><option value="roman-ur">Roman Urdu</option><option value="en-roman-ur">English + Roman Urdu</option></select>
+   <h2>Remsy defaults</h2><label for="aiLanguage">Default reply language</label><select id="aiLanguage"><option value="auto">Automatic</option><option value="ur">Urdu (اردو)</option><option value="roman-ur">Roman Urdu</option><option value="en">English</option><option value="en-ur">English + Urdu</option><option value="en-roman-ur">English + Roman Urdu</option></select>
    <label for="aiInstructions">Global instructions for Remsy</label><textarea id="aiInstructions" maxlength="2000" placeholder="Optional platform-wide guidance for Remsy"></textarea>
    <div class="note"><small>These are platform-wide defaults. Individual businesses will not be able to edit this panel. Business-specific profile instructions remain separate.</small></div>
    <button id="saveSettings" type="submit">Save Global Settings</button>
@@ -1242,10 +1242,12 @@ async function chat(request, env) {
   let response;
   try {
     const systemPrompt = SYSTEM +
-      (globalSettings.aiLanguage === "roman-ur" ? "\n\nReply in natural Pakistani Roman Urdu using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
+      (globalSettings.aiLanguage === "ur" ? "\n\nReply in natural Pakistani Urdu using Urdu script. Never switch to Hindi or Devanagari." :
+       globalSettings.aiLanguage === "roman-ur" ? "\n\nReply in natural Pakistani Roman Urdu using Latin/English letters only." :
        globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
-       globalSettings.aiLanguage === "en-roman-ur" ? "\n\nReply in a natural mix of clear English and Pakistani Roman Urdu, using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
-       "\n\nDetect whether the customer is using English or Pakistani Roman Urdu and reply in that language. Never use Urdu/Arabic script or Hindi/Devanagari.") +
+       globalSettings.aiLanguage === "en-ur" ? "\n\nReply in a natural mix of clear English and Pakistani Urdu script. Never switch Urdu to Hindi or Devanagari." :
+       globalSettings.aiLanguage === "en-roman-ur" ? "\n\nReply in a natural mix of clear English and Pakistani Roman Urdu using Latin/English letters." :
+       "\n\nDetect the customer's language and reply in it. For Pakistani Urdu, use Urdu script by default; use Roman Urdu only if the customer writes in it or asks for it. Never switch Urdu to Hindi or Devanagari.") +
       (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
       (businessContext ? "\n\n" + businessContext : "") +
       (body.languageMode === "roman-ur" ? "\n\nRESPONSE LANGUAGE OVERRIDE: Reply in natural Pakistani Roman Urdu using Latin/English letters only. Do not use Urdu/Arabic script or Hindi/Devanagari. Keep technical terms, model numbers, and names exactly as written. Continue in Roman Urdu unless the customer explicitly requests another language." : "");
