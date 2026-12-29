@@ -23,3 +23,13 @@ test("account sign-in interface has accessible status messaging and responsive v
   assert.match(page, /:focus/);
   assert.match(page, /@media|width:min\(100%,420px\)/);
 });
+
+test("account interface exposes registration, verification resend, and password recovery workflows", () => {
+  const page = fs.readFileSync("public/account-login.html", "utf8");
+  for (const id of ["register-form", "resend-form", "reset-request-form", "reset-form", "verification-message"]) {
+    assert.ok(page.includes('id="' + id + '"'), "Missing account workflow: " + id);
+  }
+  for (const route of ["/account/register", "/account/verify-email", "/account/resend-verification", "/account/request-password-reset", "/account/reset-password"]) {
+    assert.ok(page.includes(route), "Missing account route: " + route);
+  }
+});
