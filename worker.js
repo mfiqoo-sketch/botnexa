@@ -1829,7 +1829,7 @@ export default {
         if (!emailConfigured) return noStore({ error: "Email delivery is temporarily unavailable." }, 503);
         const issued = await issueEmailVerificationToken(email, env.BOTNEXA_DB);
         if (issued) {
-          const link = new URL("/account/verify-email", env.PUBLIC_APP_URL);
+          const link = new URL("/account-login.html", env.PUBLIC_APP_URL);
           link.searchParams.set("verify", issued.token);
           const sent = await sendAccountEmail(email, "Verify your BotNexa account", "Verify your email: " + link.toString(),
             "<p>Verify your BotNexa account:</p><p><a href=\"" + link.toString() + "\">Verify email</a></p>");
