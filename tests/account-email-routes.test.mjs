@@ -26,7 +26,7 @@ test("email routes fail closed when D1 and rate-limit configuration are absent",
   assert.deepEqual(await response.json(), { error: "Account service is temporarily unavailable." });
 });
 test("verification links do not reveal token validity when account storage is unavailable", async () => {
-  const response = await request("/account/verify-email", "GET", {}, undefined);
+  const response = await request("/account/verify-email", "POST", { Origin: base, "Content-Type": "application/json" }, { token: "x".repeat(40) });
   assert.equal(response.status, 503);
   assert.equal(response.headers.get("Cache-Control"), "no-store");
 });
