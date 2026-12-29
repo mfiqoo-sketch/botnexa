@@ -66,7 +66,7 @@ PY
 
 # Inspect the live schema before any migration. Verify both table presence and
 # required columns; table names alone are not sufficient evidence of compatibility.
-schema_output="$(npx wrangler d1 execute "\${DATABASE}" --config "\${WRANGLER_CONFIG}" --remote --json --command="
+schema_output="$(npx wrangler d1 execute "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --json --command="
 SELECT 'businesses' AS table_name, name AS column_name
 FROM pragma_table_info('businesses')
 UNION ALL
@@ -77,7 +77,7 @@ SELECT 'messages' AS table_name, name AS column_name
 FROM pragma_table_info('messages');
 ")"
 
-node - "\${schema_output}" <<'NODE'
+node - "${schema_output}" <<'NODE'
 const payload = JSON.parse(process.argv[2]);
 const rows = [];
 function visit(value) {
@@ -117,7 +117,7 @@ if (present.length) {
 NODE
 
 # Existing data must pass a strict cross-business/orphan check before any writes.
-core_count="$(node - "\${schema_output}" <<'NODE'
+core_count="$(node - "${schema_output}" <<'NODE'
 const payload = JSON.parse(process.argv[2]);
 const names = new Set();
 function visit(value) {
