@@ -27,7 +27,7 @@ test("workspace cloud-sync UI uses same-origin account APIs and protects existin
  assert.match(html,/\/account\/me/);
  assert.match(html,/\/account\/businesses/);
  assert.match(html,/\/workspace-state/);
- assert.match(html,/Load cloud data before replacing it/);
+ assert.match(html,/Load the existing cloud backup first to prevent accidental overwrite/);
  assert.match(html,/if\(hasCloudData&&!loaded\)/);
  assert.match(html,/method:"PUT",headers:\{"Content-Type":"application\/json"\}/);
  assert.match(html,/sessionStorage\.setItem\("botnexa-cloud-loaded-business"/);
