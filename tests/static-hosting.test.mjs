@@ -32,7 +32,7 @@ test("Worker static workspace uses same-origin admin routes and local assets", (
 
 test("All landing, workspace, PWA, and assistant assets are staged under the Worker assets directory", () => {
   for (const asset of [
-    "_headers", "index.html", "welcome.html", "workspace.html", "privacy.html",
+    "_headers", "index.html", "welcome.html", "workspace.html", "account-login.html", "privacy.html",
     "icon.svg", "manifest.webmanifest", "service-worker.js",
     "premium-ui.css", "reference-redesign.css", "red-neon-workspace.css",
     "piper-urdu.js", "remsy-avatar.svg"
