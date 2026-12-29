@@ -30,7 +30,8 @@ BOTNEXA TRANSPARENCY: Clearly distinguish features that are live, local-only, in
 const securityHeaders = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
-  "Referrer-Policy": "no-referrer"
+  "Referrer-Policy": "no-referrer",
+  "Cross-Origin-Resource-Policy": "same-origin"
 };
 
 const corsHeaders = {
