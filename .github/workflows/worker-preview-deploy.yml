@@ -72,7 +72,7 @@ jobs:
           set -euo pipefail
           curl --location --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 3 "$PREVIEW_URL/" -o "$RUNNER_TEMP/preview-home.html"
           grep -qi '<html' "$RUNNER_TEMP/preview-home.html"
-          curl --silent --show-error --head "$PREVIEW_URL/" -o "$RUNNER_TEMP/preview-root-headers.txt"
+          curl --location --fail --silent --show-error --dump-header "$RUNNER_TEMP/preview-root-headers.txt" --output /dev/null "$PREVIEW_URL/"
           home_type=$(tr -d '\r' < "$RUNNER_TEMP/preview-root-headers.txt" | awk 'BEGIN{IGNORECASE=1} /^content-type:/{value=tolower($0)} END{print value}')
           echo "$home_type" | grep -Fq 'text/html' || { echo "::error::Preview root did not serve HTML."; exit 1; }
 
@@ -101,7 +101,7 @@ jobs:
           grep -Fq 'href="/admin"' "$RUNNER_TEMP/preview-welcome.html"
           grep -Fq 'href="/admin/customization"' "$RUNNER_TEMP/preview-workspace.html"
 
-          curl --silent --show-error --head "$PREVIEW_URL/welcome.html" -o "$RUNNER_TEMP/preview-welcome-headers.txt"
+          curl --location --fail --silent --show-error --dump-header "$RUNNER_TEMP/preview-welcome-headers.txt" --output /dev/null "$PREVIEW_URL/welcome.html"
           headers=$(tr -d '\r' < "$RUNNER_TEMP/preview-welcome-headers.txt")
           for header in "x-content-type-options: nosniff" "x-frame-options: DENY" "referrer-policy: no-referrer" "cross-origin-resource-policy: same-origin"; do
             printf '%s\n' "$headers" | grep -Fqi "$header" || {
