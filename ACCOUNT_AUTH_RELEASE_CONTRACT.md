@@ -89,3 +89,13 @@ The following self-service flows are not yet exposed as Worker routes, except lo
 ## Current boundary
 
 This file records source-level account helper/route implementation and the remaining release gates. It does not send email, create users through a public registration route, apply production D1 migrations, activate rate limiting, or deploy Cloudflare Worker code. A passing local/CI test is not evidence of a live deployment.
+
+
+## Route audit addendum — 2026-12-29
+
+- Re-reviewed the Worker login route and account-security helpers. The only public self-service account route currently exposed in source is `POST /account/login`; it remains protected by the default-off `ACCOUNT_AUTH_ENABLED` gate.
+- Login requires an exact same-origin Origin header, JSON content type, an 8 KiB bounded body, normalized conventional email, and a 12–256 character password. It requires the dedicated rate-limit secret and D1 binding, then applies independent normalized-email and trusted `CF-Connecting-IP` buckets before credential verification. Missing trusted IP or limiter configuration fails closed.
+- Credential failures return the same generic 401 message for unknown, pending, disabled, unverified, or incorrect-password accounts. A hardened session cookie is issued only after active verified credentials and session creation succeed.
+- Registration, verification, resend, and password-reset helpers are present and tested, but their HTTP routes remain intentionally unexposed. Email delivery remains unconfigured. Do not expose these routes until provider/domain approval, migration and rollback review, rate-limit configuration, abuse controls, and explicit release authorization are complete.
+- Exact audited code head: `321541fb9416ddda1f9f4efc4f8c72c0fe9992a1`; validation #1633 and visual preview #317 both succeeded for that exact head. These are CI and static-preview results, not a deployed Worker/API test.
+- No D1 migration, secret change, account gate enablement, email send, Preview deployment, production deployment, merge, or public URL switch occurred.
