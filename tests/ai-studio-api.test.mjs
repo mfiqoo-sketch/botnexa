@@ -249,7 +249,7 @@ test("AI Studio owner updates only the clone and knowledge sources inside the se
   assert.match(state.statements[0].sql, /WHERE business_id = \? AND id = \? AND status = 'draft'/);
   assert.deepEqual(state.statements[0].values.slice(-2), ["business-a", "clone-a"]);
   assert.match(state.statements[1].sql, /WHERE business_id = \? AND clone_id = \? AND EXISTS/);
-  assert.deepEqual(state.statements[1].values, ["business-a", "clone-a"]);
+  assert.deepEqual(state.statements[1].values, ["business-a", "clone-a", "business-a", "clone-a"]);
   assert.ok(state.statements.every(item => !item.sql.includes("WHERE id = ?")));
 });
 
@@ -288,10 +288,10 @@ test("AI Studio delete is tenant-scoped and returns not found for a clone outsid
     method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
   }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 404);
-  assert.deepEqual(await response.json(), { error: "Assistant not found." });
+  assert.deepEqual(await response.json(), { error: "Draft assistant not found or cannot be deleted." });
   assert.equal(state.clones.length, 1);
   assert.equal(state.runs.length, 1);
-  assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ?");
+  assert.match(state.runs[0].sql, /DELETE FROM ai_clones WHERE business_id = \? AND id = \? AND status = 'draft'/);
   assert.deepEqual(state.runs[0].values, ["business-a", "clone-secret"]);
 });
 
@@ -315,7 +315,7 @@ test("AI Studio successful delete binds both business and clone identifiers", as
   }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 200);
   assert.equal(state.clones.length, 0);
-  assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ?");
+  assert.match(state.runs[0].sql, /DELETE FROM ai_clones WHERE business_id = \? AND id = \? AND status = 'draft'/);
   assert.deepEqual(state.runs[0].values, ["business-a", "clone-a"]);
 });
 
