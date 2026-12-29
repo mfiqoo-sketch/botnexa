@@ -2578,7 +2578,7 @@ export default {
           return json({ error: "Invalid project name, description, or status." }, 400);
         }
         if (typeof dueDate !== "string" ||
-            (dueDate !== "" && (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate) ||
+            (dueDate !== "" && (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) ||
               !Number.isFinite(Date.parse(dueDate + "T00:00:00.000Z") ) ||
               new Date(dueDate + "T00:00:00.000Z").toISOString().slice(0, 10) !== dueDate))) {
           return json({ error: "Invalid project due date." }, 400);
