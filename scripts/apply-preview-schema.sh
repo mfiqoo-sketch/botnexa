@@ -1,91 +1,155 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Apply only the core BotNexa schema to the isolated preview database.
-# This script deliberately never targets production or applies account setup.
+# Safe, explicitly-confirmed schema setup for the isolated BotNexa Preview D1.
+# This script never targets production and never deletes or rewrites records.
 
 readonly DATABASE="botnexa-preview-db"
+readonly EXPECTED_DATABASE_ID="f63b3fd2-a41a-4ee8-99c8-12478b6c0dc3"
 readonly ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly WRANGLER_CONFIG="${ROOT_DIR}/wrangler.preview.jsonc"
 
-if ! command -v npx >/dev/null 2>&1; then
-  echo "Error: Node.js/npm (npx) is required." >&2
+if ! command -v npx >/dev/null 2>&1 || ! command -v python3 >/dev/null 2>&1; then
+  echo "Error: Node.js/npm (npx) and Python 3 are required." >&2
   exit 1
 fi
 
-echo "Target database: ${DATABASE}"
-echo "This operation changes the PREVIEW database only."
+# Refuse to proceed unless the preview config names the exact isolated database.
+node - "${WRANGLER_CONFIG}" "${EXPECTED_DATABASE_ID}" <<'NODE'
+const fs = require("node:fs");
+const config = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const expectedId = process.argv[3];
+const binding = (config.d1_databases || []).find(item => item.binding === "BOTNEXA_DB");
+if (config.name !== "botnexa-api-preview" ||
+    !binding ||
+    binding.database_name !== "botnexa-preview-db" ||
+    binding.database_id !== expectedId) {
+  throw new Error("Preview Worker/database identity mismatch. No database command was run.");
+}
+console.log("PASS: exact Preview Worker and D1 database ID verified.");
+NODE
+
+echo "Target: ${DATABASE} (${EXPECTED_DATABASE_ID})"
+echo "This procedure creates a local backup before any schema changes."
 read -r -p "Type PREVIEW to continue: " confirmation
 if [[ "${confirmation}" != "PREVIEW" ]]; then
   echo "Cancelled; no database changes were made."
   exit 1
 fi
 
-echo "Applying schema.sql to ${DATABASE}..."
-npx wrangler d1 execute "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --file="${ROOT_DIR}/schema.sql"
+# Export first. If export or local integrity validation fails, stop before writes.
+backup_dir="$(mktemp -d "${TMPDIR:-/tmp}/botnexa-preview-backup.XXXXXX")"
+backup_file="${backup_dir}/${DATABASE}-$(date -u +%Y%m%dT%H%M%SZ).sql"
+echo "Exporting Preview D1 backup to: ${backup_file}"
+npx wrangler d1 export "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --output "${backup_file}"
+if [[ ! -s "${backup_file}" ]]; then
+  echo "FAIL: backup export is missing or empty. No schema changes were made." >&2
+  exit 1
+fi
 
-echo
-echo "Checking for messages linked to another business."
-echo "The script will continue only when the machine-readable result confirms zero orphan rows."
-orphan_output="$(mktemp)"
-trap 'rm -f "${orphan_output}"' EXIT
-npx wrangler d1 execute "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --json --command="
+python3 - "${backup_file}" <<'PY'
+import sqlite3
+import sys
+from pathlib import Path
+
+backup = Path(sys.argv[1])
+db = sqlite3.connect(":memory:")
+try:
+    db.executescript(backup.read_text(encoding="utf-8"))
+    result = db.execute("PRAGMA integrity_check").fetchone()
+    if not result or result[0] != "ok":
+        raise SystemExit("FAIL: exported backup did not pass SQLite integrity_check.")
+    print("PASS: exported backup imported locally and SQLite integrity_check = ok.")
+finally:
+    db.close()
+PY
+
+# Inspect the live schema before any migration. A partial core schema is ambiguous
+# and requires manual review rather than an automatic attempt to repair it.
+schema_output="$(npx wrangler d1 execute "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --json --command="
+SELECT name FROM sqlite_master
+WHERE type = 'table' AND name IN ('businesses', 'conversations', 'messages')
+ORDER BY name;
+")"
+
+node - "${schema_output}" <<'NODE'
+const payload = JSON.parse(process.argv[2]);
+const rows = [];
+function visit(value) {
+  if (!value || typeof value !== "object") return;
+  if (Array.isArray(value)) return value.forEach(visit);
+  if (Array.isArray(value.results)) rows.push(...value.results);
+  for (const [key, child] of Object.entries(value)) if (key !== "results") visit(child);
+}
+visit(payload);
+const names = [...new Set(rows.map(row => row?.name).filter(Boolean))].sort();
+const expected = ["businesses", "conversations", "messages"];
+if (names.length !== 0 && (names.length !== 3 || expected.some(name => !names.includes(name)))) {
+  throw new Error("Partial core schema detected (" + names.join(", ") + "). No migrations were applied; manual review required.");
+}
+console.log(names.length ? "Existing core tables found: " + names.join(", ") : "No core tables exist; clean initial schema confirmed.");
+NODE
+
+# Existing data must pass a strict cross-business/orphan check before any writes.
+core_count="$(node - "${schema_output}" <<'NODE'
+const payload = JSON.parse(process.argv[2]);
+let count = 0;
+function visit(value) {
+  if (!value || typeof value !== "object") return;
+  if (Array.isArray(value)) return value.forEach(visit);
+  if (Array.isArray(value.results)) for (const row of value.results) if (row?.name) count++;
+  for (const [key, child] of Object.entries(value)) if (key !== "results") visit(child);
+}
+visit(payload);
+process.stdout.write(String(new Set((() => {
+  const names = [];
+  function scan(v) { if (!v || typeof v !== "object") return; if (Array.isArray(v)) return v.forEach(scan); if (Array.isArray(v.results)) for (const r of v.results) if (r?.name) names.push(r.name); for (const [k,c] of Object.entries(v)) if (k !== "results") scan(c); }
+  scan(payload); return names;
+})()).size));
+NODE
+)"
+if [[ "${core_count}" == "3" ]]; then
+  orphan_output="$(npx wrangler d1 execute "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --json --command="
 SELECT COUNT(*) AS orphan_count
 FROM messages m
 LEFT JOIN conversations c
   ON c.id = m.conversation_id AND c.business_id = m.business_id
 WHERE c.id IS NULL;
-" > "${orphan_output}"
-
-if ! node - "${orphan_output}" <<'NODE'
-const fs = require("node:fs");
-const payload = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+")"
+  node - "${orphan_output}" <<'NODE'
+const payload = JSON.parse(process.argv[2]);
 const rows = [];
 function visit(value) {
   if (!value || typeof value !== "object") return;
-  if (Array.isArray(value)) {
-    for (const item of value) visit(item);
-    return;
-  }
-  if (Array.isArray(value.results)) {
-    for (const row of value.results) {
-      if (row && Object.prototype.hasOwnProperty.call(row, "orphan_count")) {
-        rows.push(row);
-      }
-    }
-  }
-  for (const [key, child] of Object.entries(value)) {
-    if (key !== "results") visit(child);
-  }
+  if (Array.isArray(value)) return value.forEach(visit);
+  if (Array.isArray(value.results)) rows.push(...value.results.filter(row => row && Object.hasOwn(row, "orphan_count")));
+  for (const [key, child] of Object.entries(value)) if (key !== "results") visit(child);
 }
 visit(payload);
-if (rows.length !== 1 || !(rows[0].orphan_count === 0 || rows[0].orphan_count === "0")) {
-  console.error("FAIL: could not prove the orphan count is exactly zero; stopping safely.");
-  process.exit(1);
+if (rows.length !== 1 || Number(rows[0].orphan_count) !== 0) {
+  throw new Error("Orphan/cross-business records are present or the result is ambiguous. No schema changes were made.");
 }
-console.log("PASS: orphan_count = 0.");
+console.log("PASS: existing messages have zero orphan/cross-business references.");
 NODE
-then
-  echo "Stopped. No profile or tenant-integrity migrations were applied." >&2
-  exit 1
 fi
 
-read -r -p "Type CLEAN to confirm the zero-orphan preflight and continue: " clean_confirmation
+echo "Backup verified. Preflight passed. Backup retained at: ${backup_file}"
+read -r -p "Type CLEAN to authorize additive Preview schema setup: " clean_confirmation
 if [[ "${clean_confirmation}" != "CLEAN" ]]; then
-  echo "Stopped. Profile and tenant-integrity migrations were not applied."
+  echo "Stopped. No schema migrations were applied. Backup retained at: ${backup_file}"
   exit 1
 fi
 
 for migration in \
+  "schema.sql" \
   "business-profile-migration.sql" \
   "tenant-integrity-migration.sql" \
   "site-settings-migration.sql"
 do
-  echo "Applying ${migration} to ${DATABASE}..."
+  echo "Applying additive migration: ${migration}"
   npx wrangler d1 execute "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --file="${ROOT_DIR}/${migration}"
 done
 
-echo "Verifying required preview tables and tenant-integrity triggers..."
 verification_output="$(npx wrangler d1 execute "${DATABASE}" --config "${WRANGLER_CONFIG}" --remote --command="
 SELECT CASE
   WHEN (
@@ -103,13 +167,14 @@ SELECT CASE
       )
   ) = 3
   THEN 'PASS: preview baseline schema is complete'
-  ELSE 'FAIL: one or more required preview tables or triggers are missing'
+  ELSE 'FAIL: required preview tables or triggers are missing'
 END AS verification;
 ")"
-printf '%s\n' "${verification_output}"
+printf '%s\\n' "${verification_output}"
 if ! grep -Fq "PASS: preview baseline schema is complete" <<< "${verification_output}"; then
-  echo "Error: preview baseline verification did not return PASS." >&2
+  echo "FAIL: Preview schema verification did not return PASS. Backup retained at: ${backup_file}" >&2
   exit 1
 fi
 
-echo "PASS: preview database baseline schema, profile, tenant-integrity, and site-settings migrations are complete."
+echo "PASS: Preview schema setup and tenant-integrity verification complete."
+echo "Backup retained at: ${backup_file}"
