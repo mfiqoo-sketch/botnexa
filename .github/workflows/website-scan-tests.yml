@@ -1,0 +1,19 @@
+name: Remsy website scan tests
+
+on:
+  push:
+    branches:
+      - remsy-website-knowledge-import
+
+jobs:
+  website-scan-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test website URL validation and HTML extraction
+        run: node --test tests/website-scan.test.mjs
