@@ -72,9 +72,13 @@ jobs:
           set -euo pipefail
           curl --location --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 3 "$PREVIEW_URL/" -o "$RUNNER_TEMP/preview-home.html"
           grep -qi '<html' "$RUNNER_TEMP/preview-home.html"
-          curl --location --fail --silent --show-error --dump-header "$RUNNER_TEMP/preview-root-headers.txt" --output /dev/null "$PREVIEW_URL/"
-          home_type=$(tr -d '\r' < "$RUNNER_TEMP/preview-root-headers.txt" | awk 'BEGIN{IGNORECASE=1} /^content-type:/{value=tolower($0)} END{print value}')
-          echo "$home_type" | grep -Fq 'text/html' || { echo "::error::Preview root did not serve HTML."; exit 1; }
+          node --input-type=module <<'NODE'
+          const response = await fetch(process.env.PREVIEW_URL, { method: "GET" });
+          if (!response.ok || !(response.headers.get("content-type") || "").toLowerCase().includes("text/html")) {
+            throw new Error("Preview root did not serve HTML.");
+          }
+          await response.body?.cancel();
+          NODE
 
           # Verify Worker-first admin routes return the login page without exposing credentials.
           for route in admin admin/customization; do
@@ -101,14 +105,21 @@ jobs:
           grep -Fq 'href="/admin"' "$RUNNER_TEMP/preview-welcome.html"
           grep -Fq 'href="/admin/customization"' "$RUNNER_TEMP/preview-workspace.html"
 
-          curl --location --fail --silent --show-error --dump-header "$RUNNER_TEMP/preview-welcome-headers.txt" --output /dev/null "$PREVIEW_URL/welcome.html"
-          headers=$(tr -d '\r' < "$RUNNER_TEMP/preview-welcome-headers.txt")
-          for header in "x-content-type-options: nosniff" "x-frame-options: DENY" "referrer-policy: no-referrer" "cross-origin-resource-policy: same-origin"; do
-            printf '%s\n' "$headers" | grep -Fqi "$header" || {
-              echo "::error::Preview static response is missing security header: $header"
-              exit 1
+          node --input-type=module <<'NODE'
+          const response = await fetch(new URL("/welcome.html", process.env.PREVIEW_URL));
+          const required = {
+            "x-content-type-options": "nosniff",
+            "x-frame-options": "DENY",
+            "referrer-policy": "no-referrer",
+            "cross-origin-resource-policy": "same-origin"
+          };
+          for (const [name, expected] of Object.entries(required)) {
+            if ((response.headers.get(name) || "").toLowerCase() !== expected.toLowerCase()) {
+              throw new Error("Preview static response is missing security header: " + name);
             }
-          done
+          }
+          await response.body?.cancel();
+          NODE
           echo "PASS: same-origin landing/workspace/privacy pages, assets, and static security headers."
 
           health_status=$(curl --silent --show-error --output "$RUNNER_TEMP/preview-health.json" --write-out "%{http_code}" "$PREVIEW_URL/api/health")
