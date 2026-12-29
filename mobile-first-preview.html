@@ -4,63 +4,64 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f1216">
-<title>Remsy AI — BotNexa</title>
+<title>Remsy AI — Business Operator Demo</title>
 <style>
-:root{color-scheme:dark;--bg:#0f1216;--panel:#171b21;--line:rgba(255,255,255,.09);--text:#f5f7fa;--muted:#9aa5b4;--red:#d91e46}
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-body{background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:28px 28px}
-button,a{font:inherit}
-.splash{min-height:100svh;display:grid;place-items:center;padding:28px}
-.splash-inner{width:min(100%,760px);min-height:min(690px,calc(100svh - 56px));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#11151a;border:1px solid var(--line);position:relative;overflow:hidden}
+:root{color-scheme:dark;--bg:#0f1216;--panel:#171b21;--panel2:#1c222a;--line:rgba(255,255,255,.09);--text:#f5f7fa;--muted:#9aa5b4;--red:#d91e46;--green:#5bd39a;--amber:#e6b65c}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:28px 28px}
+button,input{font:inherit}button{cursor:pointer}.splash{min-height:100svh;display:grid;place-items:center;padding:16px}.splash-inner{width:min(100%,760px);min-height:calc(100svh - 32px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#11151a;border:1px solid var(--line);position:relative;overflow:hidden}
 .splash-inner:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 49.8%,#ffffff08 50%,transparent 50.2%),linear-gradient(transparent 49.8%,#ffffff08 50%,transparent 50.2%);pointer-events:none}
-.brand{position:relative;font-size:clamp(40px,9vw,76px);font-weight:650;letter-spacing:.035em;line-height:1.1}
-.brand small{display:block;margin-top:10px;font-size:clamp(10px,2vw,14px);letter-spacing:.16em;color:#c4cbd4;font-weight:400}
-.rule{position:relative;width:min(250px,58%);height:2px;background:var(--red);margin:28px 0 34px}
-.launch{position:relative;min-width:170px;min-height:48px;padding:0 24px;border:1px solid #ef6a83;border-radius:2px;background:var(--red);color:white;font-size:12px;letter-spacing:.12em;cursor:pointer}
-.launch:focus-visible{outline:2px solid white;outline-offset:4px}
-.workspace{display:none;min-height:100svh;padding:18px}
-.workspace.open{display:block}
-.workspace-head{max-width:1180px;margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.wordmark{font-weight:700;letter-spacing:.1em}.wordmark span{color:var(--red)}
-.sub{color:var(--muted);font-size:12px;margin-top:5px}
-.workspace-main{max-width:1180px;margin:auto}
-.workspace-title{font-size:clamp(22px,4vw,32px);margin:24px 0 6px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
-.tile{min-height:105px;padding:17px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);text-decoration:none;display:flex;flex-direction:column;justify-content:space-between}
-.tile b{font-size:14px}.tile small{font-size:11px;color:var(--muted)}
-.tile:focus-visible,.tile:hover{border-color:#d91e4680}
-.back{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:10px 13px;border-radius:7px;cursor:pointer}
-@media(min-width:760px){.splash{padding:42px}.splash-inner{min-height:calc(100svh - 84px)}.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.tile{min-height:132px;padding:20px}.workspace{padding:28px}}
-@media(max-width:380px){.splash{padding:12px}.splash-inner{min-height:calc(100svh - 24px)}.brand{font-size:36px}.launch{min-width:150px}}
+.orb{width:108px;height:108px;border:1px solid #d91e4670;border-radius:50%;display:grid;place-items:center;margin-bottom:26px;box-shadow:0 0 42px #d91e4620,inset 0 0 28px #d91e4618;position:relative}.orb:before,.orb:after{content:"";position:absolute;border:1px solid #d91e4680;border-radius:50%;inset:10px;transform:rotate(-35deg) scaleX(1.45)}.orb:after{transform:rotate(35deg) scaleX(1.45)}.orb b{font-size:34px;color:#fff;text-shadow:0 0 20px #d91e46}
+.brand{position:relative;font-size:clamp(40px,9vw,76px);font-weight:650;letter-spacing:.035em;line-height:1.1}.brand small{display:block;margin-top:10px;font-size:clamp(10px,2vw,13px);letter-spacing:.16em;color:#c4cbd4;font-weight:400}
+.rule{position:relative;width:min(250px,58%);height:2px;background:var(--red);margin:28px 0 30px;box-shadow:0 0 18px #d91e46}.launch{position:relative;min-width:170px;min-height:48px;padding:0 24px;border:1px solid #ef6a83;border-radius:3px;background:var(--red);color:white;font-size:12px;letter-spacing:.12em}
+.workspace{display:none;min-height:100svh;padding:14px}.workspace.open{display:block}.shell{max-width:1180px;margin:auto}.head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 2px 16px;border-bottom:1px solid var(--line)}.wordmark{font-weight:750;letter-spacing:.09em}.wordmark span{color:var(--red)}.sub{color:var(--muted);font-size:12px;margin-top:5px}.status{font-size:10px;color:var(--green);border:1px solid #5bd39a55;border-radius:30px;padding:6px 9px;white-space:nowrap}
+.welcome{padding:20px 2px 14px}.eyebrow{color:#ef6a83;text-transform:uppercase;font-size:10px;letter-spacing:.15em}.welcome h1{font-size:clamp(23px,5vw,32px);margin:7px 0}.welcome p{color:var(--muted);font-size:13px;line-height:1.55;margin:0;max-width:650px}
+.nav{display:flex;gap:7px;overflow:auto;padding:7px 0 14px;scrollbar-width:none}.nav button{flex:none;background:var(--panel);border:1px solid var(--line);color:var(--muted);padding:9px 12px;border-radius:7px;font-size:11px}.nav button.active{background:#d91e4620;color:#fff;border-color:#d91e4680}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:15px;margin-bottom:12px}.panel h2{font-size:15px;margin:0 0 5px}.muted{color:var(--muted);font-size:11px;line-height:1.5}.connect{display:flex;gap:8px;margin-top:13px}.connect input{min-width:0;flex:1;background:#0f1318;border:1px solid var(--line);border-radius:7px;padding:12px;color:var(--text);font-size:12px}.primary,.secondary{border-radius:7px;padding:11px 13px;font-size:11px}.primary{background:var(--red);color:white;border:1px solid #ef6a83}.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px}.kpi small{display:block;color:var(--muted);font-size:10px}.kpi strong{display:block;font-size:24px;margin-top:8px}.up{font-size:10px;color:var(--green);margin-top:4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.list{display:grid;gap:10px;margin-top:12px}.item{display:flex;align-items:center;gap:10px;padding-top:10px;border-top:1px solid var(--line)}.avatar{width:31px;height:31px;border-radius:9px;background:#d91e4620;color:#ff9caf;display:grid;place-items:center;font-size:11px;flex:none}.item-main{min-width:0;flex:1}.item-main b{display:block;font-size:11px}.item-main small{color:var(--muted);font-size:10px}.pill{font-size:9px;padding:5px 7px;border-radius:20px;background:#5bd39a18;color:var(--green);white-space:nowrap}.pill.wait{background:#e6b65c18;color:var(--amber)}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.action{min-height:66px;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:11px}.action b{display:block;font-size:11px}.action small{display:block;color:var(--muted);font-size:9px;margin-top:5px}
+.report{border-left:2px solid var(--red);padding:2px 0 2px 12px;margin-top:12px;color:#dce2e9;font-size:11px;line-height:1.7}
+.section{display:none}.section.active{display:block}.notice{margin-top:10px;color:var(--green);font-size:11px;min-height:16px}.foot{color:#74808e;font-size:9px;text-align:center;padding:14px 0 24px}
+@media(min-width:760px){.splash{padding:42px}.splash-inner{min-height:calc(100svh - 84px)}.workspace{padding:26px}.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.main-grid{display:grid;grid-template-columns:1.35fr .85fr;gap:12px}.panel{padding:18px}.actions{grid-template-columns:repeat(4,minmax(0,1fr))}.nav{overflow:visible}}
+@media(max-width:380px){.connect{flex-direction:column}.connect .primary{width:100%}.workspace{padding:10px}}
 </style>
 </head>
 <body>
-<main class="splash" id="splash">
- <section class="splash-inner" aria-label="Remsy AI welcome">
-  <div class="brand">REMSY AI<small>BOTNEXA ENTERPRISE PLATFORM</small></div>
-  <div class="rule" aria-hidden="true"></div>
-  <button class="launch" id="launch" type="button">LAUNCH</button>
- </section>
-</main>
-<main class="workspace" id="workspace">
- <header class="workspace-head"><div><div class="wordmark">BOTNEXA <span> / </span> REMSY AI</div><div class="sub">Business workspace</div></div><button class="back" id="back" type="button">Back</button></header>
- <section class="workspace-main"><h1 class="workspace-title">Workspace modules</h1><div class="sub">Your business tools in one place</div>
- <nav class="grid" aria-label="Workspace modules">
-  <a class="tile" href="./workspace.html#customers"><b>Customers</b><small>Customer records and relationships</small></a>
-  <a class="tile" href="./workspace.html#orders"><b>Orders</b><small>Orders and order history</small></a>
-  <a class="tile" href="./workspace.html#finance"><b>Accounting</b><small>Business finances</small></a>
-  <a class="tile" href="./workspace.html#inventory"><b>Inventory</b><small>Stock and items</small></a>
-  <a class="tile" href="./workspace.html#ai-studio"><b>AI Studio</b><small>Configure Remsy for your business</small></a>
-  <a class="tile" href="./workspace.html#business-profile"><b>Business Profile</b><small>Business details and identity</small></a>
-  <a class="tile" href="./workspace.html#projects"><b>Projects</b><small>Track business work</small></a>
-  <a class="tile" href="./workspace.html#services"><b>Services &amp; Pricing</b><small>Manage offerings and prices</small></a>
- </nav></section>
-</main>
+<main class="splash" id="splash"><section class="splash-inner" aria-label="Remsy AI welcome"><div class="orb" aria-hidden="true"><b>R</b></div><div class="brand">REMSY AI<small>YOUR AI BUSINESS OPERATOR</small></div><div class="rule"></div><button class="launch" id="launch" type="button">ENTER WORKSPACE</button></section></main>
+<main class="workspace" id="workspace"><div class="shell">
+<header class="head"><div><div class="wordmark">REMSY <span>AI</span></div><div class="sub">Business operator workspace · Demo account</div></div><span class="status">● DEMO MODE</span></header>
+<section class="welcome"><div class="eyebrow">One connection. One business brain.</div><h1>Your website, understood and assisted.</h1><p>Connect a business website to prepare its knowledge, assist visitors, organize conversations and measure outcomes — from one workspace.</p></section>
+<nav class="nav" aria-label="Workspace sections"><button class="active" data-tab="overview">Overview</button><button data-tab="website">Website scan</button><button data-tab="inbox">Live inbox</button><button data-tab="automation">Automations</button><button data-tab="insights">Business results</button></nav>
+<section class="section active" id="overview">
+<div class="panel"><div class="row"><div><h2>Connect your website</h2><div class="muted">Start with a public website URL. This preview uses sample data and does not crawl or connect to a live website.</div></div><span class="pill wait">Not connected</span></div><div class="connect"><input id="siteUrl" type="url" placeholder="https://yourbusiness.com" aria-label="Website URL"><button class="primary" id="scanBtn">PREPARE DEMO</button></div><div class="notice" id="scanNotice" aria-live="polite"></div></div>
+<div class="kpis"><div class="kpi"><small>Visitor conversations</small><strong>128</strong><div class="up">↑ 18% this week</div></div><div class="kpi"><small>Qualified leads</small><strong>34</strong><div class="up">↑ 9 this week</div></div><div class="kpi"><small>Orders assisted</small><strong>21</strong><div class="up">Demo records</div></div><div class="kpi"><small>Response coverage</small><strong>94%</strong><div class="up">Sample metric</div></div></div>
+<div class="main-grid"><div>
+<div class="panel"><h2>Recent conversations</h2><div class="muted">Illustrative activity from a demo business.</div><div class="list">
+<div class="item"><div class="avatar">SA</div><div class="item-main"><b>Sarah · Product question</b><small>Asked about delivery and availability</small></div><span class="pill">Resolved</span></div>
+<div class="item"><div class="avatar">AK</div><div class="item-main"><b>Ahmed · New order</b><small>Order details ready for business approval</small></div><span class="pill wait">Needs review</span></div>
+<div class="item"><div class="avatar">JM</div><div class="item-main"><b>Jamie · Booking request</b><small>Preferred time captured</small></div><span class="pill">Confirmed</span></div>
+</div></div>
+<div class="panel"><h2>Quick actions</h2><div class="actions"><button class="action" data-go="website"><b>Scan website</b><small>Review pages and business info</small></button><button class="action" data-go="inbox"><b>Open inbox</b><small>Review customer messages</small></button><button class="action" data-go="automation"><b>Build workflow</b><small>Automate repeat tasks</small></button><button class="action" data-go="insights"><b>View results</b><small>See leads and sales outcomes</small></button></div></div>
+</div><aside>
+<div class="panel"><h2>Remsy daily brief</h2><div class="muted">A simple view of what needs attention.</div><div class="report">3 customer requests are waiting for business review.<br>2 product questions need clearer website information.<br>1 follow-up reminder is due today.</div></div>
+<div class="panel"><h2>Business controls</h2><div class="list"><div class="row"><span class="muted">Human approval for orders</span><span class="pill">On</span></div><div class="row"><span class="muted">Outbound calls</span><span class="pill wait">Off</span></div><div class="row"><span class="muted">Customer notifications</span><span class="pill">Demo</span></div></div></div>
+</aside></div>
+</section>
+<section class="section" id="website"><div class="panel"><h2>Website understanding</h2><p class="muted">A future live connection can discover public pages, products, services, FAQs and contact details. A business owner reviews the extracted information before Remsy uses it.</p><div class="actions"><div class="action"><b>Page discovery</b><small>Find public pages and key links</small></div><div class="action"><b>Knowledge review</b><small>Approve facts before publishing</small></div><div class="action"><b>Missing information</b><small>Find unanswered customer questions</small></div><div class="action"><b>Refresh schedule</b><small>Keep approved knowledge current</small></div></div><div class="notice" id="websiteNotice">No live website has been connected in this demo.</div></div></section>
+<section class="section" id="inbox"><div class="panel"><h2>Customer inbox</h2><p class="muted">Bring supported website chat and connected channels into one place. Every conversation can be assigned, tagged and handed to a person.</p><div class="list"><div class="item"><div class="avatar">SA</div><div class="item-main"><b>Sarah · “Do you deliver to my area?”</b><small>Website chat · 2 minutes ago</small></div><span class="pill">AI replied</span></div><div class="item"><div class="avatar">AK</div><div class="item-main"><b>Ahmed · “Can I change my order?”</b><small>Website chat · 8 minutes ago</small></div><span class="pill wait">Human review</span></div></div><button class="secondary" id="handoffBtn" style="margin-top:14px">DEMO: HAND OFF TO TEAM</button><div class="notice" id="handoffNotice" aria-live="polite"></div></div></section>
+<section class="section" id="automation"><div class="panel"><h2>Workflow automations</h2><p class="muted">Create permission-based workflows. Sensitive actions can require customer confirmation or staff approval.</p><div class="list"><div class="item"><div class="avatar">01</div><div class="item-main"><b>New order → notify business</b><small>Send order details for approval</small></div><span class="pill">Enabled · demo</span></div><div class="item"><div class="avatar">02</div><div class="item-main"><b>Booking confirmed → remind customer</b><small>Send a reminder through a connected channel</small></div><span class="pill">Enabled · demo</span></div><div class="item"><div class="avatar">03</div><div class="item-main"><b>Unresolved question → human handoff</b><small>Assign the conversation to the team</small></div><span class="pill">Enabled · demo</span></div></div><button class="secondary" id="workflowBtn" style="margin-top:14px">TEST DEMO WORKFLOW</button><div class="notice" id="workflowNotice" aria-live="polite"></div></div></section>
+<section class="section" id="insights"><div class="panel"><h2>Business results</h2><p class="muted">Connect order, booking and sales systems to report verified outcomes. Revenue must come from the business's actual records, not estimates made by the AI.</p><div class="kpis"><div class="kpi"><small>Leads captured</small><strong>34</strong></div><div class="kpi"><small>Orders submitted</small><strong>21</strong></div><div class="kpi"><small>Orders approved</small><strong>17</strong></div><div class="kpi"><small>Sales tracked</small><strong>$1,840</strong></div></div><div class="report">Demo figures only — not connected to a real store or payment system. A live report will show source, date range and verified order status.</div></div></section>
+<div class="foot">REM SY AI · BUSINESS OPERATOR PREVIEW · SAMPLE DATA ONLY</div>
+</div></main>
 <script>
 const splash=document.getElementById('splash'),workspace=document.getElementById('workspace');
 document.getElementById('launch').addEventListener('click',()=>{splash.hidden=true;workspace.classList.add('open');window.scrollTo(0,0)});
-document.getElementById('back').addEventListener('click',()=>{workspace.classList.remove('open');splash.hidden=false;window.scrollTo(0,0)});
+function showTab(name){document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===name));window.scrollTo(0,0)}
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.go)));
+document.getElementById('scanBtn').addEventListener('click',()=>{const url=document.getElementById('siteUrl').value.trim();const note=document.getElementById('scanNotice');if(!url){note.textContent='Enter a website URL to prepare the demo.';return}try{new URL(url)}catch{note.textContent='Please enter a valid URL, including https://';return}note.textContent='Demo prepared for '+url+'. No website was contacted; live scanning is not connected in this prototype.';});
+document.getElementById('handoffBtn').addEventListener('click',()=>{document.getElementById('handoffNotice').textContent='Demo handoff created. A real handoff will notify an authorized team member through a connected channel.'});
+document.getElementById('workflowBtn').addEventListener('click',()=>{document.getElementById('workflowNotice').textContent='Demo workflow completed: sample order → approval queue → customer update preview.'});
 </script>
-</body>
-</html>
+</body></html>
