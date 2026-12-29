@@ -122,3 +122,11 @@ No live ownership mapping or production database inspection has been performed a
 The existing global Admin API remains the compatibility path for current businesses until verified ownership migration is complete. The Worker must authenticate the existing Admin session before dispatching any legacy business/profile/conversation handler. Regression coverage now iterates unauthenticated GET, POST, PUT and DELETE requests across profile, business-management and conversation endpoints, asserting HTTP 401 and zero D1 prepare/batch calls. Conversation and message reads/deletes must continue to scope by both business ID and conversation ID.
 
 Test commit: `65c55ad8ee198227932af11e12b6a32e461f1885`. Validation #1638 succeeded for that test commit; its visual preview #322 was cancelled when a newer branch head superseded it. The latest documentation head `8d56b5514050b6d82fffe3b4423ab94077526daf` then passed validation #1640 and visual preview #324. These are source/PR checks only, not deployed verification.
+
+
+## Latest account business-list regression (2026-12-29)
+
+- Added a successful-session regression asserting that `GET /account/businesses` returns only active businesses joined through the authenticated user's membership, and binds the list query to that exact user ID.
+- Test commit: `e4fc71ec9c422629614cdc38161a6952232848ac`.
+- Validation #1643 succeeded. Visual preview #327 succeeded, including desktop and mobile capture and artifact upload.
+- This is CI/preview evidence only. Account routes remain default-off unless separately configured; no production D1 migration, gate enablement, merge or deployment occurred.
