@@ -44,3 +44,12 @@ test("preview schema writes remain behind backup validation and two manual confi
   assert.match(script, /clean_confirmation.*!= "CLEAN"/);
   assert.ok(exportAt >= 0 && integrityAt > exportAt && firstMigrationAt > integrityAt);
 });
+
+
+test("preview schema script requires a durable operator-selected backup directory", () => {
+  assert.match(script, /BOTNEXA_PREVIEW_BACKUP_DIR/);
+  assert.match(script, /approved absolute secure backup directory/);
+  assert.match(script, /resolves inside temporary storage/);
+  assert.match(script, /chmod 700/);
+  assert.doesNotMatch(script, /mktemp -d.*botnexa-preview-backup/);
+});
