@@ -22,7 +22,7 @@ Source of truth: GitHub main and verified workflow results.
 | 8 | Admin customer-conversation inbox | 🔵 | Source and tests exist; live inbox use across two businesses was not manually verified. |
 | 9 | Core D1 schema, business profiles and tenant-integrity rules | 🔵 | SQL and automated isolation tests pass; live production table/migration inventory was not directly inspected. |
 | 10 | Public chat rate limiting | 🔵 | Worker binding and fail-closed tests exist; live threshold/429 behavior was not exercised in this audit. |
-| 11 | Public self-service registration, login, email verification and password recovery | 🔵 | Login route source and regression tests exist behind the default-off `ACCOUNT_AUTH_ENABLED` gate. Registration, verification, resend and password-reset routes are not exposed. Email provider/domain, production schema, secret configuration and release gates remain incomplete. |
+| 11 | Public self-service registration, login, email verification and password recovery | 🔵 | Login route source, regression tests, and a responsive static sign-in interface exist behind the default-off `ACCOUNT_AUTH_ENABLED` gate. Registration, verification, resend and password-reset routes are not exposed. Email provider/domain, production schema, secret configuration and release gates remain incomplete. |
 | 12 | Account sessions and business-membership APIs | 🔵 | Login, session validation/revocation, and tenant membership route source have regression coverage behind the default-off account release gate; the latest test covers successful login and hardened session creation. Account migration is preparation-only; live gate value and deployment were not inspected. |
 | 13 | AI Studio local draft experience | 🔵 | Drafts and knowledge are stored in this browser's localStorage; they are not cloud-synced or live agents. |
 | 14 | AI Studio cloud persistence | 🔵 | Cloud API source and schema draft exist, but migration is preparation-only and routes are behind the account release gate. |
@@ -85,3 +85,11 @@ Source of truth: GitHub main and verified workflow results.
 - The workspace intentionally remains local-first: business profile, AI Studio drafts/knowledge, and services/customers/orders/inventory/finance/projects are stored in browser localStorage. The interface identifies this as device storage; no cloud sync is claimed.
 - Do not wire the current workspace forms to tenant-cloud APIs until account login UI, account release gates, D1 migration/ownership mapping, and explicit preview deployment approval are ready. Do not expose login as an available user flow while `ACCOUNT_AUTH_ENABLED` is default-off.
 - Current PR head `acde1ad8024ea61a13a1e3f4590205411272132b`: Validation #1648 and Visual Preview #332 both completed successfully. Preview artifacts are screenshot/automated UI evidence, not proof of a live cloud account service.
+
+
+## Account sign-in UI checkpoint (2026-12-29)
+
+- Added a responsive dark/crimson business sign-in page at `/account-login.html` with email/password fields, accessible status messaging, same-origin JSON POST to `/account/login`, and explicit disabled-service messaging.
+- Added Business Sign in navigation links to desktop and mobile landing navigation; staged Worker landing/workspace assets are synchronized with canonical source.
+- Added automated UI safety/accessibility tests and static asset checks. These changes are branch-only and awaiting the current validation and visual-preview workflows.
+- This is an interface, not a live account service. The account gate remains default-off; no registration, email delivery, verification, password recovery, cloud data sync, D1 migration, preview deployment or production change is activated.
