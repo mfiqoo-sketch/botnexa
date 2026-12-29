@@ -69,90 +69,56 @@ jobs:
         env:
           PREVIEW_URL: https://botnexa-api-preview.mfiqoo.workers.dev
         run: |
-          set -euo pipefail
-          curl --location --fail --silent --show-error --retry 4 --retry-all-errors --retry-delay 3 "$PREVIEW_URL/" -o "$RUNNER_TEMP/preview-home.html"
-          grep -qi '<html' "$RUNNER_TEMP/preview-home.html"
           node --input-type=module <<'NODE'
-          const response = await fetch(process.env.PREVIEW_URL, { method: "GET" });
-          if (!response.ok || !(response.headers.get("content-type") || "").toLowerCase().includes("text/html")) {
-            throw new Error("Preview root did not serve HTML.");
+          const base = process.env.PREVIEW_URL;
+          async function request(path, options = {}, expected = 200) {
+            let response;
+            for (let attempt = 0; attempt < 4; attempt++) {
+              try {
+                response = await fetch(new URL(path, base), options);
+                break;
+              } catch (error) {
+                if (attempt === 3) throw error;
+                await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
+              }
+            }
+            if (response.status !== expected) {
+              const detail = (await response.text()).slice(0, 800);
+              throw new Error(`${path}: expected HTTP ${expected}, received ${response.status}: ${detail}`);
+            }
+            return response;
           }
-          await response.body?.cancel();
-          NODE
-
-          # Verify Worker-first admin routes return the login page without exposing credentials.
-          for route in admin admin/customization; do
-            curl --location --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
-              "$PREVIEW_URL/$route" -o "$RUNNER_TEMP/preview-$route.html"
-            grep -Fq 'BotNexa Admin' "$RUNNER_TEMP/preview-$route.html" || {
-              echo "::error::Preview admin route did not return the expected login page: /$route"
-              exit 1
-            }
-            grep -Fq 'action="/admin/login"' "$RUNNER_TEMP/preview-$route.html" || {
-              echo "::error::Preview admin login form action is incorrect: /$route"
-              exit 1
-            }
-          done
-          echo "PASS: unauthenticated admin and customization routes safely return the login page."
-
-          # Verify the actual same-origin app pages and their required static assets.
-          for asset in welcome.html workspace.html privacy.html manifest.webmanifest service-worker.js icon.svg premium-ui.css red-neon-workspace.css reference-redesign.css piper-urdu.js remsy-avatar.svg; do
-            curl --location --fail --silent --show-error --retry 3 --retry-all-errors --retry-delay 2 \
-              "$PREVIEW_URL/$asset" -o "$RUNNER_TEMP/preview-$asset"
-            test -s "$RUNNER_TEMP/preview-$asset" || { echo "::error::Preview asset is empty: $asset"; exit 1; }
-          done
-          grep -Fq 'const API_BASE="";' "$RUNNER_TEMP/preview-welcome.html"
-          grep -Fq 'href="/admin"' "$RUNNER_TEMP/preview-welcome.html"
-          grep -Fq 'href="/admin/customization"' "$RUNNER_TEMP/preview-workspace.html"
-
-          node --input-type=module <<'NODE'
-          const response = await fetch(new URL("/welcome.html", process.env.PREVIEW_URL));
-          const required = {
-            "x-content-type-options": "nosniff",
-            "x-frame-options": "DENY",
-            "referrer-policy": "no-referrer",
-            "cross-origin-resource-policy": "same-origin"
-          };
-          for (const [name, expected] of Object.entries(required)) {
-            if ((response.headers.get(name) || "").toLowerCase() !== expected.toLowerCase()) {
-              throw new Error("Preview static response is missing security header: " + name);
-            }
+          const home = await request("/");
+          const homeText = await home.text();
+          if (!(home.headers.get("content-type") || "").toLowerCase().includes("text/html") || !/<html/i.test(homeText)) throw new Error("Preview root did not serve HTML.");
+          console.log("PASS: Preview root serves HTML.");
+          for (const route of ["admin", "admin/customization"]) {
+            const html = await (await request("/" + route)).text();
+            if (!html.includes("BotNexa Admin") || !html.includes('action="/admin/login"')) throw new Error("Admin login page check failed: /" + route);
           }
-          await response.body?.cancel();
+          console.log("PASS: unauthenticated admin routes safely return the login page.");
+          const assets = ["welcome.html", "workspace.html", "privacy.html", "manifest.webmanifest", "service-worker.js", "icon.svg", "premium-ui.css", "red-neon-workspace.css", "reference-redesign.css", "piper-urdu.js", "remsy-avatar.svg"];
+          const pages = new Map();
+          for (const asset of assets) {
+            const body = await (await request("/" + asset)).text();
+            if (!body.length) throw new Error("Preview asset is empty: " + asset);
+            if (["welcome.html", "workspace.html"].includes(asset)) pages.set(asset, body);
+          }
+          if (!pages.get("welcome.html").includes('const API_BASE="";') || !pages.get("welcome.html").includes('href="/admin"') || !pages.get("workspace.html").includes('href="/admin/customization"')) throw new Error("Preview same-origin links/API base check failed.");
+          const secure = await request("/welcome.html");
+          const required = {"x-content-type-options":"nosniff","x-frame-options":"DENY","referrer-policy":"no-referrer","cross-origin-resource-policy":"same-origin"};
+          for (const [name, expected] of Object.entries(required)) if ((secure.headers.get(name) || "").toLowerCase() !== expected) throw new Error("Missing security header: " + name);
+          console.log("PASS: app pages, assets, links, and security headers.");
+          const health = await (await request("/api/health")).json();
+          if (health.status !== "online" || health.database !== "connected") throw new Error("Preview D1 health check failed.");
+          console.log("PASS: isolated Preview D1 binding is reachable.");
+          await request("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:"{}"},400);
+          console.log("PASS: invalid chat payload is rejected.");
+          const ai = await (await request("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:[{role:"user",content:"Reply with exactly BOTNEXA_PREVIEW_AI_OK"}]})})).json();
+          if (typeof ai.reply !== "string" || !ai.reply.trim()) throw new Error("Preview Workers AI returned an empty reply.");
+          console.log("PASS: isolated Preview Worker returned an AI reply.");
+          const stream = await (await request("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({stream:true,messages:[{role:"user",content:"Reply briefly with PREVIEW_STREAM_OK"}]})})).text();
+          if (!stream.includes('"type":"delta"') || !stream.includes('"type":"done"')) throw new Error("Preview streaming contract check failed: " + stream.slice(0,800));
+          console.log("PASS: Preview streaming emitted delta and done events.");
+          console.log("All preview smoke tests passed; no business conversation records were created.");
           NODE
-          echo "PASS: same-origin landing/workspace/privacy pages, assets, and static security headers."
-
-          health_status=$(curl --silent --show-error --output "$RUNNER_TEMP/preview-health.json" --write-out "%{http_code}" "$PREVIEW_URL/api/health")
-          if [ "$health_status" != "200" ] || ! jq -e '.status == "online" and .database == "connected"' "$RUNNER_TEMP/preview-health.json" >/dev/null; then
-            echo "::error::Preview D1 health check failed (HTTP $health_status)."
-            jq -c '{status,database}' "$RUNNER_TEMP/preview-health.json" || true
-            exit 1
-          fi
-          echo "PASS: isolated Preview D1 binding is reachable."
-
-          status=$(curl --silent --show-error --output "$RUNNER_TEMP/preview-invalid.json" --write-out "%{http_code}" \
-            --header "Content-Type: application/json" --data '{}' "$PREVIEW_URL/api/chat")
-          test "$status" = "400" || { echo "::error::Preview chat validation preflight failed (HTTP $status)."; exit 1; }
-
-          ai_status=$(curl --silent --show-error --max-time 60 --output "$RUNNER_TEMP/preview-ai.json" --write-out "%{http_code}" \
-            --header "Content-Type: application/json" \
-            --data '{"messages":[{"role":"user","content":"Reply with exactly BOTNEXA_PREVIEW_AI_OK"}]}' "$PREVIEW_URL/api/chat")
-          if [ "$ai_status" != "200" ] || ! jq -e '.reply | type == "string" and length > 0' "$RUNNER_TEMP/preview-ai.json" >/dev/null; then
-            echo "::error::Preview Workers AI round-trip failed (HTTP $ai_status)."
-            jq -c '{error}' "$RUNNER_TEMP/preview-ai.json" || true
-            exit 1
-          fi
-          echo "PASS: isolated Preview Worker served the site and returned an AI reply."
-          echo "Preview smoke test is stateless and does not create a business conversation in D1."
-
-          stream_status=$(curl --silent --show-error --no-buffer --max-time 60 --output "$RUNNER_TEMP/preview-stream.txt" --write-out "%{http_code}" \
-            --header "Content-Type: application/json" \
-            --data '{"stream":true,"messages":[{"role":"user","content":"Reply briefly with PREVIEW_STREAM_OK"}]}' "$PREVIEW_URL/api/chat")
-          if [ "$stream_status" != "200" ] ||
-             ! grep -q '"type":"delta"' "$RUNNER_TEMP/preview-stream.txt" ||
-             ! grep -q '"type":"done"' "$RUNNER_TEMP/preview-stream.txt"; then
-            echo "::error::Preview streaming contract check failed (HTTP $stream_status)."
-            head -c 1200 "$RUNNER_TEMP/preview-stream.txt" || true
-            exit 1
-          fi
-          echo "PASS: Preview streaming emitted delta and done events."
