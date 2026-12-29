@@ -1790,7 +1790,7 @@ export default {
         return noStore(verified ? { verified: true, message: "Email address verified. You can now sign in." } :
           { error: "This verification link is invalid, expired, or already used." }, verified ? 200 : 400);
       }
-      const email = normalizeAccountEmail(body.email);
+      const email = path === "/account/verify-email" ? "verification-link@botnexa.invalid" : normalizeAccountEmail(body.email);
       if (!email) return noStore({ error: "A valid email address is required." }, 400);
       const scope = path === "/account/register" ? "register" :
         path === "/account/resend-verification" ? "resend_verification" :
@@ -1806,6 +1806,14 @@ export default {
         }
         return limited;
       }
+      if (path === "/account/verify-email") {
+        if (Object.keys(body).some(key => !["token"].includes(key)) || typeof body.token !== "string" || body.token.length > 256) {
+          return noStore({ error: "A valid verification token is required." }, 400);
+        }
+        const verified = await verifyAccountEmail(body.token, env.BOTNEXA_DB);
+        return noStore(verified ? { verified: true, message: "Email address verified. You can now sign in." } :
+          { error: "This verification link is invalid, expired, or already used." }, verified ? 200 : 400);
+      }
       if (path === "/account/register") {
         if (Object.keys(body).some(key => !["email", "password", "businessName"].includes(key)) ||
             !isAccountPasswordLengthValid(body.password) ||
@@ -1815,8 +1823,8 @@ export default {
         if (!emailConfigured) return noStore({ error: "Email delivery is not configured. Registration is unavailable." }, 503);
         const created = await registerAccount(email, body.password, body.businessName, env.BOTNEXA_DB);
         if (!created) return noStore({ accepted: true, message: "If this address can be registered, a verification email will be sent." }, 202);
-        const link = new URL("/account/verify-email", env.PUBLIC_APP_URL);
-        link.searchParams.set("token", created.verificationToken);
+        const link = new URL("/account-login.html", env.PUBLIC_APP_URL);
+        link.searchParams.set("verify", created.verificationToken);
         const sent = await sendAccountEmail(email, "Verify your BotNexa account", "Verify your email: " + link.toString(),
           "<p>Verify your BotNexa account:</p><p><a href=\"" + link.toString() + "\">Verify email</a></p><p>This link expires automatically and can only be used once.</p>");
         return sent ? noStore({ accepted: true, message: "If this address can be registered, a verification email will be sent." }, 202) :
@@ -1827,7 +1835,7 @@ export default {
         const issued = await issueEmailVerificationToken(email, env.BOTNEXA_DB);
         if (issued) {
           const link = new URL("/account/verify-email", env.PUBLIC_APP_URL);
-          link.searchParams.set("token", issued.token);
+          link.searchParams.set("verify", issued.token);
           const sent = await sendAccountEmail(email, "Verify your BotNexa account", "Verify your email: " + link.toString(),
             "<p>Verify your BotNexa account:</p><p><a href=\"" + link.toString() + "\">Verify email</a></p>");
           if (!sent) return noStore({ error: "Email delivery is temporarily unavailable." }, 503);
@@ -1838,8 +1846,8 @@ export default {
         if (!emailConfigured) return noStore({ error: "Email delivery is temporarily unavailable." }, 503);
         const issued = await issuePasswordResetToken(email, env.BOTNEXA_DB);
         if (issued) {
-          const link = new URL("/account/reset-password", env.PUBLIC_APP_URL);
-          link.searchParams.set("token", issued.token);
+          const link = new URL("/account-login.html", env.PUBLIC_APP_URL);
+          link.searchParams.set("reset", issued.token);
           const sent = await sendAccountEmail(email, "Reset your BotNexa password", "Reset your password: " + link.toString(),
             "<p>A password reset was requested for your BotNexa account.</p><p><a href=\"" + link.toString() + "\">Reset password</a></p><p>If you did not request this, you can ignore this email.</p>");
           if (!sent) return noStore({ error: "Email delivery is temporarily unavailable." }, 503);
