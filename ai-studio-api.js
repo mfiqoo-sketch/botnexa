@@ -57,6 +57,8 @@ function changes(result) {
 async function readBoundedBody(request, maxBytes) {
   const declaredLength = request.headers.get("Content-Length");
   if (declaredLength && /^[0-9]+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
+    // Reject early and cancel the unread stream to release request resources.
+    try { await request.body?.cancel("Request body exceeds the configured limit."); } catch {}
     return { tooLarge: true };
   }
   if (!request.body) return { text: "" };
