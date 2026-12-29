@@ -1764,7 +1764,7 @@ export default {
           return sent.ok;
         } catch { return false; }
       };
-      if (method !== "POST" && !(path === "/account/verify-email" && method === "GET")) {
+      if (method !== "POST") {
         return noStore({ error: "Method not allowed." }, 405);
       }
       if (method === "POST" && !isSameOriginRequest(request.url, request.headers.get("Origin"))) {
@@ -1784,12 +1784,7 @@ export default {
       if (!env.BOTNEXA_DB || typeof env.ACCOUNT_RATE_LIMIT_SECRET !== "string") {
         return noStore({ error: "Account service is temporarily unavailable." }, 503);
       }
-      if (path === "/account/verify-email" && method === "GET") {
-        const tokenValue = new URL(request.url).searchParams.get("token");
-        const verified = await verifyAccountEmail(tokenValue, env.BOTNEXA_DB);
-        return noStore(verified ? { verified: true, message: "Email address verified. You can now sign in." } :
-          { error: "This verification link is invalid, expired, or already used." }, verified ? 200 : 400);
-      }
+
       const email = path === "/account/verify-email" ? "verification-link@botnexa.invalid" : normalizeAccountEmail(body.email);
       if (!email) return noStore({ error: "A valid email address is required." }, 400);
       const scope = path === "/account/register" ? "register" :
