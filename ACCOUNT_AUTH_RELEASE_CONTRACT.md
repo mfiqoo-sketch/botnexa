@@ -130,3 +130,12 @@ Test commit: `65c55ad8ee198227932af11e12b6a32e461f1885`. Validation #1638 succee
 - Test commit: `e4fc71ec9c422629614cdc38161a6952232848ac`.
 - Validation #1643 succeeded. Visual preview #327 succeeded, including desktop and mobile capture and artifact upload.
 - This is CI/preview evidence only. Account routes remain default-off unless separately configured; no production D1 migration, gate enablement, merge or deployment occurred.
+
+
+## Source audit clarification — 2026-12-29
+
+A fresh review of the current PR head confirms that the Worker source contains handlers for registration, email verification, verification resend, password-reset request, and password reset, in addition to login. These handlers are all behind the same default-off `ACCOUNT_AUTH_ENABLED` guard; when the flag is absent or not exactly `true`, requests return 503 before database access. Therefore the earlier sentence in the route-audit addendum saying that only login is exposed in source is inaccurate: login is the only route with a complete source-level login flow described in that earlier paragraph, but the email/recovery handlers are also present in source. None is live while the release gate is off.
+
+The email handlers currently expect a Resend-compatible API endpoint and the `RESEND_API_KEY`, `ACCOUNT_EMAIL_FROM`, and HTTPS `PUBLIC_APP_URL` settings. This is an implementation choice in source, not proof of an activated provider account, verified sender/domain, configured Worker secrets, or successful delivery. The earlier Brevo paragraph remains a historical candidate note and should not be read as an active integration. Do not enable the account flag until provider selection, sender/domain verification, rate-limit secret, preview schema, end-to-end delivery, and the other release gates are verified.
+
+This audit was source-only. No email was sent, no secret was read or changed, no D1 migration or data mutation was performed, and no deployment or merge occurred.
