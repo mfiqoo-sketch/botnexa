@@ -213,7 +213,7 @@ jobs:
 
       - name: Upload landing page screenshots and report
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: botnexa-landing-browser-qa-${{ github.run_number }}
           path: landing-visual/
