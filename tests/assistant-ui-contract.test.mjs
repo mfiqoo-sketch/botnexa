@@ -74,6 +74,16 @@ test("Remsy's server prompt defaults to Pakistani Urdu script and never forces D
   assert.doesNotMatch(worker, /Never use Urdu\/Arabic script/);
 });
 
+test("global Remsy language settings offer Urdu script separately from Roman Urdu", () => {
+  assert.match(worker, /"auto", "ur", "roman-ur", "en", "en-ur", "en-roman-ur"/);
+  assert.match(worker, /<option value="ur">Urdu \(اردو\)<\/option>/);
+  assert.match(worker, /<option value="roman-ur">Roman Urdu<\/option>/);
+  assert.match(worker, /globalSettings\.aiLanguage === "ur"[\s\S]*?Pakistani Urdu using Urdu script/);
+  assert.match(worker, /globalSettings\.aiLanguage === "en-ur"[\s\S]*?Pakistani Urdu script/);
+  assert.match(worker, /Detect the customer's language[\s\S]*?use Urdu script by default/);
+  assert.doesNotMatch(worker, /Detect whether the customer is using English or Pakistani Roman Urdu/);
+});
+
 test("voice recognition falls back to English when Urdu speech service is unavailable", () => {
   assert.match(html, /recognition\.lang==="ur-PK"[\s\S]*?recognition\.lang="en-US"/);
   assert.match(html, /if\(languageRestartPending\)/);
