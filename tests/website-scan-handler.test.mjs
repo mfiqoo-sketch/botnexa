@@ -146,16 +146,21 @@ test("website scan refuses to modify an active assistant", async () => {
   }
 });
 
-test("website scan refuses cross-host redirects and does not save knowledge", async () => {
+test("website scan cancels cross-host redirect bodies and does not save knowledge", async () => {
   const { db, cookie, writes } = await setup();
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response(null, {
+  let bodyCancelled = false;
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode("redirect body")); },
+    cancel() { bodyCancelled = true; }
+  }), {
     status: 302,
     headers: { Location: "https://other.example/private" }
   });
   try {
     const response = await handleWebsiteScanRequest(makeRequest(cookie), db, "business-a", "clone-a");
     assert.equal(response.status, 422);
+    assert.equal(bodyCancelled, true);
     assert.equal(writes.length, 0);
   } finally {
     globalThis.fetch = originalFetch;
