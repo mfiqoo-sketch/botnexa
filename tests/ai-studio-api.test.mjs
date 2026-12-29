@@ -339,8 +339,8 @@ test("AI Studio create returns service unavailable when the atomic D1 batch fail
 
 test("AI Studio list returns only assistants belonging to the authenticated business", async () => {
   const rows = [
-    { id: "clone-a", business_id: "business-a", name: "Tenant A" },
-    { id: "clone-b", business_id: "business-b", name: "Tenant B" }
+    { id: "clone-a", business_id: "business-a", name: "Tenant A", status: "draft" },
+    { id: "clone-b", business_id: "business-b", name: "Tenant B", status: "draft" }
   ];
   const { db, cookie } = await authenticatedDb({ cloneRows: rows });
   const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones", {
