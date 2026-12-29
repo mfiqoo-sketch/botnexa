@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
+import { hashPassword } from "../account-security.js";
 import worker from "../worker.js";
+
+globalThis.crypto ??= webcrypto;
 
 const base = "https://botnexa-api.mfiqoo.workers.dev";
 const siteOrigin = "https://mfiqoo-sketch.github.io";
@@ -8,6 +12,84 @@ const siteOrigin = "https://mfiqoo-sketch.github.io";
 async function request(path, method = "GET", headers = {}, env = {}) {
   return worker.fetch(new Request(base + path, { method, headers }), { ACCOUNT_AUTH_ENABLED: "true", ...env });
 }
+
+test("account login creates a hardened session after both rate-limit buckets and verified credentials pass", async () => {
+  const email = "Owner@Example.com";
+  const password = "A-long-valid-password-2026!";
+  const passwordHash = await hashPassword(password);
+  const calls = [];
+  const db = {
+    prepare(query) {
+      const statement = {
+        query, args: [],
+        bind(...args) { this.args = args; return this; },
+        async all() {
+          calls.push({ kind: "all", query, args: this.args });
+          assert.match(query, /INSERT INTO account_rate_limits/);
+          return {
+            results: [0, 1].map(index => ({
+              scope: this.args[index * 5],
+              subject_hash: this.args[index * 5 + 1],
+              attempt_count: 1,
+              window_end: this.args[index * 5 + 3]
+            }))
+          };
+        },
+        async first() {
+          calls.push({ kind: "first", query, args: this.args });
+          if (query.includes("FROM users")) {
+            return {
+              id: "verified-owner",
+              password_hash: passwordHash,
+              status: "active",
+              email_verified_at: Date.now() - 1000
+            };
+          }
+          return null;
+        },
+        async run() {
+          calls.push({ kind: "run", query, args: this.args });
+          return { meta: { changes: 1 } };
+        }
+      };
+      return statement;
+    }
+  };
+  const response = await worker.fetch(new Request(base + "/account/login", {
+    method: "POST",
+    headers: {
+      Origin: base,
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": "203.0.113.20"
+    },
+    body: JSON.stringify({ email, password })
+  }), {
+    ACCOUNT_AUTH_ENABLED: "true",
+    BOTNEXA_DB: db,
+    ACCOUNT_RATE_LIMIT_SECRET: "r".repeat(32)
+  });
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    authenticated: true,
+    userId: "verified-owner"
+  });
+  const cookie = response.headers.get("Set-Cookie");
+  assert.match(cookie, /^bn_account=[A-Za-z0-9_-]{43}; Max-Age=28800; Path=\/; Secure; HttpOnly; SameSite=Strict$/);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+
+  const rateLimit = calls.find(call => call.kind === "all");
+  assert.equal(rateLimit.args.length, 12);
+  assert.equal(rateLimit.args[0], "login");
+  assert.equal(rateLimit.args[5], "login");
+  const lookup = calls.find(call => call.query.includes("FROM users"));
+  assert.deepEqual(lookup.args, [email.toLowerCase()]);
+  const sessionInsert = calls.find(call => call.query.includes("INSERT INTO account_sessions"));
+  assert.ok(sessionInsert);
+  assert.equal(sessionInsert.args[1], "verified-owner");
+  assert.equal(sessionInsert.args.includes(password), false);
+  assert.equal(sessionInsert.args.includes(email), false);
+});
 
 test("account login rejects missing or foreign Origin before database access", async () => {
   for (const headers of [
