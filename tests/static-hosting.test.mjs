@@ -17,6 +17,7 @@ test("Worker static landing page uses same-origin API and admin routes", () => {
   assert.ok(html.includes('const API_BASE="";'));
   assert.ok(html.includes('const API_URL=`${API_BASE}/api/chat`;'));
   assert.ok(html.includes('href="/admin"'));
+  assert.ok(html.includes('href="./account-login.html">Business Sign in</a>'));
   assert.doesNotMatch(html, /botnexa-api\.mfiqoo\.workers\.dev/);
 });
 
