@@ -76,3 +76,12 @@ Source of truth: GitHub main and verified workflow results.
 - Regression coverage includes list/detail scoping, creator identity, role restrictions, no-membership rejection, invalid dates/statuses, cross-origin/content-type rejection, default-off gate, and cross-tenant update rejection.
 - Validation #1647 succeeded; aggregate Node test run passed 442/442. The initial run exposed a due-date regex escaping defect; it was corrected and the full suite passed on the next commit.
 - This remains branch-only source. Account authentication is still default-off; no production migration, merge, or deployment occurred.
+
+
+## Account login and workspace boundary audit (2026-12-29)
+
+- Re-audited the Worker `POST /account/login` route and `account-security.js`: same-origin JSON, bounded request body, normalized email/password checks, separate keyed email and trusted Cloudflare-IP rate-limit buckets, generic credential failures, verified active-account requirement, hashed server-side session token, and Secure/HttpOnly/SameSite=Strict cookie are enforced by source and regression tests.
+- Login, account identity, business membership, logout, and default-off gate behavior have dedicated tests in `tests/account-routes.test.mjs`, `tests/account-rate-limit.test.mjs`, and `tests/account-security.test.mjs`. This is source/test evidence only, not a live sign-in acceptance test.
+- The workspace intentionally remains local-first: business profile, AI Studio drafts/knowledge, and services/customers/orders/inventory/finance/projects are stored in browser localStorage. The interface identifies this as device storage; no cloud sync is claimed.
+- Do not wire the current workspace forms to tenant-cloud APIs until account login UI, account release gates, D1 migration/ownership mapping, and explicit preview deployment approval are ready. Do not expose login as an available user flow while `ACCOUNT_AUTH_ENABLED` is default-off.
+- Current PR head `acde1ad8024ea61a13a1e3f4590205411272132b`: Validation #1648 and Visual Preview #332 both completed successfully. Preview artifacts are screenshot/automated UI evidence, not proof of a live cloud account service.
