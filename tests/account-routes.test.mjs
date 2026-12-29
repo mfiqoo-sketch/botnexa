@@ -331,16 +331,15 @@ test("self-service account endpoints remain unavailable until release gates are 
   ];
 
   for (const path of endpoints) {
-    const response = await request(path, "POST", {
-      Origin: siteOrigin,
-      "Content-Type": "application/json"
-    });
-    assert.equal(response.status, 404, path);
+    const response = await worker.fetch(new Request(base + path, {
+      method: "POST",
+      headers: { Origin: siteOrigin, "Content-Type": "application/json" }
+    }), {});
+    assert.equal(response.status, 503, path);
     assert.equal(response.headers.get("Set-Cookie"), null, path);
-    assert.deepEqual(await response.json(), { error: "Not found" }, path);
+    assert.deepEqual(await response.json(), { error: "Account services are not enabled." }, path);
   }
 });
-
 
 const emptyAccountDb = {
   prepare() {
