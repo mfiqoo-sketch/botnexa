@@ -2,9 +2,9 @@ name: Validate BotNexa
 
 on:
   push:
-    branches: [main]
+    branches: [main, "remsy-*", "botnexa-*"]
   pull_request:
-    branches: [main]
+    branches: [main, "remsy-*", "botnexa-*"]
 
 jobs:
   syntax-and-sql:
@@ -319,7 +319,7 @@ jobs:
           if (!workflow.includes("type: boolean") ||
               !workflow.includes("default: false") ||
               !workflow.includes("github.event.inputs.confirm_preview_deploy == 'true'") ||
-              !workflow.includes("github.ref == 'refs/heads/botnexa-remsy-identity-full-audit'") ||
+              !workflow.includes("github.ref == 'refs/heads/remsy-website-scan-handler-tests-sync'") ||
               !workflow.includes("deploy --config wrangler.preview.jsonc") ||
               workflow.includes("deploy --config wrangler.jsonc")) {
             throw new Error("Preview deployment must be manually gated and must never deploy the production config.");
@@ -356,4 +356,38 @@ jobs:
           requireText(worker, 'test -n "$CF_ACCOUNT_ID"', "Production Worker Account ID requirement");
           forbidText(worker, "steps.credentials.outputs.ready", "Production Worker credential handling");
           console.log("Production Worker and Pages deployments are manual-only, explicitly confirmed, main-branch restricted, and fail closed when deployment credentials are missing.");
+          NODE
+      - name: Validate mobile project progress dashboard
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const html = fs.readFileSync("progress.html", "utf8");
+          const required = [
+            '<meta name="viewport"',
+            'role="progressbar"',
+            'aria-valuemin="0"',
+            'aria-valuemax="100"',
+            'aria-valuenow="20"',
+            '@media(max-width:480px)',
+            'linear-gradient(90deg,#ff375f',
+            'animation:rgbshift',
+            '📊 Total progress:',
+            '🟢 Ho gaya',
+            '🟡 Abhi ho raha hai',
+            '🔴 Baqi hai',
+            '👉 Mujhe kya karna hai'
+          ];
+          for (const item of required) {
+            if (!html.includes(item)) throw new Error("Progress dashboard requirement missing: " + item);
+          }
+          const percentage = Number(html.match(/aria-valuenow="(\d+)"/)?.[1]);
+          const fill = html.match(/\.fill\{height:100%;width:(\d+)%/);
+          if (!Number.isInteger(percentage) || percentage < 0 || percentage > 100 ||
+              Number(fill?.[1]) !== percentage) {
+            throw new Error("Progress bar percentage and fill width must match.");
+          }
+          if (!html.includes('prefers-reduced-motion:reduce')) {
+            throw new Error("RGB heading animation must respect reduced-motion preferences.");
+          }
+          console.log("Mobile progress dashboard, Roman Urdu report headings, RGB animation, and progress bar checks passed.");
           NODE
