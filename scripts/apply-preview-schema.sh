@@ -170,7 +170,7 @@ SELECT CASE
   ELSE 'FAIL: required preview tables or triggers are missing'
 END AS verification;
 ")"
-printf '%s\\n' "${verification_output}"
+printf '%s\n' "${verification_output}"
 if ! grep -Fq "PASS: preview baseline schema is complete" <<< "${verification_output}"; then
   echo "FAIL: Preview schema verification did not return PASS. Backup retained at: ${backup_file}" >&2
   exit 1
