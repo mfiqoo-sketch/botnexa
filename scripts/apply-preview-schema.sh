@@ -30,7 +30,7 @@ console.log("PASS: exact Preview Worker and D1 database ID verified.");
 NODE
 
 echo "Target: ${DATABASE} (${EXPECTED_DATABASE_ID})"
-echo "This procedure creates a local backup before any schema changes."
+echo "This procedure requires a verified backup in an operator-selected durable destination before any schema changes."
 read -r -p "Type PREVIEW to continue: " confirmation
 if [[ "${confirmation}" != "PREVIEW" ]]; then
   echo "Cancelled; no database changes were made."
