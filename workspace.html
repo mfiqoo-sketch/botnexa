@@ -958,7 +958,7 @@ body{background-color:var(--bnx-black)!important}
  </section>
  <section class="panel" id="page-profile">
   <div class="welcome"><div><div class="eyebrow">BUSINESS SETUP</div><h1>Business profile</h1><div class="muted">Add basic details for your workspace.</div><span id="profileStatus" class="muted" role="status">Not set up</span></div></div>
-  <div class="card" style="max-width:720px"><div class="notice">Private local draft only. This form does not create an online business account, sync across devices, or connect customer records yet.</div>
+  <div class="card" style="max-width:720px"><div class="notice">Business details are stored locally until you connect a verified BotNexa account and choose a business for cloud sync.</div>
    <form id="profileForm"><div class="field"><label for="businessName">Business name</label><input id="businessName" maxlength="100" placeholder="Your business name"></div><div class="field"><label for="businessType">Business type</label><input id="businessType" maxlength="100" placeholder="e.g. Retail, repair, services"></div><div class="field"><label for="businessEmail">Business email</label><input id="businessEmail" type="email" maxlength="150" placeholder="name@example.com"></div><div class="field"><label for="businessPhone">Contact number</label><input id="businessPhone" maxlength="40" placeholder="Business contact number"></div><div class="field"><label for="businessAbout">Short description</label><textarea id="businessAbout" rows="3" maxlength="500" placeholder="What does your business offer?"></textarea></div><div class="actions"><button class="btn primary" type="submit">Save profile draft</button><span id="profileSaved" class="muted" role="status"></span></div></form>
   </div>
  </section>
@@ -3217,5 +3217,84 @@ html body .app header.workspace-topbar.bnx-reference-header .workspace-topbar-ri
   text-shadow:none!important;
 }
 </style>
+
+<script>
+(()=> {
+ const host=document.querySelector("#page-profile .welcome");
+ const section=document.getElementById("page-profile");
+ if(!section||document.getElementById("workspaceCloudSync"))return;
+ const card=document.createElement("article");
+ card.className="card";
+ card.id="workspaceCloudSync";
+ card.style.cssText="max-width:720px;margin-top:16px";
+ card.innerHTML='<h2 class="section-title">Secure cloud sync</h2><p class="section-copy">Connect a verified account, choose the business, then load or save this device’s workspace data. Cloud data is isolated by business.</p><div class="field"><label for="cloudBusinessSelect">Business account</label><select id="cloudBusinessSelect" disabled><option>Checking account…</option></select></div><div class="actions"><button class="btn" type="button" id="cloudRefresh">Check account</button><button class="btn" type="button" id="cloudLoad" disabled>Load cloud data</button><button class="btn primary" type="button" id="cloudSave" disabled>Save to cloud</button></div><p id="cloudSyncStatus" class="muted" role="status" aria-live="polite">Sign in to connect cloud sync.</p><p class="muted"><a href="/account/login" style="color:var(--accent)">Sign in to BotNexa</a></p>';
+ section.append(card);
+ const select=card.querySelector("#cloudBusinessSelect"),status=card.querySelector("#cloudSyncStatus");
+ const load=card.querySelector("#cloudLoad"),save=card.querySelector("#cloudSave"),refresh=card.querySelector("#cloudRefresh");
+ let revision=0,loaded=false,hasCloudData=false,businesses=[];
+ const say=value=>status.textContent=value;
+ const call=async(url,options={})=>{
+  const response=await fetch(url,{credentials:"same-origin",cache:"no-store",...options});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Cloud request failed ("+response.status+").");
+  return data;
+ };
+ const selected=()=>select.value;
+ const checkState=async()=>{
+  const id=selected();if(!id)return;
+  const data=await call("/account/businesses/"+encodeURIComponent(id)+"/workspace-state");
+  revision=Number.isSafeInteger(data.revision)?data.revision:0;
+  hasCloudData=!!data.state;loaded=false;try{loaded=sessionStorage.getItem("botnexa-cloud-loaded-business")===id+":"+revision;}catch(_){}
+  load.disabled=!hasCloudData;save.disabled=false;
+  say(hasCloudData?"Cloud data found (revision "+revision+"). Load it before replacing it.":"No cloud backup yet. You can save this device’s workspace.");
+ };
+ const refreshAccount=async()=>{
+  refresh.disabled=true;load.disabled=true;save.disabled=true;select.disabled=true;
+  say("Checking secure account session…");
+  try{
+   const me=await call("/account/me");
+   if(me.authenticated!==true)throw new Error("Please sign in to use cloud sync.");
+   const result=await call("/account/businesses");
+   businesses=Array.isArray(result.businesses)?result.businesses:[];
+   select.replaceChildren();
+   if(!businesses.length){select.add(new Option("No business accounts available",""));say("This account has no active business membership.");return;}
+   businesses.forEach(b=>select.add(new Option(b.name+" · "+b.role,b.id)));
+   select.disabled=false;
+   await checkState();
+  }catch(error){select.replaceChildren(new Option("Sign in required",""));say(error.message||"Could not connect to the account service.");}
+  finally{refresh.disabled=false;}
+ };
+ select.addEventListener("change",()=>{load.disabled=true;save.disabled=true;checkState().catch(error=>say(error.message));});
+ load.addEventListener("click",async()=>{
+  if(!selected()||!hasCloudData)return;
+  load.disabled=true;save.disabled=true;say("Loading cloud data…");
+  try{
+   const data=await call("/account/businesses/"+encodeURIComponent(selected())+"/workspace-state");
+   if(!data.state||!data.state.profile||!data.state.records||!Array.isArray(data.state.assistants))throw new Error("Cloud backup format is not supported.");
+   localStorage.setItem("botnexa-business-profile",JSON.stringify(data.state.profile));
+   localStorage.setItem("botnexa-business-records-v1",JSON.stringify(data.state.records));
+   localStorage.setItem("botnexa-ai-clones-v1",JSON.stringify(data.state.assistants));
+   try{sessionStorage.setItem("botnexa-cloud-loaded-business",selected()+":"+data.revision);}catch(_){}
+   say("Cloud data loaded. Refreshing workspace…");location.reload();
+  }catch(error){say(error.message||"Could not load cloud data.");load.disabled=false;save.disabled=false;}
+ });
+ save.addEventListener("click",async()=>{
+  if(!selected())return;
+  if(hasCloudData&&!loaded){say("Load the existing cloud backup first to prevent accidental overwrite.");return;}
+  save.disabled=true;load.disabled=true;say("Saving encrypted-in-transit workspace data to your business cloud…");
+  try{
+   const state={profile,records:businessRecords,assistants:clones};
+   const response=await call("/account/businesses/"+encodeURIComponent(selected())+"/workspace-state",{
+    method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({revision,state})
+   });
+   revision=response.revision;loaded=true;hasCloudData=true;
+   say("Cloud backup saved successfully · revision "+revision+".");
+  }catch(error){say(error.message||"Cloud save failed.");}
+  finally{save.disabled=false;load.disabled=!hasCloudData;}
+ });
+ refresh.addEventListener("click",refreshAccount);
+ refreshAccount();
+})();
+</script>
 </body>
 </html>
