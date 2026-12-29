@@ -380,8 +380,8 @@ jobs:
           for (const item of required) {
             if (!html.includes(item)) throw new Error("Progress dashboard requirement missing: " + item);
           }
-          const percentage = Number(html.match(/aria-valuenow="(\\d+)"/)?.[1]);
-          const fill = html.match(/\.fill\\{height:100%;width:(\\d+)%/);
+          const percentage = Number(html.match(/aria-valuenow="(\d+)"/)?.[1]);
+          const fill = html.match(/\.fill\{height:100%;width:(\d+)%/);
           if (!Number.isInteger(percentage) || percentage < 0 || percentage > 100 ||
               Number(fill?.[1]) !== percentage) {
             throw new Error("Progress bar percentage and fill width must match.");
