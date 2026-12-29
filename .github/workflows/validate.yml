@@ -285,7 +285,7 @@ jobs:
               'readonly EXPECTED_DATABASE_ID="f63b3fd2-a41a-4ee8-99c8-12478b6c0dc3"',
               'wrangler d1 export',
               'PRAGMA integrity_check',
-              'sqlite3_master',
+              'sqlite_master',
               'Backup retained at:',
           ]
           for item in required:
