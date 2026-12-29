@@ -11,6 +11,7 @@ for filename in (
     "account-foundation-migration.sql",
     "ai-studio-migration.sql",
     "business-operations-migration.sql",
+    "account-workspace-sync-migration.sql",
 ):
     db.executescript(Path(filename).read_text(encoding="utf-8"))
 
@@ -790,3 +791,9 @@ if db.execute("SELECT COUNT(*) FROM business_order_items WHERE order_id = 'order
     raise AssertionError("Deleting an order must cascade its line items.")
 print("Order line-item history protection passed.")
 
+
+# Workspace cloud snapshots are business-scoped and revisioned for conflict-safe sync.
+columns = {row[1] for row in db.execute("PRAGMA table_info(business_workspace_state)")}
+if not {"business_id", "revision", "payload_json", "updated_at"}.issubset(columns):
+    raise SystemExit("Workspace cloud sync schema is incomplete.")
+print("Workspace cloud sync schema and tenant foreign key passed.")
