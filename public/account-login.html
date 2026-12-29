@@ -26,11 +26,39 @@ main{width:min(100%,420px);padding:30px;border:1px solid var(--line);border-radi
     <button id="submit" type="submit">Sign in</button>
     <p id="message" class="message" role="status" aria-live="polite"></p>
   </form>
-  <div class="notice">Account access is being prepared. Sign-in will become available after secure account setup and email verification are enabled.</div>
+  <div class="notice">New accounts require email verification. Account access remains unavailable until the secure release configuration is enabled.</div>
+  <details style="margin-top:22px"><summary style="cursor:pointer;color:#f08ba0">Create a business account</summary>
+    <form id="register-form" novalidate><label for="business-name">Business name</label><input id="business-name" maxlength="160" required><label for="register-email">Email address</label><input id="register-email" type="email" maxlength="320" autocomplete="email" required><label for="register-password">Password</label><input id="register-password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required><button type="submit">Create account</button><p id="register-message" class="message" role="status" aria-live="polite"></p></form>
+  </details>
+  <details style="margin-top:16px"><summary style="cursor:pointer;color:#f08ba0">Resend email verification</summary><form id="resend-form" novalidate><label for="resend-email">Email address</label><input id="resend-email" type="email" maxlength="320" required><button type="submit">Resend verification</button><p id="resend-message" class="message" role="status" aria-live="polite"></p></form></details>
+  <details style="margin-top:16px"><summary style="cursor:pointer;color:#f08ba0">Forgot password?</summary><form id="reset-request-form" novalidate><label for="reset-email">Email address</label><input id="reset-email" type="email" maxlength="320" required><button type="submit">Send reset link</button><p id="reset-request-message" class="message" role="status" aria-live="polite"></p></form></details>
+  <section id="reset-panel" hidden style="margin-top:20px;padding-top:16px;border-top:1px solid var(--line)"><h2 style="font-size:18px">Choose a new password</h2><form id="reset-form" novalidate><label for="new-password">New password</label><input id="new-password" type="password" minlength="12" maxlength="256" autocomplete="new-password" required><button type="submit">Update password</button><p id="reset-message" class="message" role="status" aria-live="polite"></p></form></section>
+  <p id="verification-message" class="message" role="status" aria-live="polite"></p>
   <div class="foot"><a href="./welcome.html">Back to BotNexa</a></div>
 </main>
 <script>
 (() => {
+  const params = new URLSearchParams(location.search);
+  const send = async (path, payload) => {
+    const response = await fetch(path, {method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const data = await response.json().catch(()=>({}));
+    if(!response.ok) throw new Error(data.error || "Request could not be completed.");
+    return data;
+  };
+  const bind = (formId, path, payload, messageId) => {
+    const form=document.getElementById(formId),message=document.getElementById(messageId);
+    if(!form||!message)return;
+    form.addEventListener("submit",async event=>{event.preventDefault();message.textContent="";if(!form.reportValidity())return;const button=form.querySelector("button");button.disabled=true;try{const result=await send(path,payload());message.textContent=result.message||"Request accepted.";}catch(error){message.textContent=error.message||"Unable to reach the account service.";}finally{button.disabled=false;}});
+  };
+  bind("register-form","/account/register",()=>({businessName:document.getElementById("business-name").value,email:document.getElementById("register-email").value,password:document.getElementById("register-password").value}),"register-message");
+  bind("resend-form","/account/resend-verification",()=>({email:document.getElementById("resend-email").value}),"resend-message");
+  bind("reset-request-form","/account/request-password-reset",()=>({email:document.getElementById("reset-email").value}),"reset-request-message");
+  const resetToken=params.get("reset");
+  if(resetToken){document.getElementById("reset-panel").hidden=false;document.getElementById("reset-message").textContent="Enter a new password to continue.";}
+  bind("reset-form","/account/reset-password",()=>({email:document.getElementById("email").value||"recovery@botnexa.invalid",token:resetToken,password:document.getElementById("new-password").value}),"reset-message");
+  const verifyToken=params.get("verify");
+  if(verifyToken){const status=document.getElementById("verification-message");status.textContent="Verifying your email address…";send("/account/verify-email",{token:verifyToken}).then(result=>{status.textContent=result.message||"Email verified. You can sign in now.";}).catch(error=>{status.textContent=error.message||"Verification could not be completed.";});}
+  if(resetToken||verifyToken){history.replaceState(null,"",location.pathname);}
   const form = document.getElementById("login-form");
   const button = document.getElementById("submit");
   const message = document.getElementById("message");
