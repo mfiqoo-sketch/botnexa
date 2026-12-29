@@ -2,7 +2,7 @@ name: Validate BotNexa
 
 on:
   push:
-    branches: [main]
+    branches: [main, botnexa-remsy-identity-full-audit]
   pull_request:
     branches: [main]
 
@@ -282,10 +282,19 @@ jobs:
               '[[ "${confirmation}" != "PREVIEW" ]]',
               '[[ "${clean_confirmation}" != "CLEAN" ]]',
               'WHERE c.id IS NULL',
+              'readonly EXPECTED_DATABASE_ID="f63b3fd2-a41a-4ee8-99c8-12478b6c0dc3"',
+              'wrangler d1 export',
+              'PRAGMA integrity_check',
+              'sqlite3_master',
+              'Backup retained at:',
           ]
           for item in required:
               if item not in script:
                   raise SystemExit("Preview setup safety check missing: " + item)
+          if script.index("wrangler d1 export") > script.index('"schema.sql"'):
+              raise SystemExit("Preview backup must be exported before the first schema migration.")
+          if script.index("PRAGMA integrity_check") > script.index('read -r -p "Type CLEAN'):
+              raise SystemExit("Backup integrity must be checked before migration approval.")
           if "account-foundation-migration.sql" in script:
               raise SystemExit("Account foundation migration must not be applied by preview setup.")
           if 'DATABASE="botnexa-db"' in script:
