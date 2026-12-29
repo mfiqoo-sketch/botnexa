@@ -18,7 +18,7 @@ export function extractReadableWebsiteText(html){
  return{title,description,text};
 }
 async function readLimited(response){
- if(Number(response.headers.get("Content-Length")||0)>MAX_HTML_BYTES)throw new Error("PAGE_TOO_LARGE");
+ if(Number(response.headers.get("Content-Length")||0)>MAX_HTML_BYTES){try{await response.body?.cancel("Page exceeds scan size limit.");}catch{}throw new Error("PAGE_TOO_LARGE");}
  if(!response.body)return"";
  const reader=response.body.getReader(),chunks=[];let total=0;
  try{while(true){const{done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>MAX_HTML_BYTES){await reader.cancel("Page exceeds scan size limit.");throw new Error("PAGE_TOO_LARGE");}chunks.push(value);}}finally{reader.releaseLock();}
