@@ -430,3 +430,12 @@ No provider has been selected or configured. Do not select one without user appr
 - No new code change was necessary during this audit; no claim is made that any of these account routes are deployed or live.
 - PR #258 remains open, draft and unmerged. No email sent, provider selected/configured, D1 migration applied, account gate enabled, secret changed, preview/production deployment performed, or public URL switched.
 - Next safe work: continue reviewing the release contract and migration/tenant-ownership preflight requirements. Keep all account routes disabled until the complete release checklist and separate authorization are satisfied.
+
+
+## Continuation checkpoint — existing business ownership migration preflight (2026-12-29)
+
+- Confirmed the canonical `schema.sql` defines the legacy Admin-managed `businesses` table, while the account foundation migration adds `business_memberships` without assigning owners to existing business rows.
+- This is an important release boundary: repository schema cannot prove the live D1 contents, and no automatic owner assignment is safe. Existing businesses must not be mapped to a guessed user or the first registering account.
+- Added a mandatory preflight section to `ACCOUNT_AUTH_RELEASE_CONTRACT.md`: read-only live schema/data inventory, verified per-business owner manifest, orphan/duplicate/reference checks, isolated dry-run, backup and tested rollback, backward compatibility for Admin and public chat, and separate explicit migration approval.
+- Contract update commit: `2b4ea649096958117efb27043469192f47e054cf`. No production D1 inspection, export, migration, deployment, ownership assignment, or account gate change occurred.
+- Documentation head validation #1635 succeeded for prior head `77834e6b4aedb9d24980f9ce503c03f314579b35`; visual preview #319 was still in progress at the last poll. The new documentation commit requires its own CI and preview results.
