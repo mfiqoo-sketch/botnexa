@@ -11,7 +11,7 @@ const pageHtml = "<html><head><title>Example Services</title><meta name=\"descri
   "We provide reliable repair, installation and customer support services. ".repeat(3) +
   "</p><script>ignoreThis()</script></body></html>";
 
-async function setup({ role = "owner", cloneUrl = "https://example.com/about", cloneStatus = "draft" } = {}) {
+async function setup({ role = "owner", cloneUrl = "https://example.com/about", cloneStatus = "draft", insertChanges = 1 } = {}) {
   const token = createSessionToken();
   const tokenHash = await hashSessionToken(token);
   const writes = [];
@@ -47,7 +47,7 @@ async function setup({ role = "owner", cloneUrl = "https://example.com/about", c
         },
         async run() {
           writes.push({ sql, values });
-          return { meta: { changes: 1 } };
+          return { meta: { changes: insertChanges } };
         }
       };
       return statement;
@@ -110,6 +110,22 @@ test("website scan stores bounded extracted content as tenant-scoped draft knowl
     assert.match(writes[0].sql, /source_type\s*,\s*title\s*,\s*content/);
     assert.match(writes[0].sql, /\x27text\x27/);
     assert.match(writes[0].values.find(value => typeof value === "string" && value.includes("Page text:")), /Welcome/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("website scan reports a deleted assistant when draft persistence inserts no row", async () => {
+  const { db, cookie, writes } = await setup({ insertChanges: 0 });
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(pageHtml, {
+    status: 200,
+    headers: { "Content-Type": "text/html; charset=utf-8" }
+  });
+  try {
+    const response = await handleWebsiteScanRequest(makeRequest(cookie), db, "business-a", "clone-a");
+    assert.equal(response.status, 404);
+    assert.equal(writes.length, 1);
   } finally {
     globalThis.fetch = originalFetch;
   }
