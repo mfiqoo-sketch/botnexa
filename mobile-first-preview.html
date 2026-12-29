@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1216">
+<title>Remsy AI — BotNexa</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1216;--panel:#171b21;--line:rgba(255,255,255,.09);--text:#f5f7fa;--muted:#9aa5b4;--red:#d91e46}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:28px 28px}
+button,a{font:inherit}
+.splash{min-height:100svh;display:grid;place-items:center;padding:28px}
+.splash-inner{width:min(100%,760px);min-height:min(690px,calc(100svh - 56px));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#11151a;border:1px solid var(--line);position:relative;overflow:hidden}
+.splash-inner:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 49.8%,#ffffff08 50%,transparent 50.2%),linear-gradient(transparent 49.8%,#ffffff08 50%,transparent 50.2%);pointer-events:none}
+.brand{position:relative;font-size:clamp(40px,9vw,76px);font-weight:650;letter-spacing:.035em;line-height:1.1}
+.brand small{display:block;margin-top:10px;font-size:clamp(10px,2vw,14px);letter-spacing:.16em;color:#c4cbd4;font-weight:400}
+.rule{position:relative;width:min(250px,58%);height:2px;background:var(--red);margin:28px 0 34px}
+.launch{position:relative;min-width:170px;min-height:48px;padding:0 24px;border:1px solid #ef6a83;border-radius:2px;background:var(--red);color:white;font-size:12px;letter-spacing:.12em;cursor:pointer}
+.launch:focus-visible{outline:2px solid white;outline-offset:4px}
+.workspace{display:none;min-height:100svh;padding:18px}
+.workspace.open{display:block}
+.workspace-head{max-width:1180px;margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wordmark{font-weight:700;letter-spacing:.1em}.wordmark span{color:var(--red)}
+.sub{color:var(--muted);font-size:12px;margin-top:5px}
+.workspace-main{max-width:1180px;margin:auto}
+.workspace-title{font-size:clamp(22px,4vw,32px);margin:24px 0 6px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:22px}
+.tile{min-height:105px;padding:17px;background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);text-decoration:none;display:flex;flex-direction:column;justify-content:space-between}
+.tile b{font-size:14px}.tile small{font-size:11px;color:var(--muted)}
+.tile:focus-visible,.tile:hover{border-color:#d91e4680}
+.back{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:10px 13px;border-radius:7px;cursor:pointer}
+@media(min-width:760px){.splash{padding:42px}.splash-inner{min-height:calc(100svh - 84px)}.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.tile{min-height:132px;padding:20px}.workspace{padding:28px}}
+@media(max-width:380px){.splash{padding:12px}.splash-inner{min-height:calc(100svh - 24px)}.brand{font-size:36px}.launch{min-width:150px}}
+</style>
+</head>
+<body>
+<main class="splash" id="splash">
+ <section class="splash-inner" aria-label="Remsy AI welcome">
+  <div class="brand">REMSY AI<small>BOTNEXA ENTERPRISE PLATFORM</small></div>
+  <div class="rule" aria-hidden="true"></div>
+  <button class="launch" id="launch" type="button">LAUNCH</button>
+ </section>
+</main>
+<main class="workspace" id="workspace">
+ <header class="workspace-head"><div><div class="wordmark">BOTNEXA <span> / </span> REMSY AI</div><div class="sub">Business workspace</div></div><button class="back" id="back" type="button">Back</button></header>
+ <section class="workspace-main"><h1 class="workspace-title">Workspace modules</h1><div class="sub">Your business tools in one place</div>
+ <nav class="grid" aria-label="Workspace modules">
+  <a class="tile" href="./workspace.html#customers"><b>Customers</b><small>Customer records and relationships</small></a>
+  <a class="tile" href="./workspace.html#orders"><b>Orders</b><small>Orders and order history</small></a>
+  <a class="tile" href="./workspace.html#finance"><b>Accounting</b><small>Business finances</small></a>
+  <a class="tile" href="./workspace.html#inventory"><b>Inventory</b><small>Stock and items</small></a>
+  <a class="tile" href="./workspace.html#ai-studio"><b>AI Studio</b><small>Configure Remsy for your business</small></a>
+  <a class="tile" href="./workspace.html#business-profile"><b>Business Profile</b><small>Business details and identity</small></a>
+  <a class="tile" href="./workspace.html#projects"><b>Projects</b><small>Track business work</small></a>
+  <a class="tile" href="./workspace.html#services"><b>Services &amp; Pricing</b><small>Manage offerings and prices</small></a>
+ </nav></section>
+</main>
+<script>
+const splash=document.getElementById('splash'),workspace=document.getElementById('workspace');
+document.getElementById('launch').addEventListener('click',()=>{splash.hidden=true;workspace.classList.add('open');window.scrollTo(0,0)});
+document.getElementById('back').addEventListener('click',()=>{workspace.classList.remove('open');splash.hidden=false;window.scrollTo(0,0)});
+</script>
+</body>
+</html>
