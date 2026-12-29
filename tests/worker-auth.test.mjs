@@ -1497,13 +1497,17 @@ test("admin business creation cancels oversized streamed bodies before database 
 });
 
 
-test("global assistant language settings expose English and Roman Urdu only", () => {
-  assert.match(source, /<option value="en">English<\/option>/);
+test("global assistant language settings expose Urdu script, Roman Urdu and English separately", () => {
+  assert.match(source, /<option value="auto">Automatic<\/option>/);
+  assert.match(source, /<option value="ur">Urdu \(اردو\)<\/option>/);
   assert.match(source, /<option value="roman-ur">Roman Urdu<\/option>/);
+  assert.match(source, /<option value="en">English<\/option>/);
+  assert.match(source, /<option value="en-ur">English \+ Urdu<\/option>/);
   assert.match(source, /<option value="en-roman-ur">English \+ Roman Urdu<\/option>/);
-  assert.doesNotMatch(source, /<option value="ur">Urdu<\/option>/);
   assert.doesNotMatch(source, /<option value="ur-en">Urdu \+ English<\/option>/);
-  assert.match(source, /const languageAliases = \{ ur: "roman-ur", "ur-en": "en-roman-ur" \}/);
+  assert.match(source, /const languageAliases = \{ "ur-en": "en-roman-ur" \}/);
+  assert.match(source, /globalSettings\.aiLanguage === "ur"[\s\S]*?Pakistani Urdu using Urdu script/);
+  assert.match(source, /Detect the customer's language[\s\S]*?use Urdu script by default/);
 });
 
 
