@@ -455,3 +455,52 @@ test("account logout does not clear the session cookie when D1 revocation fails"
     error: "Account service is temporarily unavailable."
   });
 });
+
+test("account login uses a generic authentication error for unknown accounts", async () => {
+  const db = {
+    prepare(query) {
+      const statement = {
+        query,
+        args: [],
+        bind(...args) { this.args = args; return this; },
+        async all() {
+          assert.match(query, /INSERT INTO account_rate_limits/);
+          return { results: [0, 1].map(index => ({
+            scope: this.args[index * 5],
+            subject_hash: this.args[index * 5 + 1],
+            attempt_count: 1,
+            window_end: this.args[index * 5 + 3]
+          })) };
+        },
+        async first() {
+          assert.match(query, /FROM users/);
+          return null;
+        }
+      };
+      return statement;
+    }
+  };
+  const response = await worker.fetch(new Request(base + "/account/login", {
+    method: "POST",
+    headers: {
+      Origin: base,
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": "203.0.113.21"
+    },
+    body: JSON.stringify({
+      email: "unknown@example.com",
+      password: "A-long-valid-password-2026!"
+    })
+  }), {
+    ACCOUNT_AUTH_ENABLED: "true",
+    BOTNEXA_DB: db,
+    ACCOUNT_RATE_LIMIT_SECRET: "r".repeat(32)
+  });
+
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), {
+    error: "Email or password is incorrect."
+  });
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal(response.headers.get("Set-Cookie"), null);
+});
