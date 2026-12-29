@@ -32,6 +32,8 @@
 - Keep `progress.html` synchronized with the same conservative Roman Urdu report shown in chat; the current report estimates 20% overall completion.
 - Website scan imports remain draft-only and are not connected to live chat retrieval.
 - AI Studio workspace data remains browser-local; authenticated cloud account/session integration and a deliberate migration flow are not complete.
-- The isolated preview deployment workflow is now manually gated on the active `remsy-website-scan-handler-tests` branch and still requires `confirm_preview_deploy=true`; no deployment was triggered. Cloudflare deployed-preview runtime validation, DNS/private-address behavior proof, and Android Chrome validation remain outstanding.
-- No production deployment, production D1 migration, secret change, customer-data mutation, or PR merge has been performed.
-- Preview workflow branch-guard alignment was committed after the previous checkpoint; CI validation is pending for the new commits. Recheck the latest branch/PR head and CI before relying on this checkpoint; update this section as the project advances.
+- The isolated preview deployment workflow is manually gated on the active `remsy-website-scan-handler-tests` branch and still requires `confirm_preview_deploy=true`; no deployment was triggered. Latest CI run #52578747534 passed all 19 workflow steps, including the two new website scan oversized-response body cancellation regression tests.
+- The oversized-response implementation cancels the response body when Content-Length exceeds 1 MB or streamed bytes exceed the 1 MB cap. Both regression tests are now CI-verified.
+- Cloudflare deployed-preview runtime validation, DNS/private-address behavior proof, and Android Chrome validation remain outstanding.
+- No preview or production deployment, production D1 migration, secret change, customer-data mutation, or PR merge has been performed.
+- Latest CI-verified commit at this checkpoint: `bf4c64f43e41ca92197cea5bb472df5c471f6583`; report-only documentation updates may follow and require a fresh CI check.
