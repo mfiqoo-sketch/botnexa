@@ -28,7 +28,7 @@
 - Active repository: `mfiqoo-sketch/botnexa`.
 - Active draft PR: #262, branch `remsy-website-scan-handler-tests`.
 - Latest verified engineering baseline: `696fcbe91f0ea7b242ae60b6438312e53b705439`; 440 tests passed, 0 failed; Workers AI provider tests: 17 passed, 0 failed (run #52574793296).
-- Reporting instructions and the mobile `progress.html` dashboard were added on this branch. CI run #52576558067 passed all 19 workflow steps, including the dashboard checks.
+- Reporting instructions and the mobile `progress.html` dashboard were added on this branch. CI run #52576956095 passed all 19 workflow steps, including the dashboard checks.
 - Keep `progress.html` synchronized with the same conservative Roman Urdu report shown in chat; the current report estimates 20% overall completion.
 - Website scan imports remain draft-only and are not connected to live chat retrieval.
 - AI Studio workspace data remains browser-local; authenticated cloud account/session integration and a deliberate migration flow are not complete.
