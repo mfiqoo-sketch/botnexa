@@ -852,12 +852,46 @@ html body .remsy-chart-empty{background:#12161b!important;border-color:#ffffff20
 html body .bnx-dashboard-heading h1,html body .section-title,html body .remsy-card-heading h2{color:#f5f7fa!important}
 @media(max-width:800px){html body .side{background:#11151a!important;border-bottom-color:#ffffff17!important}html body .nav-wrap{background:#11151a!important;border-color:#ffffff17!important}html body .main{padding-bottom:90px!important}}
 </style>
+
+<style id="remsy-reference-navigation">
+.remsy-primary-navigation{display:grid;gap:8px;margin:20px 0 22px}
+.remsy-primary-link{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:#c3ccd6;text-align:left;font:600 12px/1.2 inherit;cursor:pointer}
+.remsy-primary-link>span{display:grid;place-items:center;width:25px;height:25px;border-radius:7px;background:#20262e;color:#cbd2dc;font-size:15px}
+.remsy-primary-link.active{background:#251a20;border-color:#5b2936;color:#fff;box-shadow:inset 3px 0 #d91e46}
+.remsy-primary-link.active>span{background:#48202c;color:#ff8ba3}
+.remsy-primary-link:disabled{opacity:.52;cursor:not-allowed}
+.remsy-primary-link small{margin-left:auto;color:#d48b9b;font-size:9px}
+.workspace-tools-menu{margin-top:12px;border-top:1px solid #ffffff17;padding-top:12px}
+.workspace-tools-menu>summary{display:flex;justify-content:space-between;align-items:center;padding:10px 11px;border:1px solid #ffffff18;border-radius:9px;color:#9aa5b4;font-size:11px;cursor:pointer;list-style:none}
+.workspace-tools-menu>summary::-webkit-details-marker{display:none}
+.workspace-tools-menu[open]>summary{color:#f5f7fa;border-color:#d91e4655}
+.workspace-tools-menu .nav-wrap{margin-top:8px}
+.remsy-mobile-navigation button:disabled{opacity:.42;cursor:not-allowed}
+@media(max-width:800px){
+ .remsy-primary-navigation{display:none}
+ .workspace-tools-menu{margin:7px 0 0;padding:7px 0 0}
+ .workspace-tools-menu>summary{padding:7px 9px;font-size:10px}
+ .workspace-tools-menu .nav-wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ .workspace-tools-menu .nav-wrap>.nav{flex-direction:row;justify-content:flex-start;padding:7px;font-size:10px}
+ .workspace-tools-menu .accounting-folder{display:none}
+ .bnx-mobile-bottom-nav.remsy-mobile-navigation{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+ .bnx-mobile-bottom-nav.remsy-mobile-navigation button{min-width:0;padding:7px 1px;font-size:9px}
+ .bnx-mobile-bottom-nav.remsy-mobile-navigation button span{font-size:15px}
+}
+</style>
 </head>
 <body>
 <div class="app">
 <aside class="side">
  <div class="brand"><div class="mark"><img src="./icon.svg?v=4" alt="Remsy"></div><div><strong>Remsy</strong><small>AI workspace</small></div></div>
- <nav class="nav-wrap primary-nav" aria-label="Main workspace modules">
+ <nav class="remsy-primary-navigation" aria-label="Main workspace navigation">
+  <button class="remsy-primary-link active" data-page="overview" type="button"><span>⌂</span>Overview</button>
+  <button class="remsy-primary-link" type="button" disabled aria-disabled="true" title="Conversations is not enabled yet"><span>▤</span>Conversations <small>Not enabled</small></button>
+  <button class="remsy-primary-link" type="button" disabled aria-disabled="true" title="Analytics is not enabled yet"><span>▥</span>Analytics <small>Not enabled</small></button>
+  <button class="remsy-primary-link" type="button" disabled aria-disabled="true" title="Automation is not enabled yet"><span>✧</span>Automation <small>Not enabled</small></button>
+  <button class="remsy-primary-link" data-page="settings" type="button"><span>⚙</span>Settings</button>
+ </nav>
+ <details class="workspace-tools-menu"><summary>Business tools <span>⌄</span></summary><nav class="nav-wrap primary-nav" aria-label="Business tools">
   <button class="nav" data-page="ai-studio"><b><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></b><span>AI Studio</span></button>
   <button class="nav" data-page="finance"><b><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5m0 14h17M8 15v-4m5 4V7m5 8V9"/></svg></b><span>Finance</span></button>
   <button class="nav" data-page="orders"><b><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7zM15 3v5h4M10 12h6m-6 4h6"/></svg></b><span>Orders</span></button>
@@ -879,6 +913,7 @@ html body .bnx-dashboard-heading h1,html body .section-title,html body .remsy-ca
    <button class="nav" data-page="finance"><b>↗</b><span>Income &amp; expenses</span></button>
    <button class="nav" data-page="finance"><b>▥</b><span>Financial summary</span></button>
   </div>
+ </details>
  </details>
  <div class="side-bottom privacy-link"><a href="./privacy.html"><b>◇</b><span>Privacy &amp; security</span><i>↗</i></a></div>
 </aside>
@@ -939,11 +974,11 @@ html body .bnx-dashboard-heading h1,html body .section-title,html body .remsy-ca
    </div>
   </section>
  </section>
- <nav class="bnx-mobile-bottom-nav" aria-label="Mobile quick navigation">
-  <button class="active" data-page="overview"><span>⌂</span>Home</button>
-  <button data-page="customers"><span>♙</span>Customers</button>
-  <button data-page="orders"><span>▤</span>Orders</button>
-  <button data-page="ai-studio"><span>✧</span>Remsy</button>
+ <nav class="bnx-mobile-bottom-nav remsy-mobile-navigation" aria-label="Main workspace navigation">
+  <button class="active" data-page="overview"><span>⌂</span>Overview</button>
+  <button type="button" disabled aria-disabled="true" title="Conversations is not enabled yet"><span>▤</span>Conversations</button>
+  <button type="button" disabled aria-disabled="true" title="Analytics is not enabled yet"><span>▥</span>Analytics</button>
+  <button type="button" disabled aria-disabled="true" title="Automation is not enabled yet"><span>✧</span>Automation</button>
   <button data-page="settings"><span>⚙</span>Settings</button>
  </nav>
  
