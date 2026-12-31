@@ -146,7 +146,7 @@ jobs:
             return {
               title: document.title,
               overviewActive: document.querySelector("#page-overview")?.classList.contains("active") || false,
-              primaryNavigation: primary.map(el => el.textContent.replace(/\\s+/g, " ").trim()),
+              primaryNavigation: primary.map(el => { const label = el.cloneNode(true); label.querySelectorAll("span,small").forEach(node => node.remove()); return label.textContent.replace(/\\s+/g, " ").trim() + (el.querySelector("small") ? " Not enabled" : ""); }),
               disabledPrimaryNavigation: primary.filter(el => el.disabled && el.getAttribute("aria-disabled") === "true").length,
               businessToolsCollapsedByDefault: !!tools && !tools.open,
               kpiCards: document.querySelectorAll(".bnx-kpi-grid .bnx-kpi").length,
@@ -171,7 +171,7 @@ jobs:
             const primary = [...document.querySelectorAll(".bnx-mobile-bottom-nav [data-page]")];
             return {
               overviewActive: document.querySelector("#page-overview")?.classList.contains("active") || false,
-              primaryNavigation: primary.map(el => el.textContent.replace(/\\s+/g, " ").trim()),
+              primaryNavigation: primary.map(el => { const label = el.cloneNode(true); label.querySelector("span")?.remove(); return label.textContent.replace(/\\s+/g, " ").trim(); }),
               disabledPrimaryNavigation: primary.filter(el => el.disabled && el.getAttribute("aria-disabled") === "true").length,
               kpiCards: document.querySelectorAll(".bnx-kpi-grid .bnx-kpi").length,
               moduleCards: document.querySelectorAll(".bnx-module-grid .bnx-module-card").length,
