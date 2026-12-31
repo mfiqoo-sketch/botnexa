@@ -301,7 +301,7 @@ jobs:
           if (duplicateState !== 1) throw new Error("Workspace backup import did not ignore duplicate record IDs.");
 
           const mobileNavigationChecks = [];
-          for (const page of ["overview", "settings"]) {
+          for (const page of ["settings", "overview"]) {
             await dashboardMobile.locator('.bnx-mobile-bottom-nav [data-page="' + page + '"]').click();
             const state = await dashboardMobile.evaluate(name => ({
               active: document.querySelector("#page-" + name)?.classList.contains("active") || false,
