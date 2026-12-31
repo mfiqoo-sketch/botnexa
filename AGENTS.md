@@ -43,3 +43,8 @@
 - Regression test covers both POST create and PUT update paths and asserts HTTP 413, stream cancellation, and no D1 batch writes.
 - CI run #52582022290 passed all 19 substantive validation steps on code commit `29d5a1d07c5547f3f156485b2fd697a904b17ac4`.
 - The documentation checkpoint commit `403c24c6cb43ae9a92ad666df79bb3e92ec8995e` passed CI run #52582162506.
+## Verified repository recheck (2026-12-31)
+- Rechecked the connected GitHub repository and open pull requests on 2026-12-31; PR #266 remains the newest active draft feature PR for the website-scan/AI Studio hardening work.
+- PR #266 head is `4aec8a947d6994c1a502b7aaea5e4bc210a635ce`; base is `02947c136d47e97d020d5c96cfdd7199c18ceea4`; GitHub reports it mergeable and clean, with no merge or deployment performed.
+- GitHub Actions workflow run #52582333969 (`Validate BotNexa`) completed successfully for the current PR head. This confirms the configured validation workflow only; it does not prove deployed Worker/D1 runtime behavior, Android device QA, or production readiness.
+- No new repository commit was observed during this recheck before this documentation checkpoint. Website imports remain draft-only and not connected to live chat retrieval; Preview Worker/D1 and DNS/private-address runtime proof, account/cloud persistence completion, Android Chrome QA, and final security review remain release gates.
