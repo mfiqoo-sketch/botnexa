@@ -301,7 +301,7 @@ jobs:
           if (duplicateState !== 1) throw new Error("Workspace backup import did not ignore duplicate record IDs.");
 
           const mobileNavigationChecks = [];
-          for (const page of ["customers", "orders", "ai-studio", "settings", "overview"]) {
+          for (const page of ["overview", "settings"]) {
             await dashboardMobile.locator('.bnx-mobile-bottom-nav [data-page="' + page + '"]').click();
             const state = await dashboardMobile.evaluate(name => ({
               active: document.querySelector("#page-" + name)?.classList.contains("active") || false,
@@ -310,10 +310,12 @@ jobs:
             }), page);
             mobileNavigationChecks.push({ page, ...state });
             if (!state.active || state.hash !== "#" + page || state.activeButton !== page) {
-              throw new Error("Mobile bottom navigation failed for " + page + ".");
+              throw new Error("Mobile primary navigation failed for " + page + ".");
             }
           }
-          const navigationPassed = desktopNavigationChecks.length === 8 && mobileNavigationChecks.length === 5;
+          const disabledMobileItems = await dashboardMobile.locator(".bnx-mobile-bottom-nav button:disabled").count();
+          if (disabledMobileItems !== 3) throw new Error("Mobile navigation must show three clearly disabled future sections.");
+          const navigationPassed = desktopNavigationChecks.length === 8 && mobileNavigationChecks.length === 2;
 
           // Preview account entry screens and the workspace cloud-sync UI with a
           // controlled fake session/API. The Worker API itself is covered by route tests.
