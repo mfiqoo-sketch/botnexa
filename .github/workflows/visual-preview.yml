@@ -181,7 +181,8 @@ jobs:
               horizontalOverflow: document.documentElement.scrollWidth > innerWidth
             };
           });
-          if (JSON.stringify(dashboardMobileInfo.primaryNavigation) !== JSON.stringify(expectedPrimaryNavigation)
+          const expectedMobilePrimaryNavigation = ["Overview", "Conversations", "Analytics", "Automation", "Settings"];
+          if (JSON.stringify(dashboardMobileInfo.primaryNavigation) !== JSON.stringify(expectedMobilePrimaryNavigation)
             || dashboardMobileInfo.disabledPrimaryNavigation !== 3) {
             throw new Error("Mobile primary navigation must show the same five approved items with three disabled future sections.");
           }
