@@ -168,7 +168,7 @@ jobs:
           await dashboardMobile.waitForTimeout(500);
           await dashboardMobile.screenshot({ path: "visual-preview/dashboard-mobile.png", fullPage: true });
           const dashboardMobileInfo = await dashboardMobile.evaluate(() => {
-            const primary = [...document.querySelectorAll(".bnx-mobile-bottom-nav [data-page]")];
+            const primary = [...document.querySelectorAll(".bnx-mobile-bottom-nav button")];
             return {
               overviewActive: document.querySelector("#page-overview")?.classList.contains("active") || false,
               primaryNavigation: primary.map(el => { const label = el.cloneNode(true); label.querySelector("span")?.remove(); return label.textContent.replace(/\\s+/g, " ").trim(); }),
