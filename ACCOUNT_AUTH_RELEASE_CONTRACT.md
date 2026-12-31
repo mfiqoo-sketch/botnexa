@@ -2,9 +2,9 @@
 
 ## Status
 
-Release contract and implementation status. The current global `/admin` login remains the only production dashboard sign-in. The account foundation schema is still a draft and has not been applied to production D1. Account and tenant-cloud routes exist in Worker source, but are now protected by the `ACCOUNT_AUTH_ENABLED === "true"` release flag; when the flag is absent (the default production state), every `/account/*` route returns 503 before touching D1.
+Release contract and implementation status. The current global `/admin` login remains the only production dashboard sign-in. The account foundation schema is still a draft and has not been applied to production D1. Account and tenant-cloud routes exist in Worker source, but are protected by the `ACCOUNT_AUTH_ENABLED === "true"` release flag; when the flag is absent (the default configuration), every `/account/*` route returns 503 before touching D1. No deployment or production D1 migration is verified by this source review.
 
-Implemented in source and covered by automated tests: password hashing, session creation/authentication/revocation, one-time token generation/hash/consumption/issuance, email verification, password reset with session revocation, and membership authorization. Worker routes include `GET /account/me`, `POST /account/logout`, `GET /account/businesses`, `GET/PUT /account/businesses/:businessId/profile`, tenant-scoped Services APIs, and tenant-scoped AI Studio APIs. All `/account/*` routes are deployed behind the default-off `ACCOUNT_AUTH_ENABLED === "true"` release gate and return 503 before D1 access unless explicitly enabled.
+Implemented in source and covered by automated tests: password hashing, session creation/authentication/revocation, one-time token generation/hash/consumption/issuance, email verification, password reset with session revocation, and membership authorization. Worker routes include `POST /account/login`, `GET /account/me`, `POST /account/logout`, `GET /account/businesses`, `GET/PUT /account/businesses/:businessId/profile`, tenant-scoped Services APIs, and tenant-scoped AI Studio APIs. The login route validates same-origin JSON requests, bounds request size, applies the dual-subject login rate limit, returns generic credential failures, and issues the secure account session cookie only after successful authentication. It remains behind the default-off account release gate. All `/account/*` routes are guarded in source by the default-off `ACCOUNT_AUTH_ENABLED === "true"` release gate and return 503 before D1 access unless explicitly enabled. This does not establish that the current source revision is deployed.
 
 ## Decisions already encoded in reviewed helpers
 
@@ -45,18 +45,18 @@ All write endpoints must require JSON content type, strict request-size limits, 
 
 | Source route | Current implementation | Production status |
 |---|---|---|
-| `GET /account/me` | Returns only authenticated user ID after session validation. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
-| `POST /account/logout` | Revokes current D1 session and clears hardened cookie. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
-| `GET /account/businesses` | Lists only active businesses linked to the authenticated user. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
-| `GET /account/businesses/:businessId/profile` | Reads a profile only after exact membership authorization. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
-| `PUT /account/businesses/:businessId/profile` | Owner/admin only; same-origin, bounded JSON; updates only the authorized active business. | Deployed behind default-off release gate; requires reviewed production schema and explicit enablement. |
+| `GET /account/me` | Returns only authenticated user ID after session validation. | Source implemented and tested behind default-off gate; deployment and production schema are unverified. |
+| `POST /account/logout` | Revokes current D1 session and clears hardened cookie. | Source implemented and tested behind default-off gate; deployment and production schema are unverified. |
+| `GET /account/businesses` | Lists only active businesses linked to the authenticated user. | Source implemented and tested behind default-off gate; deployment and production schema are unverified. |
+| `GET /account/businesses/:businessId/profile` | Reads a profile only after exact membership authorization. | Source implemented and tested behind default-off gate; deployment and production schema are unverified. |
+| `PUT /account/businesses/:businessId/profile` | Owner/admin only; same-origin, bounded JSON; updates only the authorized active business. | Source implemented and tested behind default-off gate; deployment and production schema are unverified. |
 
-The following self-service flows are not yet exposed as Worker routes:
+The following self-service flows are not yet exposed as Worker routes, except login which is already present in source:
 
 | Endpoint | Intended behavior | Release condition |
 |---|---|---|
 | `POST /account/register` | Validate and normalize email; hash password; create pending user, initial business, owner membership, and verification-token hash atomically; send verification email. | Email provider, rate limits, schema migration, abuse controls, and tenant tests ready. |
-| `POST /account/login` | Verify password; refuse pending/disabled/unverified users; create hashed server-side session and set hardened cookie. | Account schema deployed and login throttling active. |
+| `POST /account/login` | Verify password; refuse pending/disabled/unverified users; create hashed server-side session and set hardened cookie. | Source implemented and regression-tested behind default-off gate; production schema deployment, rate-limit secret configuration, and deployed end-to-end validation remain outstanding. |
 | `POST /account/verify-email` | Validate purpose, expiry and unused token; activate the account and consume the token transactionally. | Email delivery and production schema ready. |
 | `POST /account/request-password-reset` | Return the same public response whether or not the email exists; send a time-limited reset link only for eligible accounts. | Email delivery, abuse throttling and enumeration-safe tests ready. |
 | `POST /account/reset-password` | Validate and consume reset token; replace password hash and revoke all existing sessions. | Recovery flow and production schema ready. |
@@ -66,7 +66,7 @@ The following self-service flows are not yet exposed as Worker routes:
 - Use D1 batch/transaction semantics for related account creation and token/session changes. A partially created user/business/membership must not be left behind.
 - Consume one-time tokens with conditional database updates that check token hash, purpose, expiry, and unused state. Email verification and password reset helpers use D1 batches; reset also revokes all sessions for that account.
 - For per-IP application limits, read only Cloudflare's `CF-Connecting-IP` header; never trust a client-supplied `X-Forwarded-For` fallback. If the trusted header is unavailable, fail closed for that IP limit.
-- Login, registration, verification resend, and password-reset requests need edge rate limiting before public exposure. The source includes an atomic fixed-window D1 limiter for email/IP subjects and a `checkAccountRateLimit` wrapper that denies on invalid input or D1/crypto errors; neither is wired into routes. Configure a dedicated `ACCOUNT_RATE_LIMIT_SECRET` in Cloudflare and test per-email and per-IP limits before release. A bounded expired-bucket cleanup helper is prepared for a future scheduled task; it is not scheduled or invoked automatically. The prepared Cloudflare guide is not active and may require a custom Worker hostname and an eligible plan.
+- Login, registration, verification resend, and password-reset requests need edge rate limiting before public exposure. The source includes an atomic fixed-window D1 limiter for email/IP subjects and a `checkAccountRateLimit` wrapper that denies on invalid input or D1/crypto errors. `POST /account/login` currently uses the dual-subject `checkAccountRequestRateLimit` guard for normalized email and Cloudflare's trusted client IP. Registration, email verification, verification resend, and password-reset routes are not yet exposed and must each receive appropriate rate-limit coverage before release. Configure a dedicated `ACCOUNT_RATE_LIMIT_SECRET` in Cloudflare and verify the limits against the reviewed account schema before enabling account services. A bounded expired-bucket cleanup helper is prepared for a future scheduled task; it is not scheduled or invoked automatically. The prepared Cloudflare guide is not active and may require a custom Worker hostname and an eligible plan.
 - Use generic login/recovery errors; never reveal whether an email is registered.
 - On password reset, revoke every existing session for that user. On logout, revoke the current session server-side before clearing its cookie.
 - Authenticate every private request and resolve business access through `business_memberships`. Scope every query by the authorized business ID.
@@ -88,4 +88,54 @@ The following self-service flows are not yet exposed as Worker routes:
 
 ## Current boundary
 
-This file records source-level account helper/route implementation and the remaining release gates. It does not send email, create users, apply production D1 migrations, activate rate limiting, or deploy Cloudflare Worker code.
+This file records source-level account helper/route implementation and the remaining release gates. It does not send email, create users through a public registration route, apply production D1 migrations, activate rate limiting, or deploy Cloudflare Worker code. A passing local/CI test is not evidence of a live deployment.
+
+
+## Route audit addendum — 2026-12-29
+
+- Re-reviewed the Worker login route and account-security helpers. The only public self-service account route currently exposed in source is `POST /account/login`; it remains protected by the default-off `ACCOUNT_AUTH_ENABLED` gate.
+- Login requires an exact same-origin Origin header, JSON content type, an 8 KiB bounded body, normalized conventional email, and a 12–256 character password. It requires the dedicated rate-limit secret and D1 binding, then applies independent normalized-email and trusted `CF-Connecting-IP` buckets before credential verification. Missing trusted IP or limiter configuration fails closed.
+- Credential failures return the same generic 401 message for unknown, pending, disabled, unverified, or incorrect-password accounts. A hardened session cookie is issued only after active verified credentials and session creation succeed.
+- Registration, verification, resend, and password-reset helpers are present and tested, but their HTTP routes remain intentionally unexposed. Email delivery remains unconfigured. Do not expose these routes until provider/domain approval, migration and rollback review, rate-limit configuration, abuse controls, and explicit release authorization are complete.
+- Exact audited code head: `321541fb9416ddda1f9f4efc4f8c72c0fe9992a1`; validation #1633 and visual preview #317 both succeeded for that exact head. These are CI and static-preview results, not a deployed Worker/API test.
+- No D1 migration, secret change, account gate enablement, email send, Preview deployment, production deployment, merge, or public URL switch occurred.
+
+
+## Existing-business ownership migration preflight — mandatory
+
+The current production model creates businesses through the global Admin path and does not establish an authenticated user owner for every existing business. The account foundation migration adds membership tables but intentionally does not infer or assign ownership.
+
+Before any account migration is proposed for a live database:
+
+1. Read-only inventory the actual D1 schema, migration history, business rows, admin/operator access model, and all business-scoped tables. Record the database identity and environment; never infer production state from repository SQL alone.
+2. Produce an explicit owner-mapping manifest for every existing business. Each mapping must be confirmed by the authorized business owner through a separately approved process; do not map all existing businesses to the first account, repository owner, or a guessed email.
+3. Detect and resolve orphaned businesses, duplicate owner claims, inactive businesses, deleted records, and any existing business ID referenced by conversations, messages, orders, customers, invoices, payments, or other tenant-scoped records.
+4. Run a dry-run against a sanitized copy or isolated Preview D1 database. Verify exact membership cardinality, foreign keys, row counts, and that a user cannot access another business by changing any route or object identifier.
+5. Prepare a timestamped backup/export and tested rollback procedure. Define the cutover and compatibility plan so the current global Admin login and existing customer chat links continue to work.
+6. Only after the manifest, dry-run evidence, backup/rollback, owner acceptance and explicit release approval may a separately reviewed migration be applied. Keep `ACCOUNT_AUTH_ENABLED` off until post-migration verification passes.
+
+No live ownership mapping or production database inspection has been performed as part of this source-only review. Existing businesses must remain under the current Admin access model until this process is completed.
+
+
+## Legacy Admin route guard regression — 2026-12-29
+
+The existing global Admin API remains the compatibility path for current businesses until verified ownership migration is complete. The Worker must authenticate the existing Admin session before dispatching any legacy business/profile/conversation handler. Regression coverage now iterates unauthenticated GET, POST, PUT and DELETE requests across profile, business-management and conversation endpoints, asserting HTTP 401 and zero D1 prepare/batch calls. Conversation and message reads/deletes must continue to scope by both business ID and conversation ID.
+
+Test commit: `65c55ad8ee198227932af11e12b6a32e461f1885`. Validation #1638 succeeded for that test commit; its visual preview #322 was cancelled when a newer branch head superseded it. The latest documentation head `8d56b5514050b6d82fffe3b4423ab94077526daf` then passed validation #1640 and visual preview #324. These are source/PR checks only, not deployed verification.
+
+
+## Latest account business-list regression (2026-12-29)
+
+- Added a successful-session regression asserting that `GET /account/businesses` returns only active businesses joined through the authenticated user's membership, and binds the list query to that exact user ID.
+- Test commit: `e4fc71ec9c422629614cdc38161a6952232848ac`.
+- Validation #1643 succeeded. Visual preview #327 succeeded, including desktop and mobile capture and artifact upload.
+- This is CI/preview evidence only. Account routes remain default-off unless separately configured; no production D1 migration, gate enablement, merge or deployment occurred.
+
+
+## Source audit clarification — 2026-12-29
+
+A fresh review of the current PR head confirms that the Worker source contains handlers for registration, email verification, verification resend, password-reset request, and password reset, in addition to login. These handlers are all behind the same default-off `ACCOUNT_AUTH_ENABLED` guard; when the flag is absent or not exactly `true`, requests return 503 before database access. Therefore the earlier sentence in the route-audit addendum saying that only login is exposed in source is inaccurate: login is the only route with a complete source-level login flow described in that earlier paragraph, but the email/recovery handlers are also present in source. None is live while the release gate is off.
+
+The email handlers currently expect a Resend-compatible API endpoint and the `RESEND_API_KEY`, `ACCOUNT_EMAIL_FROM`, and HTTPS `PUBLIC_APP_URL` settings. This is an implementation choice in source, not proof of an activated provider account, verified sender/domain, configured Worker secrets, or successful delivery. The earlier Brevo paragraph remains a historical candidate note and should not be read as an active integration. Do not enable the account flag until provider selection, sender/domain verification, rate-limit secret, preview schema, end-to-end delivery, and the other release gates are verified.
+
+This audit was source-only. No email was sent, no secret was read or changed, no D1 migration or data mutation was performed, and no deployment or merge occurred.

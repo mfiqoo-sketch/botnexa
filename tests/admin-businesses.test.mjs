@@ -7,12 +7,16 @@ globalThis.crypto ??= webcrypto;
 const workerPath = new URL("../worker.js", import.meta.url);
 const accountSecurityUrl = new URL("../account-security.js", import.meta.url).href;
 const aiStudioApiUrl = new URL("../ai-studio-api.js", import.meta.url).href;
+const workersAiProviderUrl = new URL("../workers-ai-provider.js", import.meta.url).href;
 const source = (await (await import("node:fs/promises")).readFile(workerPath, "utf8")).replace(
   'from "./account-security.js"',
   `from "${accountSecurityUrl}"`
 ).replace(
   `from "./ai-studio-api.js"`,
   `from "${aiStudioApiUrl}"`
+).replace(
+  `from "./workers-ai-provider.js"`,
+  `from "${workersAiProviderUrl}"`
 );
 const workerModule = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 const worker = workerModule.default;
@@ -360,6 +364,52 @@ test("admin profile update rejects missing and foreign Origin before any D1 acce
   assert.equal(databaseCalls, 0);
 });
 
+test("admin profile writes require an exact JSON content type before database access", async () => {
+  const cookie = await loginCookie();
+
+  for (const contentType of ["text/plain", "application/jsonp"]) {
+    let databaseCalls = 0;
+    const guardedDb = {
+      prepare() {
+        databaseCalls++;
+        throw new Error("Invalid content types must be rejected before D1 access.");
+      }
+    };
+    const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        Origin: "https://botnexa.test",
+        "Content-Type": contentType
+      },
+      body: JSON.stringify({ businessId: "business-2", name: "Blocked" })
+    }), { ...admin, BOTNEXA_DB: guardedDb });
+
+    assert.equal(response.status, 415);
+    assert.deepEqual(await response.json(), { error: "Content-Type must be application/json." });
+    assert.equal(databaseCalls, 0);
+  }
+});
+
+test("admin profile writes reject malformed JSON and array payloads", async () => {
+  const cookie = await loginCookie();
+  for (const body of ["{invalid", "[]"]) {
+    const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+      method: "POST",
+      headers: {
+        Cookie: cookie,
+        Origin: "https://botnexa.test",
+        "Content-Type": "application/json; charset=utf-8"
+      },
+      body
+    }), { ...admin, BOTNEXA_DB: database() });
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), {
+      error: body === "[]" ? "Invalid profile format." : "Invalid JSON."
+    });
+  }
+});
+
 test("admin logout rejects missing and foreign Origin without clearing the session cookie", async () => {
   const cookie = await loginCookie();
 
@@ -499,4 +549,286 @@ test("business status updates reject unknown businesses and invalid states", asy
   }), { ...admin, BOTNEXA_DB: database() });
   assert.equal(missing.status, 404);
   assert.deepEqual(await missing.json(), { error: "Business not found." });
+});
+
+
+test("conversation deletion requires an authenticated admin session", async () => {
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/conversations?businessId=business-2&conversationId=conversation-1",
+    { method: "DELETE", headers: {
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    }, body: JSON.stringify({
+      confirm: true, businessId: "business-2", conversationId: "conversation-1"
+    }) }
+  ), { ...admin, BOTNEXA_DB: database() });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "Unauthorized." });
+});
+
+test("conversation deletion rejects missing and foreign Origin before D1 access", async () => {
+  const cookie = await loginCookie();
+  let databaseCalls = 0;
+  const guardedDb = { prepare() {
+    databaseCalls++;
+    throw new Error("Rejected deletion must not access D1.");
+  }};
+  for (const origin of [null, "https://attacker.example"]) {
+    const headers = { Cookie: cookie, "Content-Type": "application/json" };
+    if (origin) headers.Origin = origin;
+    const response = await worker.fetch(new Request(
+      "https://botnexa.test/admin/api/conversations?businessId=business-2&conversationId=conversation-1",
+      { method: "DELETE", headers, body: JSON.stringify({
+        confirm: true, businessId: "business-2", conversationId: "conversation-1"
+      }) }
+    ), { ...admin, BOTNEXA_DB: guardedDb });
+    assert.equal(response.status, 403);
+    assert.deepEqual(await response.json(), { error: "Request origin is not allowed." });
+  }
+  assert.equal(databaseCalls, 0);
+});
+
+test("conversation deletion requires an explicit matching confirmation before D1 access", async () => {
+  const cookie = await loginCookie();
+  let databaseCalls = 0;
+  const guardedDb = { prepare() {
+    databaseCalls++;
+    throw new Error("Unconfirmed deletion must not access D1.");
+  }};
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/conversations?businessId=business-2&conversationId=conversation-1",
+    { method: "DELETE", headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    }, body: JSON.stringify({
+      confirm: false, businessId: "business-2", conversationId: "conversation-1"
+    }) }
+  ), { ...admin, BOTNEXA_DB: guardedDb });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), {
+    error: "Explicit conversation deletion confirmation is required."
+  });
+  assert.equal(databaseCalls, 0);
+});
+
+test("admin deletes only the selected business conversation and its messages in one D1 batch", async () => {
+  const cookie = await loginCookie();
+  const statements = [];
+  const db = {
+    prepare(query) {
+      return {
+        query,
+        args: [],
+        bind(...args) { this.args = args; return this; },
+        async first() {
+          if (query.includes("FROM businesses WHERE id = ?")) {
+            return this.args[0] === "business-2" ? { id: "business-2" } : null;
+          }
+          if (query.includes("FROM conversations WHERE id = ? AND business_id = ?")) {
+            return this.args[0] === "conversation-1" && this.args[1] === "business-2"
+              ? { id: "conversation-1", status: "open", created_at: "2026-12-20 10:00:00" }
+              : null;
+          }
+          return null;
+        }
+      };
+    },
+    async batch(items) {
+      statements.push(...items);
+      return [{ meta: { changes: 2 } }, { meta: { changes: 1 } }];
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/conversations?businessId=business-2&conversationId=conversation-1",
+    { method: "DELETE", headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    }, body: JSON.stringify({
+      confirm: true, businessId: "business-2", conversationId: "conversation-1"
+    }) }
+  ), { ...admin, BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    success: true, deleted: true, conversationId: "conversation-1"
+  });
+  assert.equal(statements.length, 2);
+  assert.match(statements[0].query, /DELETE FROM messages WHERE conversation_id = \? AND business_id = \?/);
+  assert.deepEqual(statements[0].args, ["conversation-1", "business-2"]);
+  assert.match(statements[1].query, /DELETE FROM conversations WHERE id = \? AND business_id = \?/);
+  assert.deepEqual(statements[1].args, ["conversation-1", "business-2"]);
+});
+
+test("admin inbox exposes a disabled-until-selected conversation delete control", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/admin", {
+    headers: { Cookie: await loginCookie() }
+  }), admin);
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /id="deleteConversation"[^>]*disabled/);
+  assert.match(html, /Permanently delete this conversation and all of its messages/);
+});
+
+test("admin inbox deletion UI sends explicit tenant-scoped confirmation to the protected API", async () => {
+  const response = await worker.fetch(new Request("https://botnexa.test/admin", {
+    headers: { Cookie: await loginCookie() }
+  }), admin);
+  const html = await response.text();
+  assert.match(html, /method:"DELETE"/);
+  assert.match(html, /confirm:true,businessId:selectedBusiness,conversationId:id/);
+  assert.match(html, /businessId="\+encodeURIComponent\(selectedBusiness\)/);
+  assert.match(html, /conversationId="\+encodeURIComponent\(id\)/);
+  assert.match(html, /deleteConversationButton\.disabled=false/);
+  assert.match(html, /selectedConversationId="";deleteConversationButton\.disabled=true;conversationMessages\.replaceChildren\(\)/);
+  assert.match(html, /const requestId=\+\+inboxRequest,selectedBusiness=businessId/);
+  assert.match(html, /backToConversations\"\)\.addEventListener\(\"click\",\(\)=>\{\+\+inboxRequest/);
+  assert.match(html, /requestId!==inboxRequest\|\|businessId!==selectedBusiness/);
+  assert.match(html, /\+\+inboxRequest;selectedConversationId="";deleteConversationButton\.disabled=true/);
+  assert.match(html, /if\(selectedConversationId===id\)\{\s*selectedConversationId="";deleteConversationButton\.disabled=true/);
+  assert.match(html, /if\(businessId===selectedBusiness\)\{inboxStatus\.textContent=error\.message\|\|"Could not delete conversation\.";if\(selectedConversationId===id\)deleteConversationButton\.disabled=false;\}/);
+  assert.match(html, /catch\(error\)\{if\(businessId===selectedBusiness\)inboxStatus\.textContent=error\.message\|\|"Could not export conversations\.";\}/);
+  assert.match(html, /let profileRequest=0/);
+  assert.match(html, /const requestId=\+\+profileRequest/);
+  assert.match(html, /requestId!==profileRequest\|\|businessId!==selectedBusiness/);
+  assert.match(html, /if\(requestId===profileRequest&&businessId===selectedBusiness\)\{statusEl\.textContent=e\.message/);
+});
+
+test("conversation deletion rejects unsupported methods", async () => {
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/conversations?businessId=business-2&conversationId=conversation-1",
+    { method: "POST" }
+  ), admin);
+  assert.equal(response.status, 405);
+  assert.deepEqual(await response.json(), { error: "Method not allowed." });
+});
+
+
+test("admin profile reads return a controlled 503 when D1 is unavailable", async () => {
+  const cookie = await loginCookie();
+  const unavailableDb = {
+    prepare() { throw new Error("D1 unavailable"); }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/admin/api/profile?businessId=business-2",
+    { headers: { Cookie: cookie } }
+  ), { ...admin, BOTNEXA_DB: unavailableDb });
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "The profile could not be processed. Please try again."
+  });
+});
+
+test("admin profile writes return a controlled 503 when the business lookup fails", async () => {
+  const cookie = await loginCookie();
+  const unavailableDb = {
+    prepare() { throw new Error("D1 unavailable"); }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/profile", {
+    method: "POST",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "business-2", name: "Second Business" })
+  }), { ...admin, BOTNEXA_DB: unavailableDb });
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business profile could not be saved. Please try again."
+  });
+});
+
+
+test("business status lookup failures return a controlled 503", async () => {
+  const cookie = await loginCookie();
+  const unavailableDb = { prepare() { throw new Error("D1 unavailable"); } };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+    method: "PUT",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "business-2", status: "inactive" })
+  }), { ...admin, BOTNEXA_DB: unavailableDb });
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business status could not be updated. Please try again."
+  });
+});
+
+test("business status write failures return a controlled 503", async () => {
+  const cookie = await loginCookie();
+  const db = {
+    prepare(query) {
+      return {
+        bind() { return this; },
+        async first() { return { id: "business-2" }; },
+        async run() { throw new Error("D1 unavailable"); }
+      };
+    }
+  };
+  const response = await worker.fetch(new Request("https://botnexa.test/admin/api/businesses", {
+    method: "PUT",
+    headers: {
+      Cookie: cookie,
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ businessId: "business-2", status: "inactive" })
+  }), { ...admin, BOTNEXA_DB: db });
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "Business status could not be updated. Please try again."
+  });
+});
+
+
+test("all legacy business-admin read and write routes reject unauthenticated requests before D1 access", async () => {
+  const routes = [
+    ["GET", "/admin/api/profile?businessId=business-2"],
+    ["POST", "/admin/api/profile"],
+    ["GET", "/admin/api/conversations?businessId=business-2"],
+    ["DELETE", "/admin/api/conversations?businessId=business-2&conversationId=conversation-1"],
+    ["POST", "/admin/api/businesses"],
+    ["PUT", "/admin/api/businesses"]
+  ];
+
+  for (const [method, path] of routes) {
+    let databaseCalls = 0;
+    const guardedDb = {
+      prepare() {
+        databaseCalls++;
+        throw new Error("Unauthenticated legacy admin requests must not access D1.");
+      },
+      batch() {
+        databaseCalls++;
+        throw new Error("Unauthenticated legacy admin requests must not access D1.");
+      }
+    };
+    const headers = method === "GET" ? {} : {
+      Origin: "https://botnexa.test",
+      "Content-Type": "application/json"
+    };
+    const response = await worker.fetch(new Request("https://botnexa.test" + path, {
+      method,
+      headers,
+      body: method === "GET" ? undefined : JSON.stringify({
+        businessId: "business-2",
+        conversationId: "conversation-1",
+        confirm: true,
+        name: "Unauthorized change",
+        status: "inactive"
+      })
+    }), { ...admin, BOTNEXA_DB: guardedDb });
+
+    assert.equal(response.status, 401, `${method} ${path} must require an admin session`);
+    assert.deepEqual(await response.json(), { error: "Unauthorized." });
+    assert.equal(databaseCalls, 0, `${method} ${path} must reject before D1 access`);
+  }
 });

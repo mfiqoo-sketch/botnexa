@@ -54,6 +54,42 @@ function changes(result) {
   return result?.meta?.changes ?? result?.changes ?? 0;
 }
 
+async function readBoundedBody(request, maxBytes) {
+  const declaredLength = request.headers.get("Content-Length");
+  if (declaredLength && /^[0-9]+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
+    return { tooLarge: true };
+  }
+  if (!request.body) return { text: "" };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel("Request body exceeds the configured limit.");
+        return { tooLarge: true };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  } catch {
+    return { invalidEncoding: true };
+  }
+}
+
 export async function handleAiStudioRequest(request, db, businessId, cloneId = null) {
   const method = request.method;
   if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
@@ -69,6 +105,12 @@ export async function handleAiStudioRequest(request, db, businessId, cloneId = n
       method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
     );
     if (!membership) return reply({ error: "Business access denied." }, 403);
+
+    // A valid membership does not grant access while its business is inactive.
+    const activeBusiness = await db.prepare(
+      "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+    ).bind(businessId).first();
+    if (!activeBusiness) return reply({ error: "Business not found or inactive." }, 404);
 
     if (method !== "GET") {
       const origin = request.headers.get("Origin");
@@ -93,10 +135,11 @@ export async function handleAiStudioRequest(request, db, businessId, cloneId = n
     }
 
     if (!cloneId && method === "POST") {
-      const raw = await request.text();
-      if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return reply({ error: "AI assistant data is too large." }, 413);
-      let body;
-      try { body = JSON.parse(raw); } catch { return reply({ error: "Invalid JSON." }, 400); }
+      const bounded = await readBoundedBody(request, MAX_BODY_BYTES);
+    if (bounded.tooLarge) return reply({ error: "AI assistant data is too large." }, 413);
+    if (bounded.invalidEncoding) return reply({ error: "Invalid JSON encoding." }, 400);
+    let body;
+    try { body = JSON.parse(bounded.text); } catch { return reply({ error: "Invalid JSON." }, 400); }
       const data = validateClone(body);
       if (!data) return reply({ error: "One or more assistant fields are invalid." }, 400);
       const count = await db.prepare("SELECT COUNT(*) AS total FROM ai_clones WHERE business_id = ?")
@@ -106,16 +149,28 @@ export async function handleAiStudioRequest(request, db, businessId, cloneId = n
       }
       const cloneIdNew = crypto.randomUUID();
       const now = Date.now();
+      // Enforce the per-business limit inside the INSERT itself. The earlier
+      // count is a fast rejection only; concurrent creates must not exceed MAX_CLONES.
       const statements = [db.prepare(
         "INSERT INTO ai_clones (id, business_id, created_by_user_id, name, website_name, website_url, status, created_at, updated_at) " +
-        "VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?)"
-      ).bind(cloneIdNew, businessId, membership.userId, data.name, data.websiteName, data.websiteUrl, now, now)];
+        "SELECT ?, ?, ?, ?, ?, ?, 'draft', ?, ? WHERE EXISTS (" +
+        "SELECT 1 FROM businesses WHERE id = ? AND status = 'active') " +
+        "AND (SELECT COUNT(*) FROM ai_clones WHERE business_id = ?) < ?"
+      ).bind(cloneIdNew, businessId, membership.userId, data.name, data.websiteName, data.websiteUrl, now, now,
+        businessId, businessId, MAX_CLONES)];
       for (const source of data.sources) {
         statements.push(db.prepare(
-          "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-        ).bind(crypto.randomUUID(), businessId, cloneIdNew, source.sourceType, source.title, source.content, now, now));
+          "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content, created_at, updated_at) " +
+          "SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (" +
+          "SELECT 1 FROM ai_clones WHERE id = ? AND business_id = ?)"
+        ).bind(crypto.randomUUID(), businessId, cloneIdNew, source.sourceType, source.title, source.content, now, now,
+          cloneIdNew, businessId));
       }
-      await db.batch(statements);
+      const results = await db.batch(statements);
+      const created = results?.[0]?.meta?.changes ?? results?.[0]?.changes ?? 0;
+      if (created !== 1) {
+        return reply({ error: "The business is unavailable or has reached the 30-assistant limit." }, 409);
+      }
       return reply({ success: true, assistantId: cloneIdNew, status: "draft" }, 201);
     }
 
@@ -142,10 +197,11 @@ export async function handleAiStudioRequest(request, db, businessId, cloneId = n
       return reply({ success: true });
     }
 
-    const raw = await request.text();
-    if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return reply({ error: "AI assistant data is too large." }, 413);
+    const bounded = await readBoundedBody(request, MAX_BODY_BYTES);
+    if (bounded.tooLarge) return reply({ error: "AI assistant data is too large." }, 413);
+    if (bounded.invalidEncoding) return reply({ error: "Invalid JSON encoding." }, 400);
     let body;
-    try { body = JSON.parse(raw); } catch { return reply({ error: "Invalid JSON." }, 400); }
+    try { body = JSON.parse(bounded.text); } catch { return reply({ error: "Invalid JSON." }, 400); }
     const data = validateClone(body);
     if (!data) return reply({ error: "One or more assistant fields are invalid." }, 400);
     const now = Date.now();

@@ -1,9 +1,13 @@
 name: Publish BotNexa website
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      confirm_production_publish:
+        description: "Publish the BotNexa website to the production GitHub Pages site"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,10 +20,12 @@ concurrency:
 
 jobs:
   build:
+    # Publishing is manual-only, explicitly confirmed, and restricted to main.
+    if: github.ref == 'refs/heads/main' && github.event.inputs.confirm_production_publish == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -30,6 +36,7 @@ jobs:
           path: .
 
   deploy:
+    if: github.ref == 'refs/heads/main' && github.event.inputs.confirm_production_publish == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

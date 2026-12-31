@@ -6,6 +6,7 @@ globalThis.crypto ??= webcrypto;
 
 import {
   checkAccountRateLimit,
+  checkAccountRequestRateLimit,
   getTrustedClientIp
 } from "../account-security.js";
 
@@ -117,4 +118,93 @@ test("account rate limit rejects malformed or excessive database counters", asyn
     );
     assert.equal(result.allowed, false);
   }
+});
+
+
+test("route limiter atomically enforces both normalized email and trusted Cloudflare IP", async () => {
+  const now = 1_800_000_000_000;
+  const windowMs = 15 * 60 * 1000;
+  const windowEnd = Math.floor(now / windowMs) * windowMs + windowMs;
+  let sqlSeen = "";
+  let bound = [];
+  const db = {
+    prepare(sql) {
+      sqlSeen = sql;
+      return {
+        bind(...values) {
+          bound = values;
+          return {
+            async all() {
+              return {
+                results: [
+                  { scope: "register", subject_hash: values[1], attempt_count: 1, window_end: windowEnd },
+                  { scope: "register", subject_hash: values[6], attempt_count: 1, window_end: windowEnd }
+                ]
+              };
+            }
+          };
+        }
+      };
+    }
+  };
+
+  const result = await checkAccountRequestRateLimit(
+    request({ "CF-Connecting-IP": "203.0.113.21" }),
+    " Owner@Example.com ",
+    db,
+    "register",
+    "c".repeat(32),
+    now,
+    windowMs,
+    5
+  );
+
+  assert.equal(result.allowed, true);
+  assert.equal(result.remaining, 4);
+  assert.equal(result.resetAt, windowEnd);
+  assert.match(sqlSeen, /WITH incoming/);
+  assert.match(sqlSeen, /RETURNING scope, subject_hash, attempt_count, window_end/);
+  assert.equal(bound.length, 12);
+  assert.equal(bound[0], "register");
+  assert.equal(bound[5], "register");
+  assert.match(bound[1], /^[a-f0-9]{64}$/);
+  assert.match(bound[6], /^[a-f0-9]{64}$/);
+  assert.notEqual(bound[1], bound[6]);
+  assert.equal(bound[10], 5);
+  assert.equal(bound[11], 5);
+});
+
+test("route limiter fails closed without a trusted IP, dedicated secret, or atomic bucket result", async () => {
+  let databaseCalls = 0;
+  const db = {
+    prepare() {
+      databaseCalls += 1;
+      return {
+        bind() {
+          return { async all() { return { results: [] }; } };
+        }
+      };
+    }
+  };
+
+  const missingIp = await checkAccountRequestRateLimit(
+    request({ "X-Forwarded-For": "203.0.113.21" }),
+    "owner@example.com", db, "register", "d".repeat(32)
+  );
+  assert.equal(missingIp.allowed, false);
+  assert.equal(databaseCalls, 0);
+
+  const missingSecret = await checkAccountRequestRateLimit(
+    request({ "CF-Connecting-IP": "203.0.113.21" }),
+    "owner@example.com", db, "register", ""
+  );
+  assert.equal(missingSecret.allowed, false);
+  assert.equal(databaseCalls, 0);
+
+  const incompleteBuckets = await checkAccountRequestRateLimit(
+    request({ "CF-Connecting-IP": "203.0.113.21" }),
+    "owner@example.com", db, "register", "d".repeat(32)
+  );
+  assert.equal(incompleteBuckets.allowed, false);
+  assert.equal(databaseCalls, 1);
 });

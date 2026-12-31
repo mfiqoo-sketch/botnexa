@@ -218,3 +218,95 @@ test("service API remains disabled by default before any database access", async
   assert.deepEqual(await response.json(), { error: "Account services are not enabled." });
   assert.equal(databaseCalls, 0);
 });
+
+test("staff members cannot update an existing service", async () => {
+  const db = makeDatabase({
+    membership: { user_id: "user-alpha", business_id: businessId, role: "staff" }
+  });
+  const { response, db: usedDb } = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/services/" + serviceId,
+    "PUT",
+    { name: "Unauthorized edit", description: "", price: "10" },
+    {},
+    db
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "Business access denied." });
+  assert.equal(usedDb.calls.some(call => call.query.includes("UPDATE business_services")), false);
+});
+
+test("staff members cannot deactivate an existing service", async () => {
+  const db = makeDatabase({
+    membership: { user_id: "user-alpha", business_id: businessId, role: "staff" }
+  });
+  const { response, db: usedDb } = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/services/" + serviceId,
+    "DELETE",
+    {},
+    {},
+    db
+  );
+  assert.equal(response.status, 403);
+  assert.deepEqual(await response.json(), { error: "Business access denied." });
+  assert.equal(usedDb.calls.some(call => call.query.includes("UPDATE business_services SET active = 0")), false);
+});
+
+test("service update and deactivation queries always include both resource and tenant identifiers", async () => {
+  const update = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/services/" + serviceId,
+    "PUT",
+    { name: "Tenant-safe edit", description: "Scoped", price: "15" }
+  );
+  assert.equal(update.response.status, 200);
+  const updateQuery = update.db.calls.find(call => call.query.includes("UPDATE business_services SET name"));
+  assert.match(updateQuery.query, /WHERE id = \? AND business_id = \? AND active = 1/);
+  assert.deepEqual(updateQuery.args.slice(-2), [serviceId, businessId]);
+
+  const deletion = await authenticatedRequest(
+    "/account/businesses/" + businessId + "/services/" + serviceId,
+    "DELETE",
+    {}
+  );
+  assert.equal(deletion.response.status, 200);
+  const deleteQuery = deletion.db.calls.find(call => call.query.includes("UPDATE business_services SET active = 0"));
+  assert.match(deleteQuery.query, /WHERE id = \? AND business_id = \? AND active = 1/);
+  assert.deepEqual(deleteQuery.args.slice(-2), [serviceId, businessId]);
+});
+
+
+test("service create and update stop oversized streamed bodies before database writes", async () => {
+  for (const [method, path] of [
+    ["POST", "/account/businesses/" + businessId + "/services"],
+    ["PUT", "/account/businesses/" + businessId + "/services/" + serviceId]
+  ]) {
+    const db = makeDatabase();
+    let cancelled = false;
+    const body = new ReadableStream({
+      pull(controller) {
+        controller.enqueue(new Uint8Array(12 * 1024));
+        controller.enqueue(new Uint8Array(1));
+      },
+      cancel() { cancelled = true; }
+    });
+    const token = createSessionToken();
+    const request = new Request(origin + path, {
+      method,
+      headers: {
+        Cookie: "bn_account=" + token,
+        Origin: origin,
+        "Content-Type": "application/json"
+      },
+      body,
+      duplex: "half"
+    });
+    const response = await worker.fetch(request, {
+      ACCOUNT_AUTH_ENABLED: "true",
+      BOTNEXA_DB: db,
+      __testTokenHash: await hashSessionToken(token)
+    });
+    assert.equal(response.status, 413, method);
+    assert.deepEqual(await response.json(), { error: "Service data is too large." });
+    assert.equal(cancelled, true, method);
+    assert.equal(db.calls.some(call => call.kind === "run"), false, method);
+  }
+});

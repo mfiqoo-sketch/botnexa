@@ -4,7 +4,11 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/admin*", "/account/*"]
+    "run_worker_first": [
+      "/api/*",
+      "/admin*",
+      "/account/*"
+    ]
   },
   "compatibility_date": "2026-12-20",
   "preview_urls": true,
@@ -23,6 +27,12 @@
     }
   ],
   "previews": {
+    "ai": {
+      "binding": "AI"
+    },
+    "vars": {
+      "AI_PROVIDER": "workers-ai"
+    },
     "d1_databases": [
       {
         "binding": "BOTNEXA_DB",
@@ -66,5 +76,11 @@
         "period": 60
       }
     }
-  ]
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "AI_PROVIDER": "workers-ai"
+  }
 }

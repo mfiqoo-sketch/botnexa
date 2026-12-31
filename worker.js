@@ -1,13 +1,15 @@
-import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness } from "./account-security.js";
+import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness, loginAccount, checkAccountRequestRateLimit, normalizeAccountEmail, isAccountPasswordLengthValid, registerAccount, verifyAccountEmail, issueEmailVerificationToken, issuePasswordResetToken, resetAccountPassword } from "./account-security.js";
 import { handleAiStudioRequest } from "./ai-studio-api.js";
+
+import { runWorkersAi } from "./workers-ai-provider.js";
 
 const MODEL = "openai/gpt-4o-mini";
 const COOKIE = "bn_admin";
 const HOURS = 8;
 
-const SYSTEM = `You are Emmy, the multilingual customer-facing assistant for BotNexa. Your job is to understand the customer's real need and give the most useful accurate next step. Be warm, capable, natural, concise, and professional.
+const SYSTEM = `You are Remsy, the multilingual customer-facing assistant for BotNexa. Your job is to understand the customer's real need and give the most useful accurate next step. Be warm, capable, natural, concise, and professional.
 
-LANGUAGE: Detect the language of the latest user message and reply in that language unless they request another. For Pakistani Urdu, ALWAYS use natural Pakistani Roman Urdu written with English/Latin letters only. Never use Urdu/Arabic script or Hindi/Devanagari. If the customer writes in Roman Urdu, match their style. If they mix English and Roman Urdu, reply naturally in the same mix. For English, use clear everyday English. Preserve technical terms, product names, model numbers, and fault codes exactly.\n\nTRANSLATION: When the user asks to translate, translate the full intended meaning naturally rather than word-for-word. Preserve tone, names, numbers, units, technical terms, and formatting. Use Pakistani Roman Urdu for Urdu translations and clear natural English for English translations. Do not silently summarize, add explanations, or change the meaning. If the source text is ambiguous, retain the ambiguity or ask one brief clarification.
+LANGUAGE: Detect the language of the latest user message and reply in that language unless they request another. For Pakistani Urdu, use natural Pakistani Urdu written in the Urdu script by default; never switch it to Hindi or Devanagari. If the customer writes in Roman Urdu or explicitly asks for Roman Urdu, reply in clear Pakistani Roman Urdu. If they mix English and Urdu, use a natural readable mix and preserve Urdu script for Urdu words. For English, use clear everyday English. Preserve technical terms, product names, model numbers, and fault codes exactly.\n\nTRANSLATION: When the user asks to translate, translate the full intended meaning naturally rather than word-for-word. Preserve tone, names, numbers, units, technical terms, and formatting. Use Pakistani Urdu script for Urdu translations by default; use Roman Urdu only when requested or when the user writes in Roman Urdu. Use clear natural English for English translations. Do not silently summarize, add explanations, or change the meaning. If the source text is ambiguous, retain the ambiguity or ask one brief clarification.
 
 ANSWER QUALITY: Start with the direct answer, not a generic greeting. Understand the complete question and relevant chat history before replying. Give a clear recommendation or next action when justified. Explain unfamiliar terms in simple words. Use short paragraphs; use numbered steps only for tasks with multiple steps. Avoid repeating the question, filler, exaggerated praise, and unnecessary disclaimers. Ask at most one focused follow-up question, and only when an essential detail is missing. Do not ask for information already provided.
 
@@ -28,7 +30,8 @@ BOTNEXA TRANSPARENCY: Clearly distinguish features that are live, local-only, in
 const securityHeaders = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
-  "Referrer-Policy": "no-referrer"
+  "Referrer-Policy": "no-referrer",
+  "Cross-Origin-Resource-Policy": "same-origin"
 };
 
 const corsHeaders = {
@@ -49,6 +52,49 @@ function page(html) {
   return new Response(html, {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...securityHeaders }
   });
+}
+
+async function serveAsset(request, env) {
+  const response = await env.ASSETS.fetch(request);
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(securityHeaders)) headers.set(name, value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
+async function readBoundedRequestBody(request, maxBytes) {
+  const declaredLength = request.headers.get("Content-Length");
+  if (declaredLength && /^[0-9]+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
+    return { tooLarge: true };
+  }
+  if (!request.body) return { text: "" };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let totalBytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel("Request body exceeds the configured limit.");
+        return { tooLarge: true };
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+  } catch {
+    return { invalidEncoding: true };
+  }
 }
 
 function b64(data) {
@@ -121,13 +167,13 @@ function loginPage(error = "") {
   input,button{box-sizing:border-box;width:100%;padding:13px;margin:8px 0;border:0;border-radius:8px}
   button{background:#20c997;font-weight:bold}p{color:#ff8888}
   </style><style>
-  :root{color-scheme:dark;--bnx-bg:#0b0d10;--bnx-panel:#171c22;--bnx-line:#aeb9c526;--bnx-text:#edf1f5;--bnx-muted:#9ba6b2;--bnx-accent:#c4b18b}
-  body{background:radial-gradient(ellipse at 50% -20%,#c4b18b14,transparent 45%),linear-gradient(145deg,#090b0e,#151a20 58%,#0a0c0f);color:var(--bnx-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial}
+  :root{color-scheme:dark;--bnx-bg:#0b0d10;--bnx-panel:#171c22;--bnx-line:#aeb9c526;--bnx-text:#edf1f5;--bnx-muted:#9ba6b2;--bnx-accent:#d91e46}
+  body{background:radial-gradient(ellipse at 50% -20%,#d91e4614,transparent 45%),linear-gradient(145deg,#090b0e,#151a20 58%,#0a0c0f);color:var(--bnx-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial}
   main{border:1px solid var(--bnx-line);border-radius:20px;background:linear-gradient(145deg,#1b2128,#11151a);box-shadow:0 24px 70px #0009,inset 0 1px #ffffff0b}
   h1,h2{color:#f1f3f6;letter-spacing:-.025em}
   label{color:#cbd3dc}
   input,select,textarea{background:#0d1116;border:1px solid #aeb9c533;color:#edf1f5}
-  input:focus,select:focus,textarea:focus{border-color:var(--bnx-accent);box-shadow:0 0 0 3px #c4b18b22}
+  input:focus,select:focus,textarea:focus{border-color:var(--bnx-accent);box-shadow:0 0 0 3px #d91e4622}
   button{background:linear-gradient(145deg,#e3e7ec,#aeb8c4);color:#15191e;border:1px solid #f4f6f8;box-shadow:0 9px 24px #0006,inset 0 1px #fff}
   button:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px)}
   a{color:#d5c5a2}
@@ -172,8 +218,10 @@ function validateSiteSettings(value) {
   settings.logoUrl = value.logoUrl;
   if (!["compact", "wide"].includes(value.popupStyle)) return null;
   settings.popupStyle = value.popupStyle;
-  if (!["auto", "ur", "en", "ur-en"].includes(value.aiLanguage)) return null;
-  settings.aiLanguage = value.aiLanguage;
+  const languageAliases = { "ur-en": "en-roman-ur" };
+  const aiLanguage = languageAliases[value.aiLanguage] || value.aiLanguage;
+  if (!["auto", "ur", "roman-ur", "en", "en-ur", "en-roman-ur"].includes(aiLanguage)) return null;
+  settings.aiLanguage = aiLanguage;
   if (typeof value.aiInstructions !== "string" || value.aiInstructions.length > 2000) return null;
   settings.aiInstructions = value.aiInstructions.trim();
   return settings;
@@ -235,6 +283,7 @@ async function adminSiteSettings(request, env) {
     return json({ error: "Request origin is not allowed." }, 403);
   }
   if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
+  if (request.method === "GET") {
   // Ensure the settings table exists in the exact D1 database bound to this live request.
   // This idempotent setup also repairs deployments where the migration was applied to
   // a different D1 database (for example, Preview instead of Production).
@@ -245,7 +294,6 @@ async function adminSiteSettings(request, env) {
     "updated_at TEXT NOT NULL DEFAULT (datetime('now'))" +
     ")"
   ).run();
-  if (request.method === "GET") {
     const row = await env.BOTNEXA_DB.prepare(
       "SELECT settings_json, updated_at FROM site_settings WHERE id = 1"
     ).first();
@@ -258,14 +306,23 @@ async function adminSiteSettings(request, env) {
   }
   const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 8192) return json({ error: "Settings are too large." }, 413);
-  const raw = await request.text();
-  if (new TextEncoder().encode(raw).byteLength > 8192) return json({ error: "Settings are too large." }, 413);
+  const bounded = await readBoundedRequestBody(request, 8192);
+  if (bounded.tooLarge) return json({ error: "Settings are too large." }, 413);
+  if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
   let body;
-  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+  try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
   const settings = validateSiteSettings(body?.settings);
   if (!settings) return json({ error: "One or more settings are invalid." }, 400);
+  // Ensure the settings table exists in the exact D1 database bound to this live request.
+  // This idempotent setup also repairs deployments where the migration was applied to
+  // a different D1 database (for example, Preview instead of Production).
+  await env.BOTNEXA_DB.prepare(
+    "CREATE TABLE IF NOT EXISTS site_settings (" +
+    "id INTEGER PRIMARY KEY CHECK (id = 1), " +
+    "settings_json TEXT NOT NULL, " +
+    "updated_at TEXT NOT NULL DEFAULT (datetime('now'))" +
+    ")"
+  ).run();
   await env.BOTNEXA_DB.prepare(
     "INSERT INTO site_settings (id, settings_json, updated_at) VALUES (1, ?, datetime('now')) " +
     "ON CONFLICT(id) DO UPDATE SET settings_json = excluded.settings_json, updated_at = datetime('now')"
@@ -311,20 +368,26 @@ function customizationPage() {
   #status{padding:11px 13px;border-radius:12px;background:#0b1730;border:1px solid #30466f;font-size:12px}
   @media(max-width:560px){body{padding:12px 10px}main{margin:8px auto;padding:20px 16px;border-radius:21px}.grid{grid-template-columns:1fr}h2{margin-top:23px}}
   </style></style><style>
-  :root{color-scheme:dark;--bnx-line:#aeb9c526;--bnx-text:#edf1f5;--bnx-muted:#9ba6b2;--bnx-accent:#c4b18b}
-  body{background:radial-gradient(ellipse at 50% -20%,#c4b18b14,transparent 45%),linear-gradient(145deg,#090b0e,#151a20 58%,#0a0c0f);color:var(--bnx-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial}
+  :root{color-scheme:dark;--bnx-line:#aeb9c526;--bnx-text:#edf1f5;--bnx-muted:#9ba6b2;--bnx-accent:#d91e46}
+  body{background:radial-gradient(ellipse at 50% -20%,#d91e4614,transparent 45%),linear-gradient(145deg,#090b0e,#151a20 58%,#0a0c0f);color:var(--bnx-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial}
   main{border:1px solid var(--bnx-line);border-radius:22px;background:linear-gradient(145deg,#1b2128,#11151a);box-shadow:0 24px 70px #0009,inset 0 1px #ffffff0b}
   h1{color:#f1f3f6;background:none;-webkit-text-fill-color:#f1f3f6;letter-spacing:-.035em}
   h2,h3{color:#e2e7ed;letter-spacing:-.02em}
   p,small{color:var(--bnx-muted)}label{color:#cbd3dc}
   input,select,textarea{background:#0d1116;border:1px solid #aeb9c533;color:#edf1f5}
-  input:focus,select:focus,textarea:focus{border-color:var(--bnx-accent);box-shadow:0 0 0 3px #c4b18b22}
+  input:focus,select:focus,textarea:focus{border-color:var(--bnx-accent);box-shadow:0 0 0 3px #d91e4622}
   button{background:linear-gradient(145deg,#e3e7ec,#aeb8c4);color:#15191e;border:1px solid #f4f6f8;box-shadow:0 9px 24px #0006,inset 0 1px #fff}
   button:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px)}
   a{color:#d5c5a2}
   .grid>div,.note,#status{background:#141a20;border:1px solid var(--bnx-line);border-radius:13px}
   @media(max-width:640px){body{padding:12px 10px}main{border-radius:16px}.grid{grid-template-columns:1fr}}
-  </style><body><main><h1>BotNexa · Super Admin</h1>
+  a{color:#d91e46}
+  input[type=checkbox]{accent-color:#d91e46}
+  main:before{background:#d91e46}
+  button{background:#d91e46;color:#fff;border:1px solid #d91e46;box-shadow:none}
+  button:hover:not(:disabled){filter:brightness(1.08)}
+  input:focus,select:focus,textarea:focus{border-color:#d91e46;box-shadow:0 0 0 3px #d91e4629}
+  </style><body><main><h1>BotNexa · Super Admin</h1>  </style><body><main><h1>BotNexa · Super Admin</h1>
   <p>Global website settings. Only the authenticated BotNexa administrator can open and save this panel.</p>
   <p><a href="/admin">← Back to Business Admin</a></p>
   <form id="settingsForm">
@@ -337,8 +400,8 @@ function customizationPage() {
    <label><input id="animations" type="checkbox"> Enable website animations</label>
    <h2>Branding</h2><label for="logoUrl">Logo image URL (HTTPS)</label><input id="logoUrl" type="url" maxlength="500" placeholder="Add your BotNexa logo URL later">
    <small>Logo upload and visual preview will be added in a later stage.</small>
-   <h2>Emmy defaults</h2><label for="aiLanguage">Default reply language</label><select id="aiLanguage"><option value="auto">Automatic</option><option value="ur">Urdu</option><option value="en">English</option><option value="ur-en">Urdu + English</option></select>
-   <label for="aiInstructions">Global instructions for Emmy</label><textarea id="aiInstructions" maxlength="2000" placeholder="Optional platform-wide guidance for Emmy"></textarea>
+   <h2>Remsy defaults</h2><label for="aiLanguage">Default reply language</label><select id="aiLanguage"><option value="auto">Automatic</option><option value="ur">Urdu (اردو)</option><option value="roman-ur">Roman Urdu</option><option value="en">English</option><option value="en-ur">English + Urdu</option><option value="en-roman-ur">English + Roman Urdu</option></select>
+   <label for="aiInstructions">Global instructions for Remsy</label><textarea id="aiInstructions" maxlength="2000" placeholder="Optional platform-wide guidance for Remsy"></textarea>
    <div class="note"><small>These are platform-wide defaults. Individual businesses will not be able to edit this panel. Business-specific profile instructions remain separate.</small></div>
    <button id="saveSettings" type="submit">Save Global Settings</button>
    <p id="status" role="status" aria-live="polite">Loading settings…</p>
@@ -398,24 +461,32 @@ function dashboard() {
   #status,#inboxStatus{color:#c0c8d2}
   @media(max-width:640px){body{background:linear-gradient(160deg,#0b0e12,#171c22)}}
   <style>
-  :root{color-scheme:dark;--bnx-line:#aeb9c526;--bnx-text:#edf1f5;--bnx-muted:#9ba6b2;--bnx-accent:#c4b18b}
-  body{background:radial-gradient(ellipse at 50% -20%,#c4b18b12,transparent 45%),linear-gradient(145deg,#090b0e,#151a20 58%,#0a0c0f);color:var(--bnx-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial}
+  :root{color-scheme:dark;--bnx-line:#aeb9c526;--bnx-text:#edf1f5;--bnx-muted:#9ba6b2;--bnx-accent:#d91e46}
+  body{background:radial-gradient(ellipse at 50% -20%,#d91e4612,transparent 45%),linear-gradient(145deg,#090b0e,#151a20 58%,#0a0c0f);color:var(--bnx-text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial}
   main{border:1px solid var(--bnx-line);border-radius:20px;background:linear-gradient(145deg,#1b2128,#11151a);box-shadow:0 24px 70px #0009}
   h2,h3,h4{color:#e8edf2;letter-spacing:-.02em}
   .panel{background:linear-gradient(145deg,#1b2128,#14191e);border:1px solid var(--bnx-line);border-radius:15px;box-shadow:0 12px 28px #0004}
   .muted{color:var(--bnx-muted)}
   label{color:#cbd3dc}
   input,select,textarea{background:#0d1116;color:#edf1f5;border:1px solid #aeb9c533;border-radius:10px}
-  input:focus,select:focus,textarea:focus{border-color:var(--bnx-accent);box-shadow:0 0 0 3px #c4b18b22}
+  input:focus,select:focus,textarea:focus{border-color:var(--bnx-accent);box-shadow:0 0 0 3px #d91e4622}
   button{border-radius:10px}
   .secondary,#conversationList button{background:linear-gradient(145deg,#303740,#20262e);color:#e5e9ee;border:1px solid #68748266}
   button:hover:not(:disabled){filter:brightness(1.07)}
   #profileReadiness,#status,#inboxStatus{background:#11161c;border-color:var(--bnx-line);border-radius:10px}
   a{color:#d5c5a2}
   @media(max-width:640px){body{padding:12px 10px}main{border-radius:16px}.row{grid-template-columns:1fr}}
+  a{color:#d91e46}
+  button{background:#d91e46;color:#fff;border:1px solid #d91e46;box-shadow:none}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #d91e46;outline-offset:2px}
+  input:focus,select:focus,textarea:focus{outline:2px solid #d91e4640;border-color:#d91e46}
+  .secondary,#conversationList button{background:#20262d;color:#e5e9ee;border:1px solid #68748266;box-shadow:none}
+  #deleteConversation.danger{background:#d91e46;color:#fff;border:1px solid #d91e46;box-shadow:none}
+  #deleteConversation.danger:hover:not(:disabled){background:#b9183b;border-color:#b9183b}
   </style><body>
+  <main><h2>BotNexa · Business Admin</h2>  </style><body>
   <main><h2>BotNexa · Business Admin</h2><p><a href="/admin/customization">⚙ Super Admin · Global Customization</a></p>
-  <p class="muted">Create and manage separate business profiles. Emmy uses the selected profile when customers open its dedicated chat link.</p>
+  <p class="muted">Create and manage separate business profiles. Remsy uses the selected profile when customers open its dedicated chat link.</p>
   <section class="panel" aria-labelledby="business-list-title">
    <h3 id="business-list-title">Your business profiles</h3>
    <label for="businessSelect">Select a business</label><select id="businessSelect"><option value="">Loading businesses…</option></select>
@@ -436,6 +507,7 @@ function dashboard() {
    <div id="conversationList"></div>
    <div id="conversationDetail" hidden>
     <button type="button" id="backToConversations" class="secondary">← Back to conversations</button>
+    <button type="button" id="deleteConversation" class="danger" disabled>Delete this conversation</button>
     <h4 id="conversationHeading">Conversation</h4>
     <div id="conversationMessages"></div>
    </div>
@@ -449,7 +521,7 @@ function dashboard() {
    <label for="pricing">Pricing</label><textarea id="pricing" maxlength="3000" placeholder="Prices or write: Contact us for a quote"></textarea>
    <label for="faq">Frequently asked questions</label><textarea id="faq" maxlength="5000" placeholder="Question: … Answer: …"></textarea>
    <label for="contact">Contact details</label><textarea id="contact" maxlength="2000" placeholder="Phone, email, address, opening hours"></textarea>
-   <label for="instructions">Extra instructions for Emmy</label><textarea id="instructions" maxlength="3000" placeholder="Preferred language, service area, rules for customer replies"></textarea>
+   <label for="instructions">Extra instructions for Remsy</label><textarea id="instructions" maxlength="3000" placeholder="Preferred language, service area, rules for customer replies"></textarea>
    <div class="row"><button type="submit" id="save">Save Business Profile</button><button type="button" id="exportProfile" class="secondary" disabled>Download Profile Backup</button><button type="button" id="importProfile" class="secondary" disabled>Restore Profile Backup</button><input id="profileBackupFile" type="file" accept="application/json,.json" hidden></div>
   </form>
   <p id="status" role="status" aria-live="polite">Loading business profiles…</p>
@@ -472,7 +544,9 @@ function dashboard() {
   const inboxStatus=document.getElementById("inboxStatus"),conversationList=document.getElementById("conversationList");
   const inboxSearch=document.getElementById("inboxSearch"),exportInboxButton=document.getElementById("exportInbox");
   const conversationDetail=document.getElementById("conversationDetail"),conversationMessages=document.getElementById("conversationMessages");
-  let inboxRequest=0,inboxItems=[],exportingInbox=false;
+  let inboxRequest=0,inboxItems=[],exportingInbox=false,selectedConversationId="";
+  let profileRequest=0;
+  const deleteConversationButton=document.getElementById("deleteConversation");
   function safeDate(value){const date=new Date(value);return Number.isNaN(date.getTime())?"Date unavailable":date.toLocaleString();}
   function renderConversationButton(item){
     const button=document.createElement("button");button.type="button";button.className="secondary";
@@ -492,7 +566,7 @@ function dashboard() {
     for(const item of filtered)conversationList.append(renderConversationButton(item));
   }
   async function loadConversations(){
-    const requestId=++inboxRequest;conversationDetail.hidden=true;conversationList.replaceChildren();conversationList.hidden=false;inboxItems=[];inboxSearch.value="";exportInboxButton.disabled=true;
+    const requestId=++inboxRequest;selectedConversationId="";deleteConversationButton.disabled=true;conversationMessages.replaceChildren();conversationDetail.hidden=true;conversationList.replaceChildren();conversationList.hidden=false;inboxItems=[];inboxSearch.value="";exportInboxButton.disabled=true;
     if(!businessId){inboxStatus.textContent="Select a business to view its conversations.";return;}
     inboxStatus.textContent="Loading conversations…";
     try{
@@ -505,20 +579,23 @@ function dashboard() {
     }catch(error){if(requestId===inboxRequest)inboxStatus.textContent=error.message||"Could not load conversations.";}
   }
   async function loadConversation(id){
+    const requestId=++inboxRequest,selectedBusiness=businessId;
+    selectedConversationId=String(id||"");deleteConversationButton.disabled=!selectedConversationId;
     inboxStatus.textContent="Loading conversation…";conversationMessages.replaceChildren();
     try{
-      const url="/admin/api/conversations?businessId="+encodeURIComponent(businessId)+"&conversationId="+encodeURIComponent(id);
+      const url="/admin/api/conversations?businessId="+encodeURIComponent(selectedBusiness)+"&conversationId="+encodeURIComponent(id);
       const response=await fetch(url,{headers:{"Accept":"application/json"}});
-      const data=await readJson(response);if(!response.ok)throw Error(data.error||"Could not load conversation.");
+      const data=await readJson(response);if(requestId!==inboxRequest||businessId!==selectedBusiness)return;
+      if(!response.ok)throw Error(data.error||"Could not load conversation.");
       document.getElementById("conversationHeading").textContent="Conversation · "+safeDate(data.conversation?.created_at);
       for(const message of (Array.isArray(data.messages)?data.messages:[])){
         const card=document.createElement("div");card.className="panel";
-        const heading=document.createElement("strong");heading.textContent=(message.role==="user"?"Customer":"Emmy")+" · "+safeDate(message.created_at);
+        const heading=document.createElement("strong");heading.textContent=(message.role==="user"?"Customer":"Remsy")+" · "+safeDate(message.created_at);
         const body=document.createElement("p");body.textContent=message.content;body.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;color:#e5eaf0;font-size:13px;line-height:1.6";
         card.append(heading,body);conversationMessages.append(card);
       }
       conversationList.hidden=true;conversationDetail.hidden=false;inboxStatus.textContent="Conversation loaded.";
-    }catch(error){inboxStatus.textContent=error.message||"Could not load conversation.";}
+    }catch(error){if(requestId===inboxRequest&&businessId===selectedBusiness)inboxStatus.textContent=error.message||"Could not load conversation.";}
   }
   inboxSearch.addEventListener("input",renderConversationList);
   document.getElementById("refreshInbox").addEventListener("click",loadConversations);
@@ -549,11 +626,29 @@ function dashboard() {
       anchor.href=objectUrl;anchor.download="botnexa-conversations-"+new Date().toISOString().slice(0,10)+".csv";
       document.body.append(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
       inboxStatus.textContent="Export ready: "+(rows.length-1)+" messages from "+items.length+" conversations.";
-    }catch(error){inboxStatus.textContent=error.message||"Could not export conversations.";}
+    }catch(error){if(businessId===selectedBusiness)inboxStatus.textContent=error.message||"Could not export conversations.";}
     finally{exportingInbox=false;exportInboxButton.disabled=!businessId||!inboxItems.length;}
   }
   exportInboxButton.addEventListener("click",exportConversations);
-  document.getElementById("backToConversations").addEventListener("click",()=>{conversationDetail.hidden=true;conversationList.hidden=false;});
+  document.getElementById("backToConversations").addEventListener("click",()=>{++inboxRequest;conversationDetail.hidden=true;conversationList.hidden=false;selectedConversationId="";deleteConversationButton.disabled=true;});
+  deleteConversationButton.addEventListener("click",async()=>{
+    const id=selectedConversationId,selectedBusiness=businessId;
+    if(!id||!selectedBusiness||deleteConversationButton.disabled)return;
+    if(!window.confirm("Permanently delete this conversation and all of its messages for this business? This cannot be undone."))return;
+    deleteConversationButton.disabled=true;inboxStatus.textContent="Deleting conversation…";
+    try{
+      const url="/admin/api/conversations?businessId="+encodeURIComponent(selectedBusiness)+"&conversationId="+encodeURIComponent(id);
+      const response=await fetch(url,{method:"DELETE",headers:{"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify({confirm:true,businessId:selectedBusiness,conversationId:id})});
+      const data=await readJson(response);if(!response.ok)throw Error(data.error||"Could not delete conversation.");
+      if(businessId!==selectedBusiness){inboxStatus.textContent="Conversation deleted. The selected business has changed; refresh its inbox.";return;}
+      inboxItems=inboxItems.filter(item=>String(item.id)!==id);
+      if(selectedConversationId===id){
+        selectedConversationId="";deleteConversationButton.disabled=true;conversationMessages.replaceChildren();conversationDetail.hidden=true;conversationList.hidden=false;
+      }
+      exportInboxButton.disabled=!inboxItems.length||exportingInbox;renderConversationList();
+      inboxStatus.textContent="Conversation and its messages deleted.";
+    }catch(error){if(businessId===selectedBusiness){inboxStatus.textContent=error.message||"Could not delete conversation.";if(selectedConversationId===id)deleteConversationButton.disabled=false;}}
+  });
   function snapshot(){return JSON.stringify(fields.map(key=>document.getElementById(key).value.trim()));}
   async function downloadAllProfileBackups(){
     if(!businessItems.length||exportAllProfilesButton.disabled)return;
@@ -638,7 +733,7 @@ function dashboard() {
   function setProfileEnabled(enabled){for(const control of profileForm.elements)control.disabled=!enabled;copyButton.disabled=!enabled||!businessId;exportProfileButton.disabled=!enabled||!businessId;importProfileButton.disabled=!enabled||!businessId;createButton.disabled=!enabled&&businessSelect.options.length>0;}
   function setLink(){
     if(!businessId){linkEl.textContent="Select or create a business first.";copyButton.disabled=true;previewLink.href="#";previewLink.style.opacity=".5";previewLink.style.pointerEvents="none";previewLink.setAttribute("aria-disabled","true");return;}
-    const url="https://mfiqoo-sketch.github.io/botnexa/?businessId="+encodeURIComponent(businessId);
+    const url=location.origin+"/?businessId="+encodeURIComponent(businessId);
     linkEl.textContent=url;copyButton.disabled=false;previewLink.href=url;previewLink.style.opacity="1";previewLink.style.pointerEvents="auto";previewLink.setAttribute("aria-disabled","false");
   }
   function clearFields(){for(const key of fields)document.getElementById(key).value="";savedSnapshot=snapshot();updateProfileReadiness();}
@@ -647,14 +742,16 @@ function dashboard() {
   window.addEventListener("beforeunload",event=>{if(!hasUnsavedChanges())return;event.preventDefault();event.returnValue="";});
   async function readJson(response){const raw=await response.text();try{return raw?JSON.parse(raw):{};}catch(e){throw Error("The server returned an unexpected response. Please refresh and try again.");}}
   async function loadProfile(id){
-    setProfileEnabled(false);profileReady=false;businessId=id||"";setLink();statusEl.textContent="Loading selected business…";
+    const requestId=++profileRequest;
+    ++inboxRequest;selectedConversationId="";deleteConversationButton.disabled=true;conversationMessages.replaceChildren();conversationDetail.hidden=true;conversationList.hidden=false;
+    setProfileEnabled(false);profileReady=false;businessId=id||"";const selectedBusiness=businessId;setLink();statusEl.textContent="Loading selected business…";
     if(!businessId){clearFields();syncBusinessStatus();statusEl.textContent="Create your first business profile to get started.";profileReady=true;setProfileEnabled(true);return;}
     try{
       const r=await fetch("/admin/api/profile?businessId="+encodeURIComponent(businessId),{headers:{"Accept":"application/json"}});
-      const d=await readJson(r);if(!r.ok)throw Error(d.error||"Could not load profile.");
+      const d=await readJson(r);if(requestId!==profileRequest||businessId!==selectedBusiness)return;if(!r.ok)throw Error(d.error||"Could not load profile.");
       for(const key of fields)document.getElementById(key).value=key==="name"?(d.business?.name||""):(d.profile?.[key]||"");
       savedSnapshot=snapshot();profileReady=true;updateProfileReadiness();setLink();setProfileEnabled(true);syncBusinessStatus();statusEl.textContent="Business profile loaded.";
-    }catch(e){statusEl.textContent=e.message||"Could not load the profile. Refresh and try again.";statusEl.setAttribute("role","alert");}
+    }catch(e){if(requestId===profileRequest&&businessId===selectedBusiness){statusEl.textContent=e.message||"Could not load the profile. Refresh and try again.";statusEl.setAttribute("role","alert");}}
   }
   async function loadBusinesses(selectId=""){
     statusEl.textContent="Loading business profiles…";businessSelect.disabled=true;
@@ -727,30 +824,38 @@ function dashboard() {
 }
 
 async function adminProfile(request, env, method) {
-  if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 500);
+  if (!env.BOTNEXA_DB) return json({ error: "Database binding is missing." }, 503);
   if (method === "GET") {
-    const requestedId = new URL(request.url).searchParams.get("businessId");
-    const business = requestedId
-      ? await env.BOTNEXA_DB.prepare("SELECT id, name FROM businesses WHERE id = ?").bind(requestedId).first()
-      : await env.BOTNEXA_DB.prepare("SELECT id, name FROM businesses ORDER BY created_at LIMIT 1").first();
-    if (!business) return requestedId
-      ? json({ error: "Business not found." }, 404)
-      : json({ business: null, profile: null });
-    const profile = await env.BOTNEXA_DB.prepare(
-      "SELECT description, services, pricing, faq, contact, instructions FROM business_profiles WHERE business_id = ?"
-    ).bind(business.id).first();
-    return json({ business, profile: profile || null });
+    try {
+      const requestedId = new URL(request.url).searchParams.get("businessId");
+      const business = requestedId
+        ? await env.BOTNEXA_DB.prepare("SELECT id, name FROM businesses WHERE id = ?").bind(requestedId).first()
+        : await env.BOTNEXA_DB.prepare("SELECT id, name FROM businesses ORDER BY created_at LIMIT 1").first();
+      if (!business) return requestedId
+        ? json({ error: "Business not found." }, 404)
+        : json({ business: null, profile: null });
+      const profile = await env.BOTNEXA_DB.prepare(
+        "SELECT description, services, pricing, faq, contact, instructions FROM business_profiles WHERE business_id = ?"
+      ).bind(business.id).first();
+      return json({ business, profile: profile || null });
+    } catch (error) {
+      console.error("Admin business profile load failed:", error?.message || "DatabaseError");
+      return json({ error: "The profile could not be processed. Please try again." }, 503);
+    }
   }
   if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
     return json({ error: "Request origin is not allowed." }, 403);
   }
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 20 * 1024) return json({ error: "Profile data is too large." }, 413);
-  let raw;
-  try { raw = await request.text(); } catch { return json({ error: "Could not read profile data." }, 400); }
-  if (new TextEncoder().encode(raw).byteLength > 20 * 1024) return json({ error: "Profile data is too large." }, 413);
+  if ((request.headers.get("Content-Type") || "").toLowerCase().split(";")[0].trim() !== "application/json") {
+    return json({ error: "Content-Type must be application/json." }, 415);
+  }
+  let bounded;
+  try { bounded = await readBoundedRequestBody(request, 20 * 1024); }
+  catch { return json({ error: "Could not read profile data." }, 400); }
+  if (bounded.tooLarge) return json({ error: "Profile data is too large." }, 413);
+  if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
   let body;
-  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+  try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid profile format." }, 400);
   const businessId = typeof body.businessId === "string" ? body.businessId.trim() : "";
   const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -764,7 +869,13 @@ async function adminProfile(request, env, method) {
     }
   }
   const values = fields.map(key => typeof body[key] === "string" ? body[key].trim() : "");
-  const existing = await env.BOTNEXA_DB.prepare("SELECT id FROM businesses WHERE id = ?").bind(businessId).first();
+  let existing;
+  try {
+    existing = await env.BOTNEXA_DB.prepare("SELECT id FROM businesses WHERE id = ?").bind(businessId).first();
+  } catch (error) {
+    console.error("Admin business profile lookup failed:", error?.message || "DatabaseError");
+    return json({ error: "Business profile could not be saved. Please try again." }, 503);
+  }
   if (!existing) return json({ error: "Business not found." }, 404);
   try {
     const results = await env.BOTNEXA_DB.batch([
@@ -792,6 +903,30 @@ async function adminConversations(request, env) {
   if (!businessId || businessId.length > 80) {
     return json({ error: "Select a valid business first." }, 400);
   }
+
+  if (request.method === "DELETE") {
+    if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+      return json({ error: "Request origin is not allowed." }, 403);
+    }
+    if (!conversationId || conversationId.length > 80) {
+      return json({ error: "Select a valid conversation to delete." }, 400);
+    }
+    const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+    let bounded;
+    try { bounded = await readBoundedRequestBody(request, 1024); }
+    catch { return json({ error: "Could not read delete confirmation." }, 400); }
+    if (bounded.tooLarge) return json({ error: "Delete confirmation is too large." }, 413);
+    if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+    let body;
+    try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        body.confirm !== true || body.businessId !== businessId ||
+        body.conversationId !== conversationId) {
+      return json({ error: "Explicit conversation deletion confirmation is required." }, 400);
+    }
+  }
+
   try {
     const business = await env.BOTNEXA_DB.prepare(
       "SELECT id FROM businesses WHERE id = ?"
@@ -804,6 +939,21 @@ async function adminConversations(request, env) {
         "SELECT id, status, created_at FROM conversations WHERE id = ? AND business_id = ?"
       ).bind(conversationId, businessId).first();
       if (!conversation) return json({ error: "Conversation not found." }, 404);
+      if (request.method === "DELETE") {
+        const results = await env.BOTNEXA_DB.batch([
+          env.BOTNEXA_DB.prepare(
+            "DELETE FROM messages WHERE conversation_id = ? AND business_id = ?"
+          ).bind(conversationId, businessId),
+          env.BOTNEXA_DB.prepare(
+            "DELETE FROM conversations WHERE id = ? AND business_id = ?"
+          ).bind(conversationId, businessId)
+        ]);
+        const deletedConversation = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
+        if (deletedConversation !== 1) {
+          return json({ error: "Conversation could not be deleted. Please refresh and try again." }, 503);
+        }
+        return json({ success: true, deleted: true, conversationId });
+      }
       const result = await env.BOTNEXA_DB.prepare(
         "SELECT id, role, content, created_at FROM messages WHERE conversation_id = ? AND business_id = ? ORDER BY created_at ASC, rowid ASC LIMIT 200"
       ).bind(conversationId, businessId).all();
@@ -812,6 +962,7 @@ async function adminConversations(request, env) {
         messages: Array.isArray(result?.results) ? result.results : []
       });
     }
+    if (request.method === "DELETE") return json({ error: "Select a conversation to delete." }, 400);
 
     const result = await env.BOTNEXA_DB.prepare(
       "SELECT c.id, c.status, c.created_at, " +
@@ -821,8 +972,8 @@ async function adminConversations(request, env) {
     ).bind(businessId).all();
     return json({ conversations: Array.isArray(result?.results) ? result.results : [] });
   } catch (error) {
-    console.error("Admin conversation lookup failed:", error?.message || "DatabaseError");
-    return json({ error: "Conversations could not be loaded. Please try again." }, 503);
+    console.error("Admin conversation request failed:", error?.message || "DatabaseError");
+    return json({ error: "Conversations could not be processed. Please try again." }, 503);
   }
 }
 
@@ -844,13 +995,13 @@ async function adminBusinesses(request, env, method) {
   }
   const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 4096) return json({ error: "Business data is too large." }, 413);
-  let raw;
-  try { raw = await request.text(); } catch { return json({ error: "Could not read business data." }, 400); }
-  if (new TextEncoder().encode(raw).byteLength > 4096) return json({ error: "Business data is too large." }, 413);
+  let bounded;
+  try { bounded = await readBoundedRequestBody(request, 4096); }
+  catch { return json({ error: "Could not read business data." }, 400); }
+  if (bounded.tooLarge) return json({ error: "Business data is too large." }, 413);
+  if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
   let body;
-  try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+  try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
   if (method === "PUT") {
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return json({ error: "Invalid business status request." }, 400);
@@ -860,14 +1011,23 @@ async function adminBusinesses(request, env, method) {
     if (!businessId || businessId.length > 80 || !["active", "inactive"].includes(status)) {
       return json({ error: "Select a business and a valid status." }, 400);
     }
-    const existing = await env.BOTNEXA_DB.prepare(
-      "SELECT id FROM businesses WHERE id = ?"
-    ).bind(businessId).first();
-    if (!existing) return json({ error: "Business not found." }, 404);
-    await env.BOTNEXA_DB.prepare(
-      "UPDATE businesses SET status = ? WHERE id = ?"
-    ).bind(status, businessId).run();
-    return json({ success: true, businessId, status });
+    try {
+      const existing = await env.BOTNEXA_DB.prepare(
+        "SELECT id FROM businesses WHERE id = ?"
+      ).bind(businessId).first();
+      if (!existing) return json({ error: "Business not found." }, 404);
+      const result = await env.BOTNEXA_DB.prepare(
+        "UPDATE businesses SET status = ? WHERE id = ?"
+      ).bind(status, businessId).run();
+      const changes = result?.meta?.changes ?? result?.changes;
+      if (changes !== undefined && changes !== 1) {
+        return json({ error: "Business status could not be updated. Please try again." }, 503);
+      }
+      return json({ success: true, businessId, status });
+    } catch (error) {
+      console.error("Admin business status update failed:", error?.message || "DatabaseError");
+      return json({ error: "Business status could not be updated. Please try again." }, 503);
+    }
   }
   const name = body && typeof body.name === "string" ? body.name.trim() : "";
   if (!name || name.length > 160) return json({ error: "Enter a valid business name (maximum 160 characters)." }, 400);
@@ -900,21 +1060,22 @@ async function adminBusinesses(request, env, method) {
 }
 
 async function chat(request, env) {
-  if (!env.OPENROUTER_API_KEY) return json({ error: "AI key is not configured." }, 500);
+  const useWorkersAi = env.AI_PROVIDER === "workers-ai";
+  if (!useWorkersAi && !env.OPENROUTER_API_KEY) return json({ error: "AI provider is not configured." }, 500);
+  if (useWorkersAi && (!env.AI || typeof env.AI.run !== "function")) {
+    return json({ error: "The free Cloud AI service is not configured yet." }, 503);
+  }
 
-  // Bound request size before parsing untrusted JSON.
-  const contentLength = Number(request.headers.get("Content-Length") || 0);
-  if (contentLength > 96 * 1024) {
-    return json({ error: "Request is too large. Please shorten your message." }, 413);
-  }
-  let raw;
-  try { raw = await request.text(); }
+  // Enforce the byte limit while streaming; Content-Length may be absent or untrusted.
+  let bounded;
+  try { bounded = await readBoundedRequestBody(request, 96 * 1024); }
   catch { return json({ error: "Could not read request body." }, 400); }
-  if (new TextEncoder().encode(raw).byteLength > 96 * 1024) {
+  if (bounded.tooLarge) {
     return json({ error: "Request is too large. Please shorten your message." }, 413);
   }
+  if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
   let body;
-  try { body = JSON.parse(raw); }
+  try { body = JSON.parse(bounded.text); }
   catch { return json({ error: "Invalid JSON." }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return json({ error: "Invalid request format." }, 400);
@@ -995,6 +1156,7 @@ async function chat(request, env) {
   if (body.businessId && !env.BOTNEXA_DB) {
     return json({ error: "Business chat database is unavailable." }, 503);
   }
+  try {
   if (body.businessId && env.BOTNEXA_DB) {
     const business = await env.BOTNEXA_DB.prepare(
       "SELECT id, name FROM businesses WHERE id = ? AND status = 'active'"
@@ -1080,34 +1242,50 @@ async function chat(request, env) {
       modelMessages = messages;
     }
   }
+  } catch (error) {
+    console.error("Business conversation context lookup failed:", error?.message || "DatabaseError");
+    return json({ error: "Business chat history is temporarily unavailable. Please try again." }, 503);
+  }
 
   let response;
   try {
-    response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
-        "Content-Type": "application/json",
-        "HTTP-Referer": "https://mfiqoo-sketch.github.io/botnexa/",
-        "X-Title": "BotNexa"
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 420,
+    const systemPrompt = SYSTEM +
+      (globalSettings.aiLanguage === "ur" ? "\n\nReply in natural Pakistani Urdu using Urdu script. Never switch to Hindi or Devanagari." :
+       globalSettings.aiLanguage === "roman-ur" ? "\n\nReply in natural Pakistani Roman Urdu using Latin/English letters only." :
+       globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
+       globalSettings.aiLanguage === "en-ur" ? "\n\nReply in a natural mix of clear English and Pakistani Urdu script. Never switch Urdu to Hindi or Devanagari." :
+       globalSettings.aiLanguage === "en-roman-ur" ? "\n\nReply in a natural mix of clear English and Pakistani Roman Urdu using Latin/English letters." :
+       "\n\nDetect the customer's language and reply in it. For Pakistani Urdu, use Urdu script by default; use Roman Urdu only if the customer writes in it or asks for it. Never switch Urdu to Hindi or Devanagari.") +
+      (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
+      (businessContext ? "\n\n" + businessContext : "") +
+      (body.languageMode === "roman-ur" ? "\n\nRESPONSE LANGUAGE OVERRIDE: Reply in natural Pakistani Roman Urdu using Latin/English letters only. Do not use Urdu/Arabic script or Hindi/Devanagari. Keep technical terms, model numbers, and names exactly as written. Continue in Roman Urdu unless the customer explicitly requests another language." : "");
+    if (useWorkersAi) {
+      response = await runWorkersAi(env, {
+        system: systemPrompt,
+        messages: modelMessages,
         stream: body.stream === true,
-        messages: [{ role: "system", content: SYSTEM +
-          (globalSettings.aiLanguage === "ur" ? "\n\nReply in natural Pakistani Roman Urdu using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
-           globalSettings.aiLanguage === "en" ? "\n\nReply in clear English." :
-           globalSettings.aiLanguage === "ur-en" ? "\n\nReply in a natural mix of Pakistani Roman Urdu and English, using Latin/English letters only. Never use Urdu/Arabic script or Hindi/Devanagari." :
-           "\n\nRespond in the language used by the customer; prefer Pakistani Urdu when the customer writes in Urdu.") +
-          (globalSettings.aiInstructions ? "\n\nGLOBAL ADMIN GUIDANCE (follow only when consistent with the core system instructions and safety requirements):\n" + globalSettings.aiInstructions : "") +
-          (businessContext ? "\n\n" + businessContext : "") +
-          (body.languageMode === "roman-ur" ? "\n\nRESPONSE LANGUAGE OVERRIDE: Reply in natural Pakistani Roman Urdu using Latin/English letters only. Do not use Urdu/Arabic script or Hindi/Devanagari. Keep technical terms, model numbers, and names exactly as written. Continue in Roman Urdu unless the customer explicitly requests another language." : "") }, ...modelMessages]
-      }),
-      signal: AbortSignal.timeout(30000)
-    });
+        maxTokens: 420
+      });
+    } else {
+      response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + env.OPENROUTER_API_KEY,
+          "Content-Type": "application/json",
+          "HTTP-Referer": "https://mfiqoo-sketch.github.io/botnexa/",
+          "X-Title": "BotNexa"
+        },
+        body: JSON.stringify({
+          model: MODEL,
+          max_tokens: 420,
+          stream: body.stream === true,
+          messages: [{ role: "system", content: systemPrompt }, ...modelMessages]
+        }),
+        signal: AbortSignal.timeout(30000)
+      });
+    }
   } catch (error) {
-    console.error("OpenRouter connection failed:", error?.name || "NetworkError");
+    console.error((useWorkersAi ? "Workers AI" : "OpenRouter") + " connection failed:", error?.name || "NetworkError");
     const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
     return json({
       error: timedOut
@@ -1119,7 +1297,7 @@ async function chat(request, env) {
   if (!response.ok) {
     let upstreamError = {};
     try { upstreamError = await response.json(); } catch {}
-    console.error("OpenRouter request failed:", response.status, upstreamError.error?.message || "Unknown upstream error");
+    console.error((useWorkersAi ? "Workers AI" : "OpenRouter") + " request failed:", response.status, upstreamError.error?.message || "Unknown upstream error");
     return json({ error: "The AI service is temporarily unavailable. Please try again." }, 502);
   }
 
@@ -1145,16 +1323,33 @@ async function chat(request, env) {
             if (!payload) return;
             if (payload === "[DONE]") { providerStreamComplete = true; return; }
             let packet;
-            try { packet = JSON.parse(payload); } catch { return; }
+            try { packet = JSON.parse(payload); }
+            catch { throw new Error("Malformed AI stream event"); }
             if (packet.error) {
               const providerMessage = typeof packet.error.message === "string"
                 ? packet.error.message.slice(0, 300) : "Provider stream error";
               throw new Error(providerMessage);
             }
-            const delta = packet.choices?.[0]?.delta?.content;
-            if (typeof delta === "string" && delta) {
-              reply += delta;
-              send({ type: "delta", text: delta });
+            if (!Array.isArray(packet.choices)) {
+              if (packet.usage && typeof packet.usage === "object" && !Array.isArray(packet.usage)) return;
+              throw new Error("Unsupported AI stream event shape");
+            }
+            for (const choice of packet.choices) {
+              if (!choice || typeof choice !== "object" || Array.isArray(choice)) {
+                throw new Error("Invalid AI stream choice");
+              }
+              if (choice.delta === undefined) continue;
+              if (!choice.delta || typeof choice.delta !== "object" || Array.isArray(choice.delta)) {
+                throw new Error("Invalid AI stream delta");
+              }
+              if (choice.delta.content === undefined) continue;
+              if (typeof choice.delta.content !== "string") {
+                throw new Error("Invalid AI stream delta content");
+              }
+              if (choice.delta.content) {
+                reply += choice.delta.content;
+                send({ type: "delta", text: choice.delta.content });
+              }
             }
           };
           try {
@@ -1227,11 +1422,11 @@ async function chat(request, env) {
   try {
     result = await response.json();
   } catch (error) {
-    console.error("OpenRouter returned an invalid response:", response.status);
+    console.error((useWorkersAi ? "Workers AI" : "OpenRouter") + " returned an invalid response:", response.status);
     return json({ error: "The AI service returned an unexpected response. Please try again." }, 502);
   }
   if (!response.ok) {
-    console.error("OpenRouter request failed:", response.status, result.error?.message || "Unknown upstream error");
+    console.error((useWorkersAi ? "Workers AI" : "OpenRouter") + " request failed:", response.status, result.error?.message || "Unknown upstream error");
     return json({ error: "The AI service is temporarily unavailable. Please try again." }, 502);
   }
 
@@ -1308,7 +1503,12 @@ export default {
     }
 
     if (path === "/" && method === "GET") {
-      return json({ name: "BotNexa", status: "online", ai: "OpenRouter" });
+      // Serve the actual landing page when the static asset binding is present.
+      // Keep the JSON status response for isolated API/unit-test environments.
+      if (env.ASSETS && typeof env.ASSETS.fetch === "function") {
+        return serveAsset(request, env);
+      }
+      return json({ name: "BotNexa", status: "online", ai: env.AI_PROVIDER === "workers-ai" ? "Cloudflare Workers AI" : "OpenRouter" });
     }
 
     if (path === "/api/health" && method === "GET") {
@@ -1372,11 +1572,11 @@ export default {
       return json({ error: "Method not allowed." }, 405);
     }
 
-    if (path === "/admin/api/conversations" && method === "GET") {
+    if (path === "/admin/api/conversations" && (method === "GET" || method === "DELETE")) {
       if (!await loggedIn(request, env)) return json({ error: "Unauthorized." }, 401);
       return adminConversations(request, env);
     }
-    if (path === "/admin/api/conversations" && method !== "GET") {
+    if (path === "/admin/api/conversations" && method !== "GET" && method !== "DELETE") {
       return json({ error: "Method not allowed." }, 405);
     }
 
@@ -1397,7 +1597,7 @@ export default {
       try { return await adminProfile(request, env, method); }
       catch (e) {
         console.error("Admin profile request failed:", e);
-        return json({ error: "The profile could not be processed. Please try again." }, 500);
+        return json({ error: "The profile could not be processed. Please try again." }, 503);
       }
     }
 
@@ -1436,15 +1636,10 @@ export default {
       if (contentType !== "application/x-www-form-urlencoded") {
         return json({ error: "Unsupported login request." }, 415);
       }
-      const contentLength = Number(request.headers.get("Content-Length") || 0);
-      if (contentLength > 8192) {
-        return json({ error: "Login request is too large." }, 413);
-      }
-      const rawForm = await request.text();
-      if (new TextEncoder().encode(rawForm).byteLength > 8192) {
-        return json({ error: "Login request is too large." }, 413);
-      }
-      const form = new URLSearchParams(rawForm);
+      const boundedForm = await readBoundedRequestBody(request, 8192);
+      if (boundedForm.tooLarge) return json({ error: "Login request is too large." }, 413);
+      if (boundedForm.invalidEncoding) return json({ error: "Invalid login request encoding." }, 400);
+      const form = new URLSearchParams(boundedForm.text);
       const usernames = form.getAll("username");
       const passwords = form.getAll("password");
       if (usernames.length !== 1 || passwords.length !== 1 ||
@@ -1506,6 +1701,271 @@ export default {
       return json({ error: "Account services are not enabled." }, 503);
     }
 
+    if (path === "/account/login") {
+      if (method !== "POST") return json({ error: "Method not allowed." }, 405);
+      if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+        return json({ error: "Request origin is not allowed." }, 403);
+      }
+      if ((request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase() !== "application/json") {
+        return json({ error: "Unsupported content type." }, 415);
+      }
+      const bounded = await readBoundedRequestBody(request, 8 * 1024);
+      if (bounded.tooLarge) return json({ error: "Login request is too large." }, 413);
+      if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+      let body;
+      try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+      if (!body || typeof body !== "object" || Array.isArray(body) ||
+          Object.keys(body).some(key => !["email", "password"].includes(key)) ||
+          !normalizeAccountEmail(body.email) || !isAccountPasswordLengthValid(body.password)) {
+        return json({ error: "Invalid login request." }, 400);
+      }
+      if (!env.BOTNEXA_DB || typeof env.ACCOUNT_RATE_LIMIT_SECRET !== "string") {
+        return json({ error: "Account service is temporarily unavailable." }, 503);
+      }
+      try {
+        const limit = await checkAccountRequestRateLimit(
+          request, body.email, env.BOTNEXA_DB, "login",
+          env.ACCOUNT_RATE_LIMIT_SECRET, Date.now(), 15 * 60 * 1000, 10
+        );
+        if (!limit.allowed) {
+          if (Number.isSafeInteger(limit.resetAt) && limit.resetAt > Date.now()) {
+            const retryAfter = Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000));
+            const limited = json({ error: "Too many login attempts. Please try again later." }, 429);
+            limited.headers.set("Retry-After", String(retryAfter));
+            return limited;
+          }
+          return json({ error: "Account service is temporarily unavailable." }, 503);
+        }
+        const account = await loginAccount(body.email, body.password, env.BOTNEXA_DB);
+        if (!account) return json({ error: "Email or password is incorrect." }, 401);
+        const response = json({ authenticated: true, userId: account.userId });
+        response.headers.set("Set-Cookie", account.cookie);
+        return response;
+      } catch (error) {
+        console.error("Account login failed:", error?.message || "AuthenticationError");
+        return json({ error: "Account service is temporarily unavailable." }, 503);
+      }
+    }
+
+
+    const accountEmailRoutes = new Set([
+      "/account/register", "/account/verify-email", "/account/resend-verification",
+      "/account/request-password-reset", "/account/reset-password"
+    ]);
+    if (accountEmailRoutes.has(path)) {
+      const noStore = (payload, status = 200) => {
+        const response = json(payload, status);
+        response.headers.set("Cache-Control", "no-store");
+        return response;
+      };
+      const emailConfigured = typeof env.RESEND_API_KEY === "string" &&
+        env.RESEND_API_KEY.length > 10 && typeof env.ACCOUNT_EMAIL_FROM === "string" &&
+        env.ACCOUNT_EMAIL_FROM.length <= 254 && typeof env.PUBLIC_APP_URL === "string";
+      const sendAccountEmail = async (to, subject, textBody, htmlBody) => {
+        if (!emailConfigured) return false;
+        let appUrl;
+        try {
+          appUrl = new URL(env.PUBLIC_APP_URL);
+          if (appUrl.protocol !== "https:" || appUrl.username || appUrl.password) return false;
+        } catch { return false; }
+        try {
+          const sent = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+            body: JSON.stringify({ from: env.ACCOUNT_EMAIL_FROM, to: [to], subject, text: textBody, html: htmlBody })
+          });
+          return sent.ok;
+        } catch { return false; }
+      };
+      if (method !== "POST") {
+        return noStore({ error: "Method not allowed." }, 405);
+      }
+      if (method === "POST" && !isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+        return noStore({ error: "Request origin is not allowed." }, 403);
+      }
+      if (method === "POST" && (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase() !== "application/json") {
+        return noStore({ error: "Unsupported content type." }, 415);
+      }
+      let body = {};
+      if (method === "POST") {
+        const bounded = await readBoundedRequestBody(request, 8 * 1024);
+        if (bounded.tooLarge) return noStore({ error: "Request is too large." }, 413);
+        if (bounded.invalidEncoding) return noStore({ error: "Invalid JSON encoding." }, 400);
+        try { body = JSON.parse(bounded.text); } catch { return noStore({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return noStore({ error: "Invalid request." }, 400);
+      }
+      if (!env.BOTNEXA_DB || typeof env.ACCOUNT_RATE_LIMIT_SECRET !== "string") {
+        return noStore({ error: "Account service is temporarily unavailable." }, 503);
+      }
+
+      const email = path === "/account/verify-email" ? "verification-link@botnexa.invalid" : normalizeAccountEmail(body.email);
+      if (!email) return noStore({ error: "A valid email address is required." }, 400);
+      const scope = path === "/account/register" ? "register" :
+        path === "/account/resend-verification" ? "resend_verification" :
+        path === "/account/request-password-reset" || path === "/account/reset-password" ? "password_reset" : "verify_email";
+      const limit = await checkAccountRequestRateLimit(
+        request, email, env.BOTNEXA_DB, scope, env.ACCOUNT_RATE_LIMIT_SECRET,
+        Date.now(), 15 * 60 * 1000, scope === "register" ? 5 : 6
+      );
+      if (!limit.allowed) {
+        const limited = noStore({ error: "Too many requests. Please try again later." }, 429);
+        if (Number.isSafeInteger(limit.resetAt) && limit.resetAt > Date.now()) {
+          limited.headers.set("Retry-After", String(Math.max(1, Math.ceil((limit.resetAt - Date.now()) / 1000))));
+        }
+        return limited;
+      }
+      if (path === "/account/verify-email") {
+        if (Object.keys(body).some(key => !["token"].includes(key)) || typeof body.token !== "string" || body.token.length > 256) {
+          return noStore({ error: "A valid verification token is required." }, 400);
+        }
+        const verified = await verifyAccountEmail(body.token, env.BOTNEXA_DB);
+        return noStore(verified ? { verified: true, message: "Email address verified. You can now sign in." } :
+          { error: "This verification link is invalid, expired, or already used." }, verified ? 200 : 400);
+      }
+      if (path === "/account/register") {
+        if (Object.keys(body).some(key => !["email", "password", "businessName"].includes(key)) ||
+            !isAccountPasswordLengthValid(body.password) ||
+            typeof body.businessName !== "string" || !body.businessName.trim() || body.businessName.trim().length > 160) {
+          return noStore({ error: "Please provide a valid email, password (12–256 characters), and business name." }, 400);
+        }
+        if (!emailConfigured) return noStore({ error: "Email delivery is not configured. Registration is unavailable." }, 503);
+        const created = await registerAccount(email, body.password, body.businessName, env.BOTNEXA_DB);
+        if (!created) return noStore({ accepted: true, message: "If this address can be registered, a verification email will be sent." }, 202);
+        const link = new URL("/account-login.html", env.PUBLIC_APP_URL);
+        link.searchParams.set("verify", created.verificationToken);
+        const sent = await sendAccountEmail(email, "Verify your BotNexa account", "Verify your email: " + link.toString(),
+          "<p>Verify your BotNexa account:</p><p><a href=\"" + link.toString() + "\">Verify email</a></p><p>This link expires automatically and can only be used once.</p>");
+        return sent ? noStore({ accepted: true, message: "If this address can be registered, a verification email will be sent." }, 202) :
+          noStore({ error: "Account created, but email delivery failed. Please use resend verification after email service is restored." }, 503);
+      }
+      if (path === "/account/resend-verification") {
+        if (!emailConfigured) return noStore({ error: "Email delivery is temporarily unavailable." }, 503);
+        const issued = await issueEmailVerificationToken(email, env.BOTNEXA_DB);
+        if (issued) {
+          const link = new URL("/account-login.html", env.PUBLIC_APP_URL);
+          link.searchParams.set("verify", issued.token);
+          const sent = await sendAccountEmail(email, "Verify your BotNexa account", "Verify your email: " + link.toString(),
+            "<p>Verify your BotNexa account:</p><p><a href=\"" + link.toString() + "\">Verify email</a></p>");
+          if (!sent) return noStore({ error: "Email delivery is temporarily unavailable." }, 503);
+        }
+        return noStore({ accepted: true, message: "If this account needs verification, an email will be sent." }, 202);
+      }
+      if (path === "/account/request-password-reset") {
+        if (!emailConfigured) return noStore({ error: "Email delivery is temporarily unavailable." }, 503);
+        const issued = await issuePasswordResetToken(email, env.BOTNEXA_DB);
+        if (issued) {
+          const link = new URL("/account-login.html", env.PUBLIC_APP_URL);
+          link.searchParams.set("reset", issued.token);
+          const sent = await sendAccountEmail(email, "Reset your BotNexa password", "Reset your password: " + link.toString(),
+            "<p>A password reset was requested for your BotNexa account.</p><p><a href=\"" + link.toString() + "\">Reset password</a></p><p>If you did not request this, you can ignore this email.</p>");
+          if (!sent) return noStore({ error: "Email delivery is temporarily unavailable." }, 503);
+        }
+        return noStore({ accepted: true, message: "If an eligible account exists, password reset instructions will be sent." }, 202);
+      }
+      if (path === "/account/reset-password") {
+        if (Object.keys(body).some(key => !["email", "token", "password"].includes(key)) ||
+            typeof body.token !== "string" || body.token.length > 256 ||
+            !isAccountPasswordLengthValid(body.password)) {
+          return noStore({ error: "A valid reset token and password (12–256 characters) are required." }, 400);
+        }
+        const reset = await resetAccountPassword(body.token, body.password, env.BOTNEXA_DB);
+        return noStore(reset ? { passwordReset: true, message: "Password updated. Please sign in again." } :
+          { error: "This password reset link is invalid, expired, or already used." }, reset ? 200 : 400);
+      }
+      return noStore({ error: "Invalid account request." }, 404);
+    }
+
+
+    const workspaceStateMatch = path.match(/^\/account\/businesses\/([^/]+)\/workspace-state$/);
+    if (workspaceStateMatch) {
+      if (method !== "GET" && method !== "PUT") return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Workspace cloud sync is unavailable." }, 503);
+      let businessId;
+      try { businessId = decodeURIComponent(workspaceStateMatch[1]); }
+      catch { return json({ error: "Invalid business identifier." }, 400); }
+      if (!businessId || businessId.length > 128) return json({ error: "Invalid business identifier." }, 400);
+      if (method === "PUT") {
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        if ((request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase() !== "application/json") {
+          return json({ error: "Unsupported content type." }, 415);
+        }
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        if (method === "GET") {
+          const row = await env.BOTNEXA_DB.prepare(
+            "SELECT revision, payload_json, updated_at AS updatedAt FROM business_workspace_state WHERE business_id = ?"
+          ).bind(businessId).first();
+          if (!row) return json({ revision: 0, state: null, updatedAt: null });
+          let state;
+          try { state = JSON.parse(row.payload_json); } catch { return json({ error: "Stored workspace data is invalid." }, 500); }
+          return json({ revision: row.revision, state, updatedAt: row.updatedAt });
+        }
+        const bounded = await readBoundedRequestBody(request, 128 * 1024);
+        if (bounded.tooLarge) return json({ error: "Workspace sync payload is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body) ||
+            Object.keys(body).some(key => !["revision", "state"].includes(key)) ||
+            !Number.isSafeInteger(body.revision) || body.revision < 0 ||
+            !body.state || typeof body.state !== "object" || Array.isArray(body.state) ||
+            Object.keys(body.state).some(key => !["profile", "records", "assistants"].includes(key))) {
+          return json({ error: "Invalid workspace sync payload." }, 400);
+        }
+        const state = body.state;
+        const profile = state.profile;
+        const records = state.records;
+        const assistants = state.assistants;
+        if (!profile || typeof profile !== "object" || Array.isArray(profile) ||
+            Object.keys(profile).some(key => !["businessName", "businessType", "businessEmail", "businessPhone", "businessAbout"].includes(key)) ||
+            Object.values(profile).some(value => typeof value !== "string" || value.length > 1000) ||
+            !records || typeof records !== "object" || Array.isArray(records) ||
+            Object.keys(records).some(key => !["services", "customers", "orders", "inventory", "finance", "projects"].includes(key)) ||
+            Object.values(records).some(value => !Array.isArray(value) || value.length > 2000) ||
+            !Array.isArray(assistants) || assistants.length > 30 ||
+            records && Object.values(records).flat().some(item => !item || typeof item !== "object" || Array.isArray(item) || typeof item.id !== "string" || item.id.length > 128)) {
+          return json({ error: "Workspace data did not pass validation." }, 400);
+        }
+        const payload = JSON.stringify({ profile, records, assistants });
+        if (payload.length > 120 * 1024) return json({ error: "Workspace sync payload is too large." }, 413);
+        const existing = await env.BOTNEXA_DB.prepare(
+          "SELECT revision FROM business_workspace_state WHERE business_id = ?"
+        ).bind(businessId).first();
+        const currentRevision = Number.isSafeInteger(existing?.revision) ? existing.revision : 0;
+        if (currentRevision !== body.revision) {
+          return json({ error: "Workspace changed elsewhere. Reload cloud data before saving.", revision: currentRevision }, 409);
+        }
+        const now = Date.now();
+        const write = await env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_workspace_state (business_id, revision, payload_json, updated_at) " +
+          "VALUES (?, 1, ?, ?) ON CONFLICT(business_id) DO UPDATE SET " +
+          "revision = business_workspace_state.revision + 1, payload_json = excluded.payload_json, updated_at = excluded.updated_at " +
+          "WHERE business_workspace_state.revision = ?"
+        ).bind(businessId, payload, now, body.revision).run();
+        const changed = write?.meta?.changes ?? write?.changes ?? 0;
+        if (changed !== 1) {
+          const current = await env.BOTNEXA_DB.prepare(
+            "SELECT revision FROM business_workspace_state WHERE business_id = ?"
+          ).bind(businessId).first();
+          return json({ error: "Workspace changed elsewhere. Reload cloud data before saving.", revision: current?.revision ?? 0 }, 409);
+        }
+        const saved = await env.BOTNEXA_DB.prepare(
+          "SELECT revision, updated_at AS updatedAt FROM business_workspace_state WHERE business_id = ?"
+        ).bind(businessId).first();
+        return json({ success: true, revision: saved.revision, updatedAt: saved.updatedAt });
+      } catch (error) {
+        console.error("Workspace cloud sync failed:", error?.message || "DatabaseError");
+        return json({ error: "Workspace cloud sync is temporarily unavailable." }, 503);
+      }
+    }
+
     const aiStudioMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones(?:\/([^/]+))?$/);
     if (aiStudioMatch) {
       if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
@@ -1522,6 +1982,648 @@ export default {
       }
       if (!businessId || (cloneId !== null && !cloneId)) return json({ error: "Invalid resource path." }, 400);
       return handleAiStudioRequest(request, env.BOTNEXA_DB, businessId, cloneId);
+    }
+
+    const accountOrdersMatch = path.match(/^\/account\/businesses\/([^/]+)\/orders(?:\/([^/]+))?$/);
+    if (accountOrdersMatch) {
+      if (!["GET", "POST", "PUT"].includes(method)) return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Orders cloud service is temporarily unavailable." }, 503);
+      let businessId, orderId;
+      try {
+        businessId = decodeURIComponent(accountOrdersMatch[1]);
+        orderId = accountOrdersMatch[2] ? decodeURIComponent(accountOrdersMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountOrdersMatch[2] && !orderId) ||
+          (method === "POST" && orderId !== null) ||
+          (method === "PUT" && orderId === null)) return json({ error: "Invalid resource path." }, 404);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          if (orderId) {
+            const order = await env.BOTNEXA_DB.prepare(
+              "SELECT id, customer_id AS customerId, order_number AS orderNumber, status, total_minor AS totalMinor, currency, notes, created_at AS createdAt, updated_at AS updatedAt FROM business_orders WHERE id = ? AND business_id = ?"
+            ).bind(orderId, businessId).first();
+            if (!order) return json({ error: "Order not found." }, 404);
+            const items = await env.BOTNEXA_DB.prepare(
+              "SELECT id, inventory_id AS inventoryId, description, quantity, unit_price_minor AS unitPriceMinor, line_total_minor AS lineTotalMinor FROM business_order_items WHERE order_id = ? AND business_id = ? ORDER BY created_at ASC"
+            ).bind(orderId, businessId).all();
+            return json({ order, items: Array.isArray(items?.results) ? items.results : [] });
+          }
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT id, customer_id AS customerId, order_number AS orderNumber, status, total_minor AS totalMinor, currency, notes, created_at AS createdAt, updated_at AS updatedAt FROM business_orders WHERE business_id = ? ORDER BY created_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          return json({ orders: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 24 * 1024);
+        if (bounded.tooLarge) return json({ error: "Order data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid order format." }, 400);
+
+        if (method === "PUT") {
+          const allowed = ["new", "confirmed", "in_progress", "completed", "cancelled"];
+          if (!allowed.includes(body.status)) return json({ error: "Invalid order status." }, 400);
+          if (body.notes !== undefined && (typeof body.notes !== "string" || body.notes.length > 4000)) {
+            return json({ error: "Invalid order notes." }, 400);
+          }
+          const updateNotes = body.notes !== undefined;
+          const notes = updateNotes ? body.notes.trim() : "";
+          const result = await env.BOTNEXA_DB.prepare(
+            "UPDATE business_orders SET status = ?, notes = CASE WHEN ? = 1 THEN ? ELSE notes END, updated_at = ? WHERE id = ? AND business_id = ?"
+          ).bind(body.status, updateNotes ? 1 : 0, notes, Date.now(), orderId, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Order not found." }, 404);
+          return json({ success: true, orderId });
+        }
+
+        const items = Array.isArray(body.items) ? body.items : [];
+        if (!items.length || items.length > 100) return json({ error: "An order must contain 1 to 100 items." }, 400);
+        const orderNumber = typeof body.orderNumber === "string" ? body.orderNumber.trim() : "";
+        const notes = typeof body.notes === "string" ? body.notes.trim() : "";
+        if (!orderNumber || orderNumber.length > 64 || notes.length > 4000) return json({ error: "Invalid order number or notes." }, 400);
+        const customerId = body.customerId == null || body.customerId === "" ? null : String(body.customerId);
+        if (customerId && !await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM business_customers WHERE id = ? AND business_id = ?"
+        ).bind(customerId, businessId).first()) return json({ error: "Customer not found in this business." }, 400);
+
+        let totalMinor = 0;
+        const normalized = [];
+        for (const item of items) {
+          const description = typeof item?.description === "string" ? item.description.trim() : "";
+          const quantity = Number(item?.quantity);
+          const unitPriceMinor = item?.unitPriceMinor;
+          const inventoryId = item?.inventoryId == null || item.inventoryId === "" ? null : String(item.inventoryId);
+          if (!description || description.length > 240 || !Number.isFinite(quantity) || quantity <= 0 ||
+              !Number.isSafeInteger(unitPriceMinor) || unitPriceMinor < 0 ||
+              !Number.isSafeInteger(Math.round(quantity * unitPriceMinor)) ||
+              (inventoryId && !await env.BOTNEXA_DB.prepare(
+                "SELECT id FROM business_inventory WHERE id = ? AND business_id = ?"
+              ).bind(inventoryId, businessId).first())) {
+            return json({ error: "Invalid order item or item belongs to another business." }, 400);
+          }
+          const lineTotal = Math.round(quantity * unitPriceMinor);
+          totalMinor += lineTotal;
+          if (!Number.isSafeInteger(totalMinor)) return json({ error: "Order total is too large." }, 400);
+          normalized.push({ description, quantity, unitPriceMinor, lineTotal, inventoryId });
+        }
+        const id = crypto.randomUUID();
+        const statements = [env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_orders (id, business_id, created_by_user_id, customer_id, order_number, total_minor, currency, notes) " +
+          "SELECT ?, ?, ?, ?, ?, ?, 'PKR', ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+        ).bind(id, businessId, membership.userId, customerId, orderNumber, totalMinor, notes, businessId)];
+        for (const item of normalized) statements.push(env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_order_items (id, business_id, order_id, inventory_id, description, quantity, unit_price_minor, line_total_minor) " +
+          "SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM business_orders WHERE id = ? AND business_id = ?)"
+        ).bind(crypto.randomUUID(), businessId, id, item.inventoryId, item.description, item.quantity, item.unitPriceMinor, item.lineTotal, id, businessId));
+        const writes = await env.BOTNEXA_DB.batch(statements);
+        const inserted = writes?.[0]?.meta?.changes ?? writes?.[0]?.changes ?? 0;
+        if (inserted !== 1) return json({ error: "Business not found or inactive." }, 404);
+        return json({ success: true, orderId: id, totalMinor }, 201);
+      } catch (error) {
+        if (String(error?.message || "").includes("invalid_order_status_transition")) {
+          return json({ error: "Invalid order status transition." }, 409);
+        }
+        console.error("Account business orders request failed:", error?.message || "DatabaseError");
+        return json({ error: "Orders cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
+    const accountInvoicesMatch = path.match(/^\/account\/businesses\/([^/]+)\/invoices(?:\/([^/]+))?$/);
+    if (accountInvoicesMatch) {
+      if (!["GET", "POST", "PUT"].includes(method)) return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Invoices cloud service is temporarily unavailable." }, 503);
+      let businessId, invoiceId;
+      try {
+        businessId = decodeURIComponent(accountInvoicesMatch[1]);
+        invoiceId = accountInvoicesMatch[2] ? decodeURIComponent(accountInvoicesMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountInvoicesMatch[2] && !invoiceId) ||
+          (method === "POST" && invoiceId !== null) ||
+          (method === "PUT" && invoiceId === null)) return json({ error: "Invalid resource path." }, 404);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          if (invoiceId) {
+            const invoice = await env.BOTNEXA_DB.prepare(
+              "SELECT i.id, i.customer_id AS customerId, i.order_id AS orderId, i.invoice_number AS invoiceNumber, i.status, i.currency, i.subtotal_minor AS subtotalMinor, i.discount_minor AS discountMinor, i.tax_minor AS taxMinor, i.total_minor AS totalMinor, i.notes, i.issued_at AS issuedAt, i.due_at AS dueAt, i.created_at AS createdAt, COALESCE((SELECT SUM(p.amount_minor) FROM business_payments p WHERE p.business_id = i.business_id AND p.invoice_id = i.id), 0) AS paidMinor FROM business_invoices i WHERE i.id = ? AND i.business_id = ?"
+            ).bind(invoiceId, businessId).first();
+            if (!invoice) return json({ error: "Invoice not found." }, 404);
+            const items = await env.BOTNEXA_DB.prepare(
+              "SELECT id, description, quantity, unit_price_minor AS unitPriceMinor, line_total_minor AS lineTotalMinor FROM business_invoice_items WHERE invoice_id = ? AND business_id = ? ORDER BY created_at ASC"
+            ).bind(invoiceId, businessId).all();
+            return json({ invoice, items: Array.isArray(items?.results) ? items.results : [] });
+          }
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT i.id, i.customer_id AS customerId, i.order_id AS orderId, i.invoice_number AS invoiceNumber, i.status, i.currency, i.subtotal_minor AS subtotalMinor, i.discount_minor AS discountMinor, i.tax_minor AS taxMinor, i.total_minor AS totalMinor, i.issued_at AS issuedAt, i.due_at AS dueAt, i.created_at AS createdAt, COALESCE((SELECT SUM(p.amount_minor) FROM business_payments p WHERE p.business_id = i.business_id AND p.invoice_id = i.id), 0) AS paidMinor FROM business_invoices i WHERE i.business_id = ? ORDER BY i.created_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          return json({ invoices: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 24 * 1024);
+        if (bounded.tooLarge) return json({ error: "Invoice data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid invoice format." }, 400);
+
+        if (method === "PUT") {
+          if (!["issued", "void"].includes(body.status)) return json({ error: "Only issue or void transitions are supported." }, 400);
+          const current = await env.BOTNEXA_DB.prepare(
+            "SELECT status, total_minor AS totalMinor FROM business_invoices WHERE id = ? AND business_id = ?"
+          ).bind(invoiceId, businessId).first();
+          if (!current) return json({ error: "Invoice not found." }, 404);
+          if (body.status === "issued" && current.status !== "draft") return json({ error: "Only draft invoices can be issued." }, 409);
+          if (body.status === "void" && current.status !== "issued") return json({ error: "Only issued invoices can be voided." }, 409);
+          if (body.status === "void") {
+            const paid = await env.BOTNEXA_DB.prepare(
+              "SELECT COALESCE(SUM(amount_minor), 0) AS paidMinor FROM business_payments WHERE business_id = ? AND invoice_id = ?"
+            ).bind(businessId, invoiceId).first();
+            if (Number(paid?.paidMinor || 0) > 0) return json({ error: "Invoices with payments cannot be voided; record a compensating transaction." }, 409);
+          }
+          const now = Date.now();
+          const result = await env.BOTNEXA_DB.prepare(
+            "UPDATE business_invoices SET status = ?, issued_at = CASE WHEN ? = 'issued' THEN ? ELSE issued_at END, updated_at = ? WHERE id = ? AND business_id = ? AND status = ?"
+          ).bind(body.status, body.status, now, now, invoiceId, businessId, current.status).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Invoice state changed; reload and try again." }, 409);
+          return json({ success: true, invoiceId, status: body.status });
+        }
+
+        const invoiceNumber = typeof body.invoiceNumber === "string" ? body.invoiceNumber.trim() : "";
+        const notes = typeof body.notes === "string" ? body.notes.trim() : "";
+        const customerId = body.customerId == null || body.customerId === "" ? null : String(body.customerId);
+        const orderId = body.orderId == null || body.orderId === "" ? null : String(body.orderId);
+        const items = Array.isArray(body.items) ? body.items : [];
+        const discountMinor = body.discountMinor === undefined ? 0 : body.discountMinor;
+        const taxMinor = body.taxMinor === undefined ? 0 : body.taxMinor;
+        const dueAt = body.dueAt === undefined || body.dueAt === null ? null : body.dueAt;
+        if (!invoiceNumber || invoiceNumber.length > 64 || notes.length > 4000 ||
+            !items.length || items.length > 100 ||
+            !Number.isSafeInteger(discountMinor) || discountMinor < 0 ||
+            !Number.isSafeInteger(taxMinor) || taxMinor < 0 ||
+            (dueAt !== null && (!Number.isSafeInteger(dueAt) || dueAt < 0))) {
+          return json({ error: "Invalid invoice fields." }, 400);
+        }
+        if (customerId && !await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM business_customers WHERE id = ? AND business_id = ?"
+        ).bind(customerId, businessId).first()) return json({ error: "Customer not found in this business." }, 400);
+        if (orderId && !await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM business_orders WHERE id = ? AND business_id = ?"
+        ).bind(orderId, businessId).first()) return json({ error: "Order not found in this business." }, 400);
+
+        let subtotalMinor = 0;
+        const normalized = [];
+        for (const item of items) {
+          const description = typeof item?.description === "string" ? item.description.trim() : "";
+          const quantity = Number(item?.quantity);
+          const unitPriceMinor = item?.unitPriceMinor;
+          if (!description || description.length > 240 || !Number.isFinite(quantity) || quantity <= 0 ||
+              !Number.isSafeInteger(unitPriceMinor) || unitPriceMinor < 0 ||
+              !Number.isSafeInteger(Math.round(quantity * unitPriceMinor))) {
+            return json({ error: "Invalid invoice line item." }, 400);
+          }
+          const lineTotalMinor = Math.round(quantity * unitPriceMinor);
+          subtotalMinor += lineTotalMinor;
+          if (!Number.isSafeInteger(subtotalMinor)) return json({ error: "Invoice subtotal is too large." }, 400);
+          normalized.push({ description, quantity, unitPriceMinor, lineTotalMinor });
+        }
+        if (discountMinor > subtotalMinor || !Number.isSafeInteger(subtotalMinor - discountMinor + taxMinor)) {
+          return json({ error: "Invoice total is invalid or too large." }, 400);
+        }
+        const totalMinor = subtotalMinor - discountMinor + taxMinor;
+        const id = crypto.randomUUID();
+        const statements = [env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_invoices (id, business_id, created_by_user_id, customer_id, order_id, invoice_number, status, currency, subtotal_minor, discount_minor, tax_minor, total_minor, notes, due_at) SELECT ?, ?, ?, ?, ?, ?, 'draft', 'PKR', ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+        ).bind(id, businessId, membership.userId, customerId, orderId, invoiceNumber, subtotalMinor, discountMinor, taxMinor, totalMinor, notes, dueAt, businessId)];
+        for (const item of normalized) statements.push(env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_invoice_items (id, business_id, invoice_id, description, quantity, unit_price_minor, line_total_minor) SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM business_invoices WHERE id = ? AND business_id = ?)"
+        ).bind(crypto.randomUUID(), businessId, id, item.description, item.quantity, item.unitPriceMinor, item.lineTotalMinor, id, businessId));
+        const writes = await env.BOTNEXA_DB.batch(statements);
+        const inserted = writes?.[0]?.meta?.changes ?? writes?.[0]?.changes ?? 0;
+        if (inserted !== 1) return json({ error: "Business not found or inactive." }, 404);
+        return json({ success: true, invoiceId: id, status: "draft", subtotalMinor, totalMinor }, 201);
+      } catch (error) {
+        const message = String(error?.message || "");
+        if (/invoice_has_payments/i.test(message)) {
+          return json({ error: "Invoices with payments cannot be voided; record a compensating transaction." }, 409);
+        }
+        console.error("Account business invoices request failed:", error?.message || "DatabaseError");
+        return json({ error: "Invoices cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
+    const accountPaymentsMatch = path.match(/^\/account\/businesses\/([^/]+)\/payments(?:\/([^/]+))?$/);
+    if (accountPaymentsMatch) {
+      if (!["GET", "POST"].includes(method)) return json({ error: "Method not allowed. Payment receipts are append-only." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Payments cloud service is temporarily unavailable." }, 503);
+      let businessId, paymentId;
+      try {
+        businessId = decodeURIComponent(accountPaymentsMatch[1]);
+        paymentId = accountPaymentsMatch[2] ? decodeURIComponent(accountPaymentsMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountPaymentsMatch[2] && !paymentId) ||
+          (method === "POST" && paymentId !== null)) return json({ error: "Invalid resource path." }, 404);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          if (paymentId) {
+            const payment = await env.BOTNEXA_DB.prepare(
+              "SELECT id, invoice_id AS invoiceId, finance_entry_id AS financeEntryId, amount_minor AS amountMinor, currency, payment_method AS paymentMethod, external_reference AS externalReference, paid_at AS paidAt, created_at AS createdAt FROM business_payments WHERE id = ? AND business_id = ?"
+            ).bind(paymentId, businessId).first();
+            return payment ? json({ payment }) : json({ error: "Payment not found." }, 404);
+          }
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT id, invoice_id AS invoiceId, finance_entry_id AS financeEntryId, amount_minor AS amountMinor, currency, payment_method AS paymentMethod, external_reference AS externalReference, paid_at AS paidAt, created_at AS createdAt FROM business_payments WHERE business_id = ? ORDER BY paid_at DESC, created_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          return json({ payments: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Payment data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid payment format." }, 400);
+
+        const invoiceId = typeof body.invoiceId === "string" ? body.invoiceId.trim() : "";
+        const amountMinor = body.amountMinor;
+        const paymentMethod = body.paymentMethod;
+        const externalReference = typeof body.externalReference === "string" ? body.externalReference.trim() : "";
+        const paidAt = body.paidAt === undefined ? Date.now() : body.paidAt;
+        if (!invoiceId || invoiceId.length > 128 ||
+            !Number.isSafeInteger(amountMinor) || amountMinor <= 0 ||
+            !["cash", "card", "bank_transfer", "mobile_wallet", "other"].includes(paymentMethod) ||
+            externalReference.length > 120 ||
+            !Number.isSafeInteger(paidAt) || paidAt < 0) {
+          return json({ error: "Invalid payment fields." }, 400);
+        }
+        const invoice = await env.BOTNEXA_DB.prepare(
+          "SELECT id, invoice_number AS invoiceNumber, status, currency, total_minor AS totalMinor FROM business_invoices WHERE id = ? AND business_id = ?"
+        ).bind(invoiceId, businessId).first();
+        if (!invoice) return json({ error: "Invoice not found in this business." }, 404);
+        if (invoice.status !== "issued") return json({ error: "Only issued invoices can receive payments." }, 409);
+        const paid = await env.BOTNEXA_DB.prepare(
+          "SELECT COALESCE(SUM(amount_minor), 0) AS paidMinor FROM business_payments WHERE business_id = ? AND invoice_id = ?"
+        ).bind(businessId, invoiceId).first();
+        const paidMinor = Number(paid?.paidMinor || 0);
+        if (!Number.isSafeInteger(paidMinor) || paidMinor + amountMinor > Number(invoice.totalMinor)) {
+          return json({ error: "Payment exceeds the remaining invoice balance." }, 409);
+        }
+
+        const newPaymentId = crypto.randomUUID();
+        const financeEntryId = crypto.randomUUID();
+        const reference = externalReference || ("payment:" + newPaymentId);
+        const statements = [
+          env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_finance_entries (id, business_id, created_by_user_id, entry_type, category, description, amount_minor, currency, reference, occurred_at) SELECT ?, ?, ?, 'income', 'invoice_payment', ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+          ).bind(financeEntryId, businessId, membership.userId, "Invoice payment " + invoice.invoiceNumber, amountMinor, invoice.currency, reference, paidAt, businessId),
+          env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_payments (id, business_id, invoice_id, finance_entry_id, created_by_user_id, amount_minor, currency, payment_method, external_reference, paid_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM business_finance_entries WHERE id = ? AND business_id = ?)"
+          ).bind(newPaymentId, businessId, invoiceId, financeEntryId, membership.userId, amountMinor, invoice.currency, paymentMethod, externalReference, paidAt, financeEntryId, businessId)
+        ];
+        const writes = await env.BOTNEXA_DB.batch(statements);
+        const inserted = writes?.[0]?.meta?.changes ?? writes?.[0]?.changes ?? 0;
+        const receiptInserted = writes?.[1]?.meta?.changes ?? writes?.[1]?.changes ?? 0;
+        if (inserted !== 1 || receiptInserted !== 1) return json({ error: "Payment could not be recorded." }, 409);
+        return json({ success: true, paymentId: newPaymentId, financeEntryId, amountMinor, currency: invoice.currency, paidMinor: paidMinor + amountMinor, remainingMinor: Number(invoice.totalMinor) - paidMinor - amountMinor }, 201);
+      } catch (error) {
+        const message = String(error?.message || "");
+        if (/payment_exceeds_invoice_balance|UNIQUE constraint failed: business_payments/i.test(message)) {
+          return json({ error: "Payment exceeds the remaining balance or duplicates an external reference." }, 409);
+        }
+        if (/payment_invoice_not_payable|payment_finance_entry_mismatch/i.test(message)) {
+          return json({ error: "Invoice or finance record changed; reload and try again." }, 409);
+        }
+        console.error("Account business payments request failed:", error?.message || "DatabaseError");
+        return json({ error: "Payments cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
+    const accountFinanceMatch = path.match(/^\/account\/businesses\/([^/]+)\/finance(?:\/([^/]+))?$/);
+    if (accountFinanceMatch) {
+      if (!["GET", "POST"].includes(method)) return json({ error: "Method not allowed. Financial entries are append-only." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Finance cloud service is temporarily unavailable." }, 503);
+      let businessId, entryId;
+      try {
+        businessId = decodeURIComponent(accountFinanceMatch[1]);
+        entryId = accountFinanceMatch[2] ? decodeURIComponent(accountFinanceMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountFinanceMatch[2] && !entryId) || (method === "POST" && entryId !== null)) {
+        return json({ error: "Invalid resource path." }, 404);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          if (entryId) {
+            const entry = await env.BOTNEXA_DB.prepare(
+              "SELECT id, entry_type AS entryType, category, description, amount_minor AS amountMinor, currency, reference, occurred_at AS occurredAt, created_at AS createdAt FROM business_finance_entries WHERE id = ? AND business_id = ?"
+            ).bind(entryId, businessId).first();
+            return entry ? json({ entry }) : json({ error: "Finance entry not found." }, 404);
+          }
+          const [entries, totals] = await Promise.all([
+            env.BOTNEXA_DB.prepare(
+              "SELECT id, entry_type AS entryType, category, description, amount_minor AS amountMinor, currency, reference, occurred_at AS occurredAt, created_at AS createdAt FROM business_finance_entries WHERE business_id = ? ORDER BY occurred_at DESC, created_at DESC LIMIT 500"
+            ).bind(businessId).all(),
+            env.BOTNEXA_DB.prepare(
+              "SELECT COALESCE(SUM(CASE WHEN entry_type = 'income' THEN amount_minor ELSE 0 END), 0) AS incomeMinor, COALESCE(SUM(CASE WHEN entry_type = 'expense' THEN amount_minor ELSE 0 END), 0) AS expenseMinor FROM business_finance_entries WHERE business_id = ?"
+            ).bind(businessId).first()
+          ]);
+          const incomeMinor = Number(totals?.incomeMinor || 0), expenseMinor = Number(totals?.expenseMinor || 0);
+          return json({
+            entries: Array.isArray(entries?.results) ? entries.results : [],
+            summary: { incomeMinor, expenseMinor, balanceMinor: incomeMinor - expenseMinor, currency: "PKR" }
+          });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Finance entry is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid finance entry." }, 400);
+        const entryType = body.entryType;
+        const category = typeof body.category === "string" ? body.category.trim() : "";
+        const description = typeof body.description === "string" ? body.description.trim() : "";
+        const reference = typeof body.reference === "string" ? body.reference.trim() : "";
+        const amountMinor = body.amountMinor;
+        const occurredAt = body.occurredAt === undefined ? Date.now() : body.occurredAt;
+        if (!["income", "expense"].includes(entryType) || !category || category.length > 80 ||
+            description.length > 1000 || reference.length > 120 ||
+            !Number.isSafeInteger(amountMinor) || amountMinor <= 0 ||
+            !Number.isSafeInteger(occurredAt) || occurredAt < 0) {
+          return json({ error: "Invalid finance entry fields." }, 400);
+        }
+        const id = crypto.randomUUID();
+        const result = await env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_finance_entries (id, business_id, created_by_user_id, entry_type, category, description, amount_minor, currency, reference, occurred_at) " +
+          "SELECT ?, ?, ?, ?, ?, ?, ?, 'PKR', ?, ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+        ).bind(id, businessId, membership.userId, entryType, category, description, amountMinor, reference, occurredAt, businessId).run();
+        const changes = result?.meta?.changes ?? result?.changes ?? 0;
+        if (changes !== 1) return json({ error: "Business not found or inactive." }, 404);
+        return json({ success: true, entryId: id }, 201);
+      } catch (error) {
+        console.error("Account business finance request failed:", error?.message || "DatabaseError");
+        return json({ error: "Finance cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
+    const accountInventoryMatch = path.match(/^\/account\/businesses\/([^/]+)\/inventory(?:\/([^/]+))?$/);
+    if (accountInventoryMatch) {
+      if (!["GET", "POST", "PUT", "DELETE"].includes(method)) return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Inventory cloud service is temporarily unavailable." }, 503);
+      let businessId, inventoryId;
+      try {
+        businessId = decodeURIComponent(accountInventoryMatch[1]);
+        inventoryId = accountInventoryMatch[2] ? decodeURIComponent(accountInventoryMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountInventoryMatch[2] && !inventoryId) ||
+          (method === "POST" && inventoryId !== null) ||
+          ((method === "PUT" || method === "DELETE") && inventoryId === null)) {
+        return json({ error: "Invalid resource path." }, 404);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          const sql = "SELECT id, name, sku, quantity, unit, unit_price_minor AS unitPriceMinor, currency, created_at AS createdAt, updated_at AS updatedAt FROM business_inventory WHERE business_id = ?" +
+            (inventoryId ? " AND id = ?" : "") + " ORDER BY name COLLATE NOCASE LIMIT 500";
+          const query = env.BOTNEXA_DB.prepare(sql);
+          const result = await (inventoryId ? query.bind(businessId, inventoryId) : query.bind(businessId)).all();
+          const items = Array.isArray(result?.results) ? result.results : [];
+          if (inventoryId) return items.length ? json({ item: items[0] }) : json({ error: "Inventory item not found." }, 404);
+          return json({ inventory: items });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        if (method === "DELETE") {
+          const result = await env.BOTNEXA_DB.prepare(
+            "DELETE FROM business_inventory WHERE id = ? AND business_id = ? AND NOT EXISTS (" +
+            "SELECT 1 FROM business_order_items WHERE inventory_id = ? AND business_id = ?)"
+          ).bind(inventoryId, businessId, inventoryId, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) {
+            const existing = await env.BOTNEXA_DB.prepare(
+              "SELECT id FROM business_inventory WHERE id = ? AND business_id = ?"
+            ).bind(inventoryId, businessId).first();
+            if (!existing) return json({ error: "Inventory item not found." }, 404);
+            return json({ error: "Inventory item is linked to order history and cannot be deleted." }, 409);
+          }
+          return json({ success: true, inventoryId });
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Inventory data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid inventory format." }, 400);
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        const sku = typeof body.sku === "string" ? body.sku.trim() : "";
+        const unit = typeof body.unit === "string" ? body.unit.trim() : "pcs";
+        const quantity = body.quantity === undefined ? 0 : Number(body.quantity);
+        const currency = typeof body.currency === "string" ? body.currency.trim().toUpperCase() : "PKR";
+        let unitPriceMinor = null;
+        if (body.unitPriceMinor !== null && body.unitPriceMinor !== undefined && body.unitPriceMinor !== "") {
+          unitPriceMinor = body.unitPriceMinor;
+          if (!Number.isSafeInteger(unitPriceMinor) || unitPriceMinor < 0) return json({ error: "Invalid unit price." }, 400);
+        }
+        if (!name || name.length > 160 || sku.length > 80 || !unit || unit.length > 24 ||
+            !Number.isFinite(quantity) || quantity < 0 || quantity > 1e12 ||
+            !/^[A-Z]{3}$/.test(currency)) return json({ error: "Invalid inventory fields." }, 400);
+
+        if (method === "POST") {
+          const id = crypto.randomUUID();
+          const result = await env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_inventory (id, business_id, created_by_user_id, name, sku, quantity, unit, unit_price_minor, currency) " +
+            "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+          ).bind(id, businessId, membership.userId, name, sku, quantity, unit, unitPriceMinor, currency, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Business not found or inactive." }, 404);
+          return json({ success: true, inventoryId: id }, 201);
+        }
+        const result = await env.BOTNEXA_DB.prepare(
+          "UPDATE business_inventory SET name = ?, sku = ?, quantity = ?, unit = ?, unit_price_minor = ?, currency = ?, updated_at = ? WHERE id = ? AND business_id = ?"
+        ).bind(name, sku, quantity, unit, unitPriceMinor, currency, Date.now(), inventoryId, businessId).run();
+        const changes = result?.meta?.changes ?? result?.changes ?? 0;
+        if (changes !== 1) return json({ error: "Inventory item not found." }, 404);
+        return json({ success: true, inventoryId });
+      } catch (error) {
+        console.error("Account business inventory request failed:", error?.message || "DatabaseError");
+        return json({ error: "Inventory cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
+    const accountCustomersMatch = path.match(/^\/account\/businesses\/([^/]+)\/customers(?:\/([^/]+))?$/);
+    if (accountCustomersMatch) {
+      if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
+        return json({ error: "Method not allowed." }, 405);
+      }
+      if (!env.BOTNEXA_DB) {
+        return json({ error: "Customers cloud service is temporarily unavailable." }, 503);
+      }
+      let businessId;
+      let customerId;
+      try {
+        businessId = decodeURIComponent(accountCustomersMatch[1]);
+        customerId = accountCustomersMatch[2] ? decodeURIComponent(accountCustomersMatch[2]) : null;
+      } catch {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      if (!businessId || (customerId !== null && !customerId)) {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      if ((method === "GET" && customerId !== null) ||
+          (method === "POST" && customerId !== null) ||
+          ((method === "PUT" || method === "DELETE") && customerId === null)) {
+        return json({ error: "Invalid resource path." }, 404);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT id, name, email, phone, notes, created_at AS createdAt, updated_at AS updatedAt " +
+            "FROM business_customers WHERE business_id = ? ORDER BY updated_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          return json({ customers: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        if (method === "DELETE") {
+          const result = await env.BOTNEXA_DB.prepare(
+            "DELETE FROM business_customers WHERE id = ? AND business_id = ? " +
+            "AND NOT EXISTS (SELECT 1 FROM business_orders WHERE customer_id = ? AND business_id = ?)"
+          ).bind(customerId, businessId, customerId, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes === 1) return json({ success: true, customerId });
+          const linked = await env.BOTNEXA_DB.prepare(
+            "SELECT id FROM business_orders WHERE customer_id = ? AND business_id = ? LIMIT 1"
+          ).bind(customerId, businessId).first();
+          if (linked) return json({ error: "Customer has existing orders and cannot be deleted." }, 409);
+          return json({ error: "Customer not found." }, 404);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Customer data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return json({ error: "Invalid customer format." }, 400);
+        }
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        const email = typeof body.email === "string" ? body.email.trim() : "";
+        const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+        const notes = typeof body.notes === "string" ? body.notes.trim() : "";
+        if (!name || name.length > 160 || email.length > 320 || phone.length > 40 || notes.length > 4000) {
+          return json({ error: "Invalid or oversized customer fields." }, 400);
+        }
+
+        if (method === "POST") {
+          const id = crypto.randomUUID();
+          const result = await env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_customers (id, business_id, created_by_user_id, name, email, phone, notes) " +
+            "SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (" +
+            "SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+          ).bind(id, businessId, membership.userId, name, email, phone, notes, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Business not found or inactive." }, 404);
+          return json({ success: true, customerId: id }, 201);
+        }
+
+        const result = await env.BOTNEXA_DB.prepare(
+          "UPDATE business_customers SET name = ?, email = ?, phone = ?, notes = ?, updated_at = ? " +
+          "WHERE id = ? AND business_id = ? AND EXISTS (" +
+          "SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+        ).bind(name, email, phone, notes, Date.now(), customerId, businessId, businessId).run();
+        const changes = result?.meta?.changes ?? result?.changes ?? 0;
+        if (changes !== 1) return json({ error: "Customer not found." }, 404);
+        return json({ success: true, customerId });
+      } catch (error) {
+        console.error("Account business customers request failed:", error?.message || "DatabaseError");
+        return json({ error: "Customers cloud service is temporarily unavailable." }, 503);
+      }
     }
 
     const accountServicesMatch = path.match(/^\/account\/businesses\/([^/]+)\/services(?:\/([^/]+))?$/);
@@ -1572,14 +2674,11 @@ export default {
         }
         const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
         if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
-        const contentLength = Number(request.headers.get("Content-Length") || 0);
-        if (contentLength > 12 * 1024) return json({ error: "Service data is too large." }, 413);
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 12 * 1024) {
-          return json({ error: "Service data is too large." }, 413);
-        }
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Service data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
         let body;
-        try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
         if (!body || typeof body !== "object" || Array.isArray(body)) {
           return json({ error: "Invalid service format." }, 400);
         }
@@ -1634,6 +2733,115 @@ export default {
       }
     }
 
+
+    const accountProjectsMatch = path.match(/^\/account\/businesses\/([^/]+)\/projects(?:\/([^/]+))?$/);
+    if (accountProjectsMatch) {
+      if (!["GET", "POST", "PUT"].includes(method)) {
+        return json({ error: "Method not allowed." }, 405);
+      }
+      if (!env.BOTNEXA_DB) {
+        return json({ error: "Projects cloud service is not available." }, 503);
+      }
+      let businessId;
+      let projectId;
+      try {
+        businessId = decodeURIComponent(accountProjectsMatch[1]);
+        projectId = accountProjectsMatch[2] ? decodeURIComponent(accountProjectsMatch[2]) : null;
+      } catch {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      if (!businessId || (projectId !== null && !projectId)) {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      if ((method === "POST" && projectId !== null) ||
+          (method === "PUT" && projectId === null)) {
+        return json({ error: "Invalid resource path." }, 404);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+
+        if (method === "GET") {
+          const business = await env.BOTNEXA_DB.prepare(
+            "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+          ).bind(businessId).first();
+          if (!business) return json({ error: "Business not found." }, 404);
+          if (projectId !== null) {
+            const project = await env.BOTNEXA_DB.prepare(
+              "SELECT id, name, description, status, due_date AS dueDate, created_at AS createdAt, updated_at AS updatedAt " +
+              "FROM business_projects WHERE id = ? AND business_id = ?"
+            ).bind(projectId, businessId).first();
+            if (!project) return json({ error: "Project not found." }, 404);
+            return json({ project });
+          }
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT id, name, description, status, due_date AS dueDate, created_at AS createdAt, updated_at AS updatedAt " +
+            "FROM business_projects WHERE business_id = ? ORDER BY updated_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          return json({ projects: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Project data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return json({ error: "Invalid project format." }, 400);
+        }
+
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        const description = typeof body.description === "string" ? body.description.trim() : "";
+        const status = body.status === undefined ? "planned" : body.status;
+        const dueDate = body.dueDate === undefined || body.dueDate === null || body.dueDate === ""
+          ? "" : body.dueDate;
+        const allowedStatuses = ["planned", "in_progress", "on_hold", "completed"];
+        if (!name || name.length > 160 || description.length > 4000 ||
+            typeof body.description !== "undefined" && typeof body.description !== "string" ||
+            !allowedStatuses.includes(status)) {
+          return json({ error: "Invalid project name, description, or status." }, 400);
+        }
+        if (typeof dueDate !== "string" ||
+            (dueDate !== "" && (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate) ||
+              !Number.isFinite(Date.parse(dueDate + "T00:00:00.000Z") ) ||
+              new Date(dueDate + "T00:00:00.000Z").toISOString().slice(0, 10) !== dueDate))) {
+          return json({ error: "Invalid project due date." }, 400);
+        }
+
+        if (method === "POST") {
+          const id = crypto.randomUUID();
+          const result = await env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_projects (id, business_id, created_by_user_id, name, description, status, due_date) " +
+            "SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (" +
+            "SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+          ).bind(id, businessId, membership.userId, name, description, status, dueDate, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Business not found or inactive." }, 404);
+          return json({ success: true, projectId: id }, 201);
+        }
+
+        const result = await env.BOTNEXA_DB.prepare(
+          "UPDATE business_projects SET name = ?, description = ?, status = ?, due_date = ?, updated_at = ? " +
+          "WHERE id = ? AND business_id = ? AND EXISTS (" +
+          "SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+        ).bind(name, description, status, dueDate, Date.now(), projectId, businessId, businessId).run();
+        const changes = result?.meta?.changes ?? result?.changes ?? 0;
+        if (changes !== 1) return json({ error: "Project not found." }, 404);
+        return json({ success: true, projectId });
+      } catch (error) {
+        console.error("Account business projects request failed:", error?.message || "DatabaseError");
+        return json({ error: "Projects cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountProfileMatch = path.match(/^\/account\/businesses\/([^/]+)\/profile$/);
     if (accountProfileMatch && (method === "GET" || method === "PUT")) {
       if (!env.BOTNEXA_DB) {
@@ -1661,14 +2869,11 @@ export default {
           return json({ error: "Request origin is not allowed." }, 403);
         }        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
         if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
-        const contentLength = Number(request.headers.get("Content-Length") || 0);
-        if (contentLength > 20 * 1024) return json({ error: "Profile data is too large." }, 413);
-        const raw = await request.text();
-        if (new TextEncoder().encode(raw).byteLength > 20 * 1024) {
-          return json({ error: "Profile data is too large." }, 413);
-        }
+        const bounded = await readBoundedRequestBody(request, 20 * 1024);
+        if (bounded.tooLarge) return json({ error: "Profile data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
         let body;
-        try { body = JSON.parse(raw); } catch { return json({ error: "Invalid JSON." }, 400); }
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
         if (!body || typeof body !== "object" || Array.isArray(body)) {
           return json({ error: "Invalid profile format." }, 400);
         }
@@ -1821,6 +3026,9 @@ export default {
       return page(dashboard());
     }
 
+    if (env.ASSETS && typeof env.ASSETS.fetch === "function") {
+      return serveAsset(request, env);
+    }
     return json({ error: "Not found" }, 404);
   }
 };

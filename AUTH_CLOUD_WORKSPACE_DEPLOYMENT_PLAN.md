@@ -61,3 +61,26 @@ With same-site hosting:
 ## Current safe boundary
 
 The current workspace modules are functional local-first tools in the browser. They support create/edit/delete, local summaries and JSON backup where applicable. They are not multi-user cloud storage and should not be used for confidential customer or financial records. The production D1 schema for business operations is prepared and validated in CI only; it has not been applied. No registration, login, verification or password-reset endpoint is live.
+
+## Same-origin static frontend implementation status — 2026-12-26
+
+The no-purchase staging path is now implemented in the PR branch as a static-asset package, but is **not deployed or runtime-verified**:
+
+- Wrangler's existing `assets.directory: ./public` and `ASSETS` binding serve the public app from the Worker hostname. Only `/api/*`, `/admin*`, and `/account/*` are configured Worker-first; normal page and asset requests are served by the static asset layer.
+- `public/index.html` now contains the real relative root-to-landing redirect rather than redirecting visitors to GitHub Pages.
+- `public/welcome.html` and `public/workspace.html` contain the actual app pages. Their API and admin links use same-origin relative paths; the staged landing page uses an empty API base.
+- The public asset package includes the landing/workspace CSS, privacy page, manifest, service worker, voice helper, Remsy avatar, and icon. The staged service-worker cache was versioned and extended for workspace assets.
+- `tests/static-hosting.test.mjs` now checks the same-origin package, required files, relative API/admin paths, and Wrangler route split.
+
+Release constraints remain unchanged: GitHub Pages remains the existing public fallback; do not switch the primary public URL until preview browser testing is complete. Keep `bn_account` as `Secure; HttpOnly; SameSite=Strict`, keep `ACCOUNT_AUTH_ENABLED` default-off, and do not apply account migrations or enable account routes. No deployment, D1 migration, merge, or production change has been performed.
+
+- Static asset security headers are now defined in `public/_headers` and covered by `tests/static-hosting.test.mjs`: MIME sniffing protection, frame denial, no-referrer, a restrictive Permissions Policy that still permits same-origin microphone use, same-origin resource policy, and noindex on Workers version URLs. Worker-generated API/admin responses continue to use their own response security headers.
+
+
+## Workspace cloud API source audit clarification — 2026-12-29
+
+The current PR branch includes a tenant-scoped workspace snapshot API at `GET/PUT /account/businesses/:businessId/workspace-state`, a corresponding additive migration (`account-workspace-sync-migration.sql`), and focused tests in `tests/workspace-cloud-sync.test.mjs`. The browser UI integration is also present in `public/workspace.html`: it checks the authenticated account, lists linked businesses, reads/saves revisioned snapshots through same-origin requests, and requires loading an existing snapshot before replacing it. Automated tests cover API membership isolation, empty revision-zero reads, owner/admin-only writes, same-origin JSON validation, bounded schema/revision checks, optimistic compare-and-swap writes, stale-revision conflicts, and the browser UI's same-origin/load-before-overwrite contract.
+
+This supersedes the earlier broad statement that the workspace is local-only as a description of the entire current source tree: the browser workspace still has local-first behavior, while a cloud-sync API foundation is present in the PR source. It does **not** establish that cloud sync is enabled, deployed, migrated, or verified against a persistent Preview D1 database. The API is under the default-off `ACCOUNT_AUTH_ENABLED` gate and depends on the account schema and membership records. The browser UI is source-integrated but cannot operate until the same-origin Worker is deployed with the account routes enabled after all release gates. Do not store real customer or financial data in it until the isolated migration, authenticated browser operation, persistence/reload, backup/restore, and cross-tenant tests are verified.
+
+This was a source and test review only. No D1 migration, database write, secret change, deployment, or merge occurred.

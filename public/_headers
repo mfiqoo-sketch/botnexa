@@ -1,0 +1,9 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), geolocation=(), microphone=(self), payment=(), usb=(), serial=()
+  Cross-Origin-Resource-Policy: same-origin
+
+https://:version.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex

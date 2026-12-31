@@ -494,6 +494,7 @@ export async function verifyAccountEmail(token, db, now = Date.now()) {
       db.prepare(
         "UPDATE account_tokens SET consumed_at = ? " +
         "WHERE token_hash = ? AND purpose = 'verify_email' AND consumed_at IS NULL " +
+        "AND changes() = 1 " +
         "AND EXISTS (SELECT 1 FROM users WHERE users.id = account_tokens.user_id " +
         "AND users.status = 'active' AND users.email_verified_at = ?)"
       ).bind(now, tokenHash, now)
@@ -667,20 +668,22 @@ export async function issuePasswordResetToken(emailValue, db, now = Date.now()) 
   try {
     results = await db.batch([
       db.prepare(
-        "UPDATE account_tokens SET consumed_at = ? WHERE user_id = ? " +
-        "AND purpose = 'password_reset' AND consumed_at IS NULL"
-      ).bind(now, user.id),
-      db.prepare(
         "INSERT INTO account_tokens (token_hash, user_id, purpose, created_at, expires_at) " +
         "SELECT ?, id, 'password_reset', ?, ? FROM users " +
         "WHERE id = ? AND status = 'active' AND email_verified_at IS NOT NULL " +
         "AND email_verified_at <= ?"
-      ).bind(tokenHash, now, expiresAt, user.id, now)
+      ).bind(tokenHash, now, expiresAt, user.id, now),
+      db.prepare(
+        "UPDATE account_tokens SET consumed_at = ? WHERE user_id = ? " +
+        "AND purpose = 'password_reset' AND consumed_at IS NULL AND token_hash <> ? " +
+        "AND EXISTS (SELECT 1 FROM account_tokens WHERE token_hash = ? " +
+        "AND user_id = ? AND purpose = 'password_reset' AND consumed_at IS NULL)"
+      ).bind(now, user.id, tokenHash, tokenHash, user.id)
     ]);
   } catch {
     return null;
   }
-  const inserted = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
+  const inserted = results?.[0]?.meta?.changes ?? results?.[0]?.changes ?? 0;
   if (inserted !== 1) return null;
 
   return { userId: user.id, token, expiresAt };
@@ -725,19 +728,21 @@ export async function issueEmailVerificationToken(emailValue, db, now = Date.now
   try {
     results = await db.batch([
       db.prepare(
-        "UPDATE account_tokens SET consumed_at = ? WHERE user_id = ? " +
-        "AND purpose = 'verify_email' AND consumed_at IS NULL"
-      ).bind(now, user.id),
-      db.prepare(
         "INSERT INTO account_tokens (token_hash, user_id, purpose, created_at, expires_at) " +
         "SELECT ?, id, 'verify_email', ?, ? FROM users " +
         "WHERE id = ? AND status = 'pending' AND email_verified_at IS NULL"
-      ).bind(tokenHash, now, expiresAt, user.id)
+      ).bind(tokenHash, now, expiresAt, user.id),
+      db.prepare(
+        "UPDATE account_tokens SET consumed_at = ? WHERE user_id = ? " +
+        "AND purpose = 'verify_email' AND consumed_at IS NULL AND token_hash <> ? " +
+        "AND EXISTS (SELECT 1 FROM account_tokens WHERE token_hash = ? " +
+        "AND user_id = ? AND purpose = 'verify_email' AND consumed_at IS NULL)"
+      ).bind(now, user.id, tokenHash, tokenHash, user.id)
     ]);
   } catch {
     return null;
   }
-  const inserted = results?.[1]?.meta?.changes ?? results?.[1]?.changes ?? 0;
+  const inserted = results?.[0]?.meta?.changes ?? results?.[0]?.changes ?? 0;
   if (inserted !== 1) return null;
 
   return { userId: user.id, token, expiresAt };

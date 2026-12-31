@@ -11,22 +11,22 @@ const serviceWorker = fs.readFileSync("service-worker.js", "utf8");
 const publicServiceWorker = fs.readFileSync("public/service-worker.js", "utf8");
 const publicAvatar = fs.readFileSync("public/remsy-avatar.svg", "utf8");
 
-test("Emmy identity is consistent across the customer-facing assistant UI", () => {
-  assert.match(html, /Emmy AI/);
-  assert.match(html, /Message Emmy|I’m Emmy/);
+test("Remsy identity is consistent across the customer-facing assistant UI", () => {
+  assert.match(html, /Remsy AI/);
+  assert.match(html, /Message Remsy|I’m Remsy/);
   assert.doesNotMatch(html, /REMSY AI|Message REMSY|I’m REMSY/);
-  assert.match(html, /data-wordmark="Emmy"/);
-  assert.match(worker, /Emmy uses the selected profile|Emmy defaults|instructions for Emmy/);
-  assert.match(voice, /Emmy Urdu mein jawab de rahi hai/);
+  assert.match(html, /data-wordmark="Remsy"/);
+  assert.match(worker, /Remsy uses the selected profile|Remsy defaults|instructions for Remsy/);
+  assert.match(voice, /Remsy Urdu mein jawab de rahi hai/);
 });
 
-test("Emmy has a dedicated silver wordmark and headset avatar", () => {
+test("Remsy has a dedicated silver wordmark and headset avatar", () => {
   assert.match(html, /remsy-wordmark/);
   assert.doesNotMatch(html, /Modern AI Personality/);
   assert.match(html, /remsy-avatar\.svg/);
-  assert.match(html, /data-wordmark="Emmy"/);
+  assert.match(html, /data-wordmark="Remsy"/);
   assert.doesNotMatch(html, /(?:emmy|rimsey|sophia)-avatar[.]svg/i);
-  assert.match(avatar, /aria-label="Emmy/);
+  assert.match(avatar, /aria-label="Remsy/);
   assert.match(avatar, /AI assistant portrait/);
   assert.match(avatar, /stroke-width="5\.2"/);
 });
@@ -67,6 +67,23 @@ test("voice input detects Pakistani Urdu by default without a manual language se
   assert.match(worker, /Detect the language of the latest user message/);
 });
 
+test("Remsy's server prompt defaults to Pakistani Urdu script and never forces Devanagari", () => {
+  assert.match(worker, /Pakistani Urdu, use natural Pakistani Urdu written in the Urdu script by default/);
+  assert.match(worker, /never switch it to Hindi or Devanagari/);
+  assert.match(worker, /Roman Urdu only when requested or when the user writes in Roman Urdu/);
+  assert.doesNotMatch(worker, /Never use Urdu\/Arabic script/);
+});
+
+test("global Remsy language settings offer Urdu script separately from Roman Urdu", () => {
+  assert.match(worker, /"auto", "ur", "roman-ur", "en", "en-ur", "en-roman-ur"/);
+  assert.match(worker, /<option value="ur">Urdu \(اردو\)<\/option>/);
+  assert.match(worker, /<option value="roman-ur">Roman Urdu<\/option>/);
+  assert.match(worker, /globalSettings\.aiLanguage === "ur"[\s\S]*?Pakistani Urdu using Urdu script/);
+  assert.match(worker, /globalSettings\.aiLanguage === "en-ur"[\s\S]*?Pakistani Urdu script/);
+  assert.match(worker, /Detect the customer's language[\s\S]*?use Urdu script by default/);
+  assert.doesNotMatch(worker, /Detect whether the customer is using English or Pakistani Roman Urdu/);
+});
+
 test("voice recognition falls back to English when Urdu speech service is unavailable", () => {
   assert.match(html, /recognition\.lang==="ur-PK"[\s\S]*?recognition\.lang="en-US"/);
   assert.match(html, /if\(languageRestartPending\)/);
@@ -97,7 +114,7 @@ test("message audio can switch between replies and toggle the current reply off"
 });
 
 test("PWA shell caches the current REMSY assistant assets", () => {
-  assert.match(serviceWorker, /botnexa-shell-v23/);
+  assert.match(serviceWorker, /botnexa-shell-v26/);
   assert.match(serviceWorker, /new URL\("remsy-avatar\.svg", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("welcome\.html", APP_BASE\)/);
   assert.match(serviceWorker, /new URL\("piper-urdu\.js", APP_BASE\)/);
@@ -135,6 +152,25 @@ test("REMSY waits for the preferred Urdu voice when Android initially exposes on
   const selected = await pending;
   assert.ok(selected.some(voice => voice.lang === "ur-PK"));
   assert.equal(changed, null);
+});
+
+test("Remsy chat exposes working New Chat and Export header controls", () => {
+  assert.match(html, /id="newChat"/);
+  assert.match(html, /id="downloadChat"/);
+  assert.match(html, /newChatBtn\?\.addEventListener\("click"/);
+  assert.match(html, /downloadChatBtn\?\.addEventListener\("click",downloadChat\)/);
+  assert.match(html, /function downloadChat\(\)/);
+  assert.match(html, /if\(downloadChatBtn\)downloadChatBtn\.disabled=chatHistory\.length===0/);
+});
+
+test("Remsy replies support copy and regenerate and in-flight requests can be stopped", () => {
+  assert.match(html, /function addReplyActions\(el,text\)/);
+  assert.match(html, /copy\.addEventListener\("click"/);
+  assert.match(html, /regenerate\.addEventListener\("click"/);
+  assert.match(html, /function regenerateLastResponse\(replyElement\)/);
+  assert.match(html, /stopBtn\.addEventListener\("click"/);
+  assert.match(html, /userStoppedRequest&&requestSessionVersion===chatSessionVersion/);
+  assert.match(html, /sendBtn\.hidden=v;stopBtn\.hidden=!v/);
 });
 
 test("REMSY reply audio control remains visible while status clutter stays hidden", () => {
@@ -279,4 +315,27 @@ test("Roman Urdu detection avoids the common English word main and requires stro
   assert.equal(detect("Aap kya kar rahe hain?"), true);
   assert.equal(detect("This is a useful feature."), false);
   assert.match(html, /utterance\.rate=romanUrdu\?0\.92:1/);
+});
+
+
+test("assistant chat stream rejects malformed and unsupported event packets", () => {
+  assert.match(html, /catch\(e\)\{throw new Error\("The assistant stream returned malformed data\. Please try again\."\);\}/);
+  assert.match(html, /else throw new Error\("The assistant stream returned an unsupported event\."\);/);
+});
+
+
+test("Workspace and privacy pages use the exact Remsy assistant casing", () => {
+  const workspace = fs.readFileSync("workspace.html", "utf8");
+  const privacy = fs.readFileSync("privacy.html", "utf8");
+  const publicWorkspace = fs.readFileSync("public/workspace.html", "utf8");
+  const publicPrivacy = fs.readFileSync("public/privacy.html", "utf8");
+  for (const page of [workspace, publicWorkspace]) {
+    assert.match(page, /aria-label="Open Remsy AI assistant"><span>Remsy AI<\/span>/);
+  }
+  for (const page of [privacy, publicPrivacy]) {
+    assert.match(page, /chat with Remsy,/);
+  }
+  for (const page of [workspace, privacy, publicWorkspace, publicPrivacy]) {
+    assert.doesNotMatch(page, /REMSY AI|chat with REMSY/);
+  }
 });

@@ -11,11 +11,14 @@ for filename in (
     "account-foundation-migration.sql",
     "ai-studio-migration.sql",
     "business-operations-migration.sql",
+    "account-workspace-sync-migration.sql",
 ):
     db.executescript(Path(filename).read_text(encoding="utf-8"))
 
 db.execute("INSERT INTO businesses (id, name) VALUES (?, ?)", ("biz-a", "Business A"))
 db.execute("INSERT INTO businesses (id, name) VALUES (?, ?)", ("biz-b", "Business B"))
+
+
 db.execute(
     """INSERT INTO users
        (id, email, email_normalized, password_hash, status, email_verified_at)
@@ -44,6 +47,52 @@ def must_reject(label, operation):
         print(label + ": correctly rejected")
     else:
         raise SystemExit(label + ": unexpectedly allowed")
+
+# Conversation and message records must remain bound to the same tenant.
+db.execute(
+    "INSERT INTO conversations (id, business_id) VALUES (?, ?)",
+    ("conversation-a", "biz-a"),
+)
+db.execute(
+    "INSERT INTO conversations (id, business_id) VALUES (?, ?)",
+    ("conversation-b", "biz-b"),
+)
+db.execute(
+    """INSERT INTO messages (id, business_id, conversation_id, role, content)
+       VALUES (?, ?, ?, ?, ?)""",
+    ("message-a", "biz-a", "conversation-a", "user", "Tenant A message"),
+)
+
+must_reject(
+    "Message cannot be inserted into another business conversation",
+    lambda: db.execute(
+        """INSERT INTO messages (id, business_id, conversation_id, role, content)
+           VALUES (?, ?, ?, ?, ?)""",
+        ("message-cross", "biz-b", "conversation-a", "user", "Cross-tenant"),
+    ),
+)
+must_reject(
+    "Message tenant cannot be changed to a different business",
+    lambda: db.execute(
+        "UPDATE messages SET business_id = ? WHERE id = ?",
+        ("biz-b", "message-a"),
+    ),
+)
+must_reject(
+    "Conversation tenant cannot change while retaining another tenant's messages",
+    lambda: db.execute(
+        "UPDATE conversations SET business_id = ? WHERE id = ?",
+        ("biz-b", "conversation-a"),
+    ),
+)
+must_reject(
+    "Conversation identity cannot be changed away from existing message references",
+    lambda: db.execute(
+        "UPDATE conversations SET id = ? WHERE id = ?",
+        ("conversation-renamed", "conversation-a"),
+    ),
+)
+print("Conversation and message tenant-integrity triggers passed.")
 
 must_reject(
     "Duplicate normalized email",
@@ -230,6 +279,38 @@ must_reject(
         ("clone-empty", "biz-a", "user-a", ""),
     ),
 )
+must_reject(
+    "Clone business cannot be reassigned away from its creator membership",
+    lambda: db.execute(
+        "UPDATE ai_clones SET business_id = ? WHERE id = ?",
+        ("biz-b", "clone-a"),
+    ),
+)
+db.execute(
+    "INSERT INTO ai_clones (id, business_id, created_by_user_id, name) VALUES (?, ?, ?, ?)",
+    ("clone-b", "biz-b", "user-b", "Assistant B"),
+)
+must_reject(
+    "Knowledge source business cannot be reassigned away from its clone",
+    lambda: db.execute(
+        "UPDATE ai_knowledge_sources SET business_id = ? WHERE id = ?",
+        ("biz-b", "knowledge-a"),
+    ),
+)
+must_reject(
+    "Knowledge source cannot be moved to another business clone",
+    lambda: db.execute(
+        "UPDATE ai_knowledge_sources SET clone_id = ? WHERE id = ?",
+        ("clone-b", "knowledge-a"),
+    ),
+)
+must_reject(
+    "Creator membership cannot be deleted while its AI clone exists",
+    lambda: db.execute(
+        "DELETE FROM business_memberships WHERE user_id = ? AND business_id = ?",
+        ("user-a", "biz-a"),
+    ),
+)
 print("AI Studio schema tenant-isolation constraints passed.")
 
 
@@ -375,6 +456,36 @@ must_reject(
         ("order-invalid", "biz-a", "user-a", "A-002", "shipped"),
     ),
 )
+
+# Order status changes follow the allowed forward-only lifecycle.
+db.execute(
+    """INSERT INTO business_orders
+       (id, business_id, created_by_user_id, order_number, status)
+       VALUES (?, ?, ?, ?, ?)""",
+    ("order-lifecycle", "biz-a", "user-a", "A-LIFE", "new"),
+)
+must_reject(
+    "Order cannot skip directly from new to completed",
+    lambda: db.execute("UPDATE business_orders SET status = 'completed' WHERE id = 'order-lifecycle'"),
+)
+db.execute("UPDATE business_orders SET status = 'confirmed' WHERE id = 'order-lifecycle'")
+db.execute("UPDATE business_orders SET status = 'in_progress' WHERE id = 'order-lifecycle'")
+db.execute("UPDATE business_orders SET status = 'completed' WHERE id = 'order-lifecycle'")
+must_reject(
+    "Completed order cannot be reopened",
+    lambda: db.execute("UPDATE business_orders SET status = 'in_progress' WHERE id = 'order-lifecycle'"),
+)
+db.execute(
+    """INSERT INTO business_orders
+       (id, business_id, created_by_user_id, order_number, status)
+       VALUES (?, ?, ?, ?, ?)""",
+    ("order-cancelled", "biz-a", "user-a", "A-CANCEL", "new"),
+)
+db.execute("UPDATE business_orders SET status = 'cancelled' WHERE id = 'order-cancelled'")
+must_reject(
+    "Cancelled order cannot be reopened",
+    lambda: db.execute("UPDATE business_orders SET status = 'confirmed' WHERE id = 'order-cancelled'"),
+)
 must_reject(
     "Negative inventory quantity",
     lambda: db.execute(
@@ -408,4 +519,281 @@ must_reject(
         ("project-invalid", "biz-a", "user-a", "Invalid status", "started"),
     ),
 )
+must_reject(
+    "Customer cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_customers SET business_id = ? WHERE id = ?",
+        ("biz-b", "customer-a"),
+    ),
+)
+must_reject(
+    "Order cannot be reassigned to a business that does not own its customer",
+    lambda: db.execute(
+        "UPDATE business_orders SET customer_id = ? WHERE id = ?",
+        ("customer-b", "order-a"),
+    ),
+)
+must_reject(
+    "Order item cannot be reassigned to another business inventory item",
+    lambda: db.execute(
+        "UPDATE business_order_items SET inventory_id = ? WHERE id = ?",
+        ("stock-biz-b", "order-item-a"),
+    ),
+)
+must_reject(
+    "Service cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_services SET business_id = ? WHERE id = ?",
+        ("biz-b", "service-a"),
+    ),
+)
+must_reject(
+    "Inventory cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_inventory SET business_id = ? WHERE id = ?",
+        ("biz-b", "stock-a"),
+    ),
+)
+must_reject(
+    "Order cannot be reassigned away from its customer tenant",
+    lambda: db.execute(
+        "UPDATE business_orders SET business_id = ? WHERE id = ?",
+        ("biz-b", "order-a"),
+    ),
+)
+must_reject(
+    "Order item cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_order_items SET business_id = ? WHERE id = ?",
+        ("biz-b", "order-item-a"),
+    ),
+)
+must_reject(
+    "Order item cannot be moved to another business order",
+    lambda: db.execute(
+        "UPDATE business_order_items SET order_id = ? WHERE id = ?",
+        ("order-b", "order-item-a"),
+    ),
+)
+must_reject(
+    "Finance entry cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_finance_entries SET business_id = ? WHERE id = ?",
+        ("biz-b", "finance-a"),
+    ),
+)
+must_reject(
+    "Project cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_projects SET business_id = ? WHERE id = ?",
+        ("biz-b", "project-a"),
+    ),
+)
+must_reject(
+    "Creator membership cannot be deleted while business records depend on it",
+    lambda: db.execute(
+        "DELETE FROM business_memberships WHERE user_id = ? AND business_id = ?",
+        ("user-a", "biz-a"),
+    ),
+)
 print("Business operations schema and tenant-isolation constraints passed.")
+
+
+# Invoice and payment records enforce financial integrity at the database layer.
+db.execute(
+    """INSERT INTO business_invoices
+       (id, business_id, created_by_user_id, invoice_number, status, currency,
+        subtotal_minor, discount_minor, tax_minor, total_minor, issued_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+    ("invoice-a", "biz-a", "user-a", "INV-A-001", "issued", "PKR",
+     2000, 0, 0, 2000, 1000),
+)
+db.execute(
+    """INSERT INTO business_invoices
+       (id, business_id, created_by_user_id, invoice_number, status, currency,
+        subtotal_minor, total_minor, issued_at, notes, due_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+    ("invoice-issued-no-payment", "biz-a", "user-a", "INV-A-002", "draft",
+     "PKR", 3000, 3000, None, "Original terms", 9000),
+)
+db.execute(
+    """INSERT INTO business_invoice_items
+       (id, business_id, invoice_id, description, quantity, unit_price_minor, line_total_minor)
+       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+    ("invoice-item-a", "biz-a", "invoice-issued-no-payment", "Consultation", 1, 3000, 3000),
+)
+db.execute(
+    "UPDATE business_invoices SET status = 'issued', issued_at = ? WHERE id = ?",
+    (1050, "invoice-issued-no-payment"),
+)
+
+db.execute(
+    """INSERT INTO business_finance_entries
+       (id, business_id, created_by_user_id, entry_type, category,
+        amount_minor, currency, occurred_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+    ("finance-payment-a", "biz-a", "user-a", "income", "invoice_payment",
+     1200, "PKR", 1100),
+)
+db.execute(
+    """INSERT INTO business_payments
+       (id, business_id, invoice_id, finance_entry_id, created_by_user_id,
+        amount_minor, currency, payment_method, external_reference, paid_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+    ("payment-a", "biz-a", "invoice-a", "finance-payment-a", "user-a",
+     1200, "PKR", "cash", "receipt-a", 1100),
+)
+must_reject(
+    "Payment cannot overpay an issued invoice",
+    lambda: db.execute(
+        """INSERT INTO business_payments
+           (id, business_id, invoice_id, finance_entry_id, created_by_user_id,
+            amount_minor, currency, payment_method, external_reference, paid_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        ("payment-over", "biz-a", "invoice-a", "finance-over", "user-a",
+         801, "PKR", "cash", "receipt-over", 1200),
+    ),
+)
+def insert_payment_for_draft_invoice():
+    db.execute(
+        """INSERT INTO business_invoices
+           (id, business_id, created_by_user_id, invoice_number, status, currency,
+            subtotal_minor, total_minor)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        ("invoice-draft", "biz-a", "user-a", "INV-A-DRAFT", "draft", "PKR", 500, 500),
+    )
+    db.execute(
+        """INSERT INTO business_payments
+           (id, business_id, invoice_id, finance_entry_id, created_by_user_id,
+            amount_minor, currency, payment_method, paid_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        ("payment-draft", "biz-a", "invoice-draft", "finance-payment-a", "user-a",
+         100, "PKR", "cash", 1300),
+    )
+
+must_reject(
+    "Payment cannot be recorded against a draft invoice",
+    insert_payment_for_draft_invoice,
+)
+must_reject(
+    "Payment must match its linked finance income amount",
+    lambda: db.execute(
+        """INSERT INTO business_payments
+           (id, business_id, invoice_id, finance_entry_id, created_by_user_id,
+            amount_minor, currency, payment_method, paid_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        ("payment-mismatch", "biz-a", "invoice-a", "finance-payment-a", "user-a",
+         100, "PKR", "cash", 1400),
+    ),
+)
+must_reject(
+    "Issued invoice terms and references cannot be changed",
+    lambda: db.execute("UPDATE business_invoices SET notes = 'Changed terms' WHERE id = 'invoice-issued-no-payment'"),
+)
+must_reject(
+    "Issued invoice cannot be reopened as draft",
+    lambda: db.execute("UPDATE business_invoices SET status = 'draft', issued_at = NULL WHERE id = 'invoice-issued-no-payment'"),
+)
+must_reject(
+    "Cannot add line items to an issued invoice",
+    lambda: db.execute(
+        """INSERT INTO business_invoice_items
+           (id, business_id, invoice_id, description, quantity, unit_price_minor, line_total_minor)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        ("invoice-item-late", "biz-a", "invoice-issued-no-payment", "Late item", 1, 100, 100),
+    ),
+)
+must_reject(
+    "Issued invoice line-item snapshot cannot be updated",
+    lambda: db.execute("UPDATE business_invoice_items SET unit_price_minor = 1 WHERE id = 'invoice-item-a'"),
+)
+must_reject(
+    "Issued invoice line-item snapshot cannot be deleted",
+    lambda: db.execute("DELETE FROM business_invoice_items WHERE id = 'invoice-item-a'"),
+)
+db.execute("UPDATE business_invoices SET status = 'void' WHERE id = 'invoice-issued-no-payment'")
+must_reject(
+    "Voided invoice cannot be reissued",
+    lambda: db.execute("UPDATE business_invoices SET status = 'issued' WHERE id = 'invoice-issued-no-payment'"),
+)
+must_reject(
+    "Paid invoice monetary snapshot cannot be changed",
+    lambda: db.execute("UPDATE business_invoices SET total_minor = 1000 WHERE id = 'invoice-a'"),
+)
+must_reject(
+    "Paid invoice cannot be voided",
+    lambda: db.execute("UPDATE business_invoices SET status = 'void' WHERE id = 'invoice-a'"),
+)
+must_reject(
+    "Payment receipt cannot be updated",
+    lambda: db.execute("UPDATE business_payments SET amount_minor = 1100 WHERE id = 'payment-a'"),
+)
+must_reject(
+    "Payment receipt cannot be deleted",
+    lambda: db.execute("DELETE FROM business_payments WHERE id = 'payment-a'"),
+)
+must_reject(
+    "Finance ledger entries cannot be updated",
+    lambda: db.execute("UPDATE business_finance_entries SET amount_minor = 999 WHERE id = 'finance-payment-a'"),
+)
+must_reject(
+    "Finance ledger entries cannot be deleted",
+    lambda: db.execute("DELETE FROM business_finance_entries WHERE id = 'finance-payment-a'"),
+)
+
+print("Invoice and payment financial-integrity constraints passed.")
+
+
+def insert_duplicate_payment_reference():
+    db.execute(
+        """INSERT INTO business_finance_entries
+           (id, business_id, created_by_user_id, entry_type, category,
+            amount_minor, currency, occurred_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        ("finance-payment-duplicate", "biz-a", "user-a", "income",
+         "invoice_payment", 100, "PKR", 1500),
+    )
+    db.execute(
+        """INSERT INTO business_payments
+           (id, business_id, invoice_id, finance_entry_id, created_by_user_id,
+            amount_minor, currency, payment_method, external_reference, paid_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        ("payment-duplicate-ref", "biz-a", "invoice-a",
+         "finance-payment-duplicate", "user-a", 100, "PKR", "cash",
+         "receipt-a", 1500),
+    )
+
+
+must_reject(
+    "Duplicate external payment reference within one business",
+    insert_duplicate_payment_reference,
+)
+print("Payment duplicate-reference constraint passed.")
+
+
+must_reject(
+    "Inventory item referenced by order history cannot be deleted",
+    lambda: db.execute("DELETE FROM business_inventory WHERE id = 'stock-a'"),
+)
+print("Inventory order-history protection passed.")
+
+must_reject(
+    "Order line-item history cannot be directly updated",
+    lambda: db.execute("UPDATE business_order_items SET unit_price_minor = 1 WHERE id = 'order-item-a'"),
+)
+must_reject(
+    "Order line-item history cannot be directly deleted",
+    lambda: db.execute("DELETE FROM business_order_items WHERE id = 'order-item-a'"),
+)
+# Parent-order deletion remains possible and performs the intended cascade.
+db.execute("DELETE FROM business_orders WHERE id = 'order-a'")
+if db.execute("SELECT COUNT(*) FROM business_order_items WHERE order_id = 'order-a'").fetchone()[0] != 0:
+    raise AssertionError("Deleting an order must cascade its line items.")
+print("Order line-item history protection passed.")
+
+
+# Workspace cloud snapshots are business-scoped and revisioned for conflict-safe sync.
+columns = {row[1] for row in db.execute("PRAGMA table_info(business_workspace_state)")}
+if not {"business_id", "revision", "payload_json", "updated_at"}.issubset(columns):
+    raise SystemExit("Workspace cloud sync schema is incomplete.")
+print("Workspace cloud sync schema and tenant foreign key passed.")
