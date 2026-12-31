@@ -140,30 +140,51 @@ jobs:
           await dashboardDesktop.goto("http://127.0.0.1:4173/workspace.html", { waitUntil: "networkidle", timeout: 60000 });
           await dashboardDesktop.waitForTimeout(500);
           await dashboardDesktop.screenshot({ path: "visual-preview/dashboard-desktop.png", fullPage: true });
-          const dashboardDesktopInfo = await dashboardDesktop.evaluate(() => ({
-            title: document.title,
-            overviewActive: document.querySelector("#page-overview")?.classList.contains("active") || false,
-            visibleNavigation: [...document.querySelectorAll(".nav")].filter(el => getComputedStyle(el).display !== "none").length,
-            kpiCards: document.querySelectorAll(".bnx-kpi-grid .bnx-kpi").length,
-            moduleCards: document.querySelectorAll(".bnx-module-grid .bnx-module-card").length,
-            dashboardVisible: (document.querySelector(".bnx-dashboard")?.getBoundingClientRect().height || 0) > 400,
-            horizontalOverflow: document.documentElement.scrollWidth > innerWidth
-          }));
+          const dashboardDesktopInfo = await dashboardDesktop.evaluate(() => {
+            const primary = [...document.querySelectorAll(".remsy-primary-navigation .remsy-primary-link")];
+            const tools = document.querySelector(".workspace-tools-menu");
+            return {
+              title: document.title,
+              overviewActive: document.querySelector("#page-overview")?.classList.contains("active") || false,
+              primaryNavigation: primary.map(el => el.textContent.replace(/\\s+/g, " ").trim()),
+              disabledPrimaryNavigation: primary.filter(el => el.disabled && el.getAttribute("aria-disabled") === "true").length,
+              businessToolsCollapsedByDefault: !!tools && !tools.open,
+              kpiCards: document.querySelectorAll(".bnx-kpi-grid .bnx-kpi").length,
+              moduleCards: document.querySelectorAll(".bnx-module-grid .bnx-module-card").length,
+              dashboardVisible: (document.querySelector(".bnx-dashboard")?.getBoundingClientRect().height || 0) > 400,
+              horizontalOverflow: document.documentElement.scrollWidth > innerWidth
+            };
+          });
+          const expectedPrimaryNavigation = ["Overview", "Conversations Not enabled", "Analytics Not enabled", "Automation Not enabled", "Settings"];
+          if (JSON.stringify(dashboardDesktopInfo.primaryNavigation) !== JSON.stringify(expectedPrimaryNavigation)
+            || dashboardDesktopInfo.disabledPrimaryNavigation !== 3
+            || !dashboardDesktopInfo.businessToolsCollapsedByDefault) {
+            throw new Error("Desktop primary navigation must show the five approved items, three disabled future sections, and collapsed Business tools.");
+          }
 
           const dashboardMobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
           dashboardMobile.on("pageerror", error => errors.push("dashboard mobile: " + error.message));
           await dashboardMobile.goto("http://127.0.0.1:4173/workspace.html", { waitUntil: "networkidle", timeout: 60000 });
           await dashboardMobile.waitForTimeout(500);
           await dashboardMobile.screenshot({ path: "visual-preview/dashboard-mobile.png", fullPage: true });
-          const dashboardMobileInfo = await dashboardMobile.evaluate(() => ({
-            overviewActive: document.querySelector("#page-overview")?.classList.contains("active") || false,
-            kpiCards: document.querySelectorAll(".bnx-kpi-grid .bnx-kpi").length,
-            moduleCards: document.querySelectorAll(".bnx-module-grid .bnx-module-card").length,
-            mobileBottomNavVisible: getComputedStyle(document.querySelector(".bnx-mobile-bottom-nav")).display !== "none",
-            viewportWidth: innerWidth,
-            documentWidth: document.documentElement.scrollWidth,
-            horizontalOverflow: document.documentElement.scrollWidth > innerWidth
-          }));
+          const dashboardMobileInfo = await dashboardMobile.evaluate(() => {
+            const primary = [...document.querySelectorAll(".bnx-mobile-bottom-nav [data-page]")];
+            return {
+              overviewActive: document.querySelector("#page-overview")?.classList.contains("active") || false,
+              primaryNavigation: primary.map(el => el.textContent.replace(/\\s+/g, " ").trim()),
+              disabledPrimaryNavigation: primary.filter(el => el.disabled && el.getAttribute("aria-disabled") === "true").length,
+              kpiCards: document.querySelectorAll(".bnx-kpi-grid .bnx-kpi").length,
+              moduleCards: document.querySelectorAll(".bnx-module-grid .bnx-module-card").length,
+              mobileBottomNavVisible: getComputedStyle(document.querySelector(".bnx-mobile-bottom-nav")).display !== "none",
+              viewportWidth: innerWidth,
+              documentWidth: document.documentElement.scrollWidth,
+              horizontalOverflow: document.documentElement.scrollWidth > innerWidth
+            };
+          });
+          if (JSON.stringify(dashboardMobileInfo.primaryNavigation) !== JSON.stringify(expectedPrimaryNavigation)
+            || dashboardMobileInfo.disabledPrimaryNavigation !== 3) {
+            throw new Error("Mobile primary navigation must show the same five approved items with three disabled future sections.");
+          }
           const desktopNavigationChecks = [];
           for (const page of ["customers", "orders", "finance", "inventory", "ai-studio", "profile", "projects", "file-analysis"]) {
             await dashboardDesktop.locator('.bnx-module-card[data-go="' + page + '"]').click();
