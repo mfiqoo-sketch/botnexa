@@ -84,7 +84,7 @@ jobs:
                         moduleLinksValid: apps.every(el => el.getAttribute("href") === "./workspace.html#" + el.dataset.module),
               brandLoaded: (document.querySelector(".reference-emblem img")?.naturalWidth || 0) > 0,
               aboutLink: [...document.querySelectorAll(".top-nav a, .reference-nav a")].some(el => el.textContent.trim() === "About"),
-              contactLink: [...document.querySelectorAll(".top-nav a, .reference-nav a")].some(el => el.textContent.trim() === "Contact")
+              pricingLink: [...document.querySelectorAll(".top-nav a, .reference-nav a")].some(el => el.textContent.trim() === "Pricing")
             };
           });
           await desktop.goto("http://127.0.0.1:4173/privacy.html", { waitUntil: "networkidle", timeout: 60000 });
@@ -380,7 +380,7 @@ jobs:
             throw new Error("Mobile reference workspace modules do not match the approved eight-module set.");
           }
                     if (!desktopInfo.moduleLinksValid || !mobileInfo.moduleLinksValid) throw new Error("A workspace module link does not match its module target.");
-          if (desktopInfo.heading !== "Intelligence. Automated." || !desktopInfo.brandLoaded || !desktopInfo.aboutLink || !desktopInfo.contactLink) {
+          if (desktopInfo.heading !== "Remsy AI" || !desktopInfo.brandLoaded || !desktopInfo.aboutLink || !desktopInfo.pricingLink) {
             throw new Error("Reference hero, brand emblem, or navigation is missing.");
           }
           if (!privacyPassed) throw new Error("Privacy page destination verification failed.");
