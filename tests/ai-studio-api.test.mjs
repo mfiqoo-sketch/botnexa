@@ -66,7 +66,7 @@ test("AI Studio item routes do not disclose whether a foreign clone exists", asy
 async function authenticatedDb({ role = "owner", businessStatus = "active", cloneRows = [], sourceRows = [], failBatch = false, failReads = false, failRun = false } = {}) {
   const token = createSessionToken();
   const tokenHash = await hashSessionToken(token);
-  const state = { clones: cloneRows, sources: sourceRows, batches: 0, statements: [], runs: [] };
+  const state = { clones: cloneRows.map(row => ({ status: "draft", ...row })), sources: sourceRows, batches: 0, statements: [], runs: [] };
   const db = {
     prepare(sql) {
       let values = [];
@@ -115,7 +115,7 @@ async function authenticatedDb({ role = "owner", businessStatus = "active", clon
           if (failRun) throw new Error("simulated D1 run failure");
           if (sql.startsWith("DELETE FROM ai_clones")) {
             const before = state.clones.length;
-            state.clones = state.clones.filter(row => !(row.business_id === values[0] && row.id === values[1]));
+            state.clones = state.clones.filter(row => !(row.business_id === values[0] && row.id === values[1] && row.status === "draft"));
             return { meta: { changes: before - state.clones.length } };
           }
           return { meta: { changes: 1 } };
@@ -129,6 +129,14 @@ async function authenticatedDb({ role = "owner", businessStatus = "active", clon
       state.batches++;
       if (failBatch) throw new Error("simulated D1 batch failure");
       state.statements = statements.map(item => ({ sql: item.sql, values: item.values() }));
+      const first = state.statements[0];
+      if (first?.sql.startsWith("UPDATE ai_clones")) {
+        const businessId = first.values[first.values.length - 2];
+        const cloneId = first.values[first.values.length - 1];
+        const row = state.clones.find(item => item.business_id === businessId && item.id === cloneId);
+        const updated = row?.status === "draft" ? 1 : 0;
+        return statements.map((_, index) => ({ meta: { changes: index === 0 ? updated : (updated ? 1 : 0) } }));
+      }
       return statements.map(() => ({ meta: { changes: 1 } }));
     }
   };
@@ -238,11 +246,29 @@ test("AI Studio owner updates only the clone and knowledge sources inside the se
   }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 200);
   assert.equal(state.batches, 1);
-  assert.equal(state.statements[0].sql.includes("WHERE business_id = ? AND id = ?"), true);
+  assert.match(state.statements[0].sql, /WHERE business_id = \? AND id = \? AND status = 'draft'/);
   assert.deepEqual(state.statements[0].values.slice(-2), ["business-a", "clone-a"]);
-  assert.equal(state.statements[1].sql.includes("WHERE business_id = ? AND clone_id = ?"), true);
-  assert.deepEqual(state.statements[1].values, ["business-a", "clone-a"]);
+  assert.match(state.statements[1].sql, /WHERE business_id = \? AND clone_id = \? AND EXISTS/);
+  assert.deepEqual(state.statements[1].values, ["business-a", "clone-a", "business-a", "clone-a"]);
   assert.ok(state.statements.every(item => !item.sql.includes("WHERE id = ?")));
+});
+
+test("AI Studio cannot update a non-draft assistant or replace its knowledge", async () => {
+  const activeClone = { id: "clone-live", business_id: "business-a", name: "Live Remsy", status: "active" };
+  const { db, state, cookie } = await authenticatedDb({
+    cloneRows: [activeClone],
+    sourceRows: [{ id: "live-source", business_id: "business-a", clone_id: "clone-live", content: "Keep me" }]
+  });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-live", {
+    method: "PUT", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: "Tampered", knowledgeSources: [{ sourceType: "text", title: "Changed", content: "Replace" }] })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Assistant not found." });
+  assert.match(state.statements[0].sql, /status = 'draft'/);
+  assert.match(state.statements[1].sql, /status = 'draft'/);
+  assert.match(state.statements[2].sql, /status = 'draft'/);
+  assert.deepEqual(state.sources, [{ id: "live-source", business_id: "business-a", clone_id: "clone-live", content: "Keep me" }]);
 });
 
 test("AI Studio staff cannot update a clone", async () => {
@@ -262,11 +288,23 @@ test("AI Studio delete is tenant-scoped and returns not found for a clone outsid
     method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
   }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 404);
-  assert.deepEqual(await response.json(), { error: "Assistant not found." });
+  assert.deepEqual(await response.json(), { error: "Draft assistant not found or cannot be deleted." });
   assert.equal(state.clones.length, 1);
   assert.equal(state.runs.length, 1);
-  assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ?");
+  assert.match(state.runs[0].sql, /DELETE FROM ai_clones WHERE business_id = \? AND id = \? AND status = 'draft'/);
   assert.deepEqual(state.runs[0].values, ["business-a", "clone-secret"]);
+});
+
+test("AI Studio refuses to delete a non-draft assistant", async () => {
+  const activeClone = { id: "clone-live", business_id: "business-a", name: "Live Remsy", status: "active" };
+  const { db, state, cookie } = await authenticatedDb({ cloneRows: [activeClone] });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-live", {
+    method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { error: "Draft assistant not found or cannot be deleted." });
+  assert.equal(state.clones.length, 1);
+  assert.match(state.runs[0].sql, /status = 'draft'/);
 });
 
 test("AI Studio successful delete binds both business and clone identifiers", async () => {
@@ -277,7 +315,7 @@ test("AI Studio successful delete binds both business and clone identifiers", as
   }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 200);
   assert.equal(state.clones.length, 0);
-  assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ?");
+  assert.match(state.runs[0].sql, /DELETE FROM ai_clones WHERE business_id = \? AND id = \? AND status = 'draft'/);
   assert.deepEqual(state.runs[0].values, ["business-a", "clone-a"]);
 });
 
@@ -301,8 +339,8 @@ test("AI Studio create returns service unavailable when the atomic D1 batch fail
 
 test("AI Studio list returns only assistants belonging to the authenticated business", async () => {
   const rows = [
-    { id: "clone-a", business_id: "business-a", name: "Tenant A" },
-    { id: "clone-b", business_id: "business-b", name: "Tenant B" }
+    { id: "clone-a", business_id: "business-a", name: "Tenant A", status: "draft" },
+    { id: "clone-b", business_id: "business-b", name: "Tenant B", status: "draft" }
   ];
   const { db, cookie } = await authenticatedDb({ cloneRows: rows });
   const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones", {
@@ -405,6 +443,20 @@ test("AI Studio stops reading a streamed body as soon as it exceeds the byte lim
   assert.equal(state.batches, 0);
 });
 
+
+test("AI Studio cancels oversized request streams when Content-Length already exceeds the limit", async () => {
+  for (const method of ["POST", "PUT"]) {
+    const { db, state, cookie } = await authenticatedDb({ cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Before" }] });
+    let cancelled = false;
+    const body = new ReadableStream({ start(controller) { controller.enqueue(new TextEncoder().encode("{}")); }, cancel() { cancelled = true; } });
+    const path = method === "POST" ? "/account/businesses/business-a/ai-clones" : "/account/businesses/business-a/ai-clones/clone-a";
+    const request = new Request(base + path, { method, headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json", "Content-Length": String(1024 * 1024 + 1) }, body, duplex: "half" });
+    const response = await worker.fetch(request, { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+    assert.equal(response.status, 413, method);
+    assert.equal(cancelled, true, method);
+    assert.equal(state.batches, 0, method);
+  }
+});
 
 test("AI Studio update enforces the streamed body limit before D1 writes", async () => {
   const { db, state, cookie } = await authenticatedDb({

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1216">
+<title>BotNexa / Remsy — Project Progress</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1216;--panel:#171b21;--line:rgba(255,255,255,.1);--text:#f5f7fa;--muted:#9aa5b4}
+*{box-sizing:border-box}
+body{margin:0;padding:clamp(16px,4vw,36px);background:var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:850px;margin:0 auto}
+header,.section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(18px,4vw,28px);margin-bottom:16px}
+h1{font-size:clamp(1.45rem,5vw,2rem);margin:0 0 6px}
+h2{font-size:1.08rem;margin:0 0 12px}
+.rgb{background:linear-gradient(90deg,#ff375f,#ffb84d,#52e0a5,#4fc3ff,#bd82ff,#ff375f);background-size:300% 100%;color:transparent;background-clip:text;-webkit-background-clip:text;animation:rgbshift 7s linear infinite}
+@keyframes rgbshift{to{background-position:300% 0}}
+.meta{color:var(--muted);font-size:.9rem}
+.progress-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:18px 0 8px}
+.percent{font-size:1.5rem;font-weight:750;font-variant-numeric:tabular-nums}
+.track{height:14px;background:#292f38;border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.fill{height:100%;width:20%;background:linear-gradient(90deg,#d91e46,#ff8a50);border-radius:999px}
+ul{padding-left:1.25rem;margin:0}
+li{margin:.48rem 0}
+.todo li::marker{color:#ff526e}.done li::marker{color:#45d483}.active li::marker{color:#f4c35b}
+.callout{color:var(--muted);margin:0}
+footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px}
+@media(max-width:480px){body{padding:12px}.section,header{padding:17px;border-radius:12px}.progress-top{align-items:flex-start;flex-direction:column;gap:0}}
+@media(prefers-reduced-motion:reduce){.rgb{animation:none}}
+</style>
+</head>
+<body><main>
+<header>
+<h1>BotNexa / Remsy — Project Progress</h1>
+<p class="meta">Updated: 31 December 2026 · Active branch: remsy-website-scan-handler-tests-sync · Draft PR #266</p>
+<div class="progress-top"><strong>📊 Total progress: 20% mukammal</strong><span class="percent">20%</span></div>
+<div class="track" role="progressbar" aria-label="Overall verified website completion" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20"><div class="fill"></div></div>
+</header>
+<section class="section done"><h2 class="rgb">🟢 Ho gaya</h2><ul>
+<li>Website scan route ke same-origin aur owner/admin access checks add aur test kiye gaye.</li>
+<li>Oversized website responses ke liye Content-Length aur streamed-byte limit par body cancellation add ki; regression tests CI mein pass hue.</li>
+<li>Website imports tenant-scoped draft knowledge mein save hote hain; live chat mein auto-publish nahi hote.</li>
+<li>Cross-host redirects, active assistant protection, timeout fail-closed behavior, HTTP-error, non-HTML aur oversized response cancellation tests CI-verified hain.</li>
+<li>Engineering baseline: 440 tests pass, 0 fail; Workers AI provider ke 17 tests pass, 0 fail (run #52574793296).</li>
+<li>PR #266 latest base ke saath sync hai: 0 commits behind, mergeable true, draft aur unmerged.</li>
+<li>PR #266 ke commit 65af1b4210bfe67566c6d1be2b4f3cb3ba306306 par CI run #52581073123 ke tamam 19 validation steps pass hue.</li>
+<li>AI Studio API mein Content-Length se oversized request pe unread body stream cancel karna add kiya; POST aur PUT dono ke regression tests CI run #52582022290 mein validation ke sath pass hue.</li>
+<li>Latest code head 29d5a1d07c5547f3f156485b2fd697a904b17ac4 par CI run #52582022290 ke tamam 19 substantive validation steps pass hue.</li>
+<li>Documentation checkpoint ke baad CI run #52582162506 bhi successful raha; tamam 19 validation steps pass hue.</li>
+<li>PR #262 ko superseded hone ki wajah se close kiya; active synchronized PR #266 hai.</li>
+<li>AGENTS.md mein reporting, safe-release aur project identity instructions maujood hain.</li>
+<li>31 December recheck: current PR head `4aec8a9` remained mergeable and unmerged; Validate BotNexa workflow #52582333969 completed successfully. This is CI evidence only, not live Preview Worker/D1 or Android device verification.</li>
+</ul></section>
+<section class="section active"><h2 class="rgb">🟡 Abhi ho raha hai</h2><ul>
+<li>Filhal koi kaam run nahi ho raha.</li>
+</ul></section>
+<section class="section todo"><h2 class="rgb">🔴 Baqi hai</h2><ul>
+<li>Cloudflare preview Worker/D1 runtime validation aur DNS/private-address behavior proof.</li>
+<li>Account sign-in/session, email verification aur recovery flow ko secure tareeqe se complete aur test karna.</li>
+<li>AI Studio ko tenant-scoped cloud account se connect karna; local browser data ke liye user-approved migration flow banana.</li>
+<li>Website scan ko review/publish workflow ke baad grounded live chat retrieval se jorna.</li>
+<li>Business workspace aur customer-facing assistant ko end-to-end test karna.</li>
+<li>Android Chrome responsive UI validation, final security review aur release checklist.</li>
+<li>PR #266 ka review/merge aur preview/production launch — har release action se pehle required explicit approval.</li>
+</ul></section>
+<section class="section"><h2 class="rgb">👉 Mujhe kya karna hai</h2><p class="callout">Kuch nahi. PR merge ya preview deployment se pehle alag se wazeh approval darkar hai.</p></section>
+<footer>Percentage conservative estimate hai; sirf verified kaam count kiya gaya hai. CI pass hona live deployment ka saboot nahi.</footer>
+</main></body></html>
