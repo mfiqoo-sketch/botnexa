@@ -222,9 +222,9 @@ ready.
 
 Added `GET /account/businesses/:businessId/conversations/:conversationId/messages`.
 It requires an exact owner/admin/staff membership, verifies the conversation
-belongs to the requested business, and reads messages using both
-`conversation_id` and `business_id`, ordered oldest-first with a hard
-200-message bound. It is read-only; no agent reply is sent or simulated.
+belongs to an active requested business, and reads the latest 200 messages using
+both `conversation_id` and `business_id`, returned in chronological order. It
+is read-only; no agent reply is sent or simulated.
 A regression test verifies tenant-scoped query parameters and the result
 bound. GitHub Actions runs 1870 and 1873 passed after these endpoint and test
 changes, including the complete Node test suite and SQLite migration/tenant-
