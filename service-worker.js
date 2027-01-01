@@ -1,4 +1,4 @@
-const CACHE_NAME = "botnexa-shell-v27";
+const CACHE_NAME = "botnexa-shell-v28";
 const APP_BASE = new URL("./", self.registration.scope);
 const PRIVATE_ROUTE_PREFIXES = ["admin", "account"].map(route => new URL(route, APP_BASE).pathname.replace(/\/$/, ""));
 const SHELL_URLS = [
