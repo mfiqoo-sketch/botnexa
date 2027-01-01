@@ -1433,10 +1433,14 @@ async function chat(request, env) {
               );
               await env.BOTNEXA_DB.batch(statements);
               let stillAssistantOwned = false;
-              try { stillAssistantOwned = await assistantOwnsConversation(); } catch {}
+              let ownershipReadFailed = false;
+              try { stillAssistantOwned = await assistantOwnsConversation(); }
+              catch { ownershipReadFailed = true; }
               if (!stillAssistantOwned) {
                 await cleanupUndeliveredAssistantMessage(assistantMessageId);
-                throw new Error("Conversation ownership changed before delivery");
+                throw new Error(ownershipReadFailed
+                  ? "Conversation control could not be verified before delivery"
+                  : "Conversation ownership changed before delivery");
               }
             }
             // For business conversations, release the buffered answer only
