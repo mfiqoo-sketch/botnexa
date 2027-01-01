@@ -89,7 +89,7 @@ async function accountControlRequest(action, role = "owner", expectedVersion = 0
       },
       body: JSON.stringify({ action, expectedVersion, reason: "Customer requested a human agent" })
     }
-  ), { BOTNEXA_DB: db });
+  ), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   return { response, batchStatements, tokenHash };
 }
 
@@ -134,7 +134,7 @@ test("account conversation list is restricted to the authenticated business memb
   const response = await worker.fetch(new Request(
     "https://botnexa.test/account/businesses/business-1/conversations",
     { method: "GET", headers: { "Cookie": "bn_account=" + token } }
-  ), { BOTNEXA_DB: db });
+  ), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 200);
   const payload = await response.json();
   assert.equal(payload.role, "staff");
@@ -183,7 +183,7 @@ test("account conversation control is read-only", async () => {
   const response = await worker.fetch(new Request(
     "https://botnexa.test/account/businesses/business-1/conversations/conversation-1/control",
     { method: "POST" }
-  ), { BOTNEXA_DB: db });
+  ), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 405);
   assert.equal(databaseCalls, 0);
 });
@@ -480,9 +480,9 @@ test("business streaming releases one buffered reply only after successful D1 pe
 
 test("conversation control and audit events enforce the exact tenant conversation pair", async () => {
   const migration = await readFile(conversationControlMigrationPath, "utf8");
-  assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS idx_conversations_id_business\\s+ON conversations\\(id, business_id\\)/i);
-  assert.equal((migration.match(/FOREIGN KEY \\(conversation_id, business_id\\)\\s+REFERENCES conversations\\(id, business_id\\) ON DELETE CASCADE/gi) || []).length, 2,
+  assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS idx_conversations_id_business\s+ON conversations\(id, business_id\)/i);
+  assert.equal((migration.match(/FOREIGN KEY \(conversation_id, business_id\)\s+REFERENCES conversations\(id, business_id\) ON DELETE CASCADE/gi) || []).length, 2,
     "both control state and audit events must reference the composite tenant key");
-  assert.doesNotMatch(migration, /FOREIGN KEY \\(conversation_id\\) REFERENCES conversations\\(id\\) ON DELETE CASCADE/i,
+  assert.doesNotMatch(migration, /FOREIGN KEY \(conversation_id\) REFERENCES conversations\(id\) ON DELETE CASCADE/i,
     "a conversation-only foreign key would not bind the tenant identifier");
 });
