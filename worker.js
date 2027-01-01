@@ -2475,9 +2475,12 @@ export default {
         ).bind(businessId).first();
         if (!business) return json({ error: "Business not found." }, 404);
         const conversation = await env.BOTNEXA_DB.prepare(
-          "SELECT id FROM conversations WHERE id = ? AND business_id = ? LIMIT 1"
+          "SELECT id, status FROM conversations WHERE id = ? AND business_id = ? LIMIT 1"
         ).bind(conversationId, businessId).first();
         if (!conversation) return json({ error: "Conversation not found." }, 404);
+        if (method === "POST" && conversation.status !== "open") {
+          return json({ error: "Only open conversations can change control ownership." }, 409);
+        }
 
         if (method === "GET") {
           const row = await env.BOTNEXA_DB.prepare(
