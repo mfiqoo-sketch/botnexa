@@ -2434,9 +2434,11 @@ export default {
         ).bind(conversationId, businessId).first();
         if (!conversation) return json({ error: "Conversation not found." }, 404);
         const result = await env.BOTNEXA_DB.prepare(
-          "SELECT id, role, content, created_at AS createdAt FROM messages " +
+          "SELECT id, role, content, created_at AS createdAt FROM (" +
+          "SELECT id, role, content, created_at, rowid FROM messages " +
           "WHERE conversation_id = ? AND business_id = ? " +
-          "ORDER BY created_at ASC, rowid ASC LIMIT 200"
+          "ORDER BY created_at DESC, rowid DESC LIMIT 200) " +
+          "ORDER BY created_at ASC, rowid ASC"
         ).bind(conversationId, businessId).all();
         return json({
           conversation,
