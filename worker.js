@@ -2356,6 +2356,17 @@ export default {
           const rows = Array.isArray(result?.results) ? result.results : [];
           return [key, { rows, hasMore: rows.length === 500, nextOffset: rows.length === 500 ? offset + 500 : null }];
         }));
+        const collectionCounts = Object.fromEntries(
+          collections.map(([key, value]) => [key, value.rows.length])
+        );
+        await env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_data_export_events " +
+          "(id, business_id, user_id, page_offset, page_size, collection_counts_json, created_at) " +
+          "VALUES (?, ?, ?, ?, ?, ?, ?)"
+        ).bind(
+          crypto.randomUUID(), businessId, membership.userId, offset, 500,
+          JSON.stringify(collectionCounts), Date.now()
+        ).run();
         return json({
           exportVersion: 1,
           generatedAt: Date.now(),
