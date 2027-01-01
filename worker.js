@@ -2310,6 +2310,87 @@ export default {
       }
     }
 
+    const accountLeadsMatch = path.match(/^\/account\/businesses\/([^/]+)\/leads(?:\/([^/]+))?$/);
+    if (accountLeadsMatch) {
+      if (!["GET", "POST", "PUT"].includes(method)) return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Leads cloud service is temporarily unavailable." }, 503);
+      let businessId, leadId;
+      try {
+        businessId = decodeURIComponent(accountLeadsMatch[1]);
+        leadId = accountLeadsMatch[2] ? decodeURIComponent(accountLeadsMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountLeadsMatch[2] && !leadId) ||
+          (method === "POST" && leadId !== null) ||
+          (method === "PUT" && leadId === null)) return json({ error: "Invalid resource path." }, 404);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          if (leadId) {
+            const lead = await env.BOTNEXA_DB.prepare(
+              "SELECT id, name, email, phone, source, status, notes, created_at AS createdAt, updated_at AS updatedAt FROM business_leads WHERE id = ? AND business_id = ?"
+            ).bind(leadId, businessId).first();
+            return lead ? json({ lead }) : json({ error: "Lead not found." }, 404);
+          }
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT id, name, email, phone, source, status, notes, created_at AS createdAt, updated_at AS updatedAt FROM business_leads WHERE business_id = ? ORDER BY updated_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          return json({ leads: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Lead data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid lead format." }, 400);
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        const email = typeof body.email === "string" ? body.email.trim() : "";
+        const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+        const source = typeof body.source === "string" ? body.source.trim() : "manual";
+        const status = body.status === undefined ? "new" : body.status;
+        const notes = typeof body.notes === "string" ? body.notes.trim() : "";
+        const validEmail = email === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        if (!name || name.length > 160 || email.length > 320 || !validEmail ||
+            phone.length > 40 || !source || source.length > 80 || notes.length > 4000 ||
+            !["new", "contacted", "qualified", "converted", "lost"].includes(status)) {
+          return json({ error: "Invalid lead fields." }, 400);
+        }
+        const now = Date.now();
+        if (method === "POST") {
+          const id = crypto.randomUUID();
+          const result = await env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_leads (id, business_id, created_by_user_id, name, email, phone, source, status, notes) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+          ).bind(id, businessId, membership.userId, name, email, phone, source, status, notes, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Business not found or inactive." }, 404);
+          return json({ success: true, leadId: id }, 201);
+        }
+        const result = await env.BOTNEXA_DB.prepare(
+          "UPDATE business_leads SET name = ?, email = ?, phone = ?, source = ?, status = ?, notes = ?, updated_at = ? WHERE id = ? AND business_id = ? AND EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+        ).bind(name, email, phone, source, status, notes, now, leadId, businessId, businessId).run();
+        const changes = result?.meta?.changes ?? result?.changes ?? 0;
+        if (changes !== 1) return json({ error: "Lead not found." }, 404);
+        return json({ success: true, leadId });
+      } catch (error) {
+        console.error("Account business leads request failed:", error?.message || "DatabaseError");
+        return json({ error: "Leads cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountProjectsMatch = path.match(/^\/account\/businesses\/([^/]+)\/projects(?:\/([^/]+))?$/);
     if (accountProjectsMatch) {
       if (!["GET", "POST", "PUT"].includes(method)) return json({ error: "Method not allowed." }, 405);
