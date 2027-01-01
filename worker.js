@@ -2411,8 +2411,9 @@ export default {
           return json({ error: "Invalid conversation control fields." }, 400);
         }
 
-        const now = new Date().toISOString();
         const eventId = crypto.randomUUID();
+        // The write token must be unique even when two transitions share the same millisecond.
+        const now = new Date().toISOString() + "#" + eventId;
         const isTakeover = action === "takeover";
         const nextOwner = isTakeover ? "human" : "assistant";
         const previousOwner = isTakeover ? "assistant" : "human";
