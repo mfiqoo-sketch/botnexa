@@ -13,7 +13,7 @@ const workerSource = source
 const worker = (await import("data:text/javascript;base64," + Buffer.from(workerSource).toString("base64"))).default;
 const { hashSessionToken } = await import(accountSecurityUrl);
 
-async function setup({ role = "owner", customerExists = true, inventoryExists = true } = {}) {
+async function setup({ role = "owner", customerExists = true, inventoryExists = true, orderExists = true, runError = null } = {}) {
   const token = "O".repeat(43);
   const now = Date.now();
   const calls = [];
@@ -137,6 +137,36 @@ test("cross-business inventory reference is rejected before batch write", async 
   assert.equal(response.status, 400);
   assert.match((await response.json()).error, /belongs to another business/);
   assert.equal(calls.some(call => call.kind === "batch"), false);
+});
+
+test("order detail lookup is constrained to the selected business", async () => {
+  const { token, db, calls } = await setup({ role: "staff", orderExists: false });
+  const response = await worker.fetch(req(token, "GET", base + "/order-foreign"), {
+    ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db
+  });
+  assert.equal(response.status, 404);
+  const lookup = calls.find(call => call.kind === "first" && call.sql.includes("FROM business_orders"));
+  assert.deepEqual(lookup.values, ["order-foreign", "biz-1"]);
+});
+
+test("owner order status update is tenant-scoped", async () => {
+  const { token, db, calls } = await setup();
+  const response = await worker.fetch(req(token, "PUT", base + "/order-1", { status: "confirmed" }), {
+    ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db
+  });
+  assert.equal(response.status, 200);
+  const update = calls.find(call => call.kind === "run");
+  assert.match(update.sql, /WHERE id = \\? AND business_id = \\?/);
+  assert.deepEqual(update.values.slice(4), ["order-1", "biz-1"]);
+});
+
+test("invalid database order transition is returned as conflict", async () => {
+  const { token, db } = await setup({ runError: new Error("invalid_order_status_transition") });
+  const response = await worker.fetch(req(token, "PUT", base + "/order-1", { status: "completed" }), {
+    ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db
+  });
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error, /Invalid order status transition/);
 });
 
 test("invalid empty order lines are rejected before batch write", async () => {
