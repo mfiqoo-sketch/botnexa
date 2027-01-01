@@ -91,3 +91,8 @@ This is a partial safety improvement, not a complete handoff implementation. The
 ## Migration tenant-integrity refinement (2027-01-02)
 
 The preparation-only migration now creates a unique parent index on `conversations(id, business_id)` and uses composite foreign keys from both `conversation_control` and `conversation_control_events` to that pair. This makes a mismatched business/conversation pair rejectable by SQLite rather than relying only on application query discipline. The migration has still not been applied or executed against a database; SQL execution, foreign-key enforcement checks, rollback review and production approval remain outstanding.
+
+
+## Audit-event tenant constraint and regression assertion (2027-01-02)
+
+A follow-up review found the audit-event table still had a conversation-only foreign key after the first composite-key edit. This was corrected: both `conversation_control` and `conversation_control_events` now reference the exact composite `(conversation_id, business_id)` parent key. A source-level Node test now asserts the parent unique index exists, both composite foreign keys are present, and the old conversation-only FK pattern is absent. This is a static migration-contract regression test only; it has not been executed and does not replace running the SQL against a disposable SQLite/D1-compatible database with a negative cross-tenant insert test.
