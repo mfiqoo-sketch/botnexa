@@ -25,6 +25,10 @@ Build every capability as an optional, tenant-isolated module. Keep the core ass
 - Product catalogue, variants, availability, price lists and quote generation.
 - Abandoned enquiry/cart follow-up only where consent and provider rules allow it.
 - Invoice and payment-status visibility; payment collection only through supported, approved gateways.
+- Customer order verification workflow: optional automated voice call/IVR confirmation with clear keypad choices, followed by an approved WhatsApp confirmation where the customer has opted in.
+- Customer risk/history view for staff: prior delivered orders, cancellations, returns-to-origin and disputed/fraud-flagged orders. Use explainable signals and human review; never label a customer fraudulent solely from an automated score.
+- Order-risk rules for duplicate orders, inconsistent contact/address details and unusual patterns, with configurable review/confirmation queues.
+- Sales, returns, costs and net-profit reporting so gross sales are not presented as profit.
 
 ### 3. Courier and dispatch operations
 - Address validation and normalization, including Pakistan-specific address formats and Urdu/English input.
@@ -32,6 +36,10 @@ Build every capability as an optional, tenant-isolated module. Keep the core ass
 - Booking, label/consignment generation, tracking events, delivery-failure handling and return-to-origin workflows.
 - Bulk booking, bulk status refresh and shipment reconciliation.
 - Provider adapter architecture for Pakistani couriers (for example, integrations such as M&P and other providers after API/access verification).
+- Courier performance comparison by city/area using actual shipment denominators and date ranges: delivery success, delay, cancellation, return-to-origin and complaint rates. Show sample size and data freshness; do not rank providers from tiny samples.
+- Expected-delivery monitoring against provider/service-level estimates, with delayed-shipment alerts and complaint drafts or submissions only through supported provider channels and explicit business approval.
+- COD and courier settlement reconciliation: expected COD, collected amount, received settlement, fees, deductions and outstanding balance, with shipment-level drill-down and discrepancy flags.
+- Parcel weight/dimension and billed-weight comparison, with surcharge detection and evidence capture; only automate disputes where provider process/API supports it.
 - Official API integration is the preferred route. If a provider has no supported API, expose a clearly labelled manual/import workflow; never claim automated booking or tracking without a verified connection.
 - Keep courier credentials server-side, encrypted where supported, and scoped to the tenant.
 
@@ -58,7 +66,7 @@ Build every capability as an optional, tenant-isolated module. Keep the core ass
 - Optional inbound voice assistant, outbound confirmation/reminder calls and call summaries.
 - Human transfer and fallback when confidence is low or the customer asks for a person.
 - Integrate only with a supported calling provider and lawful consent/recording settings.
-- Treat robocalls as a separately gated capability; never enable bulk outbound calling by default.
+- Treat robocalls as a separately gated capability; never enable bulk outbound calling by default. Use a configured provider, business-approved scripts, quiet-hour rules, rate limits, opt-out/suppression lists, call outcome logs and manual review for failures. Do not imply a call was placed unless provider delivery evidence confirms it.
 
 ### 8. Knowledge and AI quality
 - Business knowledge from approved FAQs, documents, product/service data and public website pages.
@@ -73,6 +81,8 @@ Build every capability as an optional, tenant-isolated module. Keep the core ass
 - Funnel and cohort views where sufficient data exists.
 - AI-generated summaries and anomaly explanations grounded in tenant data.
 - Clearly distinguish measured values from estimates; show data freshness and missing-data warnings.
+- Profitability view that separates gross sales, refunds/returns, product cost, shipping, courier deductions and other recorded expenses; disclose excluded or unknown costs.
+- Courier/area analytics with return and delay rates, shipment counts and comparable date ranges.
 
 ### 10. Integrations and developer platform
 - Tenant-scoped integration catalogue, connection health and permission review.
@@ -112,6 +122,7 @@ Build every capability as an optional, tenant-isolated module. Keep the core ass
 ### Phase C — logistics and communication integrations
 - Add courier adapter framework, then integrate providers only after API documentation, credentials, sandbox and real test acceptance are available.
 - Add messaging and calling providers with consent, opt-out, delivery receipts and operator controls.
+- Add order-risk review, courier settlement/weight reconciliation and city-level courier analytics after reliable shipment data is available.
 - Add bulk operations with preview, limits and per-item result reporting.
 
 ### Phase D — automation and intelligence
@@ -134,6 +145,7 @@ Build every capability as an optional, tenant-isolated module. Keep the core ass
 8. Keep the base product useful and affordable; advanced modules can be separately metered or packaged when operating costs justify it.
 9. Do not promise unlimited free AI usage. Prefer free-first infrastructure while exposing clear usage limits and provider costs.
 10. Measure success by response quality, time saved, completed workflows, reliability and customer retention—not by feature count alone.
+11. Risk scores, customer flags and courier comparisons must show their evidence, data coverage and limitations; keep consequential decisions reviewable by a human.
 
 ## Acceptance standard
 
