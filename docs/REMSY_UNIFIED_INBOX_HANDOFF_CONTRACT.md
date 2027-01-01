@@ -47,6 +47,21 @@ Start with the existing website chat as the first fully supported channel. Desig
 
 The control owner must be checked atomically immediately before any outbound assistant send. A queued assistant reply must be cancelled or suppressed if a human takeover happened after the reply was generated.
 
+### Required delivery-boundary design for the current website-chat stream
+
+The existing `worker.js` chat handler currently forwards parsed provider `delta` events to the browser as they arrive, then persists the completed assistant turn. A control-state check only before model generation or only before persistence is insufficient: once a delta has been emitted, it cannot be recalled from the customer.
+
+For the first reliable handoff implementation:
+- Do not stream provider deltas directly to the customer while human-control state can change. Buffer the complete bounded assistant reply server-side first (or use an equivalent server-controlled draft/outbox).
+- After generation completes, perform a concurrency-safe final ownership/version check against the conversation control record before making the reply customer-visible.
+- Persist the accepted assistant reply and the corresponding outbound/delivery intent with an idempotency key in one durable transaction/batch where the storage model supports it.
+- If the conversation is human-owned, the version changed, the control record is unavailable, or the final check fails, discard/suppress the assistant draft and return a neutral handoff/status event without exposing its text.
+- A pre-generation check is still useful to avoid unnecessary provider work, but it is not the delivery authorization.
+- If a future channel adapter sends through an external provider, the adapter/outbox worker must re-check control ownership at dispatch time and reconcile ambiguous provider outcomes. A database check cannot recall a message already accepted by an external provider.
+- Keep reply buffering bounded by an explicit output limit and timeout; on overflow or timeout, fail closed and do not send partial content.
+
+The minimum concurrency acceptance test must pause a generated response, commit a human takeover with a newer control version, then resume the generation path and prove that no assistant text is delivered or persisted as a customer-visible outbound message. Also test the inverse ordering (assistant delivery authorization wins first) and ensure exactly one outcome is recorded.
+
 ## AI response safety
 
 - Ground business answers in the tenant's approved knowledge and authorized business records.
@@ -118,7 +133,7 @@ Channel credentials and tokens remain server-side and scoped to one tenant's con
 Before calling the inbox live, verify:
 1. Inbound website-chat messages persist and appear only in the correct tenant.
 2. Duplicate inbound events do not create duplicate messages.
-3. Assistant sends are blocked immediately after human takeover, including already queued replies.
+3. Assistant sends are blocked immediately after human takeover, including already queued replies and streams paused mid-generation.
 4. Human-owned conversations never receive automatic customer-facing assistant messages.
 5. Only authorized agents can take over, assign or resume conversations.
 6. Resume requires explicit action and records an audit event.
