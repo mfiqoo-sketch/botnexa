@@ -2310,6 +2310,87 @@ export default {
       }
     }
 
+    const accountProjectsMatch = path.match(/^\\/account\\/businesses\\/([^/]+)\\/projects(?:\\/([^/]+))?$/);
+    if (accountProjectsMatch) {
+      if (!["GET", "POST", "PUT"].includes(method)) return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Projects cloud service is temporarily unavailable." }, 503);
+      let businessId, projectId;
+      try {
+        businessId = decodeURIComponent(accountProjectsMatch[1]);
+        projectId = accountProjectsMatch[2] ? decodeURIComponent(accountProjectsMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountProjectsMatch[2] && !projectId) ||
+          (method === "POST" && projectId !== null) ||
+          (method === "PUT" && projectId === null)) return json({ error: "Invalid resource path." }, 404);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          if (projectId) {
+            const project = await env.BOTNEXA_DB.prepare(
+              "SELECT id, name, description, status, due_date AS dueDate, created_at AS createdAt, updated_at AS updatedAt FROM business_projects WHERE id = ? AND business_id = ?"
+            ).bind(projectId, businessId).first();
+            return project ? json({ project }) : json({ error: "Project not found." }, 404);
+          }
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT id, name, description, status, due_date AS dueDate, created_at AS createdAt, updated_at AS updatedAt FROM business_projects WHERE business_id = ? ORDER BY updated_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          return json({ projects: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Project data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid project format." }, 400);
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        const description = typeof body.description === "string" ? body.description.trim() : "";
+        const status = body.status === undefined ? "planned" : body.status;
+        const dueDate = body.dueDate === undefined || body.dueDate === null ? "" : body.dueDate;
+        const validDate = dueDate === "" || (typeof dueDate === "string" &&
+          /^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate) &&
+          !Number.isNaN(Date.parse(dueDate + "T00:00:00Z")) &&
+          new Date(dueDate + "T00:00:00Z").toISOString().slice(0, 10) === dueDate);
+        if (!name || name.length > 160 || description.length > 4000 ||
+            !["planned", "in_progress", "on_hold", "completed"].includes(status) || !validDate) {
+          return json({ error: "Invalid project fields." }, 400);
+        }
+        const now = Date.now();
+        if (method === "POST") {
+          const id = crypto.randomUUID();
+          const result = await env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_projects (id, business_id, created_by_user_id, name, description, status, due_date) SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+          ).bind(id, businessId, membership.userId, name, description, status, dueDate, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Business not found or inactive." }, 404);
+          return json({ success: true, projectId: id }, 201);
+        }
+        const result = await env.BOTNEXA_DB.prepare(
+          "UPDATE business_projects SET name = ?, description = ?, status = ?, due_date = ?, updated_at = ? WHERE id = ? AND business_id = ? AND EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+        ).bind(name, description, status, dueDate, now, projectId, businessId, businessId).run();
+        const changes = result?.meta?.changes ?? result?.changes ?? 0;
+        if (changes !== 1) return json({ error: "Project not found." }, 404);
+        return json({ success: true, projectId });
+      } catch (error) {
+        console.error("Account business projects request failed:", error?.message || "DatabaseError");
+        return json({ error: "Projects cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountInventoryMatch = path.match(/^\/account\/businesses\/([^/]+)\/inventory(?:\/([^/]+))?$/);
     if (accountInventoryMatch) {
       if (!["GET", "POST", "PUT", "DELETE"].includes(method)) return json({ error: "Method not allowed." }, 405);
