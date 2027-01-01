@@ -116,3 +116,25 @@ takeover/resume writes, assignment, event insertion, or a customer-delivery
 ownership gate. The migration remains unapplied. Regression tests were added
 for read-only method enforcement and unauthenticated denial, but no test run
 or CI result is available for this commit yet.
+
+
+## Versioned account takeover/resume actions (2027-01-02)
+
+The account control endpoint now also accepts same-origin `POST` actions
+`takeover` and `resume`. Only exact business members with owner/admin roles
+may mutate control state; staff remains read-only. Each write requires an
+integer `expectedVersion`. Takeover creates an initial human-owned version 1
+only when the expected version is zero, or compare-and-swaps an existing
+assistant-owned row at the supplied version. Resume compare-and-swaps only a
+human-owned row. Control mutation and audit-event insertion are submitted in
+one D1 batch; the event insert is conditional on the resulting owner, version,
+business, conversation and write timestamp. Stale or invalid transitions
+return 409, while missing conversations are rejected before mutation.
+
+Regression coverage was added for owner takeover, admin resume, staff denial,
+read-only method enforcement and unauthenticated denial. The test mock validates
+the intended statement contract but is not a substitute for running the suite
+against SQLite/D1. The runtime does not yet validate control ownership at the
+final AI delivery boundary, list account inbox conversations, support
+assignment or send agent-authored customer replies. The SQL migration remains
+preparation-only and unapplied; do not label takeover as production-ready.
