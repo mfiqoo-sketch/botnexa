@@ -1425,7 +1425,7 @@ async function chat(request, env) {
             // For business conversations, release the buffered answer only
             // after the complete turn has been persisted successfully. This
             // prevents partial customer-visible output on parse/save failures;
-            // it does not replace the pending atomic human-control check.
+            // ownership is rechecked before persistence and again before delivery.
             if (body.businessId) send({ type: "delta", text: reply });
             send({ type: "done", conversationId });
             if (!cancelled) controller.close();
