@@ -304,4 +304,4 @@ sending an assistant reply. The response indicates handoff with HTTP 409. If
 ownership changes after the assistant turn was persisted, the assistant row is
 removed while the customer message remains available to the team. Regression
 tests verify both pre-generation and during-generation inbound persistence.
-The latest test run is pending for this change.
+GitHub Actions run 1895 passed the full test suite with both inbound-handoff persistence regression tests.
