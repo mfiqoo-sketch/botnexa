@@ -87,3 +87,7 @@ A regression test was added for both outcomes:
 - Failed business-chat persistence releases no assistant text and emits an error.
 
 This is a partial safety improvement, not a complete handoff implementation. The code still does **not** read or atomically validate `conversation_control` ownership/version before customer delivery. The final ownership gate, migration review/application, takeover/resume API, authorization, audit events and takeover-during-generation concurrency test remain mandatory release blockers. Do not label human takeover live.
+
+## Migration tenant-integrity refinement (2027-01-02)
+
+The preparation-only migration now creates a unique parent index on `conversations(id, business_id)` and uses composite foreign keys from both `conversation_control` and `conversation_control_events` to that pair. This makes a mismatched business/conversation pair rejectable by SQLite rather than relying only on application query discipline. The migration has still not been applied or executed against a database; SQL execution, foreign-key enforcement checks, rollback review and production approval remain outstanding.
