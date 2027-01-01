@@ -147,6 +147,61 @@ test("account conversation list is restricted to the authenticated business memb
   assert.match(listSql, /m\.business_id = c\.business_id/);
 });
 
+test("conversation control read includes tenant-scoped audit history", async () => {
+  const token = "D".repeat(43);
+  const now = Date.now();
+  let eventSql = "";
+  const db = {
+    prepare(sql) {
+      return {
+        sql,
+        bind(...values) {
+          return {
+            async first() {
+              if (sql.includes("FROM account_sessions s JOIN users")) {
+                return {
+                  user_id: "user-1", created_at: now - 1000, expires_at: now + 60000,
+                  revoked_at: null, user_status: "active", email_verified_at: now - 2000
+                };
+              }
+              if (sql.includes("FROM business_memberships")) {
+                return { user_id: "user-1", business_id: "business-1", role: "staff" };
+              }
+              if (sql.includes("FROM businesses WHERE id = ? AND status = 'active'")) return { id: "business-1" };
+              if (sql.includes("FROM conversations WHERE id = ? AND business_id = ?")) {
+                return { id: "conversation-1", status: "open" };
+              }
+              if (sql.includes("FROM conversation_control WHERE conversation_id")) {
+                return { owner: "human", assignedAgentId: null, version: 3, handoffReason: "support", updatedAt: "2027-01-02T00:00:00Z" };
+              }
+              return null;
+            },
+            async all() {
+              if (sql.includes("FROM conversation_control_events")) {
+                eventSql = sql;
+                assert.deepEqual(values, ["conversation-1", "business-1"]);
+                return { results: [{ id: "event-1", actorType: "admin", eventType: "taken_over" }] };
+              }
+              return { results: [] };
+            }
+          };
+        }
+      };
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/account/businesses/business-1/conversations/conversation-1/control",
+    { method: "GET", headers: { "Cookie": "bn_account=" + token } }
+  ), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.control.owner, "human");
+  assert.equal(payload.control.version, 3);
+  assert.equal(payload.events[0].eventType, "taken_over");
+  assert.match(eventSql, /conversation_id = \? AND business_id = \?/);
+  assert.match(eventSql, /LIMIT 20/);
+});
+
 test("account conversation message history is tenant-scoped and bounded", async () => {
   const token = "C".repeat(43);
   const now = Date.now();
