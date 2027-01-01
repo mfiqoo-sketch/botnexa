@@ -2383,13 +2383,13 @@ export default {
           ? env.BOTNEXA_DB.prepare(
               "INSERT INTO conversation_control " +
               "(conversation_id, business_id, owner, version, handoff_reason, updated_at) " +
-              "VALUES (?, ?, 'human', 1, ?, ?) " +
+              "SELECT ?, ?, 'human', 1, ?, ? WHERE ? = 0 " +
               "ON CONFLICT(conversation_id) DO UPDATE SET owner = 'human', " +
               "version = conversation_control.version + 1, handoff_reason = excluded.handoff_reason, " +
               "updated_at = excluded.updated_at " +
               "WHERE conversation_control.business_id = excluded.business_id " +
               "AND conversation_control.version = ? AND conversation_control.owner = 'assistant'"
-            ).bind(conversationId, businessId, reason, now, expectedVersion)
+            ).bind(conversationId, businessId, reason, now, expectedVersion, expectedVersion)
           : env.BOTNEXA_DB.prepare(
               "UPDATE conversation_control SET owner = 'assistant', version = version + 1, " +
               "handoff_reason = ?, updated_at = ? " +
