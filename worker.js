@@ -2404,6 +2404,47 @@ export default {
       }
     }
 
+    const accountConversationMessagesMatch = path.match(/^\/account\/businesses\/([^/]+)\/conversations\/([^/]+)\/messages$/);
+    if (accountConversationMessagesMatch) {
+      if (method !== "GET") return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Conversation messages are temporarily unavailable." }, 503);
+      let businessId;
+      let conversationId;
+      try {
+        businessId = decodeURIComponent(accountConversationMessagesMatch[1]);
+        conversationId = decodeURIComponent(accountConversationMessagesMatch[2]);
+      } catch {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      if (!businessId || !conversationId || businessId.length > 80 || conversationId.length > 120) {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId, ["owner", "admin", "staff"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const conversation = await env.BOTNEXA_DB.prepare(
+          "SELECT id, status, created_at AS createdAt FROM conversations " +
+          "WHERE id = ? AND business_id = ? LIMIT 1"
+        ).bind(conversationId, businessId).first();
+        if (!conversation) return json({ error: "Conversation not found." }, 404);
+        const result = await env.BOTNEXA_DB.prepare(
+          "SELECT id, role, content, created_at AS createdAt FROM messages " +
+          "WHERE conversation_id = ? AND business_id = ? " +
+          "ORDER BY created_at ASC, rowid ASC LIMIT 200"
+        ).bind(conversationId, businessId).all();
+        return json({
+          conversation,
+          role: membership.role,
+          messages: Array.isArray(result?.results) ? result.results : []
+        });
+      } catch (error) {
+        console.error("Account conversation messages read failed:", error?.message || "DatabaseError");
+        return json({ error: "Conversation messages are temporarily unavailable." }, 503);
+      }
+    }
+
     const accountConversationControlMatch = path.match(/^\/account\/businesses\/([^/]+)\/conversations\/([^/]+)\/control$/);
     if (accountConversationControlMatch) {
       if (!["GET", "POST"].includes(method)) return json({ error: "Method not allowed." }, 405);
