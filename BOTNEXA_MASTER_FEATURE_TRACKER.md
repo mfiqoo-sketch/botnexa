@@ -30,7 +30,7 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 | 16 | Multi-source knowledge ingestion and retrieval/RAG | 🔴 | Current business profile fields and local text drafts are not a multi-source retrieval system. |
 | 17 | Website embed/widget loader and per-site public agent endpoint | 🔴 | No production loader, public widget ID/domain allowlist or tenant-specific widget chat endpoint verified. |
 | 18 | Cloud business-services CRUD | 🔵 | Tenant-scoped service API source exists behind the default-off account gate. PR #234 adds passing regression tests for tenant-scoped updates, staff write restrictions, membership denial, price validation, and gate-off/no-D1 behavior. The business-operations migration remains preparation-only; no production activation or live CRUD is verified. |
-| 19 | Business customer records | 🔴 | Workspace is local preview; operations schema is preparation-only and no production CRUD API is present. |
+| 19 | Business customer records | 🔵 | Tenant-scoped account customer CRUD routes exist for owner/admin writes and owner/admin/staff reads; records are limited to the active business, bounded to 500 on listing, validated, and protected from deletion when linked orders exist. The table is in the preparation-only business-operations migration; account release gate/migration are not activated in production, and customer CRUD regression tests plus live acceptance remain outstanding. |
 | 20 | Inventory management | 🔴 | Workspace preview/local records only; operations schema is preparation-only, no production API. |
 | 21 | Orders and order items | 🔴 | Schema draft only; no production order API or workflow. |
 | 22 | Income/expense bookkeeping | 🔴 | Schema draft only; no production finance API or verified accounting workflow. |
@@ -51,7 +51,7 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 
 ## Current counts
 - 🟢 Complete and verified: 4
-- 🔵 In progress / partially available: 16
+- 🔵 In progress / partially available: 17
 - 🔴 Not implemented / not released: 16
 - Total tracked items: 36
 
