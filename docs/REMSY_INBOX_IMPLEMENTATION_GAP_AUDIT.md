@@ -233,9 +233,20 @@ isolation checks. This validates the branch code but does not deploy the endpoin
 
 ## Active-business guard for account inbox routes (2027-01-02)
 
-The account conversation-control and message-history endpoints now verify the
+The account conversation-control and message-history endpoints verify the
 selected business is active after resolving the exact membership and before
 reading or changing conversation data. Inactive businesses receive 404. A
 regression test covers denial of takeover for an inactive business. GitHub
-Actions run 1873 passed the full Node test suite and the migration/tenant
-isolation checks after this change.
+Actions run 1873 passed the full Node test suite and migration/tenant-isolation
+checks after this change.
+
+
+## Conversation lifecycle guard (2027-01-02)
+
+Takeover and resume writes are now limited to conversations whose status is
+`open`; closed conversations return 409 without a control-state or audit-event
+write. The account control and message-history endpoints also require the
+selected business to be active. Regression tests cover inactive-business and
+closed-conversation denial. GitHub Actions run 1873 passed the active-business
+checks; the closed-conversation guard and test are in the next branch update
+and await CI.
