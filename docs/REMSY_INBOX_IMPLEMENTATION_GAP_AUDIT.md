@@ -63,3 +63,16 @@ Do not treat the existence of `business_memberships` or account login as proof o
 ## Release rule
 
 Keep the feature labelled **read-only admin conversation inbox** until the full human-handoff acceptance suite passes in the target environment. A merged PR or green unit tests alone do not establish production deployment or live provider connectivity.
+
+## Additional outbound-path safety finding
+
+The existing business chat route in `worker.js` reconstructs conversation history from tenant-scoped D1 records and persists successful turns. However, the inspected chat path does not read `conversation_control` before invoking the AI provider, and the streaming response path emits provider deltas while the response is being generated. Therefore, adding a takeover button or a control-state write alone would **not** guarantee that a response already in progress is suppressed.
+
+Before enabling human takeover, the outbound implementation must:
+- Check control ownership before starting an assistant generation.
+- Revalidate ownership at the final customer-delivery boundary.
+- For streaming responses, buffer or otherwise gate customer-visible deltas until the final ownership check succeeds; a pre-generation check alone leaves a race.
+- Ensure the state transition and final-send decision have a concurrency-safe design. If the provider/network boundary cannot be made atomic, document the residual race and use a delivery architecture that can enforce the final check.
+- Add tests where takeover occurs during generation, not only before a request begins.
+
+This is a release blocker for claiming reliable human takeover. No runtime code was changed in this audit update.
