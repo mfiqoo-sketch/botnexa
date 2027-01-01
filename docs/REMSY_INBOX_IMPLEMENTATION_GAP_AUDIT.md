@@ -216,3 +216,16 @@ read and before the response reaches the customer. The feature flag is not
 enabled, the migration is not applied to production D1, and no UI or agent
 reply transport is connected. Do not label human handoff live or production
 ready.
+
+
+## Tenant-scoped conversation message history endpoint (2027-01-02)
+
+Added `GET /account/businesses/:businessId/conversations/:conversationId/messages`.
+It requires an exact owner/admin/staff membership, verifies the conversation
+belongs to the requested business, and reads messages using both
+`conversation_id` and `business_id`, ordered oldest-first with a hard
+200-message bound. It is read-only; no agent reply is sent or simulated.
+A regression test verifies tenant-scoped query parameters and the result
+bound. GitHub Actions run 1867 passed after the outbound ownership gate and
+documentation refresh; the new message-history endpoint/test are in the
+subsequent branch commits and await their own CI run.
