@@ -2310,6 +2310,58 @@ export default {
       }
     }
 
+    const accountAnalyticsMatch = path.match(/^\/account\/businesses\/([^/]+)\/analytics$/);
+    if (accountAnalyticsMatch) {
+      if (method !== "GET") return json({ error: "Business analytics are read-only." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Business analytics are temporarily unavailable." }, 503);
+      let businessId;
+      try { businessId = decodeURIComponent(accountAnalyticsMatch[1]); }
+      catch { return json({ error: "Invalid business ID." }, 400); }
+      if (!businessId || businessId.length > 80) return json({ error: "Invalid business ID." }, 400);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId, ["owner", "admin", "staff"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+        const [conversations, messages, orders] = await Promise.all([
+          env.BOTNEXA_DB.prepare(
+            "SELECT COUNT(*) AS conversationCount FROM conversations WHERE business_id = ?"
+          ).bind(businessId).first(),
+          env.BOTNEXA_DB.prepare(
+            "SELECT COUNT(*) AS messageCount, COALESCE(SUM(CASE WHEN role = 'user' THEN 1 ELSE 0 END), 0) AS customerMessageCount, COALESCE(SUM(CASE WHEN role = 'assistant' THEN 1 ELSE 0 END), 0) AS assistantMessageCount FROM messages WHERE business_id = ?"
+          ).bind(businessId).first(),
+          env.BOTNEXA_DB.prepare(
+            "SELECT COUNT(*) AS orderCount, COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS completedOrderCount, COALESCE(SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END), 0) AS cancelledOrderCount, COALESCE(SUM(total_minor), 0) AS orderValueMinor FROM business_orders WHERE business_id = ?"
+          ).bind(businessId).first()
+        ]);
+        return json({
+          businessId,
+          generatedAt: Date.now(),
+          currency: "PKR",
+          conversations: {
+            total: Number(conversations?.conversationCount || 0),
+            messages: Number(messages?.messageCount || 0),
+            customerMessages: Number(messages?.customerMessageCount || 0),
+            assistantMessages: Number(messages?.assistantMessageCount || 0)
+          },
+          orders: {
+            total: Number(orders?.orderCount || 0),
+            completed: Number(orders?.completedOrderCount || 0),
+            cancelled: Number(orders?.cancelledOrderCount || 0),
+            orderValueMinor: Number(orders?.orderValueMinor || 0)
+          },
+          limitations: ["Order value is recorded order value, not collected revenue.", "Usage quotas and model-cost accounting are not included."]
+        });
+      } catch (error) {
+        console.error("Account business analytics failed:", error?.message || "DatabaseError");
+        return json({ error: "Business analytics are temporarily unavailable." }, 503);
+      }
+    }
+
     const accountCustomerOrdersMatch = path.match(/^\/account\/businesses\/([^/]+)\/customers\/([^/]+)\/orders$/);
     if (accountCustomerOrdersMatch) {
       if (method !== "GET") return json({ error: "Method not allowed. Customer order history is read-only." }, 405);
