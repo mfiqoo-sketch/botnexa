@@ -2319,7 +2319,7 @@ export default {
       catch { return json({ error: "Invalid business ID." }, 400); }
       if (!businessId || businessId.length > 80) return json({ error: "Invalid business ID." }, 400);
       const offsetText = new URL(request.url).searchParams.get("offset") || "0";
-      if (!/^\\d+$/.test(offsetText)) return json({ error: "Invalid export offset." }, 400);
+      if (!/^\d+$/.test(offsetText)) return json({ error: "Invalid export offset." }, 400);
       const offset = Number(offsetText);
       if (!Number.isSafeInteger(offset) || offset > 1000000) return json({ error: "Export offset is out of range." }, 400);
       try {
