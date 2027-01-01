@@ -324,3 +324,14 @@ version after the first resume succeeds. It verifies the stale update changes
 zero rows and the corresponding conditional audit insert also changes zero
 rows. GitHub Actions run 1901 passed the complete validation suite, including
 both stale-takeover and stale-resume rejection.
+
+
+## Customer-facing handoff status (2027-01-02)
+
+The website chat client now recognizes both JSON `409` handoff responses and
+streamed handoff error events. It keeps the customer's submitted message in the
+chat history and displays that the message has been sent to the team, rather
+than treating a successful handoff as a generic AI failure. This is only the
+customer-side status presentation; there is still no business-account inbox UI
+or agent-authored outbound reply transport. A static regression test covers
+both response formats; CI is pending for this latest frontend change.
