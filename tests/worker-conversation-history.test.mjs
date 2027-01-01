@@ -144,6 +144,57 @@ test("account conversation list is restricted to the authenticated business memb
   assert.match(listSql, /m\.business_id = c\.business_id/);
 });
 
+test("account conversation message history is tenant-scoped and bounded", async () => {
+  const token = "C".repeat(43);
+  const now = Date.now();
+  let messageSql = "";
+  const db = {
+    prepare(sql) {
+      return {
+        sql,
+        bind(...values) {
+          return {
+            async first() {
+              if (sql.includes("FROM account_sessions s JOIN users")) {
+                return {
+                  user_id: "user-1", created_at: now - 1000, expires_at: now + 60000,
+                  revoked_at: null, user_status: "active", email_verified_at: now - 2000
+                };
+              }
+              if (sql.includes("FROM business_memberships")) {
+                return { user_id: "user-1", business_id: "business-1", role: "owner" };
+              }
+              if (sql.includes("FROM conversations WHERE id = ? AND business_id = ?")) {
+                assert.deepEqual(values, ["conversation-1", "business-1"]);
+                return { id: "conversation-1", status: "open", createdAt: "2027-01-02T00:00:00Z" };
+              }
+              return null;
+            },
+            async all() {
+              if (sql.includes("FROM messages WHERE conversation_id = ? AND business_id = ?")) {
+                messageSql = sql;
+                assert.deepEqual(values, ["conversation-1", "business-1"]);
+                return { results: [{ id: "message-1", role: "user", content: "Hello" }] };
+              }
+              return { results: [] };
+            }
+          };
+        }
+      };
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/account/businesses/business-1/conversations/conversation-1/messages",
+    { method: "GET", headers: { "Cookie": "bn_account=" + token } }
+  ), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.conversation.id, "conversation-1");
+  assert.equal(payload.messages[0].content, "Hello");
+  assert.match(messageSql, /LIMIT 200/);
+  assert.match(messageSql, /conversation_id = \? AND business_id = \?/);
+});
+
 test("owner takeover uses versioned compare-and-swap and writes an audit event in one D1 batch", async () => {
   const { response, batchStatements } = await accountControlRequest("takeover", "owner", 0);
   assert.equal(response.status, 200);
