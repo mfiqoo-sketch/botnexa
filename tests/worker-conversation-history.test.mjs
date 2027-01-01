@@ -36,6 +36,26 @@ function baseEnv(db, aiRun) {
   };
 }
 
+test("account conversation control is read-only", async () => {
+  let databaseCalls = 0;
+  const db = { prepare() { databaseCalls++; throw new Error("database must not be accessed"); } };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/account/businesses/business-1/conversations/conversation-1/control",
+    { method: "POST" }
+  ), { BOTNEXA_DB: db });
+  assert.equal(response.status, 405);
+  assert.equal(databaseCalls, 0);
+});
+
+test("account conversation control denies requests without an authenticated membership", async () => {
+  const db = { prepare() { throw new Error("missing session must be rejected before database lookup"); } };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/account/businesses/business-1/conversations/conversation-1/control",
+    { method: "GET" }
+  ), { BOTNEXA_DB: db });
+  assert.equal(response.status, 403);
+});
+
 test("business conversation D1 read failures return a controlled 503 without calling AI", async () => {
   let aiCalls = 0;
   const db = {
