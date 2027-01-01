@@ -2310,7 +2310,7 @@ export default {
       }
     }
 
-    const accountExportMatch = path.match(/^\\/account\\/businesses\\/([^/]+)\\/export$/);
+    const accountExportMatch = path.match(/^\/account\/businesses\/([^/]+)\/export$/);
     if (accountExportMatch) {
       if (method !== "GET") return json({ error: "Business data export is read-only." }, 405);
       if (!env.BOTNEXA_DB) return json({ error: "Business data export is temporarily unavailable." }, 503);
