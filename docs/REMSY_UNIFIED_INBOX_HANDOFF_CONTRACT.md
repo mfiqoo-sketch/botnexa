@@ -147,3 +147,7 @@ Before calling the inbox live, verify:
 ## Release gates
 
 The initial inbox may be labelled **Live** only when the website-chat flow, durable storage, authorization, handoff concurrency, audit trail, tests, monitoring and deployed-environment checks all pass. Social/messaging channels must each have their own provider approval, credential, webhook, sandbox and acceptance gate.
+
+## Database tenant-integrity constraint
+
+The preparation-only migration defines a unique parent key on `conversations(id, business_id)` and composite foreign keys for both control-state and control-event rows. This is intended to make cross-business conversation references fail at the database boundary. Migration execution and an explicit negative test inserting a mismatched business/conversation pair are required before release; this source change alone is not proof that the deployed D1 schema enforces it.
