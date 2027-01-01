@@ -38,7 +38,10 @@ async function setup({ role = "owner", membership = true, businessActive = true 
             },
             async all() {
               calls.push({ kind: "all", sql, values });
-              return { results: [{ id: "row-1", business_id: "biz-1", created_at: now }] };
+              const count = values[1] === 0 ? 500 : 1;
+              return { results: Array.from({ length: count }, (_, index) => ({
+                id: "row-" + index, business_id: "biz-1", created_at: now - index
+              })) };
             }
           };
         }
@@ -65,16 +68,20 @@ test("business owner can export bounded business-scoped data collections", async
   const result = await response.json();
   assert.equal(result.exportVersion, 1);
   assert.equal(result.scope, "single-business");
+  assert.equal(result.offset, 0);
+  assert.equal(result.pageSize, 500);
   assert.deepEqual(result.business, { id: "biz-1", name: "Example Business" });
-  assert.equal(result.collections.customers.rows[0].id, "row-1");
+  assert.equal(result.collections.customers.rows.length, 500);
+  assert.equal(result.collections.customers.hasMore, true);
+  assert.equal(result.collections.customers.nextOffset, 500);
   assert.equal(result.collections.messages.rows[0].business_id, "biz-1");
   const queries = calls.filter(call => call.kind === "all");
   assert.equal(queries.length, 13);
   assert.ok(queries.every(call =>
-    /WHERE business_id = \? ORDER BY created_at DESC LIMIT 500$/.test(call.sql) &&
-    call.values.length === 1 && call.values[0] === "biz-1"
+    /WHERE business_id = \? ORDER BY created_at DESC, id DESC LIMIT 500 OFFSET \?$/.test(call.sql) &&
+    call.values.length === 2 && call.values[0] === "biz-1" && call.values[1] === 0
   ));
-  assert.ok(result.limitations.some(item => /latest 500 rows/.test(item)));
+  assert.ok(result.limitations.some(item => /paginated independently/.test(item)));
 });
 
 test("business export is restricted to the owner role", async () => {
@@ -103,4 +110,25 @@ test("business export is read-only", async () => {
   const response = await worker.fetch(req(token, "POST", path), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 405);
   assert.equal(calls.some(call => call.kind === "all"), false);
+});
+
+test("business export supports the next bounded page offset", async () => {
+  const { token, db, calls } = await setup();
+  const response = await worker.fetch(req(token, "GET", path + "?offset=500"), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.offset, 500);
+  assert.equal(result.collections.customers.hasMore, false);
+  assert.equal(result.collections.customers.nextOffset, null);
+  const queries = calls.filter(call => call.kind === "all");
+  assert.ok(queries.every(call => call.values[0] === "biz-1" && call.values[1] === 500));
+});
+
+test("business export rejects malformed and excessive offsets before database access", async () => {
+  const { token, db, calls } = await setup();
+  const malformed = await worker.fetch(req(token, "GET", path + "?offset=1.5"), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(malformed.status, 400);
+  const excessive = await worker.fetch(req(token, "GET", path + "?offset=1000001"), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(excessive.status, 400);
+  assert.equal(calls.length, 0);
 });
