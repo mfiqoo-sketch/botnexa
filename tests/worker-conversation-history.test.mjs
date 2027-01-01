@@ -38,7 +38,7 @@ function baseEnv(db, aiRun) {
 
 const { hashSessionToken } = await import(accountSecurityUrl);
 
-async function accountControlRequest(action, role = "owner", expectedVersion = 0) {
+async function accountControlRequest(action, role = "owner", expectedVersion = 0, batchChanges = 1) {
   const token = "A".repeat(43);
   const tokenHash = await hashSessionToken(token);
   let batchStatements = [];
@@ -73,7 +73,7 @@ async function accountControlRequest(action, role = "owner", expectedVersion = 0
     },
     async batch(statements) {
       batchStatements = statements;
-      return statements.map(() => ({ meta: { changes: 1 } }));
+      return statements.map(() => ({ meta: { changes: batchChanges } }));
     }
   };
   const response = await worker.fetch(new Request(
@@ -117,6 +117,12 @@ test("admin can resume a human-owned conversation using its current version", as
   assert.equal(payload.control.owner, "assistant");
   assert.equal(payload.control.version, 2);
   assert.match(batchStatements[0].sql, /owner = 'human'/);
+});
+
+test("stale conversation-control version returns a conflict", async () => {
+  const { response, batchStatements } = await accountControlRequest("resume", "admin", 1, 0);
+  assert.equal(response.status, 409);
+  assert.equal(batchStatements.length, 2);
 });
 
 test("account conversation control is read-only", async () => {
