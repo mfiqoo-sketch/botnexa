@@ -20,8 +20,9 @@ The repository also contains an account-authentication foundation in `worker.js`
 
 - Account session authentication is used by account-facing routes.
 - `/account/businesses` returns businesses joined through `business_memberships`, including each membership role.
-- This is useful groundwork, but it does **not** establish that account users can access the admin inbox or that agent-level conversation permissions are enforced there.
-- The current inbox route remains Super Admin-only; no verified mapping from account membership roles to inbox-agent permissions was found in the inspected route.
+- `authorizeAccountBusiness()` authenticates the account session and checks an exact `business_memberships` row. Its currently accepted role values are `owner`, `admin`, and `staff`.
+- These are business-membership roles, not a dedicated agent-permission model. The inspected inbox route does not call `authorizeAccountBusiness()` and remains Super Admin-only.
+- No verified per-conversation assignment, team queue, or granular agent permission checks were found. Account membership therefore provides a usable identity and tenant boundary, but it is not by itself sufficient to authorize every inbox action.
 
 Relevant source files:
 - `worker.js`
@@ -50,13 +51,13 @@ Do not treat the existence of `business_memberships` or account login as proof o
 ## Safe next implementation sequence
 
 1. Preserve the existing Super Admin login and business-scoped inbox routes.
-2. Decide whether the first takeover increment is Super Admin-only or uses account members; do not infer agent permissions from membership roles without an explicit policy.
+2. Use the existing account session plus `authorizeAccountBusiness()` as the tenant boundary for the first business inbox increment. Define an explicit role policy before enabling actions: initially restrict takeover/resume to `owner` and `admin`; keep `staff` read-only until granular permissions exist. Keep the separate Super Admin inbox route distinct.
 3. Define and test a D1 migration for conversation control state and audit events; migration remains preparation-only until separately reviewed and approved.
 4. Add atomic server-side control transitions (assistant-owned → human-owned → assistant-owned) with actor authorization and audit events.
 5. Add an outbound assistant guard that checks current control ownership immediately before dispatch; queued assistant replies must be suppressed after takeover.
 6. Add agent reply/outbox persistence and delivery state only after authorization, idempotency and failure handling are tested.
 7. Extend the admin UI with clear control state and explicit Take over / Resume actions.
-8. Add concurrency, cross-tenant, role-denial, duplicate-event, failed-send and Android Chrome acceptance tests.
+8. Add concurrency, cross-tenant, owner/admin allow, staff/viewer denial, duplicate-event, failed-send and Android Chrome acceptance tests.
 9. Add social channels only through approved official APIs, separate provider credentials and webhook verification.
 
 ## Release rule
