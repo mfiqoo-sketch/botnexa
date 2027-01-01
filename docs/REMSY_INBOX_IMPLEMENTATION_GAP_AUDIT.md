@@ -293,3 +293,15 @@ assistant-owned version 2, and only successful transitions create events.
 GitHub Actions run 1889 passed this SQL execution together with the full test
 suite, migration and cross-tenant checks. This is SQLite validation, not a
 live D1 migration or production concurrency test.
+
+
+## Preserve inbound customer messages during human ownership (2027-01-02)
+
+When the default-off ownership gate finds a conversation is already human-owned,
+or takeover occurs while AI generation is in progress before the persistence
+batch, the Worker now saves the customer's inbound message without saving or
+sending an assistant reply. The response indicates handoff with HTTP 409. If
+ownership changes after the assistant turn was persisted, the assistant row is
+removed while the customer message remains available to the team. Regression
+tests verify both pre-generation and during-generation inbound persistence.
+The latest test run is pending for this change.
