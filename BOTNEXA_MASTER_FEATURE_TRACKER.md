@@ -1,7 +1,7 @@
 # BotNexa — Master Feature Tracker
 
-Audit snapshot: 2026-12-23
-Source of truth: GitHub main and verified workflow results.
+Audit snapshot: 2027-01-02
+Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from deployed/live evidence.
 
 ## Status rules
 - 🟢 Complete and verified: implementation, relevant tests, and deployment/verification evidence exist.
@@ -19,7 +19,7 @@ Source of truth: GitHub main and verified workflow results.
 | 5 | Business-specific profile context for chat | 🔵 | Worker reads selected business context; live profile-to-chat behavior and tenant-specific answer quality need practical verification. |
 | 6 | Global Admin login and session protection | 🔵 | Eight-hour HMAC session tokens now validate issued-at and exact lifetime; cookies use Secure, HttpOnly and SameSite=Strict. Regression tests and Cloudflare Worker deployment/live D1 smoke checks passed. Admin sessions remain stateless with no immediate server-side revocation; real device sign-in still needs manual acceptance. Admin site-settings writes now reject missing/foreign Origin before any D1 access; dedicated regression tests and deployed Worker smoke checks passed (PR #226). |
 | 7 | Admin business creation/profile management | 🔵 | Admin supports business creation/listing, separate profiles, service/pricing text catalogue, profile backup/restore, customer links, and per-business Active/Inactive controls (PR #233). PR #235 fixes profile saves so they no longer reactivate paused businesses; full validation #1010/#1012, Worker deploy #98 and live D1 smoke passed, Pages #541 passed. PR #237 adds a passing regression test that inactive businesses are rejected before AI calls or chat writes (PR validation #1013; main validation #1018). The latest tracker-doc commit passed main validation #1020; Pages publish #548 was pending at last check. Manual authenticated Admin workflow and multi-business save/reload still need verification. |
-| 8 | Admin customer-conversation inbox | 🔵 | Source and tests exist; live inbox use across two businesses was not manually verified. |
+| 8 | Admin customer-conversation inbox | 🔵 | Existing Admin inbox remains read-only and Super Admin-only. PR #267 adds a preparation-only control schema and first business-chat stream hardening: assistant output is buffered and released only after the existing D1 turn batch succeeds. Regression tests were added but not run; no final conversation-control ownership check, account inbox API, takeover/resume action, or live deployment is verified. |
 | 9 | Core D1 schema, business profiles and tenant-integrity rules | 🔵 | SQL and automated isolation tests pass; live production table/migration inventory was not directly inspected. |
 | 10 | Public chat rate limiting | 🔵 | Worker binding and fail-closed tests exist; live threshold/429 behavior was not exercised in this audit. |
 | 11 | Public self-service registration, login, email verification and password recovery | 🔴 | Routes are not exposed. Email provider/domain and production release gates remain incomplete. |
@@ -37,7 +37,7 @@ Source of truth: GitHub main and verified workflow results.
 | 23 | Business projects/work tracking | 🔴 | Schema draft only; no production project API. |
 | 24 | Lead capture and sales CRM pipeline | 🔴 | Requirements documented; no verified lead ingestion, pipeline or outreach integration. |
 | 25 | Packages, trials, subscriptions, invoices and payments | 🔴 | Requirements documented; no verified billing/subscription implementation. |
-| 26 | Human handoff and external CRM/booking actions | 🔴 | Behavior requirements exist; no configured live staff handoff/action integration verified. |
+| 26 | Human handoff and external CRM/booking actions | 🔵 | Human-handoff contracts and gap audit exist; PR #267 adds preparation-only control/event tables and buffers business-chat output until turn persistence succeeds. This does not yet enforce `conversation_control` ownership/version at final delivery. Takeover/resume APIs, authorization, audit-event writes, takeover-during-generation concurrency tests, migration review/application and live staff handoff remain incomplete. External CRM/booking actions are not live. |
 | 27 | Browser voice input and reply speech | 🔵 | Browser microphone/TTS and local Urdu voice code exist; Android device quality remains unverified. Live phone-call mode remains disabled. |
 | 28 | Analytics, usage quotas and model-cost monitoring | 🔴 | Rate limiting is not a full tenant usage/cost analytics or spend-alert system. |
 | 29 | Privacy, retention, export and deletion controls | 🔵 | Privacy notices and local export/restore exist; complete server-side retention, deletion and tenant data export controls are not verified. |
