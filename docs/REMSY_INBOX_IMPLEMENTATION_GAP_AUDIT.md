@@ -226,6 +226,6 @@ belongs to the requested business, and reads messages using both
 `conversation_id` and `business_id`, ordered oldest-first with a hard
 200-message bound. It is read-only; no agent reply is sent or simulated.
 A regression test verifies tenant-scoped query parameters and the result
-bound. GitHub Actions run 1867 passed after the outbound ownership gate and
-documentation refresh; the new message-history endpoint/test are in the
-subsequent branch commits and await their own CI run.
+bound. GitHub Actions run 1870 passed after these endpoint and test changes,
+including the complete Node test suite and SQLite migration/tenant-isolation
+checks. This validates the branch code but does not deploy the endpoint.
