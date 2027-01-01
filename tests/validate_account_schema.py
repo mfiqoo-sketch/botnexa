@@ -790,3 +790,38 @@ if db.execute("SELECT COUNT(*) FROM business_order_items WHERE order_id = 'order
     raise AssertionError("Deleting an order must cascade its line items.")
 print("Order line-item history protection passed.")
 
+
+
+# Inbound leads remain tenant-bound to the business membership that created them.
+db.execute(
+    """INSERT INTO business_leads
+       (id, business_id, created_by_user_id, name, email, source, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+    ("lead-a", "biz-a", "user-a", "Potential customer", "lead@example.test", "website", "new"),
+)
+must_reject(
+    "Lead cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_leads SET business_id = ? WHERE id = ?",
+        ("biz-b", "lead-a"),
+    ),
+)
+must_reject(
+    "Lead creator must belong to the same business",
+    lambda: db.execute(
+        """INSERT INTO business_leads
+           (id, business_id, created_by_user_id, name)
+           VALUES (?, ?, ?, ?)""",
+        ("lead-cross", "biz-a", "user-b", "Cross-tenant creator"),
+    ),
+)
+must_reject(
+    "Lead status must be a supported pipeline state",
+    lambda: db.execute(
+        """INSERT INTO business_leads
+           (id, business_id, created_by_user_id, name, status)
+           VALUES (?, ?, ?, ?, ?)""",
+        ("lead-invalid-status", "biz-a", "user-a", "Invalid status", "spam"),
+    ),
+)
+print("Inbound lead tenant-isolation and pipeline constraints passed.")
