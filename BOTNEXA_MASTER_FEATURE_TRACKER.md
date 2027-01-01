@@ -39,7 +39,7 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 | 25 | Packages, trials, subscriptions, invoices and payments | 🔵 | Worker source includes tenant-scoped invoice draft/create/read/issue/void routes and append-only payment receipt capture linked to finance ledger entries, including invoice balance checks and immutable issued-document/payment safeguards. This is internal business invoicing/recording only: BotNexa packages, trials, subscriptions, customer checkout and external payment-provider billing are not implemented. Added focused invoice/payment API regression coverage for draft invoice snapshots and totals, cross-business customer rejection, staff write denial, atomic payment-plus-income ledger batching, draft-invoice payment rejection, overpayment rejection and incomplete-batch handling. GitHub Actions validation run 1957 passed the full 499-test Node suite on head 32bea17. Live acceptance remains outstanding; migration is preparation-only and BotNexa SaaS packages/trials/subscriptions/external billing are not implemented. |
 | 26 | Human handoff and external CRM/booking actions | 🔵 | PR #267 adds tenant-scoped account conversation reads, owner/admin versioned takeover/resume APIs, conditional audit-event writes, customer-message retention when AI is suppressed, and a default-off outbound ownership gate with regression coverage. Customer chat displays handoff status. Still partial: no account inbox UI, agent-authored reply transport, assignment, external CRM/booking provider actions, production D1 migration or live staff acceptance; final ownership-check/network-delivery race remains. |
 | 27 | Browser voice input and reply speech | 🔵 | Browser microphone/TTS and local Urdu voice code exist; Android device quality remains unverified. Live phone-call mode remains disabled. |
-| 28 | Analytics, usage quotas and model-cost monitoring | 🔴 | Rate limiting is not a full tenant usage/cost analytics or spend-alert system. |
+| 28 | Analytics, usage quotas and model-cost monitoring | 🔵 | Added tenant-scoped read-only business analytics overview for conversation/message counts and order counts/status/order value, with owner/admin/staff access and business-scoped aggregate queries. Added regression coverage for aggregates, role/membership restrictions, inactive businesses and read-only behavior. Usage quotas, token-level model-cost accounting and spend alerts remain unimplemented. CI execution and live workspace acceptance remain outstanding. |
 | 29 | Privacy, retention, export and deletion controls | 🔵 | Privacy notices and local export/restore exist; complete server-side retention, deletion and tenant data export controls are not verified. |
 | 30 | Cloud backup and restore | 🔵 | Workspace local backup/import exists; no verified cloud backup/restore process for tenant data. |
 | 31 | Premium dark/silver UI and Android acceptance | 🔵 | Styling and responsive code exist, but full visual acceptance on the user's Android device has not been completed. |
@@ -51,8 +51,8 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 
 ## Current counts
 - 🟢 Complete and verified: 4
-- 🔵 In progress / partially available: 24
-- 🔴 Not implemented / not released: 8
+- 🔵 In progress / partially available: 25
+- 🔴 Not implemented / not released: 7
 - Total tracked items: 36
 
 ## Release safeguards
