@@ -12,7 +12,7 @@ const workerSource = source
   .replace('from "./website-scan.js"', 'from "' + new URL("../website-scan.js", import.meta.url).href + '"');
 const worker = (await import("data:text/javascript;base64," + Buffer.from(workerSource).toString("base64"))).default;
 
-async function setup({ role = "owner", membership = true, businessActive = true } = {}) {
+async function setup({ role = "owner", membership = true, businessActive = true, auditWriteFails = false } = {}) {
   const token = "E".repeat(43);
   const now = Date.now();
   const calls = [];
@@ -45,6 +45,7 @@ async function setup({ role = "owner", membership = true, businessActive = true 
             },
             async run() {
               calls.push({ kind: "run", sql, values });
+              if (auditWriteFails) throw new Error("simulated audit write failure");
               return { meta: { changes: 1 } };
             }
           };
@@ -145,4 +146,12 @@ test("business export rejects malformed and excessive offsets before database ac
   const excessive = await worker.fetch(req(token, "GET", path + "?offset=1000001"), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(excessive.status, 400);
   assert.equal(calls.length, 0);
+});
+
+test("business export fails closed when its immutable audit event cannot be recorded", async () => {
+  const { token, db, calls } = await setup({ auditWriteFails: true });
+  const response = await worker.fetch(req(token, "GET", path), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "Business data export is temporarily unavailable." });
+  assert.equal(calls.filter(call => call.kind === "run").length, 1);
 });
