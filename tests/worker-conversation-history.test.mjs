@@ -91,6 +91,56 @@ async function accountControlRequest(action, role = "owner", expectedVersion = 0
   return { response, batchStatements, tokenHash };
 }
 
+test("account conversation list is restricted to the authenticated business membership", async () => {
+  const token = "B".repeat(43);
+  const now = Date.now();
+  let listSql = "";
+  const db = {
+    prepare(sql) {
+      return {
+        sql,
+        bind(...values) {
+          return {
+            async first() {
+              if (sql.includes("FROM account_sessions s JOIN users")) {
+                return {
+                  user_id: "user-1", created_at: now - 1000, expires_at: now + 60000,
+                  revoked_at: null, user_status: "active", email_verified_at: now - 2000
+                };
+              }
+              if (sql.includes("FROM business_memberships")) {
+                return { user_id: "user-1", business_id: "business-1", role: "staff" };
+              }
+              if (sql.includes("FROM businesses WHERE id = ? AND status = 'active'")) {
+                return { id: "business-1" };
+              }
+              return null;
+            },
+            async all() {
+              if (sql.includes("FROM conversations c WHERE c.business_id")) {
+                listSql = sql;
+                assert.deepEqual(values, ["business-1"]);
+                return { results: [{ id: "conversation-1", status: "open", lastMessage: "Hello", lastMessageRole: "user" }] };
+              }
+              return { results: [] };
+            }
+          };
+        }
+      };
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/account/businesses/business-1/conversations",
+    { method: "GET", headers: { "Cookie": "bn_account=" + token } }
+  ), { BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.role, "staff");
+  assert.equal(payload.conversations[0].id, "conversation-1");
+  assert.match(listSql, /WHERE c\.business_id = \?/);
+  assert.match(listSql, /m\.business_id = c\.business_id/);
+});
+
 test("owner takeover uses versioned compare-and-swap and writes an audit event in one D1 batch", async () => {
   const { response, batchStatements } = await accountControlRequest("takeover", "owner", 0);
   assert.equal(response.status, 200);
