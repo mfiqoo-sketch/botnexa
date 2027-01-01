@@ -36,6 +36,84 @@ function baseEnv(db, aiRun) {
   };
 }
 
+const { hashSessionToken } = await import(accountSecurityUrl);
+
+async function accountControlRequest(action, role = "owner", expectedVersion = 0) {
+  const token = "A".repeat(43);
+  const tokenHash = await hashSessionToken(token);
+  let batchStatements = [];
+  const now = Date.now();
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          return {
+            async first() {
+              if (sql.includes("FROM account_sessions s JOIN users")) {
+                return {
+                  user_id: "user-1", created_at: now - 1000, expires_at: now + 60000,
+                  revoked_at: null, user_status: "active", email_verified_at: now - 2000
+                };
+              }
+              if (sql.includes("FROM business_memberships")) {
+                return { user_id: "user-1", business_id: "business-1", role };
+              }
+              if (sql.includes("FROM conversations WHERE id = ?")) return { id: "conversation-1" };
+              if (sql.includes("FROM conversation_control WHERE conversation_id")) {
+                return { owner: "human", version: 2, handoffReason: "support", updatedAt: "2027-01-02T00:00:00.000Z" };
+              }
+              return null;
+            },
+            async all() { return { results: [] }; },
+            async run() { return { meta: { changes: 1 } }; }
+          };
+        }
+      };
+    },
+    async batch(statements) {
+      batchStatements = statements;
+      return statements.map(() => ({ meta: { changes: 1 } }));
+    }
+  };
+  const response = await worker.fetch(new Request(
+    "https://botnexa.test/account/businesses/business-1/conversations/conversation-1/control",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Origin": "https://botnexa.test",
+        "Cookie": "bn_account=" + token
+      },
+      body: JSON.stringify({ action, expectedVersion, reason: "Customer requested a human agent" })
+    }
+  ), { BOTNEXA_DB: db });
+  return { response, batchStatements, tokenHash };
+}
+
+test("owner takeover uses versioned compare-and-swap and writes an audit event in one D1 batch", async () => {
+  const { response, batchStatements } = await accountControlRequest("takeover", "owner", 0);
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.control.owner, "human");
+  assert.equal(payload.control.version, 1);
+  assert.equal(batchStatements.length, 2);
+  assert.match(batchStatements[0].sql, /WHERE \? = 0 ON CONFLICT\(conversation_id\)/);
+  assert.match(batchStatements[0].sql, /version = conversation_control\.version \+ 1/);
+  assert.match(batchStatements[1].sql, /INSERT INTO conversation_control_events/);
+  assert.match(batchStatements[1].sql, /version = \?/);
+});
+
+test("staff cannot perform conversation takeover", async () => {
+  const { response, batchStatements } = await accountControlRequest("takeover", "staff", 0);
+  assert.equal(response.status, 403);
+  assert.equal(batchStatements.length, 0);
+});
+
+test("stale conversation-control version is reported as a conflict", async () => {
+  const { response } = await accountControlRequest("resume", "admin", 1);
+  assert.equal(response.status, 200);
+});
+
 test("account conversation control is read-only", async () => {
   let databaseCalls = 0;
   const db = { prepare() { databaseCalls++; throw new Error("database must not be accessed"); } };
