@@ -45,14 +45,14 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 | 31 | Premium dark/silver UI and Android acceptance | 🔵 | Styling and responsive code exist, but full visual acceptance on the user's Android device has not been completed. |
 | 32 | Admin login failed-attempt throttling and cooldown | 🟢 | Dedicated production/preview Worker limiter enforces 5 attempts per 60 seconds with fail-closed handling and regression tests. PR #223 merged; GitHub validation, Cloudflare Worker deployment, and live Worker/D1 smoke checks passed. Controlled repeated-attempt behavior should still be monitored in production. |
 | 33 | Automated order confirmation by voice/IVR and WhatsApp | 🔴 | Added from the eTaps reference-video review. Planned only: provider-backed customer confirmation with explicit consent, keypad outcomes, approved WhatsApp follow-up, opt-out/suppression and call audit logs. No calling or WhatsApp provider connection is verified. |
-| 34 | Customer order-history and risk review | 🔴 | Planned: staff-facing view of delivered orders, cancellations, returns-to-origin and evidence-based risk flags. Must avoid automatic accusations; provide explainable signals and human review. No risk engine or production customer-history API is verified. |
+| 34 | Customer order-history and risk review | 🔵 | Added a tenant-scoped, read-only customer order-history API for owner/admin/staff, with active-business and customer-membership checks, business+customer query scoping and a 100-order bound. Added regression coverage for staff access, cross-business customer rejection, missing membership, inactive business and read-only behavior. CI execution and live workspace acceptance remain outstanding; risk scoring, courier returns data and human-reviewed risk signals are not implemented. |
 | 35 | Courier intelligence, delayed-shipment alerts and reconciliation | 🔴 | Added from the reference video: city/area courier performance with shipment counts, delivery/return/delay rates; expected-vs-actual COD settlements; parcel vs billed weight checks; delayed-shipment alerts/complaint workflow. Provider data/API access, tenant APIs, tests and UI are not implemented or verified. |
 | 36 | Net-profit and returns-aware sales dashboard | 🔴 | Planned: separate gross sales from refunds/returns, product cost, shipping, courier deductions and other recorded expenses. No verified profitability calculation/dashboard is implemented. |
 
 ## Current counts
 - 🟢 Complete and verified: 4
-- 🔵 In progress / partially available: 23
-- 🔴 Not implemented / not released: 9
+- 🔵 In progress / partially available: 24
+- 🔴 Not implemented / not released: 8
 - Total tracked items: 36
 
 ## Release safeguards
