@@ -10,6 +10,22 @@ Give each business one reliable workspace for customer conversations across supp
 
 Start with the existing website chat as the first fully supported channel. Design the channel adapter so WhatsApp Business, Instagram and Facebook can be added later through their official APIs and approved app permissions. Do not simulate a connected channel as live.
 
+
+## Current branch implementation (PR #267 draft; not production release)
+
+The repository now contains partial account-inbox APIs and control-state groundwork:
+
+- `GET /account/businesses/:businessId/conversations`: active-business, exact-membership scoped list; owner/admin/staff read access; at most 50 recent conversations.
+- `GET /account/businesses/:businessId/conversations/:conversationId/messages`: active-business and tenant scoped; returns the latest 200 messages in chronological order.
+- `GET /account/businesses/:businessId/conversations/:conversationId/control`: reads control state and the latest 20 tenant-scoped audit events.
+- `POST /account/businesses/:businessId/conversations/:conversationId/control`: owner/admin-only, versioned `takeover` and `resume`; only open conversations in active businesses may change ownership. Control update and conditional audit-event insert use one D1 batch. Staff remains read-only.
+
+These account routes require the existing `ACCOUNT_AUTH_ENABLED` release gate and the preparation-only control migration. The migration has passed SQLite CI validation, including negative cross-business inserts, but has not been applied to production D1.
+
+Business chat has a default-off `CONVERSATION_CONTROL_ENABLED` guard. When explicitly enabled, the Worker checks assistant ownership before generation, before persistence, and again after persistence immediately before releasing the buffered reply. If takeover is detected after persistence, the undelivered assistant message is removed. GitHub Actions run 1885 passed the regression suite, including takeover during generation and post-persistence suppression.
+
+This remains partial groundwork: the flag is not enabled, there is no account inbox UI or agent-authored customer-message delivery, and a narrow race remains between the final D1 ownership read and network delivery. Do not describe human handoff as live or atomic.
+
 ## Core records
 
 ### Conversation
@@ -49,7 +65,7 @@ The control owner must be checked atomically immediately before any outbound ass
 
 ### Required delivery-boundary design for the current website-chat stream
 
-The existing `worker.js` chat handler currently forwards parsed provider `delta` events to the browser as they arrive, then persists the completed assistant turn. A control-state check only before model generation or only before persistence is insufficient: once a delta has been emitted, it cannot be recalled from the customer.
+The `worker.js` business-chat handler now buffers provider output and does not forward partial provider `delta` events. It persists the completed turn before releasing the buffered reply. With the default-off `CONVERSATION_CONTROL_ENABLED` flag enabled, it checks assistant ownership before generation, before persistence and again after persistence immediately before delivery, cleaning up an undelivered assistant message if takeover is detected. A narrow race remains between that final D1 check and the network response; the current design is not an atomic network-delivery guarantee.
 
 For the first reliable handoff implementation:
 - Do not stream provider deltas directly to the customer while human-control state can change. Buffer the complete bounded assistant reply server-side first (or use an equivalent server-controlled draft/outbox).
