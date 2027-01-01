@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS conversation_control_events (
   new_owner TEXT CHECK (new_owner IS NULL OR new_owner IN ('assistant', 'human', 'system')),
   reason TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
-  FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE,
+  FOREIGN KEY (conversation_id, business_id)
+    REFERENCES conversations(id, business_id) ON DELETE CASCADE,
   FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
 );
 
