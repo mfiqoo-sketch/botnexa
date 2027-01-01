@@ -329,8 +329,10 @@ test("human-owned conversations stop before invoking the AI provider", async () 
   const db = {
     prepare(sql) {
       return {
-        bind() {
+        bind(...values) {
           return {
+            sql,
+            values,
             async first() {
               if (sql.includes("site_settings")) return null;
               if (sql.includes("FROM businesses")) return { id: "business-1", name: "Example Business" };
@@ -355,6 +357,7 @@ test("human-owned conversations stop before invoking the AI provider", async () 
     CONVERSATION_CONTROL_ENABLED: "true"
   });
   assert.equal(response.status, 409);
+  assert.equal((await response.json()).handoff, true);
   assert.equal(aiCalls, 0);
   assert.equal(savedMessages.length, 1);
   assert.match(savedMessages[0].sql, /INSERT INTO messages/);
@@ -410,7 +413,7 @@ test("takeover after persistence suppresses delivery and removes the undelivered
   assert.equal(deletedAssistantMessage, true);
 });
 
-test("takeover during AI generation prevents the assistant turn from being persisted", async () => {
+test("takeover during AI generation persists the customer message but not the assistant reply", async () => {
   let aiCalls = 0;
   let controlReads = 0;
   let batchCalls = 0;
