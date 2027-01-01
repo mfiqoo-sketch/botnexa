@@ -325,6 +325,7 @@ test("account conversation control denies requests without an authenticated memb
 
 test("human-owned conversations stop before invoking the AI provider", async () => {
   let aiCalls = 0;
+  let savedMessages = [];
   const db = {
     prepare(sql) {
       return {
@@ -342,7 +343,8 @@ test("human-owned conversations stop before invoking the AI provider", async () 
           };
         }
       };
-    }
+    },
+    async batch(statements) { savedMessages = statements; return statements.map(() => ({ meta: { changes: 1 } })); }
   };
   const response = await worker.fetch(request({
     businessId: "business-1",
@@ -354,6 +356,9 @@ test("human-owned conversations stop before invoking the AI provider", async () 
   });
   assert.equal(response.status, 409);
   assert.equal(aiCalls, 0);
+  assert.equal(savedMessages.length, 1);
+  assert.match(savedMessages[0].sql, /INSERT INTO messages/);
+  assert.deepEqual(savedMessages[0].values.slice(3), ["user", "I need help."]);
 });
 
 test("takeover after persistence suppresses delivery and removes the undelivered assistant message", async () => {
@@ -409,12 +414,14 @@ test("takeover during AI generation prevents the assistant turn from being persi
   let aiCalls = 0;
   let controlReads = 0;
   let batchCalls = 0;
+  let persistedStatements = [];
   let generationFinished = false;
   const db = {
     prepare(sql) {
       return {
-        bind() {
+        bind(...values) {
           return {
+            values,
             async first() {
               if (sql.includes("site_settings")) return null;
               if (sql.includes("FROM businesses")) return { id: "business-1", name: "Example Business" };
@@ -431,7 +438,7 @@ test("takeover during AI generation prevents the assistant turn from being persi
         }
       };
     },
-    async batch() { batchCalls++; return []; }
+    async batch(statements) { batchCalls++; persistedStatements = statements; return statements.map(() => ({ meta: { changes: 1 } })); }
   };
   const response = await worker.fetch(request({
     businessId: "business-1",
@@ -448,7 +455,9 @@ test("takeover during AI generation prevents the assistant turn from being persi
   assert.equal(response.status, 409);
   assert.equal(aiCalls, 1);
   assert.equal(controlReads, 2);
-  assert.equal(batchCalls, 0);
+  assert.equal(batchCalls, 1);
+  assert.equal(persistedStatements.length, 1);
+  assert.deepEqual(persistedStatements[0].values.slice(3), ["user", "Please help."]);
 });
 
 test("business conversation D1 read failures return a controlled 503 without calling AI", async () => {
