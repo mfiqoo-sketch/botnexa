@@ -31,7 +31,7 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 | 17 | Website embed/widget loader and per-site public agent endpoint | 🔴 | No production loader, public widget ID/domain allowlist or tenant-specific widget chat endpoint verified. |
 | 18 | Cloud business-services CRUD | 🔵 | Tenant-scoped service API source exists behind the default-off account gate. PR #234 adds passing regression tests for tenant-scoped updates, staff write restrictions, membership denial, price validation, and gate-off/no-D1 behavior. The business-operations migration remains preparation-only; no production activation or live CRUD is verified. |
 | 19 | Business customer records | 🔵 | Tenant-scoped account customer CRUD routes exist for owner/admin writes and owner/admin/staff reads; records are limited to the active business, bounded to 500 on listing, validated, and protected from deletion when linked orders exist. The table is in the preparation-only business-operations migration; account release gate/migration are not activated in production, and customer CRUD regression tests plus live acceptance remain outstanding. |
-| 20 | Inventory management | 🔴 | Workspace preview/local records only; operations schema is preparation-only, no production API. |
+| 20 | Inventory management | 🔵 | Added tenant-scoped account inventory list/create/update API source on `remsy-expansion-roadmap`: owner/admin writes, owner/admin/staff reads, active-business and membership checks, 500-row list bound, validated non-negative stock, PKR minor-unit prices, tenant-local SKU uniqueness conflict handling, and item/business-scoped updates. Added focused API regression tests for tenant scoping, staff write denial, owner create, invalid quantity, duplicate SKU and update scoping. Tests/CI have not yet run on this new checkpoint; the operations migration and account gate remain preparation-only, so this is not live/production inventory. |
 | 21 | Orders and order items | 🔴 | Schema draft only; no production order API or workflow. |
 | 22 | Income/expense bookkeeping | 🔴 | Schema draft only; no production finance API or verified accounting workflow. |
 | 23 | Business projects/work tracking | 🔴 | Schema draft only; no production project API. |
@@ -51,8 +51,8 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 
 ## Current counts
 - 🟢 Complete and verified: 4
-- 🔵 In progress / partially available: 17
-- 🔴 Not implemented / not released: 16
+- 🔵 In progress / partially available: 18
+- 🔴 Not implemented / not released: 15
 - Total tracked items: 36
 
 ## Release safeguards
