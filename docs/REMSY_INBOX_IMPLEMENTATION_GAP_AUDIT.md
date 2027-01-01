@@ -96,3 +96,23 @@ The preparation-only migration now creates a unique parent index on `conversatio
 ## Audit-event tenant constraint and regression assertion (2027-01-02)
 
 A follow-up review found the audit-event table still had a conversation-only foreign key after the first composite-key edit. This was corrected: both `conversation_control` and `conversation_control_events` now reference the exact composite `(conversation_id, business_id)` parent key. A source-level Node test now asserts the parent unique index exists, both composite foreign keys are present, and the old conversation-only FK pattern is absent. This is a static migration-contract regression test only; it has not been executed and does not replace running the SQL against a disposable SQLite/D1-compatible database with a negative cross-tenant insert test.
+
+
+## Tenant-scoped control-state read endpoint (2027-01-02)
+
+A read-only account endpoint has been added at
+`GET /account/businesses/:businessId/conversations/:conversationId/control`.
+It resolves the exact business membership through `authorizeAccountBusiness()`,
+permits owner/admin/staff reads, and selects the conversation using both
+`conversation_id` and `business_id`. A conversation without a control row is
+reported as assistant-owned with version 0, matching the migration's default
+state without silently creating or mutating database state. Non-GET methods
+are rejected; missing account membership is denied. If the preparation-only
+control table is not present in the bound D1 database, the endpoint fails
+closed with a controlled 503.
+
+This is an API foundation only. It does not provide conversation listing,
+takeover/resume writes, assignment, event insertion, or a customer-delivery
+ownership gate. The migration remains unapplied. Regression tests were added
+for read-only method enforcement and unauthenticated denial, but no test run
+or CI result is available for this commit yet.
