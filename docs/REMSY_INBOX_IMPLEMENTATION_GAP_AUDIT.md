@@ -248,5 +248,5 @@ Takeover and resume writes are now limited to conversations whose status is
 write. The account control and message-history endpoints also require the
 selected business to be active. Regression tests cover inactive-business and
 closed-conversation denial. GitHub Actions run 1873 passed the active-business
-checks; the closed-conversation guard and test are in the next branch update
-and await CI.
+checks, and run 1877 passed the closed-conversation guard and full validation
+suite.
