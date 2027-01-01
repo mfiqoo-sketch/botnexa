@@ -2310,7 +2310,7 @@ export default {
       }
     }
 
-    const accountProjectsMatch = path.match(/^\\/account\\/businesses\\/([^/]+)\\/projects(?:\\/([^/]+))?$/);
+    const accountProjectsMatch = path.match(/^\/account\/businesses\/([^/]+)\/projects(?:\/([^/]+))?$/);
     if (accountProjectsMatch) {
       if (!["GET", "POST", "PUT"].includes(method)) return json({ error: "Method not allowed." }, 405);
       if (!env.BOTNEXA_DB) return json({ error: "Projects cloud service is temporarily unavailable." }, 503);
@@ -2362,7 +2362,7 @@ export default {
         const status = body.status === undefined ? "planned" : body.status;
         const dueDate = body.dueDate === undefined || body.dueDate === null ? "" : body.dueDate;
         const validDate = dueDate === "" || (typeof dueDate === "string" &&
-          /^\\d{4}-\\d{2}-\\d{2}$/.test(dueDate) &&
+          /^\d{4}-\d{2}-\d{2}$/.test(dueDate) &&
           !Number.isNaN(Date.parse(dueDate + "T00:00:00Z")) &&
           new Date(dueDate + "T00:00:00Z").toISOString().slice(0, 10) === dueDate);
         if (!name || name.length > 160 || description.length > 4000 ||
