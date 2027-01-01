@@ -193,7 +193,7 @@ test("account conversation control denies requests without an authenticated memb
   const response = await worker.fetch(new Request(
     "https://botnexa.test/account/businesses/business-1/conversations/conversation-1/control",
     { method: "GET" }
-  ), { BOTNEXA_DB: db });
+  ), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 403);
 });
 
