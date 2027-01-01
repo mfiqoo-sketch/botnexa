@@ -326,8 +326,9 @@ test("account conversation control denies requests without an authenticated memb
 
 test("website chat preserves and explains JSON and streamed handoff responses", () => {
   assert.match(welcomeSource, /response\.status===409&&data\.handoff===true/);
+  assert.match(welcomeSource, /if\(data\.conversationId\)conversationId=data\.conversationId;\s*saveChat\(\);/);
   assert.match(welcomeSource, /streamHandoff=event\.handoff===true/);
-  assert.match(welcomeSource, /if\(streamHandoff\)/);
+  assert.match(welcomeSource, /if\(streamHandoff\)\{\s*saveChat\(\);/);
 });
 
 test("conversation ownership gate remains disabled unless explicitly enabled", async () => {
