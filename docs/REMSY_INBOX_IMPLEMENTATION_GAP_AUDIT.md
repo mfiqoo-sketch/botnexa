@@ -75,4 +75,15 @@ Before enabling human takeover, the outbound implementation must:
 - Ensure the state transition and final-send decision have a concurrency-safe design. If the provider/network boundary cannot be made atomic, document the residual race and use a delivery architecture that can enforce the final check.
 - Add tests where takeover occurs during generation, not only before a request begins.
 
-This is a release blocker for claiming reliable human takeover. No runtime code was changed in this audit update.
+This is a release blocker for claiming reliable human takeover. At the time of this audit finding, no runtime code had yet been changed.
+
+
+## First runtime hardening increment (2027-01-02)
+
+The business-chat streaming path has now been changed so provider deltas are accumulated server-side and are not forwarded individually to the browser. The completed business reply is emitted as one buffered delta only after the existing D1 turn-persistence batch succeeds. Non-business/public chat retains incremental streaming.
+
+A regression test was added for both outcomes:
+- Successful business-chat persistence releases exactly one complete buffered reply followed by `done`.
+- Failed business-chat persistence releases no assistant text and emits an error.
+
+This is a partial safety improvement, not a complete handoff implementation. The code still does **not** read or atomically validate `conversation_control` ownership/version before customer delivery. The final ownership gate, migration review/application, takeover/resume API, authorization, audit events and takeover-during-generation concurrency test remain mandatory release blockers. Do not label human takeover live.
