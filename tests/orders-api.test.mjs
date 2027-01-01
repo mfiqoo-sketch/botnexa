@@ -164,37 +164,7 @@ test("owner order status update is tenant-scoped", async () => {
   });
   assert.equal(response.status, 200);
   const update = calls.find(call => call.kind === "run");
-  assert.match(update.sql, /WHERE id = \\? AND business_id = \\?/);
-  assert.deepEqual(update.values.slice(4), ["order-1", "biz-1"]);
-});
-
-test("invalid database order transition is returned as conflict", async () => {
-  const { token, db } = await setup({ runError: new Error("invalid_order_status_transition") });
-  const response = await worker.fetch(req(token, "PUT", base + "/order-1", { status: "completed" }), {
-    ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db
-  });
-  assert.equal(response.status, 409);
-  assert.match((await response.json()).error, /Invalid order status transition/);
-});
-
-test("order detail lookup is constrained to the selected business", async () => {
-  const { token, db, calls } = await setup({ role: "staff", orderExists: false });
-  const response = await worker.fetch(req(token, "GET", base + "/order-foreign"), {
-    ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db
-  });
-  assert.equal(response.status, 404);
-  const lookup = calls.find(call => call.kind === "first" && call.sql.includes("FROM business_orders"));
-  assert.deepEqual(lookup.values, ["order-foreign", "biz-1"]);
-});
-
-test("owner order status update is tenant-scoped", async () => {
-  const { token, db, calls } = await setup();
-  const response = await worker.fetch(req(token, "PUT", base + "/order-1", { status: "confirmed" }), {
-    ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db
-  });
-  assert.equal(response.status, 200);
-  const update = calls.find(call => call.kind === "run");
-  assert.match(update.sql, /WHERE id = \\? AND business_id = \\?/);
+  assert.match(update.sql, /WHERE id = \? AND business_id = \?/);
   assert.deepEqual(update.values.slice(4), ["order-1", "biz-1"]);
 });
 
