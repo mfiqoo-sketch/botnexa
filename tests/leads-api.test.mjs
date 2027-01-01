@@ -6,10 +6,10 @@ globalThis.crypto ??= webcrypto;
 const accountSecurityUrl = new URL("../account-security.js", import.meta.url).href;
 const source = await (await import("node:fs/promises")).readFile(new URL("../worker.js", import.meta.url), "utf8");
 const workerSource = source
-  .replace('from "./account-security.js"', \`from "\${accountSecurityUrl}"\`)
-  .replace('from "./ai-studio-api.js"', \`from "\${new URL("../ai-studio-api.js", import.meta.url).href}"\`)
-  .replace('from "./workers-ai-provider.js"', \`from "\${new URL("../workers-ai-provider.js", import.meta.url).href}"\`)
-  .replace('from "./website-scan.js"', \`from "\${new URL("../website-scan.js", import.meta.url).href}"\`);
+  .replace('from "./account-security.js"', 'from "' + accountSecurityUrl + '"')
+  .replace('from "./ai-studio-api.js"', 'from "' + new URL("../ai-studio-api.js", import.meta.url).href + '"')
+  .replace('from "./workers-ai-provider.js"', 'from "' + new URL("../workers-ai-provider.js", import.meta.url).href + '"')
+  .replace('from "./website-scan.js"', 'from "' + new URL("../website-scan.js", import.meta.url).href + '"');
 const worker = (await import("data:text/javascript;base64," + Buffer.from(workerSource).toString("base64"))).default;
 
 async function setup({ role = "owner", businessActive = true, leadExists = true, changes = 1 } = {}) {
