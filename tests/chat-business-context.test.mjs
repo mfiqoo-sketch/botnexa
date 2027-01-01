@@ -455,7 +455,7 @@ test("truncated upstream AI streams are not saved or reported as complete", asyn
     const events = (await response.text()).split("\n")
       .filter(line => line.startsWith("data: "))
       .map(line => JSON.parse(line.slice(6)));
-    assert.ok(events.some(event => event.type === "delta" && event.text === "Partial answer"));
+    assert.equal(events.some(event => event.type === "delta"), false);
     assert.ok(events.some(event => event.type === "error"));
     assert.equal(events.some(event => event.type === "done"), false);
     assert.equal(db.writes.length, 0);
@@ -491,7 +491,7 @@ test("provider error events cannot turn a partial stream into a successful reply
     const events = (await response.text()).split("\n")
       .filter(line => line.startsWith("data: "))
       .map(line => JSON.parse(line.slice(6)));
-    assert.ok(events.some(event => event.type === "delta" && event.text === "Partial answer"));
+    assert.equal(events.some(event => event.type === "delta"), false);
     assert.ok(events.some(event => event.type === "error"));
     assert.equal(events.some(event => event.type === "done"), false);
     assert.equal(db.writes.length, 0);
@@ -531,7 +531,7 @@ test("streamed business chat reports a save failure and never emits done", async
     const events = (await response.text()).split("\n")
       .filter(line => line.startsWith("data: "))
       .map(line => JSON.parse(line.slice(6)));
-    assert.ok(events.some(event => event.type === "delta"));
+    assert.equal(events.some(event => event.type === "delta"), false);
     assert.ok(events.some(event => event.type === "error"));
     assert.equal(events.some(event => event.type === "done"), false);
   } finally {
