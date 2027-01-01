@@ -51,8 +51,8 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 
 ## Current counts
 - 🟢 Complete and verified: 4
-- 🔵 In progress / partially available: 15
-- 🔴 Not implemented / not released: 17
+- 🔵 In progress / partially available: 16
+- 🔴 Not implemented / not released: 16
 - Total tracked items: 36
 
 ## Release safeguards
