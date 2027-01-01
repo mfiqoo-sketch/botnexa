@@ -341,8 +341,10 @@ suite with the synchronized Worker landing-page asset.
 ## PWA cache refresh for handoff-aware chat (2027-01-02)
 
 The canonical and Worker-served service workers now use shell cache
-`botnexa-shell-v27`, forcing existing installs to refresh the updated landing
+`botnexa-shell-v28`, forcing existing installs to refresh the updated landing
 page. The Worker-served `public/welcome.html` was synchronized with the
-canonical source while retaining same-origin API configuration. Static-hosting,
-assistant UI and service-worker cache assertions were updated. GitHub Actions
-run 1913 passed the full validation suite.
+canonical source while retaining same-origin API configuration. Both JSON and
+SSE handoff paths save the conversation ID so subsequent customer messages
+continue in the same thread. Static-hosting, assistant UI and service-worker
+cache assertions were updated. GitHub Actions run 1918 passed the full
+validation suite, including the conversation-ID persistence assertions.
