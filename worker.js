@@ -1339,7 +1339,10 @@ async function chat(request, env) {
               }
               if (choice.delta.content) {
                 reply += choice.delta.content;
-                send({ type: "delta", text: choice.delta.content });
+                // Business chat must not expose partial assistant output before
+                // its complete turn has been durably accepted. Human-control
+                // ownership/version authorization is a separate required gate.
+                if (!body.businessId) send({ type: "delta", text: choice.delta.content });
               }
             }
           };
@@ -1379,6 +1382,11 @@ async function chat(request, env) {
               );
               await env.BOTNEXA_DB.batch(statements);
             }
+            // For business conversations, release the buffered answer only
+            // after the complete turn has been persisted successfully. This
+            // prevents partial customer-visible output on parse/save failures;
+            // it does not replace the pending atomic human-control check.
+            if (body.businessId) send({ type: "delta", text: reply });
             send({ type: "done", conversationId });
             if (!cancelled) controller.close();
           } catch (error) {
