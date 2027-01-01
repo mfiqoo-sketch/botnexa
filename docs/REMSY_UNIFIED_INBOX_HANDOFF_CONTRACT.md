@@ -22,7 +22,7 @@ The repository now contains partial account-inbox APIs and control-state groundw
 
 These account routes require the existing `ACCOUNT_AUTH_ENABLED` release gate and the preparation-only control migration. The migration has passed SQLite CI validation, including negative cross-business inserts, but has not been applied to production D1.
 
-Business chat has a default-off `CONVERSATION_CONTROL_ENABLED` guard. When explicitly enabled, the Worker checks assistant ownership before generation, before persistence, and again after persistence immediately before releasing the buffered reply. If takeover is detected after persistence, the undelivered assistant message is removed. GitHub Actions run 1885 passed the regression suite, including takeover during generation and post-persistence suppression.
+Business chat has a default-off `CONVERSATION_CONTROL_ENABLED` guard. When explicitly enabled, the Worker checks assistant ownership before generation, before persistence, and again after persistence immediately before releasing the buffered reply. If a conversation is already human-owned, or takeover occurs during generation before the turn is persisted, the customer's inbound message is saved for the team while no assistant reply is generated, persisted or sent. If takeover is detected after persistence, the undelivered assistant message is removed while the inbound customer message remains. GitHub Actions run 1895 passed the regression suite for these cases.
 
 This remains partial groundwork: the flag is not enabled, there is no account inbox UI or agent-authored customer-message delivery, and a narrow race remains between the final D1 ownership read and network delivery. Do not describe human handoff as live or atomic.
 
