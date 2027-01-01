@@ -2386,7 +2386,7 @@ export default {
       }
     }
 
-    const accountExportEventsMatch = path.match(/^\\/account\\/businesses\\/([^/]+)\\/export-events$/);
+    const accountExportEventsMatch = path.match(/^\/account\/businesses\/([^/]+)\/export-events$/);
     if (accountExportEventsMatch) {
       if (method !== "GET") return json({ error: "Export audit history is read-only." }, 405);
       if (!env.BOTNEXA_DB) return json({ error: "Export audit history is temporarily unavailable." }, 503);
