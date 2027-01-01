@@ -2307,6 +2307,51 @@ export default {
       }
     }
 
+    const accountConversationControlMatch = path.match(/^\/account\/businesses\/([^/]+)\/conversations\/([^/]+)\/control$/);
+    if (accountConversationControlMatch) {
+      if (method !== "GET") return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Conversation control is temporarily unavailable." }, 503);
+      let businessId;
+      let conversationId;
+      try {
+        businessId = decodeURIComponent(accountConversationControlMatch[1]);
+        conversationId = decodeURIComponent(accountConversationControlMatch[2]);
+      } catch {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      if (!businessId || !conversationId || businessId.length > 80 || conversationId.length > 120) {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId, ["owner", "admin", "staff"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const row = await env.BOTNEXA_DB.prepare(
+          "SELECT c.id AS conversationId, cc.owner, cc.assigned_agent_id AS assignedAgentId, " +
+          "cc.version, cc.handoff_reason AS handoffReason, cc.updated_at AS updatedAt " +
+          "FROM conversations c LEFT JOIN conversation_control cc " +
+          "ON cc.conversation_id = c.id AND cc.business_id = c.business_id " +
+          "WHERE c.id = ? AND c.business_id = ? LIMIT 1"
+        ).bind(conversationId, businessId).first();
+        if (!row) return json({ error: "Conversation not found." }, 404);
+        return json({
+          conversationId: row.conversationId,
+          role: membership.role,
+          control: {
+            owner: row.owner || "assistant",
+            assignedAgentId: row.assignedAgentId || null,
+            version: Number.isSafeInteger(row.version) ? row.version : 0,
+            handoffReason: row.handoffReason || "",
+            updatedAt: row.updatedAt || null
+          }
+        });
+      } catch (error) {
+        console.error("Account conversation-control read failed:", error?.message || "DatabaseError");
+        return json({ error: "Conversation control is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountCustomersMatch = path.match(/^\/account\/businesses\/([^/]+)\/customers(?:\/([^/]+))?$/);
     if (accountCustomersMatch) {
       if (!["GET", "POST", "PUT", "DELETE"].includes(method)) {
