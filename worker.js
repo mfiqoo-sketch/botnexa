@@ -2472,8 +2472,9 @@ export default {
         }
 
         const eventId = crypto.randomUUID();
-        // The write token must be unique even when two transitions share the same millisecond.
-        const now = new Date().toISOString() + "#" + eventId;
+        // Add a random sub-millisecond fraction so the audit insert is tied to this exact write.
+        const uniqueFraction = String(crypto.getRandomValues(new Uint32Array(1))[0]).padStart(10, "0");
+        const now = new Date().toISOString().replace(/Z$/, uniqueFraction + "Z");
         const isTakeover = action === "takeover";
         const nextOwner = isTakeover ? "human" : "assistant";
         const previousOwner = isTakeover ? "assistant" : "human";
