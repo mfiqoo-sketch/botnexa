@@ -138,3 +138,35 @@ against SQLite/D1. The runtime does not yet validate control ownership at the
 final AI delivery boundary, list account inbox conversations, support
 assignment or send agent-authored customer replies. The SQL migration remains
 preparation-only and unapplied; do not label takeover as production-ready.
+
+
+## Account inbox listing and versioned handoff controls (2027-01-02)
+
+A tenant-scoped read-only list endpoint is now available at
+`GET /account/businesses/:businessId/conversations`. It requires an exact
+owner/admin/staff membership, checks the business is active, scopes the
+conversation query by business ID, and returns at most 50 recent conversations
+with the latest message preview. Staff may read the list but cannot change
+control state.
+
+The existing control endpoint now supports owner/admin-only POST takeover and
+resume actions. Both require an expected version and use conditional D1 writes.
+The control mutation and its audit event are issued in one D1 batch. Each
+transition uses a unique write token stored in the control row's timestamp
+field, so an unrelated or stale request cannot attach an audit event merely
+because it happened in the same millisecond. A stale compare-and-swap returns
+409. Added tests cover tenant-scoped listing, owner takeover, admin resume,
+staff denial and stale-version conflict.
+
+These APIs remain unverified by an executed test run. The PR's validation
+workflow currently targets pull requests into `main`, while this draft PR is
+based on `remsy-website-knowledge-import`; therefore no CI result is implied.
+The validation workflow has been extended to execute the conversation-control
+migration and reject cross-business control and audit-event inserts when it
+does run. No migration has been applied to a live D1 database.
+
+Critical remaining gap: the customer chat delivery path does not yet check
+control ownership before AI generation or immediately before sending the
+buffered response. A takeover can therefore still race an in-flight AI reply.
+Agent-authored replies, assignment, notifications and live UI controls are
+also not implemented. Do not label human handoff as production-ready.
