@@ -1,5 +1,10 @@
 PRAGMA foreign_keys = ON;
 
+-- A conversation ID is globally unique today, but the composite parent key
+-- makes tenant matching an explicit database invariant for every control row.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_conversations_id_business
+  ON conversations(id, business_id);
+
 -- PREPARATION ONLY: do not apply to production until separately reviewed,
 -- backed up, and explicitly approved. The application has account sessions and
 -- business_memberships (owner/admin/staff), but the current inbox route still
@@ -16,7 +21,8 @@ CREATE TABLE IF NOT EXISTS conversation_control (
   version INTEGER NOT NULL DEFAULT 1 CHECK (version > 0),
   handoff_reason TEXT NOT NULL DEFAULT '',
   updated_at TEXT NOT NULL DEFAULT (datetime('now')),
-  FOREIGN KEY (conversation_id) REFERENCES conversations(id) ON DELETE CASCADE,
+  FOREIGN KEY (conversation_id, business_id)
+    REFERENCES conversations(id, business_id) ON DELETE CASCADE,
   FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
 );
 
