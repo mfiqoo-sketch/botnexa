@@ -1,8 +1,11 @@
 PRAGMA foreign_keys = ON;
 
 -- PREPARATION ONLY: do not apply to production until separately reviewed,
--- backed up, and explicitly approved. The current admin authentication is a
--- single Super Admin session, not a multi-agent identity system.
+-- backed up, and explicitly approved. The application has account sessions and
+-- business_memberships (owner/admin/staff), but the current inbox route still
+-- uses a separate Super Admin session. No granular inbox-agent permission model
+-- or verified assignment-to-membership constraint exists yet. The first account
+-- inbox policy should allow owner/admin takeover and keep staff read-only.
 
 CREATE TABLE IF NOT EXISTS conversation_control (
   conversation_id TEXT PRIMARY KEY,
