@@ -166,7 +166,7 @@ jobs:
 
           db = sqlite3.connect(":memory:")
           db.execute("PRAGMA foreign_keys = ON")
-          for filename in ("schema.sql", "business-profile-migration.sql", "tenant-integrity-migration.sql", "site-settings-migration.sql"):
+          for filename in ("schema.sql", "business-profile-migration.sql", "tenant-integrity-migration.sql", "site-settings-migration.sql", "conversation-control-migration.sql"):
               db.executescript(Path(filename).read_text(encoding="utf-8"))
 
           db.executemany(
@@ -208,7 +208,30 @@ jobs:
                   ("business-b", "conversation-a")
               )
           )
-          print("D1 migrations and tenant integrity checks passed.")
+
+          db.execute(
+              "INSERT INTO conversation_control (conversation_id, business_id, owner, version) VALUES (?, ?, ?, ?)",
+              ("conversation-a", "business-a", "assistant", 1)
+          )
+          db.execute(
+              "INSERT INTO conversation_control_events (id, conversation_id, business_id, actor_type, actor_id, event_type, previous_owner, new_owner) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+              ("event-valid", "conversation-a", "business-a", "agent", "user-a", "taken_over", "assistant", "human")
+          )
+          must_reject(
+              "Cross-business conversation control insert",
+              lambda: db.execute(
+                  "INSERT INTO conversation_control (conversation_id, business_id, owner, version) VALUES (?, ?, ?, ?)",
+                  ("conversation-a", "business-b", "human", 1)
+              )
+          )
+          must_reject(
+              "Cross-business conversation control event insert",
+              lambda: db.execute(
+                  "INSERT INTO conversation_control_events (id, conversation_id, business_id, actor_type, event_type) VALUES (?, ?, ?, ?, ?)",
+                  ("event-invalid", "conversation-a", "business-b", "system", "taken_over")
+              )
+          )
+          print("D1 migrations, conversation-control schema, and tenant integrity checks passed.")
           PY
 
       - name: Validate isolated Wrangler production and preview bindings
