@@ -2318,6 +2318,10 @@ export default {
       try { businessId = decodeURIComponent(accountExportMatch[1]); }
       catch { return json({ error: "Invalid business ID." }, 400); }
       if (!businessId || businessId.length > 80) return json({ error: "Invalid business ID." }, 400);
+      const offsetText = new URL(request.url).searchParams.get("offset") || "0";
+      if (!/^\\d+$/.test(offsetText)) return json({ error: "Invalid export offset." }, 400);
+      const offset = Number(offsetText);
+      if (!Number.isSafeInteger(offset) || offset > 1000000) return json({ error: "Export offset is out of range." }, 400);
       try {
         const membership = await authorizeAccountBusiness(
           request, env.BOTNEXA_DB, businessId, ["owner"]
@@ -2347,19 +2351,21 @@ export default {
         ];
         const collections = await Promise.all(exportTables.map(async ([key, table]) => {
           const result = await env.BOTNEXA_DB.prepare(
-            "SELECT * FROM " + table + " WHERE business_id = ? ORDER BY created_at DESC LIMIT 500"
-          ).bind(businessId).all();
+            "SELECT * FROM " + table + " WHERE business_id = ? ORDER BY created_at DESC, id DESC LIMIT 500 OFFSET ?"
+          ).bind(businessId, offset).all();
           const rows = Array.isArray(result?.results) ? result.results : [];
-          return [key, { rows, truncated: rows.length === 500 }];
+          return [key, { rows, hasMore: rows.length === 500, nextOffset: rows.length === 500 ? offset + 500 : null }];
         }));
         return json({
           exportVersion: 1,
           generatedAt: Date.now(),
           business: { id: business.id, name: business.name },
           scope: "single-business",
+          offset,
+          pageSize: 500,
           collections: Object.fromEntries(collections),
           limitations: [
-            "Each collection is limited to the latest 500 rows; truncated collections require a paginated export before this export is complete.",
+            "Each collection is paginated independently in 500-row batches; request the returned nextOffset for collections with hasMore=true.",
             "This export does not include account credentials, session tokens, secrets, or other businesses."
           ]
         });
