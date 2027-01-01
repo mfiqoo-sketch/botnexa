@@ -38,6 +38,12 @@ async function setup({ role = "owner", membership = true, businessActive = true,
             },
             async all() {
               calls.push({ kind: "all", sql, values });
+              if (sql.includes("FROM business_data_export_events")) {
+                return { results: [{
+                  id: "event-1", userId: "user-1", offset: 0, pageSize: 500,
+                  collectionCountsJson: '{"customers":3}', createdAt: now
+                }] };
+              }
               const count = values[1] === 0 ? 500 : 1;
               return { results: Array.from({ length: count }, (_, index) => ({
                 id: "row-" + index, business_id: "biz-1", created_at: now - index
@@ -154,4 +160,28 @@ test("business export fails closed when its immutable audit event cannot be reco
   assert.equal(response.status, 503);
   assert.deepEqual(await response.json(), { error: "Business data export is temporarily unavailable." });
   assert.equal(calls.filter(call => call.kind === "run").length, 1);
+});
+
+test("business owner can review the bounded export audit history", async () => {
+  const { token, db, calls } = await setup();
+  const response = await worker.fetch(req(token, "GET", "/account/businesses/biz-1/export-events"), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.limit, 100);
+  assert.equal(result.events.length, 1);
+  assert.deepEqual(result.events[0].collectionCounts, { customers: 3 });
+  assert.equal(result.events[0].userId, "user-1");
+  const query = calls.find(call => call.kind === "all");
+  assert.match(query.sql, /FROM business_data_export_events WHERE business_id = \? ORDER BY created_at DESC, id DESC LIMIT 100$/);
+  assert.deepEqual(query.values, ["biz-1"]);
+});
+
+test("export audit history is owner-only and read-only", async () => {
+  const path = "/account/businesses/biz-1/export-events";
+  const { token, db, calls } = await setup({ role: "admin" });
+  const denied = await worker.fetch(req(token, "GET", path), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(denied.status, 403);
+  assert.equal(calls.some(call => call.kind === "all"), false);
+  const readOnly = await worker.fetch(req(token, "POST", path), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(readOnly.status, 405);
 });
