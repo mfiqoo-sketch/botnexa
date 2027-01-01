@@ -1250,22 +1250,6 @@ async function chat(request, env) {
     ).bind(conversationId, body.businessId).first();
     return !control || control.owner === "assistant";
   };
-  if (enforceConversationControl) {
-    try {
-      if (!await assistantOwnsConversation()) {
-        await persistInboundForHandoff();
-        return json({
-          error: "A team member is handling this conversation.",
-          handoff: true,
-          conversationId
-        }, 409);
-      }
-    } catch (error) {
-      console.error("Conversation ownership preflight failed:", error?.message || "DatabaseError");
-      return json({ error: "Conversation control is temporarily unavailable." }, 503);
-    }
-  }
-
   const cleanupUndeliveredAssistantMessage = async (messageId) => {
     try {
       await env.BOTNEXA_DB.prepare(
@@ -1286,6 +1270,22 @@ async function chat(request, env) {
       )
     ]);
   };
+  if (enforceConversationControl) {
+    try {
+      if (!await assistantOwnsConversation()) {
+        await persistInboundForHandoff();
+        return json({
+          error: "A team member is handling this conversation.",
+          handoff: true,
+          conversationId
+        }, 409);
+      }
+    } catch (error) {
+      console.error("Conversation ownership preflight failed:", error?.message || "DatabaseError");
+      return json({ error: "Conversation control is temporarily unavailable." }, 503);
+    }
+  }
+
   let response;
   try {
     const systemPrompt = SYSTEM +
