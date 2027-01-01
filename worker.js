@@ -2808,23 +2808,23 @@ export default {
 
         if (method === "POST") {
           const id = crypto.randomUUID();
-          await env.BOTNEXA_DB.prepare(
+          const result = await env.BOTNEXA_DB.prepare(
             "INSERT INTO business_inventory (id, business_id, created_by_user_id, name, sku, quantity, unit, unit_price_minor, currency) " +
             "SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'PKR' WHERE EXISTS (" +
             "SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
           ).bind(id, businessId, membership.userId, name, sku, quantity, unit, unitPriceMinor, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Business not found or inactive." }, 404);
           return json({ success: true, inventoryId: id }, 201);
         }
 
-        await env.BOTNEXA_DB.prepare(
+        const result = await env.BOTNEXA_DB.prepare(
           "UPDATE business_inventory SET name = ?, sku = ?, quantity = ?, unit = ?, unit_price_minor = ?, updated_at = ? " +
           "WHERE id = ? AND business_id = ? AND EXISTS (" +
           "SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
         ).bind(name, sku, quantity, unit, unitPriceMinor, Date.now(), inventoryId, businessId, businessId).run();
-        const updated = await env.BOTNEXA_DB.prepare(
-          "SELECT id FROM business_inventory WHERE id = ? AND business_id = ?"
-        ).bind(inventoryId, businessId).first();
-        if (!updated) return json({ error: "Inventory item not found." }, 404);
+        const changes = result?.meta?.changes ?? result?.changes ?? 0;
+        if (changes !== 1) return json({ error: "Inventory item not found or business inactive." }, 404);
         return json({ success: true, inventoryId });
       } catch (error) {
         if (String(error?.message || "").includes("business_inventory_business_sku") ||
