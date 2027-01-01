@@ -197,7 +197,8 @@ test("account conversation message history is tenant-scoped and bounded", async 
   const payload = await response.json();
   assert.equal(payload.conversation.id, "conversation-1");
   assert.equal(payload.messages[0].content, "Hello");
-  assert.match(messageSql, /LIMIT 200/);
+  assert.match(messageSql, /ORDER BY created_at DESC, rowid DESC LIMIT 200/);
+  assert.match(messageSql, /\) ORDER BY created_at ASC, rowid ASC/);
   assert.match(messageSql, /conversation_id = \? AND business_id = \?/);
 });
 
