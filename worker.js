@@ -1253,7 +1253,12 @@ async function chat(request, env) {
   if (enforceConversationControl) {
     try {
       if (!await assistantOwnsConversation()) {
-        return json({ error: "A team member is handling this conversation." }, 409);
+        await persistInboundForHandoff();
+        return json({
+          error: "A team member is handling this conversation.",
+          handoff: true,
+          conversationId
+        }, 409);
       }
     } catch (error) {
       console.error("Conversation ownership preflight failed:", error?.message || "DatabaseError");
@@ -1269,6 +1274,17 @@ async function chat(request, env) {
     } catch (cleanupError) {
       console.error("Undelivered assistant message cleanup failed:", cleanupError?.message || "DatabaseError");
     }
+  };
+  const persistInboundForHandoff = async () => {
+    if (!body.businessId || !body.conversationId) return;
+    await env.BOTNEXA_DB.batch([
+      env.BOTNEXA_DB.prepare(
+        "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
+      ).bind(
+        crypto.randomUUID(), body.businessId, conversationId,
+        "user", messages[messages.length - 1].content
+      )
+    ]);
   };
   let response;
   try {
@@ -1395,6 +1411,7 @@ async function chat(request, env) {
             if (!reply.trim()) throw new Error("Empty AI stream");
             if (body.businessId && conversationId && env.BOTNEXA_DB) {
               if (!await assistantOwnsConversation()) {
+                await persistInboundForHandoff();
                 throw new Error("Conversation ownership changed during generation");
               }
               const assistantMessageId = crypto.randomUUID();
@@ -1482,7 +1499,18 @@ async function chat(request, env) {
       console.error("Conversation ownership check before persistence failed:", error?.message || "DatabaseError");
       return json({ error: "Conversation control is temporarily unavailable." }, 503);
     }
-    if (!ownsBeforeWrite) return json({ error: "A team member is handling this conversation." }, 409);
+    if (!ownsBeforeWrite) {
+      try { await persistInboundForHandoff(); }
+      catch (error) {
+        console.error("Could not persist inbound handoff message:", error?.message || "DatabaseError");
+        return json({ error: "The customer message could not be saved for the team." }, 503);
+      }
+      return json({
+        error: "A team member is handling this conversation.",
+        handoff: true,
+        conversationId
+      }, 409);
+    }
     const assistantMessageId = crypto.randomUUID();
     const statements = [];
     if (!body.conversationId) {
