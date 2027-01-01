@@ -198,6 +198,88 @@ test("account conversation control denies requests without an authenticated memb
   assert.equal(response.status, 403);
 });
 
+test("human-owned conversations stop before invoking the AI provider", async () => {
+  let aiCalls = 0;
+  const db = {
+    prepare(sql) {
+      return {
+        bind() {
+          return {
+            async first() {
+              if (sql.includes("site_settings")) return null;
+              if (sql.includes("FROM businesses")) return { id: "business-1", name: "Example Business" };
+              if (sql.includes("FROM business_profiles")) return null;
+              if (sql.includes("FROM conversations WHERE id =")) return { id: "conversation-1" };
+              if (sql.includes("FROM conversation_control")) return { owner: "human" };
+              return null;
+            },
+            async all() { return { results: [] }; }
+          };
+        }
+      };
+    }
+  };
+  const response = await worker.fetch(request({
+    businessId: "business-1",
+    conversationId: "conversation-1",
+    messages: [{ role: "user", content: "I need help." }]
+  }), {
+    ...baseEnv(db, async () => { aiCalls++; return { response: "Should not run" }; }),
+    CONVERSATION_CONTROL_ENABLED: "true"
+  });
+  assert.equal(response.status, 409);
+  assert.equal(aiCalls, 0);
+});
+
+test("takeover during AI generation suppresses delivery and removes the undelivered assistant message", async () => {
+  let controlReads = 0;
+  let deletedAssistantMessage = false;
+  let persistedStatements = [];
+  const db = {
+    prepare(sql) {
+      return {
+        sql,
+        bind(...values) {
+          return {
+            async first() {
+              if (sql.includes("site_settings")) return null;
+              if (sql.includes("FROM businesses")) return { id: "business-1", name: "Example Business" };
+              if (sql.includes("FROM business_profiles")) return null;
+              if (sql.includes("FROM conversations WHERE id =")) return { id: "conversation-1" };
+              if (sql.includes("FROM conversation_control")) {
+                controlReads++;
+                return { owner: controlReads >= 3 ? "human" : "assistant" };
+              }
+              return null;
+            },
+            async all() { return { results: [] }; },
+            async run() {
+              if (sql.includes("DELETE FROM messages")) deletedAssistantMessage = true;
+              return { meta: { changes: 1 } };
+            }
+          };
+        }
+      };
+    },
+    async batch(statements) {
+      persistedStatements = statements;
+      return statements.map(() => ({ meta: { changes: 1 } }));
+    }
+  };
+  const response = await worker.fetch(request({
+    businessId: "business-1",
+    conversationId: "conversation-1",
+    messages: [{ role: "user", content: "Please answer." }]
+  }), {
+    ...baseEnv(db, async () => ({ response: "An answer that must not be delivered" })),
+    CONVERSATION_CONTROL_ENABLED: "true"
+  });
+  assert.equal(response.status, 409);
+  assert.equal(controlReads, 3);
+  assert.equal(persistedStatements.length, 2);
+  assert.equal(deletedAssistantMessage, true);
+});
+
 test("business conversation D1 read failures return a controlled 503 without calling AI", async () => {
   let aiCalls = 0;
   const db = {
