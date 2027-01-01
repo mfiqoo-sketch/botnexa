@@ -42,11 +42,19 @@ async function setup({ role = "owner", customerExists = true, inventoryExists = 
               if (sql.includes("FROM business_inventory WHERE id = ? AND business_id = ?")) {
                 return inventoryExists ? { id: "stock-1" } : null;
               }
+              if (sql.includes("FROM business_orders WHERE id = ? AND business_id = ?")) {
+                return orderExists ? { id: "order-1", orderNumber: "ORD-1" } : null;
+              }
               return null;
             },
             async all() {
               calls.push({ kind: "all", sql, values });
-              return { results: [{ id: "order-1", orderNumber: "ORD-1" }] };
+              return { results: sql.includes("FROM business_order_items") ? [{ id: "line-1", description: "Widget" }] : [{ id: "order-1", orderNumber: "ORD-1" }] };
+            },
+            async run() {
+              calls.push({ kind: "run", sql, values });
+              if (runError) throw runError;
+              return { meta: { changes: 1 } };
             }
           };
         }
@@ -137,6 +145,36 @@ test("cross-business inventory reference is rejected before batch write", async 
   assert.equal(response.status, 400);
   assert.match((await response.json()).error, /belongs to another business/);
   assert.equal(calls.some(call => call.kind === "batch"), false);
+});
+
+test("order detail lookup is constrained to the selected business", async () => {
+  const { token, db, calls } = await setup({ role: "staff", orderExists: false });
+  const response = await worker.fetch(req(token, "GET", base + "/order-foreign"), {
+    ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db
+  });
+  assert.equal(response.status, 404);
+  const lookup = calls.find(call => call.kind === "first" && call.sql.includes("FROM business_orders"));
+  assert.deepEqual(lookup.values, ["order-foreign", "biz-1"]);
+});
+
+test("owner order status update is tenant-scoped", async () => {
+  const { token, db, calls } = await setup();
+  const response = await worker.fetch(req(token, "PUT", base + "/order-1", { status: "confirmed" }), {
+    ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db
+  });
+  assert.equal(response.status, 200);
+  const update = calls.find(call => call.kind === "run");
+  assert.match(update.sql, /WHERE id = \\? AND business_id = \\?/);
+  assert.deepEqual(update.values.slice(4), ["order-1", "biz-1"]);
+});
+
+test("invalid database order transition is returned as conflict", async () => {
+  const { token, db } = await setup({ runError: new Error("invalid_order_status_transition") });
+  const response = await worker.fetch(req(token, "PUT", base + "/order-1", { status: "completed" }), {
+    ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db
+  });
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error, /Invalid order status transition/);
 });
 
 test("order detail lookup is constrained to the selected business", async () => {
