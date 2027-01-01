@@ -2310,6 +2310,65 @@ export default {
       }
     }
 
+    const accountExportMatch = path.match(/^\\/account\\/businesses\\/([^/]+)\\/export$/);
+    if (accountExportMatch) {
+      if (method !== "GET") return json({ error: "Business data export is read-only." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Business data export is temporarily unavailable." }, 503);
+      let businessId;
+      try { businessId = decodeURIComponent(accountExportMatch[1]); }
+      catch { return json({ error: "Invalid business ID." }, 400); }
+      if (!businessId || businessId.length > 80) return json({ error: "Invalid business ID." }, 400);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId, ["owner"]
+        );
+        if (!membership) return json({ error: "Business owner access required." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id, name FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        // Keep identifiers fixed in source (never user-controlled) and scope every
+        // query to the authorized business. Each collection is bounded to 500 rows.
+        const exportTables = [
+          ["customers", "business_customers"],
+          ["services", "business_services"],
+          ["inventory", "business_inventory"],
+          ["orders", "business_orders"],
+          ["orderItems", "business_order_items"],
+          ["financeEntries", "business_finance_entries"],
+          ["projects", "business_projects"],
+          ["invoices", "business_invoices"],
+          ["invoiceItems", "business_invoice_items"],
+          ["payments", "business_payments"],
+          ["leads", "business_leads"],
+          ["conversations", "conversations"],
+          ["messages", "messages"]
+        ];
+        const collections = await Promise.all(exportTables.map(async ([key, table]) => {
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT * FROM " + table + " WHERE business_id = ? ORDER BY created_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          const rows = Array.isArray(result?.results) ? result.results : [];
+          return [key, { rows, truncated: rows.length === 500 }];
+        }));
+        return json({
+          exportVersion: 1,
+          generatedAt: Date.now(),
+          business: { id: business.id, name: business.name },
+          scope: "single-business",
+          collections: Object.fromEntries(collections),
+          limitations: [
+            "Each collection is limited to the latest 500 rows; truncated collections require a paginated export before this export is complete.",
+            "This export does not include account credentials, session tokens, secrets, or other businesses."
+          ]
+        });
+      } catch (error) {
+        console.error("Account business export failed:", error?.message || "DatabaseError");
+        return json({ error: "Business data export is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountAnalyticsMatch = path.match(/^\/account\/businesses\/([^/]+)\/analytics$/);
     if (accountAnalyticsMatch) {
       if (method !== "GET") return json({ error: "Business analytics are read-only." }, 405);
