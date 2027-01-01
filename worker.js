@@ -2386,6 +2386,51 @@ export default {
       }
     }
 
+    const accountExportEventsMatch = path.match(/^\\/account\\/businesses\\/([^/]+)\\/export-events$/);
+    if (accountExportEventsMatch) {
+      if (method !== "GET") return json({ error: "Export audit history is read-only." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Export audit history is temporarily unavailable." }, 503);
+      let businessId;
+      try { businessId = decodeURIComponent(accountExportEventsMatch[1]); }
+      catch { return json({ error: "Invalid business ID." }, 400); }
+      if (!businessId || businessId.length > 80) return json({ error: "Invalid business ID." }, 400);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId, ["owner"]
+        );
+        if (!membership) return json({ error: "Business owner access required." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+        const result = await env.BOTNEXA_DB.prepare(
+          "SELECT id, user_id AS userId, page_offset AS offset, page_size AS pageSize, " +
+          "collection_counts_json AS collectionCountsJson, created_at AS createdAt " +
+          "FROM business_data_export_events WHERE business_id = ? " +
+          "ORDER BY created_at DESC, id DESC LIMIT 100"
+        ).bind(businessId).all();
+        const events = (Array.isArray(result?.results) ? result.results : []).map(event => {
+          let collectionCounts = {};
+          try {
+            const parsed = JSON.parse(event.collectionCountsJson || "{}");
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) collectionCounts = parsed;
+          } catch {}
+          return {
+            id: event.id,
+            userId: event.userId,
+            offset: event.offset,
+            pageSize: event.pageSize,
+            collectionCounts,
+            createdAt: event.createdAt
+          };
+        });
+        return json({ events, limit: 100 });
+      } catch (error) {
+        console.error("Business export audit history failed:", error?.message || "DatabaseError");
+        return json({ error: "Export audit history is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountAnalyticsMatch = path.match(/^\/account\/businesses\/([^/]+)\/analytics$/);
     if (accountAnalyticsMatch) {
       if (method !== "GET") return json({ error: "Business analytics are read-only." }, 405);
