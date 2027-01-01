@@ -2410,7 +2410,7 @@ export default {
         if (changes !== 1) return json({ error: "Inventory item not found." }, 404);
         return json({ success: true, inventoryId });
       } catch (error) {
-        if (/business_inventory_business_sku|idx_business_inventory_business_sku|UNIQUE constraint failed: business_inventory\\.business_id, business_inventory\\.sku/i.test(String(error?.message || ""))) {
+        if (/business_inventory_business_sku|idx_business_inventory_business_sku|UNIQUE constraint failed: business_inventory\.business_id, business_inventory\.sku/i.test(String(error?.message || ""))) {
           return json({ error: "This SKU is already used in this business." }, 409);
         }
         console.error("Account business inventory request failed:", error?.message || "DatabaseError");
