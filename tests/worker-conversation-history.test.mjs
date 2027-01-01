@@ -11,6 +11,7 @@ const accountSecurityUrl = new URL("../account-security.js", import.meta.url).hr
 const aiStudioApiUrl = new URL("../ai-studio-api.js", import.meta.url).href;
 const workersAiProviderUrl = new URL("../workers-ai-provider.js", import.meta.url).href;
 const websiteScanUrl = new URL("../website-scan.js", import.meta.url).href;
+const welcomeSource = await readFile(new URL("../welcome.html", import.meta.url), "utf8");
 const source = (await readFile(workerPath, "utf8"))
   .replace('from "./account-security.js"', `from "${accountSecurityUrl}"`)
   .replace('from "./ai-studio-api.js"', `from "${aiStudioApiUrl}"`)
@@ -321,6 +322,12 @@ test("account conversation control denies requests without an authenticated memb
     { method: "GET" }
   ), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 403);
+});
+
+test("website chat preserves and explains JSON and streamed handoff responses", () => {
+  assert.match(welcomeSource, /response\.status===409&&data\.handoff===true/);
+  assert.match(welcomeSource, /streamHandoff=event\.handoff===true/);
+  assert.match(welcomeSource, /if\(streamHandoff\)/);
 });
 
 test("conversation ownership gate remains disabled unless explicitly enabled", async () => {
