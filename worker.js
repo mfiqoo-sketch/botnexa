@@ -2310,6 +2310,114 @@ export default {
       }
     }
 
+    const accountInventoryMatch = path.match(/^\/account\/businesses\/([^/]+)\/inventory(?:\/([^/]+))?$/);
+    if (accountInventoryMatch) {
+      if (!["GET", "POST", "PUT", "DELETE"].includes(method)) return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Inventory cloud service is temporarily unavailable." }, 503);
+      let businessId, inventoryId;
+      try {
+        businessId = decodeURIComponent(accountInventoryMatch[1]);
+        inventoryId = accountInventoryMatch[2] ? decodeURIComponent(accountInventoryMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountInventoryMatch[2] && !inventoryId) ||
+          (method === "POST" && inventoryId !== null) ||
+          ((method === "PUT" || method === "DELETE") && inventoryId === null)) {
+        return json({ error: "Invalid resource path." }, 404);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          const sql = "SELECT id, name, sku, quantity, unit, unit_price_minor AS unitPriceMinor, currency, created_at AS createdAt, updated_at AS updatedAt FROM business_inventory WHERE business_id = ?" +
+            (inventoryId ? " AND id = ?" : "") + " ORDER BY name COLLATE NOCASE LIMIT 500";
+          const query = env.BOTNEXA_DB.prepare(sql);
+          const result = await (inventoryId ? query.bind(businessId, inventoryId) : query.bind(businessId)).all();
+          const items = Array.isArray(result?.results) ? result.results : [];
+          if (inventoryId) return items.length ? json({ item: items[0] }) : json({ error: "Inventory item not found." }, 404);
+          return json({ inventory: items });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        if (method === "DELETE") {
+          const result = await env.BOTNEXA_DB.prepare(
+            "DELETE FROM business_inventory WHERE id = ? AND business_id = ? AND NOT EXISTS (" +
+            "SELECT 1 FROM business_order_items WHERE inventory_id = ? AND business_id = ?)"
+          ).bind(inventoryId, businessId, inventoryId, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) {
+            const existing = await env.BOTNEXA_DB.prepare(
+              "SELECT id FROM business_inventory WHERE id = ? AND business_id = ?"
+            ).bind(inventoryId, businessId).first();
+            if (!existing) return json({ error: "Inventory item not found." }, 404);
+            return json({ error: "Inventory item is linked to order history and cannot be deleted." }, 409);
+          }
+          return json({ success: true, inventoryId });
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Inventory data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid inventory format." }, 400);
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        const sku = typeof body.sku === "string" ? body.sku.trim() : "";
+        const unit = typeof body.unit === "string" ? body.unit.trim() : "pcs";
+        const quantity = body.quantity === undefined ? 0 : Number(body.quantity);
+        const currency = typeof body.currency === "string" ? body.currency.trim().toUpperCase() : "PKR";
+        let unitPriceMinor = null;
+        if (body.unitPriceMinor !== null && body.unitPriceMinor !== undefined && body.unitPriceMinor !== "") {
+          unitPriceMinor = body.unitPriceMinor;
+          if (!Number.isSafeInteger(unitPriceMinor) || unitPriceMinor < 0) return json({ error: "Invalid unit price." }, 400);
+        } else if (body.unitPrice !== null && body.unitPrice !== undefined && body.unitPrice !== "") {
+          const price = typeof body.unitPrice === "number" ? body.unitPrice :
+            (typeof body.unitPrice === "string" && body.unitPrice.trim() ? Number(body.unitPrice) : NaN);
+          if (!Number.isFinite(price) || price < 0 || price > Number.MAX_SAFE_INTEGER / 100) {
+            return json({ error: "Invalid unit price." }, 400);
+          }
+          unitPriceMinor = Math.round(price * 100);
+          if (!Number.isSafeInteger(unitPriceMinor)) return json({ error: "Invalid unit price." }, 400);
+        }
+        if (!name || name.length > 160 || sku.length > 80 || !unit || unit.length > 24 ||
+            !Number.isFinite(quantity) || quantity < 0 || quantity > 1e12 ||
+            !/^[A-Z]{3}$/.test(currency)) return json({ error: "Invalid inventory fields." }, 400);
+
+        if (method === "POST") {
+          const id = crypto.randomUUID();
+          const result = await env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_inventory (id, business_id, created_by_user_id, name, sku, quantity, unit, unit_price_minor, currency) " +
+            "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+          ).bind(id, businessId, membership.userId, name, sku, quantity, unit, unitPriceMinor, currency, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Business not found or inactive." }, 404);
+          return json({ success: true, inventoryId: id }, 201);
+        }
+        const result = await env.BOTNEXA_DB.prepare(
+          "UPDATE business_inventory SET name = ?, sku = ?, quantity = ?, unit = ?, unit_price_minor = ?, currency = ?, updated_at = ? WHERE id = ? AND business_id = ?"
+        ).bind(name, sku, quantity, unit, unitPriceMinor, currency, Date.now(), inventoryId, businessId).run();
+        const changes = result?.meta?.changes ?? result?.changes ?? 0;
+        if (changes !== 1) return json({ error: "Inventory item not found." }, 404);
+        return json({ success: true, inventoryId });
+      } catch (error) {
+        if (/business_inventory_business_sku|idx_business_inventory_business_sku|UNIQUE constraint failed: business_inventory\\.business_id, business_inventory\\.sku/i.test(String(error?.message || ""))) {
+          return json({ error: "This SKU is already used in this business." }, 409);
+        }
+        console.error("Account business inventory request failed:", error?.message || "DatabaseError");
+        return json({ error: "Inventory cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountConversationsMatch = path.match(/^\/account\/businesses\/([^/]+)\/conversations$/);
     if (accountConversationsMatch) {
       if (method !== "GET") return json({ error: "Method not allowed." }, 405);
