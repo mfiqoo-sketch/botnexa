@@ -2436,7 +2436,7 @@ export default {
         const eventWrite = env.BOTNEXA_DB.prepare(
           "INSERT INTO conversation_control_events " +
           "(id, conversation_id, business_id, actor_type, actor_id, event_type, previous_owner, new_owner, reason, created_at) " +
-          "SELECT ?, ?, ?, 'agent', ?, ?, ?, ?, ?, ? " +
+          "SELECT ?, ?, ?, 'admin', ?, ?, ?, ?, ?, ? " +
           "WHERE EXISTS (SELECT 1 FROM conversation_control WHERE conversation_id = ? " +
           "AND business_id = ? AND owner = ? AND version = ? AND updated_at = ?)"
         ).bind(
