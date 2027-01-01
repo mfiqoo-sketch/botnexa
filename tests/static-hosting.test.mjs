@@ -61,7 +61,7 @@ test("Wrangler serves static pages directly and runs only API/admin/account path
 
 test("PWA shell cache includes the staged landing, workspace, and both stylesheet versions", () => {
   const worker = read("public/service-worker.js");
-  assert.match(worker, /botnexa-shell-v26/);
+  assert.match(worker, /botnexa-shell-v27/);
   for (const path of [
     'new URL("welcome.html", APP_BASE).href',
     'new URL("workspace.html", APP_BASE).href',
