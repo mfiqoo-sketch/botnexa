@@ -356,7 +356,7 @@ test("human-owned conversations stop before invoking the AI provider", async () 
   assert.equal(aiCalls, 0);
 });
 
-test("takeover during AI generation suppresses delivery and removes the undelivered assistant message", async () => {
+test("takeover after persistence suppresses delivery and removes the undelivered assistant message", async () => {
   let controlReads = 0;
   let deletedAssistantMessage = false;
   let persistedStatements = [];
@@ -403,6 +403,52 @@ test("takeover during AI generation suppresses delivery and removes the undelive
   assert.equal(controlReads, 3);
   assert.equal(persistedStatements.length, 2);
   assert.equal(deletedAssistantMessage, true);
+});
+
+test("takeover during AI generation prevents the assistant turn from being persisted", async () => {
+  let aiCalls = 0;
+  let controlReads = 0;
+  let batchCalls = 0;
+  let generationFinished = false;
+  const db = {
+    prepare(sql) {
+      return {
+        bind() {
+          return {
+            async first() {
+              if (sql.includes("site_settings")) return null;
+              if (sql.includes("FROM businesses")) return { id: "business-1", name: "Example Business" };
+              if (sql.includes("FROM business_profiles")) return null;
+              if (sql.includes("FROM conversations WHERE id =")) return { id: "conversation-1", status: "open" };
+              if (sql.includes("FROM conversation_control")) {
+                controlReads++;
+                return { owner: generationFinished ? "human" : "assistant" };
+              }
+              return null;
+            },
+            async all() { return { results: [] }; }
+          };
+        }
+      };
+    },
+    async batch() { batchCalls++; return []; }
+  };
+  const response = await worker.fetch(request({
+    businessId: "business-1",
+    conversationId: "conversation-1",
+    messages: [{ role: "user", content: "Please help." }]
+  }), {
+    ...baseEnv(db, async () => {
+      aiCalls++;
+      generationFinished = true;
+      return { response: "This must not be saved or delivered." };
+    }),
+    CONVERSATION_CONTROL_ENABLED: "true"
+  });
+  assert.equal(response.status, 409);
+  assert.equal(aiCalls, 1);
+  assert.equal(controlReads, 2);
+  assert.equal(batchCalls, 0);
 });
 
 test("business conversation D1 read failures return a controlled 503 without calling AI", async () => {
