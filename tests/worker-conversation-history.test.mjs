@@ -6,6 +6,7 @@ import { webcrypto } from "node:crypto";
 globalThis.crypto ??= webcrypto;
 
 const workerPath = new URL("../worker.js", import.meta.url);
+const conversationControlMigrationPath = new URL("../conversation-control-migration.sql", import.meta.url);
 const accountSecurityUrl = new URL("../account-security.js", import.meta.url).href;
 const aiStudioApiUrl = new URL("../ai-studio-api.js", import.meta.url).href;
 const workersAiProviderUrl = new URL("../workers-ai-provider.js", import.meta.url).href;
@@ -313,4 +314,14 @@ test("business streaming releases one buffered reply only after successful D1 pe
   assert.equal(persisted, true);
   assert.deepEqual(events.map(event => event.type), ["delta", "done"]);
   assert.equal(events[0].text, "Hello customer");
+});
+
+
+test("conversation control and audit events enforce the exact tenant conversation pair", async () => {
+  const migration = await readFile(conversationControlMigrationPath, "utf8");
+  assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS idx_conversations_id_business\\s+ON conversations\\(id, business_id\\)/i);
+  assert.equal((migration.match(/FOREIGN KEY \\(conversation_id, business_id\\)\\s+REFERENCES conversations\\(id, business_id\\) ON DELETE CASCADE/gi) || []).length, 2,
+    "both control state and audit events must reference the composite tenant key");
+  assert.doesNotMatch(migration, /FOREIGN KEY \\(conversation_id\\) REFERENCES conversations\\(id\\) ON DELETE CASCADE/i,
+    "a conversation-only foreign key would not bind the tenant identifier");
 });
