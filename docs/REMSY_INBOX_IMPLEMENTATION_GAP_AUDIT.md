@@ -334,4 +334,5 @@ chat history and displays that the message has been sent to the team, rather
 than treating a successful handoff as a generic AI failure. This is only the
 customer-side status presentation; there is still no business-account inbox UI
 or agent-authored outbound reply transport. A static regression test covers
-both response formats; CI is pending for this latest frontend change.
+both response formats. GitHub Actions run 1907 passed the complete validation
+suite with the synchronized Worker landing-page asset.
