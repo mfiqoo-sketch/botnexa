@@ -492,3 +492,33 @@ CREATE INDEX IF NOT EXISTS idx_business_leads_business_status_updated
   ON business_leads(business_id, status, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_business_leads_business_created
   ON business_leads(business_id, created_at DESC);
+
+
+-- Immutable audit trail for each page of a business data export. Store only
+-- collection row counts and paging metadata, never exported customer content.
+CREATE TABLE IF NOT EXISTS business_data_export_events (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  page_offset INTEGER NOT NULL DEFAULT 0 CHECK (page_offset BETWEEN 0 AND 1000000),
+  page_size INTEGER NOT NULL DEFAULT 500 CHECK (page_size = 500),
+  collection_counts_json TEXT NOT NULL
+    CHECK (length(collection_counts_json) <= 2000 AND json_valid(collection_counts_json)),
+  created_at INTEGER NOT NULL,
+  FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_business_data_export_events_business_created
+  ON business_data_export_events(business_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_business_data_export_events_actor_created
+  ON business_data_export_events(user_id, created_at DESC);
+
+CREATE TRIGGER IF NOT EXISTS business_data_export_events_prevent_update
+BEFORE UPDATE ON business_data_export_events
+BEGIN
+  SELECT RAISE(ABORT, 'business_export_audit_events_are_immutable');
+END;
+CREATE TRIGGER IF NOT EXISTS business_data_export_events_prevent_delete
+BEFORE DELETE ON business_data_export_events
+BEGIN
+  SELECT RAISE(ABORT, 'business_export_audit_events_are_immutable');
+END;
