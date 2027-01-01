@@ -1858,6 +1858,7 @@ async function submitREMSYMessage(e){
    typing.remove();
    if(response.status===409&&data.handoff===true){
     if(data.conversationId)conversationId=data.conversationId;
+    saveChat();
     const handoffText=data.error||"A team member is handling this conversation. Your message has been sent to the team.";
     if(liveTalkMode)liveCallTranscript.push({role:"bot",text:handoffText});
     else addMessage(handoffText,"bot");
@@ -1911,6 +1912,7 @@ async function submitREMSYMessage(e){
    }finally{try{reader.releaseLock();}catch(e){}}
    if(streamFailure){
     if(streamHandoff){
+     saveChat();
      if(liveTalkMode)liveCallTranscript.push({role:"bot",text:streamFailure});
      else{streamElement?.remove();streamElement=null;addMessage(streamFailure,"bot");}
      return;
