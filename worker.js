@@ -2309,7 +2309,7 @@ export default {
 
     const accountConversationControlMatch = path.match(/^\/account\/businesses\/([^/]+)\/conversations\/([^/]+)\/control$/);
     if (accountConversationControlMatch) {
-      if (method !== "GET") return json({ error: "Method not allowed." }, 405);
+      if (!["GET", "POST"].includes(method)) return json({ error: "Method not allowed." }, 405);
       if (!env.BOTNEXA_DB) return json({ error: "Conversation control is temporarily unavailable." }, 503);
       let businessId;
       let conversationId;
@@ -2324,30 +2324,101 @@ export default {
       }
       try {
         const membership = await authorizeAccountBusiness(
-          request, env.BOTNEXA_DB, businessId, ["owner", "admin", "staff"]
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
         );
         if (!membership) return json({ error: "Business access denied." }, 403);
-        const row = await env.BOTNEXA_DB.prepare(
-          "SELECT c.id AS conversationId, cc.owner, cc.assigned_agent_id AS assignedAgentId, " +
-          "cc.version, cc.handoff_reason AS handoffReason, cc.updated_at AS updatedAt " +
-          "FROM conversations c LEFT JOIN conversation_control cc " +
-          "ON cc.conversation_id = c.id AND cc.business_id = c.business_id " +
-          "WHERE c.id = ? AND c.business_id = ? LIMIT 1"
+        const conversation = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM conversations WHERE id = ? AND business_id = ? LIMIT 1"
         ).bind(conversationId, businessId).first();
-        if (!row) return json({ error: "Conversation not found." }, 404);
+        if (!conversation) return json({ error: "Conversation not found." }, 404);
+
+        if (method === "GET") {
+          const row = await env.BOTNEXA_DB.prepare(
+            "SELECT owner, assigned_agent_id AS assignedAgentId, version, " +
+            "handoff_reason AS handoffReason, updated_at AS updatedAt " +
+            "FROM conversation_control WHERE conversation_id = ? AND business_id = ? LIMIT 1"
+          ).bind(conversationId, businessId).first();
+          return json({
+            conversationId,
+            role: membership.role,
+            control: {
+              owner: row?.owner || "assistant",
+              assignedAgentId: row?.assignedAgentId || null,
+              version: Number.isSafeInteger(row?.version) ? row.version : 0,
+              handoffReason: row?.handoffReason || "",
+              updatedAt: row?.updatedAt || null
+            }
+          });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 8 * 1024);
+        if (bounded.tooLarge) return json({ error: "Conversation control request is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return json({ error: "Invalid conversation control action." }, 400);
+        }
+        const action = body.action;
+        const expectedVersion = body.expectedVersion;
+        const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+        if (!["takeover", "resume"].includes(action) ||
+            !Number.isSafeInteger(expectedVersion) || expectedVersion < 0 ||
+            expectedVersion > 2147483646 || reason.length > 500) {
+          return json({ error: "Invalid conversation control fields." }, 400);
+        }
+
+        const now = new Date().toISOString();
+        const eventId = crypto.randomUUID();
+        const isTakeover = action === "takeover";
+        const nextOwner = isTakeover ? "human" : "assistant";
+        const previousOwner = isTakeover ? "assistant" : "human";
+        const controlWrite = isTakeover
+          ? env.BOTNEXA_DB.prepare(
+              "INSERT INTO conversation_control " +
+              "(conversation_id, business_id, owner, version, handoff_reason, updated_at) " +
+              "VALUES (?, ?, 'human', 1, ?, ?) " +
+              "ON CONFLICT(conversation_id) DO UPDATE SET owner = 'human', " +
+              "version = conversation_control.version + 1, handoff_reason = excluded.handoff_reason, " +
+              "updated_at = excluded.updated_at " +
+              "WHERE conversation_control.business_id = excluded.business_id " +
+              "AND conversation_control.version = ? AND conversation_control.owner = 'assistant'"
+            ).bind(conversationId, businessId, reason, now, expectedVersion)
+          : env.BOTNEXA_DB.prepare(
+              "UPDATE conversation_control SET owner = 'assistant', version = version + 1, " +
+              "handoff_reason = ?, updated_at = ? " +
+              "WHERE conversation_id = ? AND business_id = ? AND version = ? AND owner = 'human'"
+            ).bind(reason, now, conversationId, businessId, expectedVersion);
+        const eventWrite = env.BOTNEXA_DB.prepare(
+          "INSERT INTO conversation_control_events " +
+          "(id, conversation_id, business_id, actor_type, actor_id, event_type, previous_owner, new_owner, reason, created_at) " +
+          "SELECT ?, ?, ?, 'agent', ?, ?, ?, ?, ?, ? " +
+          "WHERE EXISTS (SELECT 1 FROM conversation_control WHERE conversation_id = ? " +
+          "AND business_id = ? AND owner = ? AND version = ? AND updated_at = ?)"
+        ).bind(
+          eventId, conversationId, businessId, membership.userId,
+          isTakeover ? "taken_over" : "resumed", previousOwner, nextOwner, reason, now,
+          conversationId, businessId, nextOwner, expectedVersion + 1, now
+        );
+        const writes = await env.BOTNEXA_DB.batch([controlWrite, eventWrite]);
+        const controlChanges = writes?.[0]?.meta?.changes ?? writes?.[0]?.changes ?? 0;
+        const eventChanges = writes?.[1]?.meta?.changes ?? writes?.[1]?.changes ?? 0;
+        if (controlChanges !== 1 || eventChanges !== 1) {
+          return json({ error: "Conversation control changed. Refresh and try again." }, 409);
+        }
         return json({
-          conversationId: row.conversationId,
-          role: membership.role,
-          control: {
-            owner: row.owner || "assistant",
-            assignedAgentId: row.assignedAgentId || null,
-            version: Number.isSafeInteger(row.version) ? row.version : 0,
-            handoffReason: row.handoffReason || "",
-            updatedAt: row.updatedAt || null
-          }
+          success: true,
+          conversationId,
+          control: { owner: nextOwner, version: expectedVersion + 1, handoffReason: reason, updatedAt: now }
         });
       } catch (error) {
-        console.error("Account conversation-control read failed:", error?.message || "DatabaseError");
+        console.error("Account conversation-control request failed:", error?.message || "DatabaseError");
         return json({ error: "Conversation control is temporarily unavailable." }, 503);
       }
     }
