@@ -46,6 +46,7 @@ async function accountControlRequest(action, role = "owner", expectedVersion = 0
   const db = {
     prepare(sql) {
       return {
+        sql,
         bind(...values) {
           return {
             async first() {
@@ -109,9 +110,13 @@ test("staff cannot perform conversation takeover", async () => {
   assert.equal(batchStatements.length, 0);
 });
 
-test("stale conversation-control version is reported as a conflict", async () => {
-  const { response } = await accountControlRequest("resume", "admin", 1);
+test("admin can resume a human-owned conversation using its current version", async () => {
+  const { response, batchStatements } = await accountControlRequest("resume", "admin", 1);
   assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.control.owner, "assistant");
+  assert.equal(payload.control.version, 2);
+  assert.match(batchStatements[0].sql, /owner = 'human'/);
 });
 
 test("account conversation control is read-only", async () => {
