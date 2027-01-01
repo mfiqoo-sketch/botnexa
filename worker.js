@@ -2310,6 +2310,41 @@ export default {
       }
     }
 
+    const accountCustomerOrdersMatch = path.match(/^\/account\/businesses\/([^/]+)\/customers\/([^/]+)\/orders$/);
+    if (accountCustomerOrdersMatch) {
+      if (method !== "GET") return json({ error: "Method not allowed. Customer order history is read-only." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Customer order history is temporarily unavailable." }, 503);
+      let businessId, customerId;
+      try {
+        businessId = decodeURIComponent(accountCustomerOrdersMatch[1]);
+        customerId = decodeURIComponent(accountCustomerOrdersMatch[2]);
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || !customerId || businessId.length > 80 || customerId.length > 128) {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId, ["owner", "admin", "staff"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+        const customer = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM business_customers WHERE id = ? AND business_id = ?"
+        ).bind(customerId, businessId).first();
+        if (!customer) return json({ error: "Customer not found in this business." }, 404);
+        const result = await env.BOTNEXA_DB.prepare(
+          "SELECT id, order_number AS orderNumber, status, total_minor AS totalMinor, currency, notes, created_at AS createdAt, updated_at AS updatedAt FROM business_orders WHERE business_id = ? AND customer_id = ? ORDER BY created_at DESC LIMIT 100"
+        ).bind(businessId, customerId).all();
+        return json({ businessId, customerId, orders: Array.isArray(result?.results) ? result.results : [] });
+      } catch (error) {
+        console.error("Account customer order history failed:", error?.message || "DatabaseError");
+        return json({ error: "Customer order history is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountLeadsMatch = path.match(/^\/account\/businesses\/([^/]+)\/leads(?:\/([^/]+))?$/);
     if (accountLeadsMatch) {
       if (!["GET", "POST", "PUT"].includes(method)) return json({ error: "Method not allowed." }, 405);
