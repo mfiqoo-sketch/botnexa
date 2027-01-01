@@ -305,3 +305,13 @@ ownership changes after the assistant turn was persisted, the assistant row is
 removed while the customer message remains available to the team. Regression
 tests verify both pre-generation and during-generation inbound persistence.
 GitHub Actions run 1895 passed the full test suite with both inbound-handoff persistence regression tests.
+
+
+## Default-off release gate regression (2027-01-02)
+
+A regression test now confirms that when `CONVERSATION_CONTROL_ENABLED` is
+absent, the Worker does not query conversation-control state and existing
+business chat continues through the normal AI path. This protects production
+behavior until the control migration and release gate are separately approved.
+GitHub Actions run 1899 passed the full test suite with this default-off
+assertion.
