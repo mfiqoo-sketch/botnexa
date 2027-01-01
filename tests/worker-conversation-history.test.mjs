@@ -51,6 +51,7 @@ async function accountControlRequest(action, role = "owner", expectedVersion = 0
         sql,
         bind(...values) {
           return {
+            sql,
             async first() {
               if (sql.includes("FROM account_sessions s JOIN users")) {
                 return {
@@ -182,7 +183,7 @@ test("account conversation control is read-only", async () => {
   const db = { prepare() { databaseCalls++; throw new Error("database must not be accessed"); } };
   const response = await worker.fetch(new Request(
     "https://botnexa.test/account/businesses/business-1/conversations/conversation-1/control",
-    { method: "POST" }
+    { method: "PUT" }
   ), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 405);
   assert.equal(databaseCalls, 0);
