@@ -1,6 +1,6 @@
 # BotNexa — Master Feature Tracker
 
-Audit snapshot: 2027-01-02
+Audit snapshot: 2027-01-02  
 Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from deployed/live evidence.
 
 ## Status rules
@@ -8,7 +8,7 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 - 🔵 In progress or partially available: some code or local functionality exists, but activation, integration, or live/device verification remains.
 - 🔴 Not implemented or not released: requirements, UI placeholders, or preparation-only schema do not count as implementation.
 
-## Master list (32 items)
+## Master list (36 items)
 
 | # | Feature | Status | Verified state / remaining work |
 |---:|---|---|---|
@@ -17,7 +17,7 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 | 3 | Cloudflare Worker deployment and basic smoke checks | 🟢 | Worker deployment succeeded; homepage, workspace, icon, D1 health, public settings and invalid-chat preflight checks passed. |
 | 4 | Public AI chat and successful live AI response | 🔵 | Chat endpoint and OpenRouter integration exist; real end-to-end visitor conversation was not manually verified in this audit. |
 | 5 | Business-specific profile context for chat | 🔵 | Worker reads selected business context; live profile-to-chat behavior and tenant-specific answer quality need practical verification. |
-| 6 | Global Admin login and session protection | 🔵 | Eight-hour HMAC session tokens now validate issued-at and exact lifetime; cookies use Secure, HttpOnly and SameSite=Strict. Regression tests and Cloudflare Worker deployment/live D1 smoke checks passed. Admin sessions remain stateless with no immediate server-side revocation; real device sign-in still needs manual acceptance. Admin site-settings writes now reject missing/foreign Origin before any D1 access; dedicated regression tests and deployed Worker smoke checks passed (PR #226). |
+| 6 | Admin login and session protection | 🔵 | Eight-hour HMAC session tokens now validate issued-at and exact lifetime; cookies use Secure, HttpOnly and SameSite=Strict. Regression tests and Cloudflare Worker deployment/live D1 smoke checks passed. Admin sessions remain stateless with no immediate server-side revocation; real device sign-in still needs manual acceptance. Admin site-settings writes now reject missing/foreign Origin before any D1 access; dedicated regression tests and deployed Worker smoke checks passed (PR #226). |
 | 7 | Admin business creation/profile management | 🔵 | Admin supports business creation/listing, separate profiles, service/pricing text catalogue, profile backup/restore, customer links, and per-business Active/Inactive controls (PR #233). PR #235 fixes profile saves so they no longer reactivate paused businesses; full validation #1010/#1012, Worker deploy #98 and live D1 smoke passed, Pages #541 passed. PR #237 adds a passing regression test that inactive businesses are rejected before AI calls or chat writes (PR validation #1013; main validation #1018). The latest tracker-doc commit passed main validation #1020; Pages publish #548 was pending at last check. Manual authenticated Admin workflow and multi-business save/reload still need verification. |
 | 8 | Admin customer-conversation inbox | 🔵 | Existing Admin inbox remains read-only and Super Admin-only. PR #267 adds a preparation-only control schema and first business-chat stream hardening: assistant output is buffered and released only after the existing D1 turn batch succeeds. Regression tests were added but not run; no final conversation-control ownership check, account inbox API, takeover/resume action, or live deployment is verified. |
 | 9 | Core D1 schema, business profiles and tenant-integrity rules | 🔵 | SQL and automated isolation tests pass; live production table/migration inventory was not directly inspected. |
@@ -44,12 +44,16 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 | 30 | Cloud backup and restore | 🔵 | Workspace local backup/import exists; no verified cloud backup/restore process for tenant data. |
 | 31 | Premium dark/silver UI and Android acceptance | 🔵 | Styling and responsive code exist, but full visual acceptance on the user's Android device has not been completed. |
 | 32 | Admin login failed-attempt throttling and cooldown | 🟢 | Dedicated production/preview Worker limiter enforces 5 attempts per 60 seconds with fail-closed handling and regression tests. PR #223 merged; GitHub validation, Cloudflare Worker deployment, and live Worker/D1 smoke checks passed. Controlled repeated-attempt behavior should still be monitored in production. |
+| 33 | Automated order confirmation by voice/IVR and WhatsApp | 🔴 | Added from the eTaps reference-video review. Planned only: provider-backed customer confirmation with explicit consent, keypad outcomes, approved WhatsApp follow-up, opt-out/suppression and call audit logs. No calling or WhatsApp provider connection is verified. |
+| 34 | Customer order-history and risk review | 🔴 | Planned: staff-facing view of delivered orders, cancellations, returns-to-origin and evidence-based risk flags. Must avoid automatic accusations; provide explainable signals and human review. No risk engine or production customer-history API is verified. |
+| 35 | Courier intelligence, delayed-shipment alerts and reconciliation | 🔴 | Added from the reference video: city/area courier performance with shipment counts, delivery/return/delay rates; expected-vs-actual COD settlements; parcel vs billed weight checks; delayed-shipment alerts/complaint workflow. Provider data/API access, tenant APIs, tests and UI are not implemented or verified. |
+| 36 | Net-profit and returns-aware sales dashboard | 🔴 | Planned: separate gross sales from refunds/returns, product cost, shipping, courier deductions and other recorded expenses. No verified profitability calculation/dashboard is implemented. |
 
 ## Current counts
 - 🟢 Complete and verified: 4
 - 🔵 In progress / partially available: 15
-- 🔴 Not implemented / not released: 13
-- Total tracked items: 32
+- 🔴 Not implemented / not released: 17
+- Total tracked items: 36
 
 ## Release safeguards
 1. Do not promote localStorage drafts or UI placeholders as cloud features.
@@ -57,3 +61,4 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 3. Do not enable account routes until email delivery, account schema, rate limiting, same-site/auth design and ownership mapping are ready.
 4. Do not advertise a widget, RAG, handoff, billing, cost analytics or voice-call capability until it is live and verified.
 5. Update every row after implementation and tests; keep evidence and deployment commit with each green status.
+6. Treat robocalls, WhatsApp messages and courier complaints as external actions requiring configured providers, explicit business approval, customer consent/opt-out handling and delivery evidence.
