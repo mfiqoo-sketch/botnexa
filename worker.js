@@ -2424,6 +2424,10 @@ export default {
           request, env.BOTNEXA_DB, businessId, ["owner", "admin", "staff"]
         );
         if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active' LIMIT 1"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
         const conversation = await env.BOTNEXA_DB.prepare(
           "SELECT id, status, created_at AS createdAt FROM conversations " +
           "WHERE id = ? AND business_id = ? LIMIT 1"
@@ -2466,6 +2470,10 @@ export default {
           method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
         );
         if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active' LIMIT 1"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
         const conversation = await env.BOTNEXA_DB.prepare(
           "SELECT id FROM conversations WHERE id = ? AND business_id = ? LIMIT 1"
         ).bind(conversationId, businessId).first();
