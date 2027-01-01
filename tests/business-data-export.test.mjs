@@ -1,0 +1,106 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { webcrypto } from "node:crypto";
+
+globalThis.crypto ??= webcrypto;
+const accountSecurityUrl = new URL("../account-security.js", import.meta.url).href;
+const source = await (await import("node:fs/promises")).readFile(new URL("../worker.js", import.meta.url), "utf8");
+const workerSource = source
+  .replace('from "./account-security.js"', 'from "' + accountSecurityUrl + '"')
+  .replace('from "./ai-studio-api.js"', 'from "' + new URL("../ai-studio-api.js", import.meta.url).href + '"')
+  .replace('from "./workers-ai-provider.js"', 'from "' + new URL("../workers-ai-provider.js", import.meta.url).href + '"')
+  .replace('from "./website-scan.js"', 'from "' + new URL("../website-scan.js", import.meta.url).href + '"');
+const worker = (await import("data:text/javascript;base64," + Buffer.from(workerSource).toString("base64"))).default;
+
+async function setup({ role = "owner", membership = true, businessActive = true } = {}) {
+  const token = "E".repeat(43);
+  const now = Date.now();
+  const calls = [];
+  const db = {
+    prepare(sql) {
+      return {
+        bind(...values) {
+          return {
+            sql, values,
+            async first() {
+              calls.push({ kind: "first", sql, values });
+              if (sql.includes("FROM account_sessions s JOIN users")) {
+                return { user_id: "user-1", created_at: now - 1000, expires_at: now + 60000,
+                  revoked_at: null, user_status: "active", email_verified_at: now - 2000 };
+              }
+              if (sql.includes("FROM business_memberships")) {
+                return membership ? { user_id: "user-1", business_id: "biz-1", role } : null;
+              }
+              if (sql.includes("FROM businesses WHERE id = ? AND status = 'active'")) {
+                return businessActive ? { id: "biz-1", name: "Example Business" } : null;
+              }
+              return null;
+            },
+            async all() {
+              calls.push({ kind: "all", sql, values });
+              return { results: [{ id: "row-1", business_id: "biz-1", created_at: now }] };
+            }
+          };
+        }
+      };
+    }
+  };
+  return { token, db, calls };
+}
+
+function req(token, method, path) {
+  const headers = { Cookie: "bn_account=" + token };
+  if (method !== "GET") {
+    headers.Origin = "https://botnexa.test";
+    headers["Content-Type"] = "application/json";
+  }
+  return new Request("https://botnexa.test" + path, { method, headers });
+}
+const path = "/account/businesses/biz-1/export";
+
+test("business owner can export bounded business-scoped data collections", async () => {
+  const { token, db, calls } = await setup();
+  const response = await worker.fetch(req(token, "GET", path), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.exportVersion, 1);
+  assert.equal(result.scope, "single-business");
+  assert.deepEqual(result.business, { id: "biz-1", name: "Example Business" });
+  assert.equal(result.collections.customers.rows[0].id, "row-1");
+  assert.equal(result.collections.messages.rows[0].business_id, "biz-1");
+  const queries = calls.filter(call => call.kind === "all");
+  assert.equal(queries.length, 13);
+  assert.ok(queries.every(call =>
+    /WHERE business_id = \? ORDER BY created_at DESC LIMIT 500$/.test(call.sql) &&
+    call.values.length === 1 && call.values[0] === "biz-1"
+  ));
+  assert.ok(result.limitations.some(item => /latest 500 rows/.test(item)));
+});
+
+test("business export is restricted to the owner role", async () => {
+  const { token, db, calls } = await setup({ role: "admin" });
+  const response = await worker.fetch(req(token, "GET", path), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 403);
+  assert.equal(calls.some(call => call.kind === "all"), false);
+});
+
+test("business export requires membership before reading business data", async () => {
+  const { token, db, calls } = await setup({ membership: false });
+  const response = await worker.fetch(req(token, "GET", path), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 403);
+  assert.equal(calls.some(call => call.sql?.includes("FROM businesses") || call.kind === "all"), false);
+});
+
+test("inactive business cannot be exported", async () => {
+  const { token, db, calls } = await setup({ businessActive: false });
+  const response = await worker.fetch(req(token, "GET", path), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 404);
+  assert.equal(calls.some(call => call.kind === "all"), false);
+});
+
+test("business export is read-only", async () => {
+  const { token, db, calls } = await setup();
+  const response = await worker.fetch(req(token, "POST", path), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 405);
+  assert.equal(calls.some(call => call.kind === "all"), false);
+});
