@@ -205,7 +205,8 @@ test("streaming business chat emits an error and never a done event when D1 pers
     .filter(Boolean)
     .map(block => JSON.parse(block.replace(/^data:\s*/, "")));
   assert.equal(batchCalls, 1);
-  assert.ok(events.some(event => event.type === "delta"));
+  assert.equal(events.some(event => event.type === "delta"), false,
+    "business reply text must stay buffered when persistence fails");
   assert.ok(events.some(event => event.type === "error"));
   assert.equal(events.some(event => event.type === "done"), false);
 });
@@ -263,4 +264,53 @@ test("unknown JSON provider packets emit an error and are never persisted as a c
   assert.equal(batchCalls, 0);
   assert.ok(events.some(event => event.type === "error"));
   assert.equal(events.some(event => event.type === "done"), false);
+});
+
+
+test("business streaming releases one buffered reply only after successful D1 persistence", async () => {
+  let persisted = false;
+  const db = {
+    prepare(sql) {
+      return {
+        bind() {
+          return {
+            async first() {
+              if (sql.includes("FROM businesses")) return { id: "business-1", name: "Example Business" };
+              if (sql.includes("FROM business_profiles")) return null;
+              return null;
+            },
+            async all() { return { results: [] }; }
+          };
+        },
+        async first() { return null; },
+        async all() { return { results: [] }; }
+      };
+    },
+    async batch(statements) {
+      persisted = true;
+      return statements.map(() => ({ meta: { changes: 1 } }));
+    }
+  };
+  const providerStream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode(
+        'data: {"choices":[{"delta":{"content":"Hello "}}]}\\n\\n' +
+        'data: {"choices":[{"delta":{"content":"customer"}}]}\\n\\n' +
+        'data: [DONE]\\n\\n'
+      ));
+      controller.close();
+    }
+  });
+  const response = await worker.fetch(request({
+    businessId: "business-1",
+    stream: true,
+    messages: [{ role: "user", content: "Please help" }]
+  }), baseEnv(db, async () => providerStream));
+
+  const events = (await response.text()).split("\\n\\n")
+    .filter(Boolean)
+    .map(block => JSON.parse(block.replace(/^data:\\s*/, "")));
+  assert.equal(persisted, true);
+  assert.deepEqual(events.map(event => event.type), ["delta", "done"]);
+  assert.equal(events[0].text, "Hello customer");
 });
