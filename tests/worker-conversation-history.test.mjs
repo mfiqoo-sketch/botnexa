@@ -40,7 +40,7 @@ function baseEnv(db, aiRun) {
 
 const { hashSessionToken } = await import(accountSecurityUrl);
 
-async function accountControlRequest(action, role = "owner", expectedVersion = 0, batchChanges = 1) {
+async function accountControlRequest(action, role = "owner", expectedVersion = 0, batchChanges = 1, businessActive = true) {
   const token = "A".repeat(43);
   const tokenHash = await hashSessionToken(token);
   let batchStatements = [];
@@ -61,6 +61,9 @@ async function accountControlRequest(action, role = "owner", expectedVersion = 0
               }
               if (sql.includes("FROM business_memberships")) {
                 return { user_id: "user-1", business_id: "business-1", role };
+              }
+              if (sql.includes("FROM businesses WHERE id = ? AND status = 'active'")) {
+                return businessActive ? { id: "business-1" } : null;
               }
               if (sql.includes("FROM conversations WHERE id = ?")) return { id: "conversation-1" };
               if (sql.includes("FROM conversation_control WHERE conversation_id")) {
@@ -164,6 +167,9 @@ test("account conversation message history is tenant-scoped and bounded", async 
               if (sql.includes("FROM business_memberships")) {
                 return { user_id: "user-1", business_id: "business-1", role: "owner" };
               }
+              if (sql.includes("FROM businesses WHERE id = ? AND status = 'active'")) {
+                return { id: "business-1" };
+              }
               if (sql.includes("FROM conversations WHERE id = ? AND business_id = ?")) {
                 assert.deepEqual(values, ["conversation-1", "business-1"]);
                 return { id: "conversation-1", status: "open", createdAt: "2027-01-02T00:00:00Z" };
@@ -206,6 +212,12 @@ test("owner takeover uses versioned compare-and-swap and writes an audit event i
   assert.match(batchStatements[0].sql, /version = conversation_control\.version \+ 1/);
   assert.match(batchStatements[1].sql, /INSERT INTO conversation_control_events/);
   assert.match(batchStatements[1].sql, /version = \?/);
+});
+
+test("inactive businesses cannot be taken over through the account inbox", async () => {
+  const { response, batchStatements } = await accountControlRequest("takeover", "owner", 0, 1, false);
+  assert.equal(response.status, 404);
+  assert.equal(batchStatements.length, 0);
 });
 
 test("staff cannot perform conversation takeover", async () => {
