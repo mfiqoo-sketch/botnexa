@@ -323,6 +323,45 @@ test("account conversation control denies requests without an authenticated memb
   assert.equal(response.status, 403);
 });
 
+test("conversation ownership gate remains disabled unless explicitly enabled", async () => {
+  let controlReads = 0;
+  let aiCalls = 0;
+  const db = {
+    prepare(sql) {
+      return {
+        bind() {
+          return {
+            async first() {
+              if (sql.includes("site_settings")) return null;
+              if (sql.includes("FROM businesses")) return { id: "business-1", name: "Example Business" };
+              if (sql.includes("FROM business_profiles")) return null;
+              if (sql.includes("FROM conversations WHERE id =")) return { id: "conversation-1", status: "open" };
+              if (sql.includes("FROM conversation_control")) {
+                controlReads++;
+                return { owner: "human" };
+              }
+              return null;
+            },
+            async all() { return { results: [] }; }
+          };
+        }
+      };
+    },
+    async batch(statements) { return statements.map(() => ({ meta: { changes: 1 } })); }
+  };
+  const response = await worker.fetch(request({
+    businessId: "business-1",
+    conversationId: "conversation-1",
+    messages: [{ role: "user", content: "Hello" }]
+  }), baseEnv(db, async () => {
+    aiCalls++;
+    return { response: "The default-off gate leaves existing business chat unchanged." };
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(aiCalls, 1);
+  assert.equal(controlReads, 0);
+});
+
 test("human-owned conversations stop before invoking the AI provider", async () => {
   let aiCalls = 0;
   let savedMessages = [];
