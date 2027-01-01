@@ -170,3 +170,21 @@ control ownership before AI generation or immediately before sending the
 buffered response. A takeover can therefore still race an in-flight AI reply.
 Agent-authored replies, assignment, notifications and live UI controls are
 also not implemented. Do not label human handoff as production-ready.
+
+
+## Automated validation result (2027-01-02)
+
+GitHub Actions workflow `Validate BotNexa` completed successfully for PR
+#267 at head commit `bf3bc118f311d58bf3555ec124ea3c515f9b0c09`
+(run 1860). The run passed Worker JavaScript syntax, account security and
+authentication tests, the complete `tests/*.test.mjs` suite, Workers AI
+provider tests, website/workspace script checks, account schema validation,
+and SQLite execution of the migration chain including
+`conversation-control-migration.sql`. The migration validation inserted valid
+control and audit-event rows and confirmed that cross-business control and
+audit-event inserts are rejected by the composite foreign keys.
+
+This is automated CI/SQLite validation only. It does not mean the migration
+has been applied to production D1, nor does it verify Cloudflare deployment,
+browser UI acceptance, agent message delivery, or the final AI ownership gate.
+The PR remains Draft and unmerged.
