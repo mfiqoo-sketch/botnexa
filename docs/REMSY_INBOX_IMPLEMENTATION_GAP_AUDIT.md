@@ -271,3 +271,13 @@ This complements the post-persistence takeover test, which verifies the
 undelivered assistant message is removed before customer delivery. GitHub
 Actions run 1885 passed the full test suite and all migration/tenant-isolation
 checks with this regression included.
+
+
+## Handoff contract synchronization (2027-01-02)
+
+The unified inbox/handoff contract has been updated to distinguish the current
+partial Worker implementation from the future required outbox/atomic delivery
+architecture. It now documents the account inbox APIs, versioned takeover and
+resume, default-off ownership checks, passing regression coverage, and the
+remaining final-check/network race. GitHub Actions run 1887 passed after this
+documentation update.
