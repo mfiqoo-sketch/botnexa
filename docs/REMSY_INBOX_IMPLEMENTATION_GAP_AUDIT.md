@@ -315,3 +315,12 @@ business chat continues through the normal AI path. This protects production
 behavior until the control migration and release gate are separately approved.
 GitHub Actions run 1899 passed the full test suite with this default-off
 assertion.
+
+
+## Stale-resume SQL validation (2027-01-02)
+
+The SQLite workflow check now also attempts a second resume with the old
+version after the first resume succeeds. It verifies the stale update changes
+zero rows and the corresponding conditional audit insert also changes zero
+rows. GitHub Actions run 1901 passed the complete validation suite, including
+both stale-takeover and stale-resume rejection.
