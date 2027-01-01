@@ -74,7 +74,7 @@ test("finance listing is business-scoped and totals are calculated in PKR minor 
   assert.equal(result.summary.balanceMinor, 7500);
   assert.equal(result.summary.currency, "PKR");
   const entries = calls.find(call => call.kind === "all");
-  assert.match(entries.sql, /FROM business_finance_entries WHERE business_id = \\?/);
+  assert.match(entries.sql, /FROM business_finance_entries WHERE business_id = \?/);
   assert.deepEqual(entries.values, ["biz-1"]);
 });
 
@@ -95,7 +95,7 @@ test("owner appends a validated tenant-scoped finance entry", async () => {
   assert.equal(response.status, 201);
   const insert = calls.find(call => call.kind === "run");
   assert.match(insert.sql, /INSERT INTO business_finance_entries/);
-  assert.match(insert.sql, /WHERE EXISTS \\(SELECT 1 FROM businesses/);
+  assert.match(insert.sql, /WHERE EXISTS \(SELECT 1 FROM businesses/);
   assert.equal(insert.values[1], "biz-1");
   assert.equal(insert.values[2], "user-1");
   assert.equal(insert.values[3], "expense");
