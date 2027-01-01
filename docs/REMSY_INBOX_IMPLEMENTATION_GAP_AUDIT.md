@@ -226,6 +226,16 @@ belongs to the requested business, and reads messages using both
 `conversation_id` and `business_id`, ordered oldest-first with a hard
 200-message bound. It is read-only; no agent reply is sent or simulated.
 A regression test verifies tenant-scoped query parameters and the result
-bound. GitHub Actions run 1870 passed after these endpoint and test changes,
-including the complete Node test suite and SQLite migration/tenant-isolation
-checks. This validates the branch code but does not deploy the endpoint.
+bound. GitHub Actions runs 1870 and 1873 passed after these endpoint and test
+changes, including the complete Node test suite and SQLite migration/tenant-
+isolation checks. This validates the branch code but does not deploy the endpoint.
+
+
+## Active-business guard for account inbox routes (2027-01-02)
+
+The account conversation-control and message-history endpoints now verify the
+selected business is active after resolving the exact membership and before
+reading or changing conversation data. Inactive businesses receive 404. A
+regression test covers denial of takeover for an inactive business. GitHub
+Actions run 1873 passed the full Node test suite and the migration/tenant
+isolation checks after this change.
