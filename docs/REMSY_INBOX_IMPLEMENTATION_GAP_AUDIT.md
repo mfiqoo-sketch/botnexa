@@ -260,3 +260,14 @@ Owner/admin/staff can review the history; no write permission is granted by
 this read. A regression test verifies the tenant predicates and event bound.
 GitHub Actions run 1883 passed the full Node test suite and migration/tenant
 isolation validation after this addition.
+
+
+## Takeover during generation regression coverage (2027-01-02)
+
+A dedicated test now simulates the conversation changing to human-owned while
+the AI provider is generating. The Worker rechecks ownership before the D1
+persistence batch and returns 409 without persisting the assistant reply.
+This complements the post-persistence takeover test, which verifies the
+undelivered assistant message is removed before customer delivery. GitHub
+Actions run 1885 passed the full test suite and all migration/tenant-isolation
+checks with this regression included.
