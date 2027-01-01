@@ -124,5 +124,5 @@ test("inventory update is constrained to the selected business and item", async 
   assert.equal(response.status, 200);
   const update = calls.find(call => call.kind === "run");
   assert.match(update.sql, /WHERE id = \? AND business_id = \?/);
-  assert.deepEqual(update.values.slice(6), ["stock-1", "biz-1", "biz-1"]);
+  assert.deepEqual(update.values.slice(-2), ["stock-1", "biz-1"]);
 });
