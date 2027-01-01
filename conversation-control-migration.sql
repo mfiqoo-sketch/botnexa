@@ -6,11 +6,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_conversations_id_business
   ON conversations(id, business_id);
 
 -- PREPARATION ONLY: do not apply to production until separately reviewed,
--- backed up, and explicitly approved. The application has account sessions and
--- business_memberships (owner/admin/staff), but the current inbox route still
--- uses a separate Super Admin session. No granular inbox-agent permission model
--- or verified assignment-to-membership constraint exists yet. The first account
--- inbox policy should allow owner/admin takeover and keep staff read-only.
+-- backed up, and explicitly approved. The existing Admin inbox remains protected
+-- by its separate Super Admin session. The newer account inbox APIs use exact
+-- account sessions and business_memberships (owner/admin/staff): owner/admin may
+-- change control state, while staff is read-only. No granular agent-permission
+-- model or verified assignment-to-membership constraint exists yet.
 
 CREATE TABLE IF NOT EXISTS conversation_control (
   conversation_id TEXT PRIMARY KEY,
