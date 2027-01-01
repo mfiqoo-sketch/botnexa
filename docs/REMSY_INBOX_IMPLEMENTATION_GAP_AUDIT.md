@@ -281,3 +281,15 @@ architecture. It now documents the account inbox APIs, versioned takeover and
 resume, default-off ownership checks, passing regression coverage, and the
 remaining final-check/network race. GitHub Actions run 1887 passed after this
 documentation update.
+
+
+## SQLite execution of takeover/resume compare-and-swap (2027-01-02)
+
+The validation workflow now executes the same takeover upsert, resume update
+and conditional audit-event SQL used by the Worker against an in-memory
+SQLite database. It verifies initial takeover creates human-owned version 1,
+a stale takeover produces no state or audit change, resume advances to
+assistant-owned version 2, and only successful transitions create events.
+GitHub Actions run 1889 passed this SQL execution together with the full test
+suite, migration and cross-tenant checks. This is SQLite validation, not a
+live D1 migration or production concurrency test.
