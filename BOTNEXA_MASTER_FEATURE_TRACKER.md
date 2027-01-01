@@ -32,11 +32,11 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 | 18 | Cloud business-services CRUD | 🔵 | Tenant-scoped service API source exists behind the default-off account gate. PR #234 adds passing regression tests for tenant-scoped updates, staff write restrictions, membership denial, price validation, and gate-off/no-D1 behavior. The business-operations migration remains preparation-only; no production activation or live CRUD is verified. |
 | 19 | Business customer records | 🔵 | Tenant-scoped account customer CRUD routes exist for owner/admin writes and owner/admin/staff reads; records are limited to the active business, bounded to 500 on listing, validated, and protected from deletion when linked orders exist. The table is in the preparation-only business-operations migration; account release gate/migration are not activated in production, and customer CRUD regression tests plus live acceptance remain outstanding. |
 | 20 | Inventory management | 🔵 | Added tenant-scoped account inventory list/create/update API source on `remsy-expansion-roadmap`: owner/admin writes, owner/admin/staff reads, active-business and membership checks, 500-row list bound, validated non-negative stock, PKR minor-unit prices, tenant-local SKU uniqueness conflict handling, and item/business-scoped updates. Added focused API regression tests for tenant scoping, staff write denial, owner create, invalid quantity, duplicate SKU and update scoping. Tests/CI have not yet run on this new checkpoint; the operations migration and account gate remain preparation-only, so this is not live/production inventory. |
-| 21 | Orders and order items | 🔴 | Schema draft only; no production order API or workflow. |
-| 22 | Income/expense bookkeeping | 🔴 | Schema draft only; no production finance API or verified accounting workflow. |
+| 21 | Orders and order items | 🔵 | Worker source includes tenant-scoped order list/detail/create/status-update routes, validates customer and inventory references within the same business, writes order headers and immutable line snapshots in a D1 batch, and enforces sequential status transitions. Business-operations migration is preparation-only; no production activation or live order workflow is verified, and dedicated API regression tests/CI evidence for this route remain outstanding. |
+| 22 | Income/expense bookkeeping | 🔵 | Worker source includes tenant-scoped append-only income/expense entries and summary totals; payment capture writes the matching income ledger row in the same D1 batch, with database triggers protecting immutable ledger history and payment balance invariants. Migration remains preparation-only; no production accounting activation, reconciliation acceptance or dedicated finance API test evidence is verified. |
 | 23 | Business projects/work tracking | 🔴 | Schema draft only; no production project API. |
 | 24 | Lead capture and sales CRM pipeline | 🔴 | Requirements documented; no verified lead ingestion, pipeline or outreach integration. |
-| 25 | Packages, trials, subscriptions, invoices and payments | 🔴 | Requirements documented; no verified billing/subscription implementation. |
+| 25 | Packages, trials, subscriptions, invoices and payments | 🔵 | Worker source includes tenant-scoped invoice draft/create/read/issue/void routes and append-only payment receipt capture linked to finance ledger entries, including invoice balance checks and immutable issued-document/payment safeguards. This is internal business invoicing/recording only: BotNexa packages, trials, subscriptions, customer checkout and external payment-provider billing are not implemented. Migration remains preparation-only; no live acceptance or dedicated invoice/payment regression suite is verified. |
 | 26 | Human handoff and external CRM/booking actions | 🔵 | PR #267 adds tenant-scoped account conversation reads, owner/admin versioned takeover/resume APIs, conditional audit-event writes, customer-message retention when AI is suppressed, and a default-off outbound ownership gate with regression coverage. Customer chat displays handoff status. Still partial: no account inbox UI, agent-authored reply transport, assignment, external CRM/booking provider actions, production D1 migration or live staff acceptance; final ownership-check/network-delivery race remains. |
 | 27 | Browser voice input and reply speech | 🔵 | Browser microphone/TTS and local Urdu voice code exist; Android device quality remains unverified. Live phone-call mode remains disabled. |
 | 28 | Analytics, usage quotas and model-cost monitoring | 🔴 | Rate limiting is not a full tenant usage/cost analytics or spend-alert system. |
@@ -51,8 +51,8 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 
 ## Current counts
 - 🟢 Complete and verified: 4
-- 🔵 In progress / partially available: 18
-- 🔴 Not implemented / not released: 15
+- 🔵 In progress / partially available: 21
+- 🔴 Not implemented / not released: 12
 - Total tracked items: 36
 
 ## Release safeguards
