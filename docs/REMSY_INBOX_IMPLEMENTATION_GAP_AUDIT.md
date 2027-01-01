@@ -250,3 +250,13 @@ selected business to be active. Regression tests cover inactive-business and
 closed-conversation denial. GitHub Actions run 1873 passed the active-business
 checks, and run 1877 passed the closed-conversation guard and full validation
 suite.
+
+
+## Tenant-scoped control audit history (2027-01-02)
+
+The authenticated control-state GET response now includes the latest 20
+`conversation_control_events`, filtered by both conversation and business ID.
+Owner/admin/staff can review the history; no write permission is granted by
+this read. A regression test verifies the tenant predicates and event bound.
+GitHub Actions run 1883 passed the full Node test suite and migration/tenant
+isolation validation after this addition.
