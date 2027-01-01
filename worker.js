@@ -2490,6 +2490,12 @@ export default {
             "handoff_reason AS handoffReason, updated_at AS updatedAt " +
             "FROM conversation_control WHERE conversation_id = ? AND business_id = ? LIMIT 1"
           ).bind(conversationId, businessId).first();
+          const eventResult = await env.BOTNEXA_DB.prepare(
+            "SELECT id, actor_type AS actorType, actor_id AS actorId, event_type AS eventType, " +
+            "previous_owner AS previousOwner, new_owner AS newOwner, reason, created_at AS createdAt " +
+            "FROM conversation_control_events WHERE conversation_id = ? AND business_id = ? " +
+            "ORDER BY created_at DESC LIMIT 20"
+          ).bind(conversationId, businessId).all();
           return json({
             conversationId,
             role: membership.role,
@@ -2499,7 +2505,8 @@ export default {
               version: Number.isSafeInteger(row?.version) ? row.version : 0,
               handoffReason: row?.handoffReason || "",
               updatedAt: row?.updatedAt || null
-            }
+            },
+            events: Array.isArray(eventResult?.results) ? eventResult.results : []
           });
         }
 
