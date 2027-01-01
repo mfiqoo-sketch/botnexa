@@ -1240,6 +1240,27 @@ async function chat(request, env) {
     return json({ error: "Business chat history is temporarily unavailable. Please try again." }, 503);
   }
 
+  const enforceConversationControl = Boolean(
+    body.businessId && env.CONVERSATION_CONTROL_ENABLED === "true"
+  );
+  const assistantOwnsConversation = async () => {
+    if (!enforceConversationControl) return true;
+    const control = await env.BOTNEXA_DB.prepare(
+      "SELECT owner FROM conversation_control WHERE conversation_id = ? AND business_id = ? LIMIT 1"
+    ).bind(conversationId, body.businessId).first();
+    return !control || control.owner === "assistant";
+  };
+  if (enforceConversationControl) {
+    try {
+      if (!await assistantOwnsConversation()) {
+        return json({ error: "A team member is handling this conversation." }, 409);
+      }
+    } catch (error) {
+      console.error("Conversation ownership preflight failed:", error?.message || "DatabaseError");
+      return json({ error: "Conversation control is temporarily unavailable." }, 503);
+    }
+  }
+
   let response;
   try {
     const systemPrompt = SYSTEM +
@@ -1364,6 +1385,10 @@ async function chat(request, env) {
             if (!providerStreamComplete) throw new Error("Incomplete AI stream");
             if (!reply.trim()) throw new Error("Empty AI stream");
             if (body.businessId && conversationId && env.BOTNEXA_DB) {
+              if (!await assistantOwnsConversation()) {
+                throw new Error("Conversation ownership changed during generation");
+              }
+              const assistantMessageId = crypto.randomUUID();
               const statements = [];
               if (!body.conversationId) {
                 statements.push(env.BOTNEXA_DB.prepare(
@@ -1377,10 +1402,20 @@ async function chat(request, env) {
                   "user", messages[messages.length - 1].content),
                 env.BOTNEXA_DB.prepare(
                   "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
-                ).bind(crypto.randomUUID(), body.businessId, conversationId,
+                ).bind(assistantMessageId, body.businessId, conversationId,
                   "assistant", reply)
               );
               await env.BOTNEXA_DB.batch(statements);
+              if (!await assistantOwnsConversation()) {
+                try {
+                  await env.BOTNEXA_DB.prepare(
+                    "DELETE FROM messages WHERE id = ? AND business_id = ? AND conversation_id = ? AND role = 'assistant'"
+                  ).bind(assistantMessageId, body.businessId, conversationId).run();
+                } catch (cleanupError) {
+                  console.error("Undelivered assistant message cleanup failed:", cleanupError?.message || "DatabaseError");
+                }
+                throw new Error("Conversation ownership changed before delivery");
+              }
             }
             // For business conversations, release the buffered answer only
             // after the complete turn has been persisted successfully. This
@@ -1436,6 +1471,10 @@ async function chat(request, env) {
   }
 
   if (body.businessId && conversationId && env.BOTNEXA_DB) {
+    if (!await assistantOwnsConversation()) {
+      return json({ error: "A team member is handling this conversation." }, 409);
+    }
+    const assistantMessageId = crypto.randomUUID();
     const statements = [];
     if (!body.conversationId) {
       statements.push(env.BOTNEXA_DB.prepare(
@@ -1449,12 +1488,22 @@ async function chat(request, env) {
         "user", messages[messages.length - 1].content),
       env.BOTNEXA_DB.prepare(
         "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
-      ).bind(crypto.randomUUID(), body.businessId, conversationId,
+      ).bind(assistantMessageId, body.businessId, conversationId,
         "assistant", reply)
     );
     try {
       // D1 batch keeps the conversation and its successful turn consistent.
       await env.BOTNEXA_DB.batch(statements);
+      if (!await assistantOwnsConversation()) {
+        try {
+          await env.BOTNEXA_DB.prepare(
+            "DELETE FROM messages WHERE id = ? AND business_id = ? AND conversation_id = ? AND role = 'assistant'"
+          ).bind(assistantMessageId, body.businessId, conversationId).run();
+        } catch (cleanupError) {
+          console.error("Undelivered assistant message cleanup failed:", cleanupError?.message || "DatabaseError");
+        }
+        return json({ error: "A team member is handling this conversation." }, 409);
+      }
     } catch (error) {
       console.error("Could not save successful business chat:", error?.message || "DatabaseError");
       return json({ error: "The reply could not be saved. Please try again." }, 503);
