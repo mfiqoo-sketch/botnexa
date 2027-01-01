@@ -188,3 +188,31 @@ This is automated CI/SQLite validation only. It does not mean the migration
 has been applied to production D1, nor does it verify Cloudflare deployment,
 browser UI acceptance, agent message delivery, or the final AI ownership gate.
 The PR remains Draft and unmerged.
+
+
+## Default-off outbound ownership gate (2027-01-02)
+
+The business chat Worker now supports the `CONVERSATION_CONTROL_ENABLED`
+release flag. It is currently absent from Wrangler variables and therefore
+remains off by default; no production setting was changed. When explicitly
+enabled after the control migration is applied, business chat checks that the
+conversation is assistant-owned before calling the AI provider, rechecks before
+persisting the turn, and checks again after persistence immediately before
+releasing the buffered answer. If takeover is detected after persistence, the
+undelivered assistant message is removed from the tenant-scoped message row
+before returning an error. A database read failure fails closed.
+
+Regression tests cover an already human-owned conversation being blocked
+before provider invocation and a takeover occurring during AI generation,
+including suppression of the answer and cleanup of its undelivered assistant
+message. GitHub Actions run 1866 passed the full Node test suite, Worker and
+website syntax checks, account schema validation, and SQLite execution of the
+conversation-control migration with valid and cross-business-negative control
+and audit-event inserts.
+
+This is a significant guard but not an atomic network-delivery guarantee: a
+takeover can still occur in the narrow interval after the final D1 ownership
+read and before the response reaches the customer. The feature flag is not
+enabled, the migration is not applied to production D1, and no UI or agent
+reply transport is connected. Do not label human handoff live or production
+ready.
