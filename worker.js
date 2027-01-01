@@ -1261,6 +1261,15 @@ async function chat(request, env) {
     }
   }
 
+  const cleanupUndeliveredAssistantMessage = async (messageId) => {
+    try {
+      await env.BOTNEXA_DB.prepare(
+        "DELETE FROM messages WHERE id = ? AND business_id = ? AND conversation_id = ? AND role = 'assistant'"
+      ).bind(messageId, body.businessId, conversationId).run();
+    } catch (cleanupError) {
+      console.error("Undelivered assistant message cleanup failed:", cleanupError?.message || "DatabaseError");
+    }
+  };
   let response;
   try {
     const systemPrompt = SYSTEM +
@@ -1406,15 +1415,11 @@ async function chat(request, env) {
                   "assistant", reply)
               );
               await env.BOTNEXA_DB.batch(statements);
-              if (!await assistantOwnsConversation()) {
-                try {
-                  await env.BOTNEXA_DB.prepare(
-                    "DELETE FROM messages WHERE id = ? AND business_id = ? AND conversation_id = ? AND role = 'assistant'"
-                  ).bind(assistantMessageId, body.businessId, conversationId).run();
-                } catch (cleanupError) {
-                  console.error("Undelivered assistant message cleanup failed:", cleanupError?.message || "DatabaseError");
-                }
-                throw new Error("Conversation ownership changed before delivery");
+              let stillAssistantOwned = false;
+              try { stillAssistantOwned = await assistantOwnsConversation(); } catch {}
+              if (!stillAssistantOwned) {
+                await cleanupUndeliveredAssistantMessage(assistantMessageId);
+                throw new Error("Conversation ownership changed or could not be verified before delivery");
               }
             }
             // For business conversations, release the buffered answer only
@@ -1471,9 +1476,13 @@ async function chat(request, env) {
   }
 
   if (body.businessId && conversationId && env.BOTNEXA_DB) {
-    if (!await assistantOwnsConversation()) {
-      return json({ error: "A team member is handling this conversation." }, 409);
+    let ownsBeforeWrite = true;
+    try { ownsBeforeWrite = await assistantOwnsConversation(); }
+    catch (error) {
+      console.error("Conversation ownership check before persistence failed:", error?.message || "DatabaseError");
+      return json({ error: "Conversation control is temporarily unavailable." }, 503);
     }
+    if (!ownsBeforeWrite) return json({ error: "A team member is handling this conversation." }, 409);
     const assistantMessageId = crypto.randomUUID();
     const statements = [];
     if (!body.conversationId) {
@@ -1494,15 +1503,17 @@ async function chat(request, env) {
     try {
       // D1 batch keeps the conversation and its successful turn consistent.
       await env.BOTNEXA_DB.batch(statements);
-      if (!await assistantOwnsConversation()) {
-        try {
-          await env.BOTNEXA_DB.prepare(
-            "DELETE FROM messages WHERE id = ? AND business_id = ? AND conversation_id = ? AND role = 'assistant'"
-          ).bind(assistantMessageId, body.businessId, conversationId).run();
-        } catch (cleanupError) {
-          console.error("Undelivered assistant message cleanup failed:", cleanupError?.message || "DatabaseError");
-        }
-        return json({ error: "A team member is handling this conversation." }, 409);
+      let stillAssistantOwned = false;
+      let ownershipReadFailed = false;
+      try { stillAssistantOwned = await assistantOwnsConversation(); }
+      catch { ownershipReadFailed = true; }
+      if (!stillAssistantOwned) {
+        await cleanupUndeliveredAssistantMessage(assistantMessageId);
+        return json({
+          error: ownershipReadFailed
+            ? "Conversation control is temporarily unavailable."
+            : "A team member is handling this conversation."
+        }, ownershipReadFailed ? 503 : 409);
       }
     } catch (error) {
       console.error("Could not save successful business chat:", error?.message || "DatabaseError");
