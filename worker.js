@@ -1436,7 +1436,7 @@ async function chat(request, env) {
               try { stillAssistantOwned = await assistantOwnsConversation(); } catch {}
               if (!stillAssistantOwned) {
                 await cleanupUndeliveredAssistantMessage(assistantMessageId);
-                throw new Error("Conversation ownership changed or could not be verified before delivery");
+                throw new Error("Conversation ownership changed before delivery");
               }
             }
             // For business conversations, release the buffered answer only
@@ -1450,7 +1450,15 @@ async function chat(request, env) {
             // Stop upstream generation promptly after a provider/parser/database failure.
             try { await reader.cancel(); } catch {}
             console.error("REMSY streaming failed:", error?.message || "StreamError");
-            send({ type: "error", error: "The reply could not be completed or saved. Please try again." });
+            const handoff = typeof error?.message === "string" &&
+              error.message.includes("Conversation ownership changed");
+            send({
+              type: "error",
+              error: handoff
+                ? "A team member is handling this conversation. Your message has been sent to the team."
+                : "The reply could not be completed or saved. Please try again.",
+              ...(handoff ? { handoff: true, conversationId } : {})
+            });
             if (!cancelled) controller.close();
           } finally {
             try { reader.releaseLock(); } catch {}
