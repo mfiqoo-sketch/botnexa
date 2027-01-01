@@ -42,6 +42,10 @@ async function setup({ role = "owner", membership = true, businessActive = true 
               return { results: Array.from({ length: count }, (_, index) => ({
                 id: "row-" + index, business_id: "biz-1", created_at: now - index
               })) };
+            },
+            async run() {
+              calls.push({ kind: "run", sql, values });
+              return { meta: { changes: 1 } };
             }
           };
         }
@@ -77,6 +81,16 @@ test("business owner can export bounded business-scoped data collections", async
   assert.equal(result.collections.messages.rows[0].business_id, "biz-1");
   const queries = calls.filter(call => call.kind === "all");
   assert.equal(queries.length, 13);
+  const audit = calls.find(call => call.kind === "run");
+  assert.ok(audit);
+  assert.match(audit.sql, /INSERT INTO business_data_export_events/);
+  assert.equal(audit.values[1], "biz-1");
+  assert.equal(audit.values[2], "user-1");
+  assert.equal(audit.values[3], 0);
+  assert.equal(audit.values[4], 500);
+  const counts = JSON.parse(audit.values[5]);
+  assert.equal(counts.customers, 500);
+  assert.equal(counts.messages, 500);
   assert.ok(queries.every(call =>
     /WHERE business_id = \? ORDER BY created_at DESC, id DESC LIMIT 500 OFFSET \?$/.test(call.sql) &&
     call.values.length === 2 && call.values[0] === "biz-1" && call.values[1] === 0
@@ -88,7 +102,7 @@ test("business export is restricted to the owner role", async () => {
   const { token, db, calls } = await setup({ role: "admin" });
   const response = await worker.fetch(req(token, "GET", path), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 403);
-  assert.equal(calls.some(call => call.kind === "all"), false);
+  assert.equal(calls.some(call => call.kind === "all" || call.kind === "run"), false);
 });
 
 test("business export requires membership before reading business data", async () => {
@@ -102,7 +116,7 @@ test("inactive business cannot be exported", async () => {
   const { token, db, calls } = await setup({ businessActive: false });
   const response = await worker.fetch(req(token, "GET", path), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 404);
-  assert.equal(calls.some(call => call.kind === "all"), false);
+  assert.equal(calls.some(call => call.kind === "all" || call.kind === "run"), false);
 });
 
 test("business export is read-only", async () => {
