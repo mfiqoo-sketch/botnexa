@@ -282,6 +282,20 @@ jobs:
                "conversation-cas", "business-a", "assistant", 2, timestamp_two)
           ).rowcount
           assert resume_event_changes == 1, "successful resume must write one audit event"
+
+          stale_resume_timestamp = "2027-01-02T00:00:01.1231234568Z"
+          stale_resume_changes = db.execute(
+              resume_sql, ("stale", stale_resume_timestamp, "conversation-cas", "business-a", 1)
+          ).rowcount
+          assert stale_resume_changes == 0, "stale resume must not change control state"
+          stale_resume_event_changes = db.execute(
+              event_sql,
+              ("event-cas-resume-stale", "conversation-cas", "business-a", "user-a", "resumed",
+               "human", "assistant", "stale", stale_resume_timestamp,
+               "conversation-cas", "business-a", "assistant", 2, stale_resume_timestamp)
+          ).rowcount
+          assert stale_resume_event_changes == 0, "stale resume must not append an audit event"
+
           final_control = db.execute(
               "SELECT owner, version FROM conversation_control WHERE conversation_id = ? AND business_id = ?",
               ("conversation-cas", "business-a")
