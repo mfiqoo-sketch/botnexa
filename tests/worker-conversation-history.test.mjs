@@ -294,9 +294,9 @@ test("business streaming releases one buffered reply only after successful D1 pe
   const providerStream = new ReadableStream({
     start(controller) {
       controller.enqueue(new TextEncoder().encode(
-        'data: {"choices":[{"delta":{"content":"Hello "}}]}\\n\\n' +
-        'data: {"choices":[{"delta":{"content":"customer"}}]}\\n\\n' +
-        'data: [DONE]\\n\\n'
+        'data: {"choices":[{"delta":{"content":"Hello "}}]}\n\n' +
+        'data: {"choices":[{"delta":{"content":"customer"}}]}\n\n' +
+        'data: [DONE]\n\n'
       ));
       controller.close();
     }
@@ -307,9 +307,9 @@ test("business streaming releases one buffered reply only after successful D1 pe
     messages: [{ role: "user", content: "Please help" }]
   }), baseEnv(db, async () => providerStream));
 
-  const events = (await response.text()).split("\\n\\n")
+  const events = (await response.text()).split("\n\n")
     .filter(Boolean)
-    .map(block => JSON.parse(block.replace(/^data:\\s*/, "")));
+    .map(block => JSON.parse(block.replace(/^data:\s*/, "")));
   assert.equal(persisted, true);
   assert.deepEqual(events.map(event => event.type), ["delta", "done"]);
   assert.equal(events[0].text, "Hello customer");
