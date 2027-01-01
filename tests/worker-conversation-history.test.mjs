@@ -40,7 +40,7 @@ function baseEnv(db, aiRun) {
 
 const { hashSessionToken } = await import(accountSecurityUrl);
 
-async function accountControlRequest(action, role = "owner", expectedVersion = 0, batchChanges = 1, businessActive = true) {
+async function accountControlRequest(action, role = "owner", expectedVersion = 0, batchChanges = 1, businessActive = true, conversationStatus = "open") {
   const token = "A".repeat(43);
   const tokenHash = await hashSessionToken(token);
   let batchStatements = [];
@@ -65,7 +65,7 @@ async function accountControlRequest(action, role = "owner", expectedVersion = 0
               if (sql.includes("FROM businesses WHERE id = ? AND status = 'active'")) {
                 return businessActive ? { id: "business-1" } : null;
               }
-              if (sql.includes("FROM conversations WHERE id = ?")) return { id: "conversation-1" };
+              if (sql.includes("FROM conversations WHERE id = ?")) return { id: "conversation-1", status: conversationStatus };
               if (sql.includes("FROM conversation_control WHERE conversation_id")) {
                 return { owner: "human", version: 2, handoffReason: "support", updatedAt: "2027-01-02T00:00:00.000Z" };
               }
@@ -217,6 +217,12 @@ test("owner takeover uses versioned compare-and-swap and writes an audit event i
 test("inactive businesses cannot be taken over through the account inbox", async () => {
   const { response, batchStatements } = await accountControlRequest("takeover", "owner", 0, 1, false);
   assert.equal(response.status, 404);
+  assert.equal(batchStatements.length, 0);
+});
+
+test("closed conversations cannot be taken over or resumed", async () => {
+  const { response, batchStatements } = await accountControlRequest("takeover", "owner", 0, 1, true, "closed");
+  assert.equal(response.status, 409);
   assert.equal(batchStatements.length, 0);
 });
 
