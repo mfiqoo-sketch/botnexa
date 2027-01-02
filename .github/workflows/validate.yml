@@ -166,12 +166,57 @@ jobs:
 
           db = sqlite3.connect(":memory:")
           db.execute("PRAGMA foreign_keys = ON")
-          for filename in ("schema.sql", "business-profile-migration.sql", "tenant-integrity-migration.sql", "site-settings-migration.sql", "conversation-control-migration.sql"):
+          for filename in ("schema.sql", "business-profile-migration.sql", "tenant-integrity-migration.sql", "site-settings-migration.sql", "conversation-control-migration.sql", "account-foundation-migration.sql", "ai-studio-migration.sql"):
               db.executescript(Path(filename).read_text(encoding="utf-8"))
 
           db.executemany(
               "INSERT INTO businesses (id, name) VALUES (?, ?)",
               [("business-a", "Business A"), ("business-b", "Business B")]
+          )
+          # Exercise the preparation-only account and AI Studio schemas against
+          # SQLite. These checks do not apply either migration to production.
+          db.execute(
+              "INSERT INTO users (id, email, email_normalized, password_hash, status) VALUES (?, ?, ?, ?, ?)",
+              ("user-a", "owner@example.test", "owner@example.test", "test-hash-only", "active")
+          )
+          db.execute(
+              "INSERT INTO business_memberships (id, user_id, business_id, role) VALUES (?, ?, ?, ?)",
+              ("membership-a", "user-a", "business-a", "owner")
+          )
+          db.execute(
+              "INSERT INTO ai_clones (id, business_id, created_by_user_id, name) VALUES (?, ?, ?, ?)",
+              ("clone-a", "business-a", "user-a", "Remsy")
+          )
+          db.execute(
+              "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content) VALUES (?, ?, ?, ?, ?, ?)",
+              ("knowledge-a", "business-a", "clone-a", "manual", "About", "Verified business facts")
+          )
+
+          def must_reject(label, operation):
+              try:
+                  operation()
+              except sqlite3.IntegrityError:
+                  print(label + ": correctly rejected")
+              else:
+                  raise SystemExit(label + ": unexpectedly allowed cross-business data")
+
+          must_reject(
+              "Cross-business AI assistant creator",
+              lambda: db.execute(
+                  "INSERT INTO ai_clones (id, business_id, created_by_user_id, name) VALUES (?, ?, ?, ?)",
+                  ("clone-invalid", "business-b", "user-a", "Foreign tenant")
+              )
+          )
+          must_reject(
+              "Cross-business AI knowledge source",
+              lambda: db.execute(
+                  "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content) VALUES (?, ?, ?, ?, ?, ?)",
+                  ("knowledge-invalid", "business-b", "clone-a", "manual", "Private", "Must fail")
+              )
+          )
+          must_reject(
+              "Delete membership that owns an AI assistant",
+              lambda: db.execute("DELETE FROM business_memberships WHERE id = ?", ("membership-a",))
           )
           db.execute("INSERT INTO conversations (id, business_id) VALUES (?, ?)", ("conversation-a", "business-a"))
           db.execute(
