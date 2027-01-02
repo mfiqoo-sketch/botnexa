@@ -37,7 +37,7 @@ main{max-width:1120px;margin:auto;padding:24px 16px 48px}.top{display:flex;justi
 (()=> {
 "use strict";
 const $=id=>document.getElementById(id);
-const state={userId:"",businesses:[],businessId:"",role:"",assistants:[],assistantId:"",versions:[]};
+const state={userId:"",businesses:[],businessId:"",role:"",assistants:[],assistantId:"",versions:[],businessLoadToken:0,assistantLoadToken:0};
 const status=(message,kind="")=>{$("status").textContent=message;$("status").className="status"+(kind?" "+kind:"");};
 const request=async(path,options={})=>{
  const response=await fetch(path,{...options,credentials:"same-origin",headers:{"Accept":"application/json",...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});
@@ -58,11 +58,13 @@ async function loadBusinesses(){
  else status("Your account has no active business membership yet.","error");
 }
 async function chooseBusiness(id){
- state.businessId=id;state.role=state.businesses.find(b=>b.id===id)?.role||"";state.assistantId="";state.versions=[];
+ const loadToken=++state.businessLoadToken;state.assistantLoadToken++;
+ state.businessId=id;state.assistants=[];state.role=state.businesses.find(b=>b.id===id)?.role||"";state.assistantId="";state.versions=[];
  $("assistantForm").reset();$("assistantList").replaceChildren();$("versionList").textContent="Select a cloud assistant to view its history.";
  const locked=!canWrite();$("assistantForm").querySelectorAll("input,textarea,button").forEach(el=>el.disabled=locked);$("saveVersion").disabled=true;$("refreshVersions").disabled=true;
  if(!id)return;
  const data=await request("/account/businesses/"+encodeURIComponent(id)+"/ai-clones");
+ if(loadToken!==state.businessLoadToken)return;
  state.assistants=Array.isArray(data.assistants)?data.assistants:[];
  renderAssistants();status("Signed in · "+state.role+" access for the selected business.","ok");
 }
@@ -77,7 +79,8 @@ function renderAssistants(){
  });
 }
 async function selectAssistant(id){
- state.assistantId=id;const data=await request("/account/businesses/"+encodeURIComponent(state.businessId)+"/ai-clones/"+encodeURIComponent(id));
+ const loadToken=++state.assistantLoadToken;state.assistantId=id;const data=await request("/account/businesses/"+encodeURIComponent(state.businessId)+"/ai-clones/"+encodeURIComponent(id));
+ if(loadToken!==state.assistantLoadToken||id!==state.assistantId)return;
  $("assistantName").value=data.assistant.name||"";$("websiteName").value=data.assistant.websiteName||"";$("websiteUrl").value=data.assistant.websiteUrl||"";
  $("knowledgeText").value=(data.knowledgeSources||[]).map(s=>s.content).join("\n\n");
  $("saveAssistant").textContent="Save cloud draft";
