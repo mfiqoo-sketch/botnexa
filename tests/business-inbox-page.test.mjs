@@ -11,7 +11,9 @@ test("business inbox is linked from workspace and uses tenant-scoped account API
   assert.match(page, /\/conversations/);
   assert.match(page, /\/messages/);
   assert.match(page, /\/control/);
-  assert.match(page, /credentials:"same-origin"/);\n  assert.match(page, /fetch\\("\\.\\/account\\/businesses"/);\n  assert.match(page, /Business workspace/);
+  assert.match(page, /credentials:"same-origin"/);
+  assert.match(page, /fetch\\("\\.\\/account\\/businesses"/);
+  assert.match(page, /Business workspace/);
   assert.match(page, /cache:"no-store"/);
   assert.match(page, /Only a business owner or admin/);
 });
@@ -20,7 +22,8 @@ test("business inbox exposes takeover and resume with optimistic control version
   assert.match(page, /action,expectedVersion:control\.version/);
   assert.match(page, /"takeover"/);
   assert.match(page, /"resume"/);
-  assert.match(page, /Return to Remsy/);\n  assert.match(page, /Only open conversations can change ownership/);
+  assert.match(page, /Return to Remsy/);
+  assert.match(page, /Only open conversations can change ownership/);
   assert.match(page, /Remsy's automated replies/);
 });
 
