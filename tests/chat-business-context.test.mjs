@@ -202,6 +202,8 @@ test("Pakistani Urdu defaults to Urdu script while matching customer Roman Urdu"
   assert.match(system, /For Pakistani Urdu, ALWAYS use natural Pakistani Urdu written in Urdu script/);
   assert.match(system, /If the customer writes in Roman Urdu, match their style/);
   assert.doesNotMatch(system, /ALWAYS use natural Pakistani Roman Urdu/);
+  assert.match(system, /Use natural Pakistani Urdu script for Urdu translations unless the user explicitly requests Roman Urdu/);
+  assert.doesNotMatch(system, /Use Pakistani Roman Urdu for Urdu translations/);
 });
 
 test("a different business receives its own profile and no other tenant details", async () => {
