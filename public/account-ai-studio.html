@@ -95,7 +95,7 @@ async function loadVersions(){
   const info=document.createElement("div");const title=document.createElement("strong");title.textContent="Version "+version.versionNumber;const meta=document.createElement("small");meta.textContent=new Date(version.createdAt).toLocaleString();info.append(title,meta);row.append(info);
   const restore=document.createElement("button");restore.type="button";restore.textContent="Restore draft";restore.disabled=!canWrite();restore.addEventListener("click",async()=>{
    if(!window.confirm("Restore version "+version.versionNumber+"? The current draft will first be saved as a new checkpoint. Nothing will be published."))return;
-   try{const result=await request("/account/businesses/"+encodeURIComponent(state.businessId)+"/ai-clones/"+encodeURIComponent(state.assistantId)+"/versions/"+encodeURIComponent(version.id)+"/restore",json({}));await selectAssistant(state.assistantId);status("Draft restored. Checkpoint "+result.checkpointVersionNumber+" was saved; nothing was published.","ok");}
+   try{const result=await request("/account/businesses/"+encodeURIComponent(state.businessId)+"/ai-clones/"+encodeURIComponent(state.assistantId)+"/versions/"+encodeURIComponent(version.id)+"/restore",json({}));await selectAssistant(state.assistantId);status("Draft restored. Checkpoint "+result.checkpointVersion?.versionNumber+" was saved; nothing was published.","ok");}
    catch(error){status(error.message,"error");}
   });row.append(restore);list.append(row);
  });
