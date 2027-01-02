@@ -97,6 +97,9 @@ async function authenticatedDb({ role = "owner", businessStatus = "active", clon
             const row = state.clones.find(item => item.business_id === values[0] && item.id === values[1]);
             return row ? { ...row, updatedAt: row.updatedAt ?? row.updated_at } : null;
           }
+          if (sql.includes("FROM ai_clone_versions WHERE business_id = ? AND clone_id = ? LIMIT 1")) {
+            return state.versions.find(row => row.business_id === values[0] && row.clone_id === values[1]) || null;
+          }
           if (sql.includes("FROM ai_clone_versions WHERE business_id = ? AND clone_id = ? AND id = ?")) {
             return state.versions.find(row => row.business_id === values[0] &&
               row.clone_id === values[1] && row.id === values[2]) || null;
@@ -727,4 +730,18 @@ test("AI Studio version restore rejects invalid snapshots and cross-origin reque
   }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(invalid.status, 409);
   assert.equal(state.batches, 0);
+});
+
+test("AI Studio refuses to delete a draft that has immutable saved versions", async () => {
+  const { db, state, cookie } = await authenticatedDb({
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy", status: "draft" }],
+    versionRows: [{ id: "version-a", business_id: "business-a", clone_id: "clone-a",
+      version_number: 1, snapshot_json: '{"schemaVersion":1}' }]
+  });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+    method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 409);
+  assert.match((await response.json()).error, /immutable saved versions/);
+  assert.equal(state.runs.length, 0);
 });
