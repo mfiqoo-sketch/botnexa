@@ -101,8 +101,9 @@ async function authenticatedDb({ role = "owner", businessStatus = "active", clon
             return state.versions.find(row => row.business_id === values[0] && row.clone_id === values[1]) || null;
           }
           if (sql.includes("FROM ai_clone_versions WHERE business_id = ? AND clone_id = ? AND id = ?")) {
-            return state.versions.find(row => row.business_id === values[0] &&
-              row.clone_id === values[1] && row.id === values[2]) || null;
+            const row = state.versions.find(item => item.business_id === values[0] &&
+              item.clone_id === values[1] && item.id === values[2]);
+            return row ? { ...row, snapshotJson: row.snapshotJson ?? row.snapshot_json } : null;
           }
           if (sql.includes("COALESCE(MAX(version_number), 0)")) {
             const versions = state.versions.filter(row => row.business_id === values[0] && row.clone_id === values[1]);
