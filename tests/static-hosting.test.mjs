@@ -17,15 +17,15 @@ test("Worker static landing page uses same-origin API and admin routes", () => {
   assert.ok(html.includes('const API_BASE="";'));
   assert.ok(html.includes('const API_URL=`${API_BASE}/api/chat`;'));
   assert.ok(html.includes('href="/admin"'));
-  assert.equal((html.match(/https:\/\/botnexa-api\.mfiqoo\.workers\.dev\/account-ai-studio\.html/g) || []).length, 1, "Cloud AI Studio must open on the Worker origin for same-origin account cookies.");
-  assert.doesNotMatch(html.replace("https://botnexa-api.mfiqoo.workers.dev/account-ai-studio.html", ""), /botnexa-api\.mfiqoo\.workers\.dev/);
+  assert.doesNotMatch(html, /botnexa-api\.mfiqoo\.workers\.dev/);
 });
 
 test("Worker static workspace uses same-origin admin routes and local assets", () => {
   const html = read("public/workspace.html");
   assert.ok(html.includes('href="/admin"'));
   assert.ok(html.includes('href="/admin/customization"'));
-  assert.doesNotMatch(html, /botnexa-api\.mfiqoo\.workers\.dev/);
+  assert.equal((html.match(/https:\/\/botnexa-api\.mfiqoo\.workers\.dev\/account-ai-studio\.html/g) || []).length, 1, "Cloud AI Studio must open on the Worker origin for same-origin account cookies.");
+  assert.doesNotMatch(html.replace("https://botnexa-api.mfiqoo.workers.dev/account-ai-studio.html", ""), /botnexa-api\.mfiqoo\.workers\.dev/);
   for (const asset of ["red-neon-workspace.css", "premium-ui.css", "icon.svg", "manifest.webmanifest"]) {
     assert.ok(fs.existsSync("public/" + asset), "Missing workspace asset: " + asset);
   }
