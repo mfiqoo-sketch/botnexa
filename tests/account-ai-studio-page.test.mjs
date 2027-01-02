@@ -61,11 +61,11 @@ test("workspace opens Cloud AI Studio on the Worker origin so account cookies re
 });
 
 test("cloud AI Studio confirms server logout before clearing the signed-in workspace", () => {
-  assert.match(page, /await request\("\\/account\\/logout"/);
-  assert.match(page, /Sign out could not be confirmed/);
-  assert.match(page, /finally\\{button\\.disabled=false;\\}/);
+  assert.ok(page.includes('await request("/account/logout"'));
+  assert.ok(page.includes("Sign out could not be confirmed"));
+  assert.ok(page.includes("finally{button.disabled=false;}"));
 });
 
 test("version restore is disabled for assistants that are not drafts", () => {
-  assert.match(page, /selectedAssistant\\(\\)\\?\\.status!=="draft"/);
+  assert.ok(page.includes('selectedAssistant()?.status!=="draft"'));
 });
