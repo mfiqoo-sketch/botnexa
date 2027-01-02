@@ -517,3 +517,23 @@ test("AI Studio pre-publish validation rejects cross-origin requests before assi
   }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 403);
 });
+
+
+test("AI Studio pre-publish validation detects knowledge source counts above the configured cap", async () => {
+  const sourceRows = Array.from({ length: 21 }, (_, index) => ({
+    id: "source-" + index, business_id: "business-a", clone_id: "clone-a",
+    source_type: "manual", title: "Source " + index, content: "Business fact " + index
+  }));
+  const { db, cookie } = await authenticatedDb({
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy", status: "draft" }],
+    sourceRows
+  });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/validate", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.valid, false);
+  assert.equal(result.sourceCount, 21);
+  assert.equal(result.checks.find(check => check.id === "source_limit").passed, false);
+});
