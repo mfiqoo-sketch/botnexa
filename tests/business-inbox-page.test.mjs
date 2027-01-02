@@ -7,7 +7,7 @@ const page = await readFile(new URL("../public/business-inbox.html", import.meta
 const workspace = await readFile(new URL("../workspace.html", import.meta.url), "utf8");
 
 test("business inbox is linked from workspace and uses tenant-scoped account APIs", () => {
-  assert.match(workspace, /href="\.\/business-inbox\.html"/);
+  assert.ok(workspace.includes('href="./business-inbox.html"'), "workspace must expose the business inbox link");
   assert.match(page, /\/conversations/);
   assert.match(page, /\/messages/);
   assert.match(page, /\/control/);
