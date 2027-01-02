@@ -94,7 +94,12 @@ async function authenticatedDb({ role = "owner", businessStatus = "active", clon
             return { total: state.clones.filter(row => row.business_id === values[0]).length };
           }
           if (sql.includes("FROM ai_clones WHERE business_id = ? AND id = ?")) {
-            return state.clones.find(row => row.business_id === values[0] && row.id === values[1]) || null;
+            const row = state.clones.find(item => item.business_id === values[0] && item.id === values[1]);
+            return row ? { ...row, updatedAt: row.updatedAt ?? row.updated_at } : null;
+          }
+          if (sql.includes("FROM ai_clone_versions WHERE business_id = ? AND clone_id = ? AND id = ?")) {
+            return state.versions.find(row => row.business_id === values[0] &&
+              row.clone_id === values[1] && row.id === values[2]) || null;
           }
           if (sql.includes("COALESCE(MAX(version_number), 0)")) {
             const versions = state.versions.filter(row => row.business_id === values[0] && row.clone_id === values[1]);
@@ -640,4 +645,86 @@ test("AI Studio version API fails closed on unavailable history reads", async ()
     method: "GET", headers: { Cookie: cookie }
   }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 503);
+});
+
+test("AI Studio owner restores a saved snapshot to a draft and checkpoints the previous draft atomically", async () => {
+  const snapshot = {
+    schemaVersion: 1,
+    assistant: { name: "Earlier Remsy", websiteName: "Old site", websiteUrl: "https://old.example" },
+    knowledgeSources: [{ sourceType: "manual", title: "Hours", content: "Open Monday to Friday." }]
+  };
+  const { db, state, cookie } = await authenticatedDb({
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Current Remsy",
+      website_name: "Current site", website_url: "https://current.example", status: "draft", updated_at: 10 }],
+    sourceRows: [{ id: "current-source", business_id: "business-a", clone_id: "clone-a",
+      source_type: "text", title: "Current", content: "Current draft content." }],
+    versionRows: [{ id: "version-old", business_id: "business-a", clone_id: "clone-a",
+      version_number: 1, snapshot_json: JSON.stringify(snapshot), created_at: 5 }]
+  });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/versions/version-old/restore", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.status, "draft");
+  assert.equal(result.restoredFromVersionId, "version-old");
+  assert.equal(result.checkpointVersion.versionNumber, 2);
+  assert.match(result.notice, /nothing was published/);
+  assert.equal(state.batches, 1);
+  assert.equal(state.statements.length, 4);
+  assert.match(state.statements[0].sql, /INSERT INTO ai_clone_versions/);
+  assert.match(state.statements[1].sql, /updated_at = \?/);
+  assert.match(state.statements[1].sql, /status = 'draft'/);
+  assert.match(state.statements[2].sql, /DELETE FROM ai_knowledge_sources/);
+  assert.match(state.statements[3].sql, /INSERT INTO ai_knowledge_sources/);
+  assert.ok(state.statements.every(statement => statement.sql.includes("business_id")));
+});
+
+test("AI Studio version restore rejects staff, active assistants and versions from another tenant", async () => {
+  const saved = { id: "version-a", business_id: "business-a", clone_id: "clone-a",
+    version_number: 1, snapshot_json: JSON.stringify({ schemaVersion: 1,
+      assistant: { name: "Remsy" }, knowledgeSources: [] }) };
+  const staff = await authenticatedDb({ role: "staff",
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy", status: "draft" }],
+    versionRows: [saved] });
+  const staffResponse = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/versions/version-a/restore", {
+    method: "POST", headers: { Cookie: staff.cookie, Origin: origin, "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: staff.db });
+  assert.equal(staffResponse.status, 403);
+  assert.equal(staff.state.batches, 0);
+
+  const active = await authenticatedDb({
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Active", status: "active" }],
+    versionRows: [saved] });
+  const activeResponse = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/versions/version-a/restore", {
+    method: "POST", headers: { Cookie: active.cookie, Origin: origin, "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: active.db });
+  assert.equal(activeResponse.status, 409);
+  assert.equal(active.state.batches, 0);
+
+  const foreign = await authenticatedDb({
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Draft", status: "draft" }],
+    versionRows: [{ ...saved, business_id: "business-b" }] });
+  const foreignResponse = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/versions/version-a/restore", {
+    method: "POST", headers: { Cookie: foreign.cookie, Origin: origin, "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: foreign.db });
+  assert.equal(foreignResponse.status, 404);
+  assert.equal(foreign.state.batches, 0);
+});
+
+test("AI Studio version restore rejects invalid snapshots and cross-origin requests", async () => {
+  const { db, state, cookie } = await authenticatedDb({
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Draft", status: "draft" }],
+    versionRows: [{ id: "version-bad", business_id: "business-a", clone_id: "clone-a",
+      version_number: 1, snapshot_json: '{"schemaVersion":9}' }]
+  });
+  const foreign = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/versions/version-bad/restore", {
+    method: "POST", headers: { Cookie: cookie, Origin: "https://attacker.example", "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(foreign.status, 403);
+  const invalid = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/versions/version-bad/restore", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(invalid.status, 409);
+  assert.equal(state.batches, 0);
 });
