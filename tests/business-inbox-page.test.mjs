@@ -12,7 +12,7 @@ test("business inbox is linked from workspace and uses tenant-scoped account API
   assert.match(page, /\/messages/);
   assert.match(page, /\/control/);
   assert.match(page, /credentials:"same-origin"/);
-  assert.match(page, /fetch\\("\\.\\/account\\/businesses"/);
+  assert.ok(page.includes('fetch("./account/businesses"'));
   assert.match(page, /Business workspace/);
   assert.match(page, /cache:"no-store"/);
   assert.match(page, /Only a business owner or admin/);
