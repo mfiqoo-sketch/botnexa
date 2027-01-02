@@ -191,6 +191,11 @@ jobs:
               "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content) VALUES (?, ?, ?, ?, ?, ?)",
               ("knowledge-a", "business-a", "clone-a", "manual", "About", "Verified business facts")
           )
+          db.execute(
+              "INSERT INTO ai_clone_versions (id, business_id, clone_id, version_number, snapshot_json, created_by_user_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+              ("version-a", "business-a", "clone-a", 1,
+               '{"schemaVersion":1,"assistant":{"name":"Remsy"},"knowledgeSources":[]}', "user-a", 1)
+          )
 
           def must_reject(label, operation):
               try:
@@ -217,6 +222,14 @@ jobs:
           must_reject(
               "Delete membership that owns an AI assistant",
               lambda: db.execute("DELETE FROM business_memberships WHERE id = ?", ("membership-a",))
+          )
+          must_reject(
+              "Update immutable AI assistant version",
+              lambda: db.execute("UPDATE ai_clone_versions SET snapshot_json = '{}' WHERE id = ?", ("version-a",))
+          )
+          must_reject(
+              "Delete immutable AI assistant version",
+              lambda: db.execute("DELETE FROM ai_clone_versions WHERE id = ?", ("version-a",))
           )
           db.execute("INSERT INTO conversations (id, business_id) VALUES (?, ?)", ("conversation-a", "business-a"))
           db.execute(
