@@ -63,17 +63,17 @@ test("AI Studio item routes do not disclose whether a foreign clone exists", asy
   assert.equal(response.status, 403);
   assert.deepEqual(await response.json(), { error: "Business access denied." });
 });
-async function authenticatedDb({ role = "owner", businessStatus = "active", cloneRows = [], sourceRows = [], failBatch = false, failReads = false, failRun = false } = {}) {
+async function authenticatedDb({ role = "owner", businessStatus = "active", cloneRows = [], sourceRows = [], versionRows = [], failBatch = false, failReads = false, failRun = false } = {}) {
   const token = createSessionToken();
   const tokenHash = await hashSessionToken(token);
-  const state = { clones: cloneRows, sources: sourceRows, batches: 0, statements: [], runs: [] };
+  const state = { clones: cloneRows, sources: sourceRows, versions: versionRows, batches: 0, statements: [], runs: [] };
   const db = {
     prepare(sql) {
       let values = [];
       const statement = {
         bind(...args) { values = args; return statement; },
         async first() {
-          if (failReads && (sql.includes("FROM ai_clones") || sql.includes("FROM ai_knowledge_sources"))) {
+          if (failReads && (sql.includes("FROM ai_clones") || sql.includes("FROM ai_knowledge_sources") || sql.includes("FROM ai_clone_versions"))) {
             throw new Error("simulated D1 read failure");
           }
           if (sql.includes("FROM account_sessions s JOIN users u")) {
@@ -96,6 +96,10 @@ async function authenticatedDb({ role = "owner", businessStatus = "active", clon
           if (sql.includes("FROM ai_clones WHERE business_id = ? AND id = ?")) {
             return state.clones.find(row => row.business_id === values[0] && row.id === values[1]) || null;
           }
+          if (sql.includes("COALESCE(MAX(version_number), 0)")) {
+            const versions = state.versions.filter(row => row.business_id === values[0] && row.clone_id === values[1]);
+            return { latestVersion: versions.reduce((max, row) => Math.max(max, row.version_number), 0) };
+          }
           return null;
         },
         async all() {
@@ -108,6 +112,10 @@ async function authenticatedDb({ role = "owner", businessStatus = "active", clon
           if (sql.includes("FROM ai_knowledge_sources WHERE business_id = ? AND clone_id = ?")) {
             return { results: state.sources.filter(row => row.business_id === values[0] && row.clone_id === values[1]) };
           }
+          if (sql.includes("FROM ai_clone_versions WHERE business_id = ? AND clone_id = ?")) {
+            return { results: state.versions.filter(row => row.business_id === values[0] && row.clone_id === values[1])
+              .sort((a, b) => b.version_number - a.version_number).slice(0, 100) };
+          }
           return { results: [] };
         },
         async run() {
@@ -117,6 +125,14 @@ async function authenticatedDb({ role = "owner", businessStatus = "active", clon
             const before = state.clones.length;
             state.clones = state.clones.filter(row => !(row.business_id === values[0] && row.id === values[1]));
             return { meta: { changes: before - state.clones.length } };
+          }
+          if (sql.startsWith("INSERT INTO ai_clone_versions")) {
+            const duplicate = state.versions.some(row => row.business_id === values[1] &&
+              row.clone_id === values[2] && row.version_number === values[3]);
+            if (duplicate) return { meta: { changes: 0 } };
+            state.versions.push({ id: values[0], business_id: values[1], clone_id: values[2],
+              version_number: values[3], snapshot_json: values[4], created_by_user_id: values[5], created_at: values[6] });
+            return { meta: { changes: 1 } };
           }
           return { meta: { changes: 1 } };
         },
@@ -536,4 +552,90 @@ test("AI Studio pre-publish validation detects knowledge source counts above the
   assert.equal(result.valid, false);
   assert.equal(result.sourceCount, 21);
   assert.equal(result.checks.find(check => check.id === "source_limit").passed, false);
+});
+
+test("AI Studio owner creates an immutable tenant-scoped snapshot without publishing the draft", async () => {
+  const { db, state, cookie } = await authenticatedDb({
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy", website_name: "Shop",
+      website_url: "https://shop.example", status: "draft" }],
+    sourceRows: [{ id: "source-a", business_id: "business-a", clone_id: "clone-a",
+      source_type: "manual", title: "Hours", content: "Open weekdays." }]
+  });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/versions", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 201);
+  const result = await response.json();
+  assert.equal(result.version.versionNumber, 1);
+  assert.match(result.notice, /not published/);
+  assert.equal(state.versions.length, 1);
+  const snapshot = JSON.parse(state.versions[0].snapshot_json);
+  assert.equal(snapshot.schemaVersion, 1);
+  assert.equal(snapshot.assistant.name, "Remsy");
+  assert.equal(snapshot.knowledgeSources[0].content, "Open weekdays.");
+  assert.equal(state.clones[0].status, "draft");
+  assert.equal(state.batches, 0);
+  assert.equal(state.runs.length, 1);
+  assert.match(state.runs[0].sql, /NOT EXISTS/);
+  assert.ok(state.runs[0].sql.includes("business_id = ?"));
+});
+
+test("AI Studio version history is read-only and tenant-scoped for staff", async () => {
+  const { db, cookie } = await authenticatedDb({
+    role: "staff",
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy", status: "draft" }],
+    versionRows: [
+      { id: "version-a", business_id: "business-a", clone_id: "clone-a", version_number: 1, created_at: 10 },
+      { id: "version-secret", business_id: "business-b", clone_id: "clone-a", version_number: 99, created_at: 20 }
+    ]
+  });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/versions", {
+    method: "GET", headers: { Cookie: cookie }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.versions.length, 1);
+  assert.equal(result.versions[0].id, "version-a");
+});
+
+test("AI Studio staff cannot create version snapshots and active assistants cannot be snapshotted", async () => {
+  const staff = await authenticatedDb({ role: "staff",
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy", status: "draft" }] });
+  const denied = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/versions", {
+    method: "POST", headers: { Cookie: staff.cookie, Origin: origin, "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: staff.db });
+  assert.equal(denied.status, 403);
+  assert.equal(staff.state.runs.length, 0);
+
+  const active = await authenticatedDb({
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Published", status: "active" }]
+  });
+  const rejected = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/versions", {
+    method: "POST", headers: { Cookie: active.cookie, Origin: origin, "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: active.db });
+  assert.equal(rejected.status, 409);
+  assert.equal(active.state.runs.length, 0);
+});
+
+test("AI Studio version creation rejects cross-origin and malformed requests", async () => {
+  const { db, state, cookie } = await authenticatedDb({
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy", status: "draft" }]
+  });
+  const foreign = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/versions", {
+    method: "POST", headers: { Cookie: cookie, Origin: "https://attacker.example", "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(foreign.status, 403);
+  const malformed = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/versions", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }, body: JSON.stringify({ version: 9 })
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(malformed.status, 400);
+  assert.equal(state.runs.length, 0);
+});
+
+test("AI Studio version API fails closed on unavailable history reads", async () => {
+  const { db, cookie } = await authenticatedDb({ failReads: true });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/versions", {
+    method: "GET", headers: { Cookie: cookie }
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 503);
 });
