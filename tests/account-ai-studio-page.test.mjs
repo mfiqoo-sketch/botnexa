@@ -41,8 +41,8 @@ test("cloud AI Studio inline JavaScript has valid syntax", () => {
 });
 
 test("both workspace entry points expose the clearly gated cloud preview", () => {
-  assert.match(workspace, /href="\.\/account-ai-studio\.html"/);
-  assert.match(rootWorkspace, /href="\.\/account-ai-studio\.html"/);
+  assert.match(workspace, /href="https:\/\/botnexa-api\.mfiqoo\.workers\.dev\/account-ai-studio\.html"/);
+  assert.match(rootWorkspace, /href="https:\/\/botnexa-api\.mfiqoo\.workers\.dev\/account-ai-studio\.html"/);
   assert.match(workspace, /Account APIs remain behind the server release gate/);
 });
 test("restore UI reads the checkpoint version shape returned by the API", () => {
