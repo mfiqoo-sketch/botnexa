@@ -48,3 +48,7 @@ test("both workspace entry points expose the clearly gated cloud preview", () =>
 test("restore UI reads the checkpoint version shape returned by the API", () => {
   assert.match(page, /result\.checkpointVersion\?\.versionNumber/);
 });
+
+test("account AI Studio preview is excluded from search indexing", () => {
+  assert.match(page, /name="robots" content="noindex,nofollow"/);
+});
