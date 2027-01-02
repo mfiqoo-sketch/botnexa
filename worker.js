@@ -1851,7 +1851,7 @@ export default {
       return handleWebsiteScanRequest(request, env.BOTNEXA_DB, businessId, cloneId);
     }
 
-    const aiStudioValidationMatch = path.match(/^\\/account\\/businesses\\/([^/]+)\\/ai-clones\\/([^/]+)\\/validate$/);
+    const aiStudioValidationMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones\/([^/]+)\/validate$/);
     if (aiStudioValidationMatch) {
       if (method !== "POST") return json({ error: "Method not allowed." }, 405);
       if (!env.BOTNEXA_DB) return json({ error: "AI Studio validation service is not available." }, 503);
