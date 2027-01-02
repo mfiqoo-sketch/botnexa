@@ -229,7 +229,7 @@ test("AI Studio rejects JSONP media types and oversized source content before wr
 
 
 test("AI Studio owner updates only the clone and knowledge sources inside the selected business", async () => {
-  const clone = { id: "clone-a", business_id: "business-a", name: "Before" };
+  const clone = { id: "clone-a", business_id: "business-a", name: "Before", status: "draft" };
   const { db, state, cookie } = await authenticatedDb({ cloneRows: [clone] });
   const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
     method: "PUT", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
@@ -256,7 +256,7 @@ test("AI Studio staff cannot update a clone", async () => {
 });
 
 test("AI Studio delete is tenant-scoped and returns not found for a clone outside that tenant", async () => {
-  const foreignClone = { id: "clone-secret", business_id: "business-b", name: "Private" };
+  const foreignClone = { id: "clone-secret", business_id: "business-b", name: "Private", status: "draft" };
   const { db, state, cookie } = await authenticatedDb({ cloneRows: [foreignClone] });
   const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-secret", {
     method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
@@ -270,7 +270,7 @@ test("AI Studio delete is tenant-scoped and returns not found for a clone outsid
 });
 
 test("AI Studio successful delete binds both business and clone identifiers", async () => {
-  const clone = { id: "clone-a", business_id: "business-a", name: "Remsy" };
+  const clone = { id: "clone-a", business_id: "business-a", name: "Remsy", status: "draft" };
   const { db, state, cookie } = await authenticatedDb({ cloneRows: [clone] });
   const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
     method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
@@ -345,7 +345,8 @@ test("AI Studio list and item GET return controlled 503 responses on D1 read fai
 });
 
 test("AI Studio update returns controlled 503 when the atomic D1 batch fails", async () => {
-  const { db, state, cookie } = await authenticatedDb({ failBatch: true });
+  const { db, state, cookie } = await authenticatedDb({ failBatch: true,
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy", status: "draft" }] });
   const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
     method: "PUT", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
     body: JSON.stringify({ name: "Updated", knowledgeSources: [] })
@@ -426,4 +427,25 @@ test("AI Studio update enforces the streamed body limit before D1 writes", async
   assert.equal(response.status, 413);
   assert.deepEqual(await response.json(), { error: "AI assistant data is too large." });
   assert.equal(state.batches, 0);
+});
+
+
+test("AI Studio refuses to edit or delete active and archived assistants", async () => {
+  for (const status of ["active", "archived"]) {
+    for (const method of ["PUT", "DELETE"]) {
+      const { db, state, cookie } = await authenticatedDb({
+        cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Protected", status }]
+      });
+      const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
+        method,
+        headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" },
+        ...(method === "PUT" ? { body: JSON.stringify({ name: "Changed", knowledgeSources: [] }) } : {})
+      }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+      assert.equal(response.status, 409, status + " " + method);
+      assert.match((await response.json()).error, /Only draft assistants can be/);
+      assert.equal(state.batches, 0);
+      assert.equal(state.runs.length, 0);
+      assert.equal(state.clones[0].status, status);
+    }
+  }
 });
