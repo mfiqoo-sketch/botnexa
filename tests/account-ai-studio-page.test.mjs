@@ -52,3 +52,10 @@ test("restore UI reads the checkpoint version shape returned by the API", () => 
 test("account AI Studio preview is excluded from search indexing", () => {
   assert.match(page, /name="robots" content="noindex,nofollow"/);
 });
+
+test("workspace opens Cloud AI Studio on the Worker origin so account cookies remain same-origin", () => {
+  const expected = 'https://botnexa-api.mfiqoo.workers.dev/account-ai-studio.html';
+  assert.ok(workspace.includes(expected));
+  assert.ok(rootWorkspace.includes(expected));
+  assert.match(page, /credentials:"same-origin"/);
+});
