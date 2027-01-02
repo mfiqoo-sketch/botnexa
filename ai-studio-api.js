@@ -191,10 +191,25 @@ export async function handleAiStudioRequest(request, db, businessId, cloneId = n
     }
 
     if (method === "DELETE") {
-      const result = await db.prepare("DELETE FROM ai_clones WHERE business_id = ? AND id = ?")
+      const assistant = await db.prepare(
+        "SELECT id, status FROM ai_clones WHERE business_id = ? AND id = ?"
+      ).bind(businessId, cloneId).first();
+      if (!assistant) return reply({ error: "Assistant not found." }, 404);
+      if (assistant.status !== "draft") {
+        return reply({ error: "Only draft assistants can be deleted until the publish lifecycle is available." }, 409);
+      }
+      const result = await db.prepare("DELETE FROM ai_clones WHERE business_id = ? AND id = ? AND status = 'draft'")
         .bind(businessId, cloneId).run();
-      if (changes(result) !== 1) return reply({ error: "Assistant not found." }, 404);
+      if (changes(result) !== 1) return reply({ error: "Assistant not found or no longer editable." }, 409);
       return reply({ success: true });
+    }
+
+    const assistant = await db.prepare(
+      "SELECT id, status FROM ai_clones WHERE business_id = ? AND id = ?"
+    ).bind(businessId, cloneId).first();
+    if (!assistant) return reply({ error: "Assistant not found." }, 404);
+    if (assistant.status !== "draft") {
+      return reply({ error: "Only draft assistants can be edited until the publish lifecycle is available." }, 409);
     }
 
     const bounded = await readBoundedBody(request, MAX_BODY_BYTES);
