@@ -110,7 +110,8 @@ async function authenticatedDb({ role = "owner", businessStatus = "active", clon
             return { results: state.clones.filter(row => row.business_id === values[0]) };
           }
           if (sql.includes("FROM ai_knowledge_sources WHERE business_id = ? AND clone_id = ?")) {
-            return { results: state.sources.filter(row => row.business_id === values[0] && row.clone_id === values[1]) };
+            return { results: state.sources.filter(row => row.business_id === values[0] && row.clone_id === values[1])
+              .map(row => ({ ...row, sourceType: row.sourceType ?? row.source_type })) };
           }
           if (sql.includes("FROM ai_clone_versions WHERE business_id = ? AND clone_id = ?")) {
             return { results: state.versions.filter(row => row.business_id === values[0] && row.clone_id === values[1])
@@ -573,6 +574,7 @@ test("AI Studio owner creates an immutable tenant-scoped snapshot without publis
   assert.equal(snapshot.schemaVersion, 1);
   assert.equal(snapshot.assistant.name, "Remsy");
   assert.equal(snapshot.knowledgeSources[0].content, "Open weekdays.");
+  assert.equal(snapshot.knowledgeSources[0].sourceType, "manual");
   assert.equal(state.clones[0].status, "draft");
   assert.equal(state.batches, 0);
   assert.equal(state.runs.length, 1);
