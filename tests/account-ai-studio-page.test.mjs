@@ -76,3 +76,10 @@ test("cloud AI Studio ignores stale business and assistant responses after selec
   assert.match(page, /assistantLoadToken/);
   assert.match(page, /if\(loadToken!==state\.assistantLoadToken\|\|id!==state\.assistantId\)return/);
 });
+
+test("cloud AI Studio ignores stale version-history responses after switching businesses or assistants", () => {
+  assert.match(page, /versionLoadToken/);
+  assert.match(page, /const loadToken=\+\+state\.versionLoadToken,businessId=state\.businessId,assistantId=state\.assistantId/);
+  assert.match(page, /if\(loadToken!==state\.versionLoadToken\|\|businessId!==state\.businessId\|\|assistantId!==state\.assistantId\)return/);
+  assert.match(page, /state\.versionLoadToken\+\+/);
+});
