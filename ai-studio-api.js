@@ -374,7 +374,7 @@ export async function handleAiStudioVersionsRequest(request, db, businessId, clo
     if (sources.length > MAX_SOURCES || sources.some(source =>
       typeof source.content !== "string" || source.content.length > MAX_SOURCE_CHARS
     )) {
-      return reply({ error: "Assistant configuration must pass structural validation before a version can be saved." }, 409);
+      return reply({ error: "Assistant configuration exceeds the supported version snapshot limits." }, 409);
     }
 
     const latest = await db.prepare(
