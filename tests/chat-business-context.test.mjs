@@ -194,6 +194,18 @@ test("business chat uses only the selected business profile from D1", async () =
   assert.doesNotMatch(system, /Injected Business|Everything free/);
 });
 
+test("Pakistani Urdu defaults to Urdu script while matching customer Roman Urdu", async () => {
+  const providerBodies = [];
+  const { response } = await sendBusinessMessage("business-a", providerBodies);
+  assert.equal(response.status, 200);
+  const system = providerBodies[0].messages[0].content;
+  assert.match(system, /For Pakistani Urdu, ALWAYS use natural Pakistani Urdu written in Urdu script/);
+  assert.match(system, /If the customer writes in Roman Urdu, match their style/);
+  assert.doesNotMatch(system, /ALWAYS use natural Pakistani Roman Urdu/);
+  assert.match(system, /Use natural Pakistani Urdu script for Urdu translations unless the user explicitly requests Roman Urdu/);
+  assert.doesNotMatch(system, /Use Pakistani Roman Urdu for Urdu translations/);
+});
+
 test("a different business receives its own profile and no other tenant details", async () => {
   const providerBodies = [];
   const { response } = await sendBusinessMessage("business-b", providerBodies);
