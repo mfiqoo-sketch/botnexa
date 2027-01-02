@@ -24,6 +24,7 @@ test("business inbox exposes takeover and resume with optimistic control version
   assert.match(page, /"resume"/);
   assert.match(page, /Return to Remsy/);
   assert.match(page, /Only open conversations can change ownership/);
+  assert.match(page, /finally\{controlBtn\.disabled=!\["owner","admin"\]\.includes\(role\)\|\|\$\("conversationState"\)\.textContent!=="open";\}/);
   assert.match(page, /Remsy's automated replies/);
 });
 
