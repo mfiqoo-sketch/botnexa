@@ -372,8 +372,7 @@ export async function handleAiStudioVersionsRequest(request, db, businessId, clo
     ).bind(businessId, cloneId).all();
     const sources = Array.isArray(sourcesResult?.results) ? sourcesResult.results : [];
     if (sources.length > MAX_SOURCES || sources.some(source =>
-      typeof source.content !== "string" || source.content.length > MAX_SOURCE_CHARS ||
-      !["manual", "text", "markdown"].includes(source.sourceType)
+      typeof source.content !== "string" || source.content.length > MAX_SOURCE_CHARS
     )) {
       return reply({ error: "Assistant configuration must pass structural validation before a version can be saved." }, 409);
     }
