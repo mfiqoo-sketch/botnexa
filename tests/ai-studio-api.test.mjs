@@ -370,7 +370,7 @@ test("AI Studio update returns not found when its tenant-scoped update changes n
 test("AI Studio delete returns controlled 503 when D1 delete fails", async () => {
   const { db, cookie } = await authenticatedDb({
     failRun: true,
-    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy" }]
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy", status: "draft" }]
   });
   const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a", {
     method: "DELETE", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }
@@ -407,7 +407,7 @@ test("AI Studio stops reading a streamed body as soon as it exceeds the byte lim
 
 test("AI Studio update enforces the streamed body limit before D1 writes", async () => {
   const { db, state, cookie } = await authenticatedDb({
-    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Before" }]
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Before", status: "draft" }]
   });
   const body = new ReadableStream({
     pull(controller) {
