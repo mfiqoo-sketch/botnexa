@@ -1,5 +1,5 @@
 import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness, loginAccount, checkAccountRequestRateLimit, normalizeAccountEmail, isAccountPasswordLengthValid } from "./account-security.js";
-import { handleAiStudioRequest, handleAiStudioValidationRequest } from "./ai-studio-api.js";
+import { handleAiStudioRequest, handleAiStudioValidationRequest, handleAiStudioVersionsRequest } from "./ai-studio-api.js";
 import { handleWebsiteScanRequest } from "./website-scan.js";
 
 import { runWorkersAi } from "./workers-ai-provider.js";
@@ -1849,6 +1849,19 @@ export default {
       try { businessId = decodeURIComponent(websiteScanMatch[1]); cloneId = decodeURIComponent(websiteScanMatch[2]); }
       catch { return json({ error: "Invalid resource path." }, 400); }
       return handleWebsiteScanRequest(request, env.BOTNEXA_DB, businessId, cloneId);
+    }
+
+    const aiStudioVersionsMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones\/([^/]+)\/versions$/);
+    if (aiStudioVersionsMatch) {
+      if (!["GET", "POST"].includes(method)) return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "AI Studio version service is not available." }, 503);
+      let businessId, cloneId;
+      try {
+        businessId = decodeURIComponent(aiStudioVersionsMatch[1]);
+        cloneId = decodeURIComponent(aiStudioVersionsMatch[2]);
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || !cloneId) return json({ error: "Invalid resource path." }, 400);
+      return handleAiStudioVersionsRequest(request, env.BOTNEXA_DB, businessId, cloneId);
     }
 
     const aiStudioValidationMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones\/([^/]+)\/validate$/);
