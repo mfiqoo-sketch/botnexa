@@ -1,5 +1,5 @@
 import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness, loginAccount, checkAccountRequestRateLimit, normalizeAccountEmail, isAccountPasswordLengthValid } from "./account-security.js";
-import { handleAiStudioRequest, handleAiStudioValidationRequest, handleAiStudioVersionsRequest } from "./ai-studio-api.js";
+import { handleAiStudioRequest, handleAiStudioValidationRequest, handleAiStudioVersionsRequest, handleAiStudioVersionRestoreRequest } from "./ai-studio-api.js";
 import { handleWebsiteScanRequest } from "./website-scan.js";
 
 import { runWorkersAi } from "./workers-ai-provider.js";
@@ -1849,6 +1849,20 @@ export default {
       try { businessId = decodeURIComponent(websiteScanMatch[1]); cloneId = decodeURIComponent(websiteScanMatch[2]); }
       catch { return json({ error: "Invalid resource path." }, 400); }
       return handleWebsiteScanRequest(request, env.BOTNEXA_DB, businessId, cloneId);
+    }
+
+    const aiStudioVersionRestoreMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones\/([^/]+)\/versions\/([^/]+)\/restore$/);
+    if (aiStudioVersionRestoreMatch) {
+      if (method !== "POST") return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "AI Studio restore service is not available." }, 503);
+      let businessId, cloneId, versionId;
+      try {
+        businessId = decodeURIComponent(aiStudioVersionRestoreMatch[1]);
+        cloneId = decodeURIComponent(aiStudioVersionRestoreMatch[2]);
+        versionId = decodeURIComponent(aiStudioVersionRestoreMatch[3]);
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || !cloneId || !versionId) return json({ error: "Invalid resource path." }, 400);
+      return handleAiStudioVersionRestoreRequest(request, env.BOTNEXA_DB, businessId, cloneId, versionId);
     }
 
     const aiStudioVersionsMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones\/([^/]+)\/versions$/);
