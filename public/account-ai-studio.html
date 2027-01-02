@@ -37,7 +37,7 @@ main{max-width:1120px;margin:auto;padding:24px 16px 48px}.top{display:flex;justi
 (()=> {
 "use strict";
 const $=id=>document.getElementById(id);
-const state={userId:"",businesses:[],businessId:"",role:"",assistants:[],assistantId:"",versions:[],businessLoadToken:0,assistantLoadToken:0};
+const state={userId:"",businesses:[],businessId:"",role:"",assistants:[],assistantId:"",versions:[],businessLoadToken:0,assistantLoadToken:0,versionLoadToken:0};
 const status=(message,kind="")=>{$("status").textContent=message;$("status").className="status"+(kind?" "+kind:"");};
 const request=async(path,options={})=>{
  const response=await fetch(path,{...options,credentials:"same-origin",headers:{"Accept":"application/json",...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});
@@ -58,7 +58,7 @@ async function loadBusinesses(){
  else status("Your account has no active business membership yet.","error");
 }
 async function chooseBusiness(id){
- const loadToken=++state.businessLoadToken;state.assistantLoadToken++;
+ const loadToken=++state.businessLoadToken;state.assistantLoadToken++;state.versionLoadToken++;
  state.businessId=id;state.assistants=[];state.role=state.businesses.find(b=>b.id===id)?.role||"";state.assistantId="";state.versions=[];
  $("assistantForm").reset();$("assistantList").replaceChildren();$("versionList").textContent="Select a cloud assistant to view its history.";
  const locked=!canWrite();$("assistantForm").querySelectorAll("input,textarea,button").forEach(el=>el.disabled=locked);$("saveVersion").disabled=true;$("refreshVersions").disabled=true;
@@ -89,7 +89,9 @@ async function selectAssistant(id){
 }
 async function loadVersions(){
  if(!state.assistantId)return;
- const data=await request("/account/businesses/"+encodeURIComponent(state.businessId)+"/ai-clones/"+encodeURIComponent(state.assistantId)+"/versions");
+ const loadToken=++state.versionLoadToken,businessId=state.businessId,assistantId=state.assistantId;
+ const data=await request("/account/businesses/"+encodeURIComponent(businessId)+"/ai-clones/"+encodeURIComponent(assistantId)+"/versions");
+ if(loadToken!==state.versionLoadToken||businessId!==state.businessId||assistantId!==state.assistantId)return;
  state.versions=Array.isArray(data.versions)?data.versions:[];
  const list=$("versionList");list.replaceChildren();
  if(!state.versions.length){const p=document.createElement("p");p.className="muted";p.textContent="No saved versions for this assistant.";list.append(p);return;}
@@ -117,7 +119,7 @@ $("assistantForm").addEventListener("submit",async e=>{
   const data=await request("/account/businesses/"+encodeURIComponent(state.businessId)+"/ai-clones");state.assistants=data.assistants||[];renderAssistants();if(state.assistantId)await selectAssistant(state.assistantId);
  }catch(error){status(error.message,"error");}
 });
-$("newAssistant").addEventListener("click",()=>{state.assistantId="";$("assistantForm").reset();$("saveAssistant").textContent="Create cloud draft";$("saveVersion").disabled=true;$("refreshVersions").disabled=true;$("versionList").textContent="Select a cloud assistant to view its history.";renderAssistants();});
+$("newAssistant").addEventListener("click",()=>{state.assistantId="";state.assistantLoadToken++;state.versionLoadToken++;state.versions=[];$("assistantForm").reset();$("saveAssistant").textContent="Create cloud draft";$("saveVersion").disabled=true;$("refreshVersions").disabled=true;$("versionList").textContent="Select a cloud assistant to view its history.";renderAssistants();});
 $("saveVersion").addEventListener("click",async()=>{if(!state.assistantId||!canWrite())return;try{await request("/account/businesses/"+encodeURIComponent(state.businessId)+"/ai-clones/"+encodeURIComponent(state.assistantId)+"/versions",json({}));await loadVersions();status("Immutable draft snapshot saved. Nothing was published.","ok");}catch(error){status(error.message,"error");}});
 $("refreshVersions").addEventListener("click",()=>loadVersions().catch(error=>status(error.message,"error")));
 async function bootstrap(){
