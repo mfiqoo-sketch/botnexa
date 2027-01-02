@@ -69,3 +69,10 @@ test("cloud AI Studio confirms server logout before clearing the signed-in works
 test("version restore is disabled for assistants that are not drafts", () => {
   assert.ok(page.includes('selectedAssistant()?.status!=="draft"'));
 });
+
+test("cloud AI Studio ignores stale business and assistant responses after selection changes", () => {
+  assert.match(page, /businessLoadToken/);
+  assert.match(page, /if\(loadToken!==state\.businessLoadToken\)return/);
+  assert.match(page, /assistantLoadToken/);
+  assert.match(page, /if\(loadToken!==state\.assistantLoadToken\|\|id!==state\.assistantId\)return/);
+});
