@@ -790,3 +790,103 @@ if db.execute("SELECT COUNT(*) FROM business_order_items WHERE order_id = 'order
     raise AssertionError("Deleting an order must cascade its line items.")
 print("Order line-item history protection passed.")
 
+
+
+# Inbound leads remain tenant-bound to the business membership that created them.
+db.execute(
+    """INSERT INTO business_leads
+       (id, business_id, created_by_user_id, name, email, source, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+    ("lead-a", "biz-a", "user-a", "Potential customer", "lead@example.test", "website", "new"),
+)
+must_reject(
+    "Lead cannot be reassigned to another business",
+    lambda: db.execute(
+        "UPDATE business_leads SET business_id = ? WHERE id = ?",
+        ("biz-b", "lead-a"),
+    ),
+)
+must_reject(
+    "Lead creator must belong to the same business",
+    lambda: db.execute(
+        """INSERT INTO business_leads
+           (id, business_id, created_by_user_id, name)
+           VALUES (?, ?, ?, ?)""",
+        ("lead-cross", "biz-a", "user-b", "Cross-tenant creator"),
+    ),
+)
+must_reject(
+    "Lead status must be a supported pipeline state",
+    lambda: db.execute(
+        """INSERT INTO business_leads
+           (id, business_id, created_by_user_id, name, status)
+           VALUES (?, ?, ?, ?, ?)""",
+        ("lead-invalid-status", "biz-a", "user-a", "Invalid status", "spam"),
+    ),
+)
+print("Inbound lead tenant-isolation and pipeline constraints passed.")
+
+
+# Business export access is auditable without copying exported customer data.
+db.execute(
+    """INSERT INTO business_data_export_events
+       (id, business_id, user_id, page_offset, page_size, collection_counts_json, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+    ("export-event-a", "biz-a", "user-a", 0, 500,
+     '{"customers":12,"orders":4}', 1700000000000),
+)
+if db.execute(
+    "SELECT collection_counts_json FROM business_data_export_events WHERE id = ?",
+    ("export-event-a",),
+).fetchone()[0] != '{"customers":12,"orders":4}':
+    raise SystemExit("Business export audit event was not persisted.")
+
+must_reject(
+    "Export audit event cannot reference another business",
+    lambda: db.execute(
+        """INSERT INTO business_data_export_events
+           (id, business_id, user_id, page_offset, page_size, collection_counts_json, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        ("export-event-cross", "biz-missing", "user-a", 0, 500, '{}', 1700000000001),
+    ),
+)
+must_reject(
+    "Export audit event page size must be fixed at 500",
+    lambda: db.execute(
+        """INSERT INTO business_data_export_events
+           (id, business_id, user_id, page_offset, page_size, collection_counts_json, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        ("export-event-size", "biz-a", "user-a", 0, 1000, '{}', 1700000000002),
+    ),
+)
+must_reject(
+    "Export audit event offset must be bounded",
+    lambda: db.execute(
+        """INSERT INTO business_data_export_events
+           (id, business_id, user_id, page_offset, page_size, collection_counts_json, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        ("export-event-offset", "biz-a", "user-a", 1000001, 500, '{}', 1700000000003),
+    ),
+)
+must_reject(
+    "Export audit event collection counts must be valid JSON",
+    lambda: db.execute(
+        """INSERT INTO business_data_export_events
+           (id, business_id, user_id, page_offset, page_size, collection_counts_json, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        ("export-event-json", "biz-a", "user-a", 0, 500, 'not-json', 1700000000004),
+    ),
+)
+must_reject(
+    "Export audit events cannot be updated",
+    lambda: db.execute(
+        "UPDATE business_data_export_events SET page_offset = 500 WHERE id = 'export-event-a'"
+    ),
+)
+must_reject(
+    "Export audit events cannot be deleted",
+    lambda: db.execute(
+        "DELETE FROM business_data_export_events WHERE id = 'export-event-a'"
+    ),
+)
+print("Business data export audit and immutability constraints passed.")

@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, remsy-website-knowledge-import]
 
 jobs:
   syntax-and-sql:
@@ -166,12 +166,70 @@ jobs:
 
           db = sqlite3.connect(":memory:")
           db.execute("PRAGMA foreign_keys = ON")
-          for filename in ("schema.sql", "business-profile-migration.sql", "tenant-integrity-migration.sql", "site-settings-migration.sql"):
+          for filename in ("schema.sql", "business-profile-migration.sql", "tenant-integrity-migration.sql", "site-settings-migration.sql", "conversation-control-migration.sql", "account-foundation-migration.sql", "ai-studio-migration.sql"):
               db.executescript(Path(filename).read_text(encoding="utf-8"))
 
           db.executemany(
               "INSERT INTO businesses (id, name) VALUES (?, ?)",
               [("business-a", "Business A"), ("business-b", "Business B")]
+          )
+          # Exercise the preparation-only account and AI Studio schemas against
+          # SQLite. These checks do not apply either migration to production.
+          db.execute(
+              "INSERT INTO users (id, email, email_normalized, password_hash, status) VALUES (?, ?, ?, ?, ?)",
+              ("user-a", "owner@example.test", "owner@example.test", "test-hash-only", "active")
+          )
+          db.execute(
+              "INSERT INTO business_memberships (id, user_id, business_id, role) VALUES (?, ?, ?, ?)",
+              ("membership-a", "user-a", "business-a", "owner")
+          )
+          db.execute(
+              "INSERT INTO ai_clones (id, business_id, created_by_user_id, name) VALUES (?, ?, ?, ?)",
+              ("clone-a", "business-a", "user-a", "Remsy")
+          )
+          db.execute(
+              "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content) VALUES (?, ?, ?, ?, ?, ?)",
+              ("knowledge-a", "business-a", "clone-a", "manual", "About", "Verified business facts")
+          )
+          db.execute(
+              "INSERT INTO ai_clone_versions (id, business_id, clone_id, version_number, snapshot_json, created_by_user_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+              ("version-a", "business-a", "clone-a", 1,
+               '{"schemaVersion":1,"assistant":{"name":"Remsy"},"knowledgeSources":[]}', "user-a", 1)
+          )
+
+          def must_reject(label, operation):
+              try:
+                  operation()
+              except sqlite3.IntegrityError:
+                  print(label + ": correctly rejected")
+              else:
+                  raise SystemExit(label + ": unexpectedly allowed cross-business data")
+
+          must_reject(
+              "Cross-business AI assistant creator",
+              lambda: db.execute(
+                  "INSERT INTO ai_clones (id, business_id, created_by_user_id, name) VALUES (?, ?, ?, ?)",
+                  ("clone-invalid", "business-b", "user-a", "Foreign tenant")
+              )
+          )
+          must_reject(
+              "Cross-business AI knowledge source",
+              lambda: db.execute(
+                  "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content) VALUES (?, ?, ?, ?, ?, ?)",
+                  ("knowledge-invalid", "business-b", "clone-a", "manual", "Private", "Must fail")
+              )
+          )
+          must_reject(
+              "Delete membership that owns an AI assistant",
+              lambda: db.execute("DELETE FROM business_memberships WHERE id = ?", ("membership-a",))
+          )
+          must_reject(
+              "Update immutable AI assistant version",
+              lambda: db.execute("UPDATE ai_clone_versions SET snapshot_json = '{}' WHERE id = ?", ("version-a",))
+          )
+          must_reject(
+              "Delete immutable AI assistant version",
+              lambda: db.execute("DELETE FROM ai_clone_versions WHERE id = ?", ("version-a",))
           )
           db.execute("INSERT INTO conversations (id, business_id) VALUES (?, ?)", ("conversation-a", "business-a"))
           db.execute(
@@ -208,7 +266,119 @@ jobs:
                   ("business-b", "conversation-a")
               )
           )
-          print("D1 migrations and tenant integrity checks passed.")
+
+          db.execute(
+              "INSERT INTO conversation_control (conversation_id, business_id, owner, version) VALUES (?, ?, ?, ?)",
+              ("conversation-a", "business-a", "assistant", 1)
+          )
+          db.execute(
+              "INSERT INTO conversation_control_events (id, conversation_id, business_id, actor_type, actor_id, event_type, previous_owner, new_owner) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+              ("event-valid", "conversation-a", "business-a", "agent", "user-a", "taken_over", "assistant", "human")
+          )
+
+          # Exercise the exact versioned takeover/resume SQL used by worker.js.
+          db.execute("INSERT INTO conversations (id, business_id) VALUES (?, ?)", ("conversation-cas", "business-a"))
+          takeover_sql = (
+              "INSERT INTO conversation_control "
+              "(conversation_id, business_id, owner, version, handoff_reason, updated_at) "
+              "SELECT ?, ?, 'human', 1, ?, ? WHERE ? = 0 "
+              "ON CONFLICT(conversation_id) DO UPDATE SET owner = 'human', "
+              "version = conversation_control.version + 1, handoff_reason = excluded.handoff_reason, "
+              "updated_at = excluded.updated_at "
+              "WHERE conversation_control.business_id = excluded.business_id "
+              "AND conversation_control.version = ? AND conversation_control.owner = 'assistant'"
+          )
+          event_sql = (
+              "INSERT INTO conversation_control_events "
+              "(id, conversation_id, business_id, actor_type, actor_id, event_type, previous_owner, new_owner, reason, created_at) "
+              "SELECT ?, ?, ?, 'admin', ?, ?, ?, ?, ?, ? "
+              "WHERE EXISTS (SELECT 1 FROM conversation_control WHERE conversation_id = ? "
+              "AND business_id = ? AND owner = ? AND version = ? AND updated_at = ?)"
+          )
+          timestamp_one = "2027-01-02T00:00:00.1231234567Z"
+          timestamp_stale = "2027-01-02T00:00:00.1231234568Z"
+          changed = db.execute(
+              takeover_sql,
+              ("conversation-cas", "business-a", "support", timestamp_one, 0, 0)
+          ).rowcount
+          assert changed == 1, "initial takeover must create version 1"
+          event_changes = db.execute(
+              event_sql,
+              ("event-cas-1", "conversation-cas", "business-a", "user-a", "taken_over",
+               "assistant", "human", "support", timestamp_one,
+               "conversation-cas", "business-a", "human", 1, timestamp_one)
+          ).rowcount
+          assert event_changes == 1, "successful takeover must write one audit event"
+
+          stale_changes = db.execute(
+              takeover_sql,
+              ("conversation-cas", "business-a", "stale", timestamp_stale, 0, 0)
+          ).rowcount
+          assert stale_changes == 0, "stale takeover must not change control state"
+          stale_event_changes = db.execute(
+              event_sql,
+              ("event-cas-stale", "conversation-cas", "business-a", "user-a", "taken_over",
+               "assistant", "human", "stale", timestamp_stale,
+               "conversation-cas", "business-a", "human", 1, timestamp_stale)
+          ).rowcount
+          assert stale_event_changes == 0, "stale takeover must not append an audit event"
+
+          resume_sql = (
+              "UPDATE conversation_control SET owner = 'assistant', version = version + 1, "
+              "handoff_reason = ?, updated_at = ? "
+              "WHERE conversation_id = ? AND business_id = ? AND version = ? AND owner = 'human'"
+          )
+          timestamp_two = "2027-01-02T00:00:01.1231234567Z"
+          resume_changes = db.execute(
+              resume_sql, ("", timestamp_two, "conversation-cas", "business-a", 1)
+          ).rowcount
+          assert resume_changes == 1, "resume must advance version 1 to version 2"
+          resume_event_changes = db.execute(
+              event_sql,
+              ("event-cas-2", "conversation-cas", "business-a", "user-a", "resumed",
+               "human", "assistant", "", timestamp_two,
+               "conversation-cas", "business-a", "assistant", 2, timestamp_two)
+          ).rowcount
+          assert resume_event_changes == 1, "successful resume must write one audit event"
+
+          stale_resume_timestamp = "2027-01-02T00:00:01.1231234568Z"
+          stale_resume_changes = db.execute(
+              resume_sql, ("stale", stale_resume_timestamp, "conversation-cas", "business-a", 1)
+          ).rowcount
+          assert stale_resume_changes == 0, "stale resume must not change control state"
+          stale_resume_event_changes = db.execute(
+              event_sql,
+              ("event-cas-resume-stale", "conversation-cas", "business-a", "user-a", "resumed",
+               "human", "assistant", "stale", stale_resume_timestamp,
+               "conversation-cas", "business-a", "assistant", 2, stale_resume_timestamp)
+          ).rowcount
+          assert stale_resume_event_changes == 0, "stale resume must not append an audit event"
+
+          final_control = db.execute(
+              "SELECT owner, version FROM conversation_control WHERE conversation_id = ? AND business_id = ?",
+              ("conversation-cas", "business-a")
+          ).fetchone()
+          assert final_control == ("assistant", 2), "final control state must be assistant-owned version 2"
+          event_count = db.execute(
+              "SELECT COUNT(*) FROM conversation_control_events WHERE conversation_id = ? AND business_id = ?",
+              ("conversation-cas", "business-a")
+          ).fetchone()[0]
+          assert event_count == 2, "only successful takeover/resume actions may create events"
+          must_reject(
+              "Cross-business conversation control insert",
+              lambda: db.execute(
+                  "INSERT INTO conversation_control (conversation_id, business_id, owner, version) VALUES (?, ?, ?, ?)",
+                  ("conversation-a", "business-b", "human", 1)
+              )
+          )
+          must_reject(
+              "Cross-business conversation control event insert",
+              lambda: db.execute(
+                  "INSERT INTO conversation_control_events (id, conversation_id, business_id, actor_type, event_type) VALUES (?, ?, ?, ?, ?)",
+                  ("event-invalid", "conversation-a", "business-b", "system", "taken_over")
+              )
+          )
+          print("D1 migrations, conversation-control schema, and tenant integrity checks passed.")
           PY
 
       - name: Validate isolated Wrangler production and preview bindings

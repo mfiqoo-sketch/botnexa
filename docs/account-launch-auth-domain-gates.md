@@ -5,12 +5,12 @@ Status: engineering preparation only. This document does not enable public regis
 ## 1. Current verified architecture
 
 - Public website currently runs at `https://mfiqoo-sketch.github.io/botnexa/`.
-- Account API currently runs at `https://botnexa-api.mfiqoo.workers.dev`.
-- These are different sites (`github.io` and `workers.dev`), not merely different subdomains.
+- Account API and the account AI Studio static asset are hosted at `https://botnexa-api.mfiqoo.workers.dev`.
+- These are different sites (`github.io` and `workers.dev`), not merely different subdomains. Therefore the workspace must open the AI Studio page on the Worker origin; the page then calls relative `/account/*` endpoints with `credentials: "same-origin"`. Do not host this cookie-based account page on GitHub Pages or make its API calls relative to the Pages origin.
 - Account session cookies are HttpOnly, Secure and currently `SameSite=Strict`.
 - Worker CORS currently allows the GitHub Pages origin but does not enable credentialed cross-origin requests.
 - The account-security module contains password hashing, session, verification-token, password-reset, membership and rate-limit helpers.
-- Worker routes currently include account session lookup, logout, business listing and business-profile access. Public registration, login, email-verification and password-recovery HTTP routes are not yet wired.
+- Worker routes currently include `POST /account/login`, account session lookup, logout, business listing and business-profile access. Public registration, email-verification and password-recovery HTTP routes are not yet wired. All account routes remain behind the default-off release gate.
 - `account-foundation-migration.sql` remains preparation-only and must not be applied to production until the complete release gates below pass.
 
 ## 2. Recommended production hostnames

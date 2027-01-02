@@ -1,5 +1,5 @@
 import { readUniqueCookie, isSameOriginRequest, revokeAccountSession, clearAccountSessionCookie, authenticateAccountSession, authorizeAccountBusiness, loginAccount, checkAccountRequestRateLimit, normalizeAccountEmail, isAccountPasswordLengthValid } from "./account-security.js";
-import { handleAiStudioRequest } from "./ai-studio-api.js";
+import { handleAiStudioRequest, handleAiStudioValidationRequest, handleAiStudioVersionsRequest, handleAiStudioVersionRestoreRequest } from "./ai-studio-api.js";
 import { handleWebsiteScanRequest } from "./website-scan.js";
 
 import { runWorkersAi } from "./workers-ai-provider.js";
@@ -1240,6 +1240,52 @@ async function chat(request, env) {
     return json({ error: "Business chat history is temporarily unavailable. Please try again." }, 503);
   }
 
+  const enforceConversationControl = Boolean(
+    body.businessId && env.CONVERSATION_CONTROL_ENABLED === "true"
+  );
+  const assistantOwnsConversation = async () => {
+    if (!enforceConversationControl) return true;
+    const control = await env.BOTNEXA_DB.prepare(
+      "SELECT owner FROM conversation_control WHERE conversation_id = ? AND business_id = ? LIMIT 1"
+    ).bind(conversationId, body.businessId).first();
+    return !control || control.owner === "assistant";
+  };
+  const cleanupUndeliveredAssistantMessage = async (messageId) => {
+    try {
+      await env.BOTNEXA_DB.prepare(
+        "DELETE FROM messages WHERE id = ? AND business_id = ? AND conversation_id = ? AND role = 'assistant'"
+      ).bind(messageId, body.businessId, conversationId).run();
+    } catch (cleanupError) {
+      console.error("Undelivered assistant message cleanup failed:", cleanupError?.message || "DatabaseError");
+    }
+  };
+  const persistInboundForHandoff = async () => {
+    if (!body.businessId || !body.conversationId) return;
+    await env.BOTNEXA_DB.batch([
+      env.BOTNEXA_DB.prepare(
+        "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
+      ).bind(
+        crypto.randomUUID(), body.businessId, conversationId,
+        "user", messages[messages.length - 1].content
+      )
+    ]);
+  };
+  if (enforceConversationControl) {
+    try {
+      if (!await assistantOwnsConversation()) {
+        await persistInboundForHandoff();
+        return json({
+          error: "A team member is handling this conversation.",
+          handoff: true,
+          conversationId
+        }, 409);
+      }
+    } catch (error) {
+      console.error("Conversation ownership preflight failed:", error?.message || "DatabaseError");
+      return json({ error: "Conversation control is temporarily unavailable." }, 503);
+    }
+  }
+
   let response;
   try {
     const systemPrompt = SYSTEM +
@@ -1339,7 +1385,10 @@ async function chat(request, env) {
               }
               if (choice.delta.content) {
                 reply += choice.delta.content;
-                send({ type: "delta", text: choice.delta.content });
+                // Business chat must not expose partial assistant output before
+                // its complete turn has been durably accepted. Human-control
+                // ownership/version authorization is a separate required gate.
+                if (!body.businessId) send({ type: "delta", text: choice.delta.content });
               }
             }
           };
@@ -1361,6 +1410,11 @@ async function chat(request, env) {
             if (!providerStreamComplete) throw new Error("Incomplete AI stream");
             if (!reply.trim()) throw new Error("Empty AI stream");
             if (body.businessId && conversationId && env.BOTNEXA_DB) {
+              if (!await assistantOwnsConversation()) {
+                await persistInboundForHandoff();
+                throw new Error("Conversation ownership changed during generation");
+              }
+              const assistantMessageId = crypto.randomUUID();
               const statements = [];
               if (!body.conversationId) {
                 statements.push(env.BOTNEXA_DB.prepare(
@@ -1374,18 +1428,41 @@ async function chat(request, env) {
                   "user", messages[messages.length - 1].content),
                 env.BOTNEXA_DB.prepare(
                   "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
-                ).bind(crypto.randomUUID(), body.businessId, conversationId,
+                ).bind(assistantMessageId, body.businessId, conversationId,
                   "assistant", reply)
               );
               await env.BOTNEXA_DB.batch(statements);
+              let stillAssistantOwned = false;
+              let ownershipReadFailed = false;
+              try { stillAssistantOwned = await assistantOwnsConversation(); }
+              catch { ownershipReadFailed = true; }
+              if (!stillAssistantOwned) {
+                await cleanupUndeliveredAssistantMessage(assistantMessageId);
+                throw new Error(ownershipReadFailed
+                  ? "Conversation control could not be verified before delivery"
+                  : "Conversation ownership changed before delivery");
+              }
             }
+            // For business conversations, release the buffered answer only
+            // after the complete turn has been persisted successfully. This
+            // prevents partial customer-visible output on parse/save failures;
+            // ownership is rechecked before persistence and again before delivery.
+            if (body.businessId) send({ type: "delta", text: reply });
             send({ type: "done", conversationId });
             if (!cancelled) controller.close();
           } catch (error) {
             // Stop upstream generation promptly after a provider/parser/database failure.
             try { await reader.cancel(); } catch {}
             console.error("REMSY streaming failed:", error?.message || "StreamError");
-            send({ type: "error", error: "The reply could not be completed or saved. Please try again." });
+            const handoff = typeof error?.message === "string" &&
+              error.message.includes("Conversation ownership changed");
+            send({
+              type: "error",
+              error: handoff
+                ? "A team member is handling this conversation. Your message has been sent to the team."
+                : "The reply could not be completed or saved. Please try again.",
+              ...(handoff ? { handoff: true, conversationId } : {})
+            });
             if (!cancelled) controller.close();
           } finally {
             try { reader.releaseLock(); } catch {}
@@ -1428,6 +1505,25 @@ async function chat(request, env) {
   }
 
   if (body.businessId && conversationId && env.BOTNEXA_DB) {
+    let ownsBeforeWrite = true;
+    try { ownsBeforeWrite = await assistantOwnsConversation(); }
+    catch (error) {
+      console.error("Conversation ownership check before persistence failed:", error?.message || "DatabaseError");
+      return json({ error: "Conversation control is temporarily unavailable." }, 503);
+    }
+    if (!ownsBeforeWrite) {
+      try { await persistInboundForHandoff(); }
+      catch (error) {
+        console.error("Could not persist inbound handoff message:", error?.message || "DatabaseError");
+        return json({ error: "The customer message could not be saved for the team." }, 503);
+      }
+      return json({
+        error: "A team member is handling this conversation.",
+        handoff: true,
+        conversationId
+      }, 409);
+    }
+    const assistantMessageId = crypto.randomUUID();
     const statements = [];
     if (!body.conversationId) {
       statements.push(env.BOTNEXA_DB.prepare(
@@ -1441,12 +1537,24 @@ async function chat(request, env) {
         "user", messages[messages.length - 1].content),
       env.BOTNEXA_DB.prepare(
         "INSERT INTO messages (id,business_id,conversation_id,role,content) VALUES (?,?,?,?,?)"
-      ).bind(crypto.randomUUID(), body.businessId, conversationId,
+      ).bind(assistantMessageId, body.businessId, conversationId,
         "assistant", reply)
     );
     try {
       // D1 batch keeps the conversation and its successful turn consistent.
       await env.BOTNEXA_DB.batch(statements);
+      let stillAssistantOwned = false;
+      let ownershipReadFailed = false;
+      try { stillAssistantOwned = await assistantOwnsConversation(); }
+      catch { ownershipReadFailed = true; }
+      if (!stillAssistantOwned) {
+        await cleanupUndeliveredAssistantMessage(assistantMessageId);
+        return json({
+          error: ownershipReadFailed
+            ? "Conversation control is temporarily unavailable."
+            : "A team member is handling this conversation."
+        }, ownershipReadFailed ? 503 : 409);
+      }
     } catch (error) {
       console.error("Could not save successful business chat:", error?.message || "DatabaseError");
       return json({ error: "The reply could not be saved. Please try again." }, 503);
@@ -1741,6 +1849,46 @@ export default {
       try { businessId = decodeURIComponent(websiteScanMatch[1]); cloneId = decodeURIComponent(websiteScanMatch[2]); }
       catch { return json({ error: "Invalid resource path." }, 400); }
       return handleWebsiteScanRequest(request, env.BOTNEXA_DB, businessId, cloneId);
+    }
+
+    const aiStudioVersionRestoreMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones\/([^/]+)\/versions\/([^/]+)\/restore$/);
+    if (aiStudioVersionRestoreMatch) {
+      if (method !== "POST") return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "AI Studio restore service is not available." }, 503);
+      let businessId, cloneId, versionId;
+      try {
+        businessId = decodeURIComponent(aiStudioVersionRestoreMatch[1]);
+        cloneId = decodeURIComponent(aiStudioVersionRestoreMatch[2]);
+        versionId = decodeURIComponent(aiStudioVersionRestoreMatch[3]);
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || !cloneId || !versionId) return json({ error: "Invalid resource path." }, 400);
+      return handleAiStudioVersionRestoreRequest(request, env.BOTNEXA_DB, businessId, cloneId, versionId);
+    }
+
+    const aiStudioVersionsMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones\/([^/]+)\/versions$/);
+    if (aiStudioVersionsMatch) {
+      if (!["GET", "POST"].includes(method)) return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "AI Studio version service is not available." }, 503);
+      let businessId, cloneId;
+      try {
+        businessId = decodeURIComponent(aiStudioVersionsMatch[1]);
+        cloneId = decodeURIComponent(aiStudioVersionsMatch[2]);
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || !cloneId) return json({ error: "Invalid resource path." }, 400);
+      return handleAiStudioVersionsRequest(request, env.BOTNEXA_DB, businessId, cloneId);
+    }
+
+    const aiStudioValidationMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones\/([^/]+)\/validate$/);
+    if (aiStudioValidationMatch) {
+      if (method !== "POST") return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "AI Studio validation service is not available." }, 503);
+      let businessId, cloneId;
+      try {
+        businessId = decodeURIComponent(aiStudioValidationMatch[1]);
+        cloneId = decodeURIComponent(aiStudioValidationMatch[2]);
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || !cloneId) return json({ error: "Invalid resource path." }, 400);
+      return handleAiStudioValidationRequest(request, env.BOTNEXA_DB, businessId, cloneId);
     }
 
     const aiStudioMatch = path.match(/^\/account\/businesses\/([^/]+)\/ai-clones(?:\/([^/]+))?$/);
@@ -2202,6 +2350,376 @@ export default {
       }
     }
 
+    const accountExportMatch = path.match(/^\/account\/businesses\/([^/]+)\/export$/);
+    if (accountExportMatch) {
+      if (method !== "GET") return json({ error: "Business data export is read-only." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Business data export is temporarily unavailable." }, 503);
+      let businessId;
+      try { businessId = decodeURIComponent(accountExportMatch[1]); }
+      catch { return json({ error: "Invalid business ID." }, 400); }
+      if (!businessId || businessId.length > 80) return json({ error: "Invalid business ID." }, 400);
+      const offsetText = new URL(request.url).searchParams.get("offset") || "0";
+      if (!/^\d+$/.test(offsetText)) return json({ error: "Invalid export offset." }, 400);
+      const offset = Number(offsetText);
+      if (!Number.isSafeInteger(offset) || offset > 1000000) return json({ error: "Export offset is out of range." }, 400);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId, ["owner"]
+        );
+        if (!membership) return json({ error: "Business owner access required." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id, name FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        // Keep identifiers fixed in source (never user-controlled) and scope every
+        // query to the authorized business. Each collection is bounded to 500 rows.
+        const exportTables = [
+          ["customers", "business_customers"],
+          ["services", "business_services"],
+          ["inventory", "business_inventory"],
+          ["orders", "business_orders"],
+          ["orderItems", "business_order_items"],
+          ["financeEntries", "business_finance_entries"],
+          ["projects", "business_projects"],
+          ["invoices", "business_invoices"],
+          ["invoiceItems", "business_invoice_items"],
+          ["payments", "business_payments"],
+          ["leads", "business_leads"],
+          ["conversations", "conversations"],
+          ["messages", "messages"]
+        ];
+        const collections = await Promise.all(exportTables.map(async ([key, table]) => {
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT * FROM " + table + " WHERE business_id = ? ORDER BY created_at DESC, id DESC LIMIT 500 OFFSET ?"
+          ).bind(businessId, offset).all();
+          const rows = Array.isArray(result?.results) ? result.results : [];
+          return [key, { rows, hasMore: rows.length === 500, nextOffset: rows.length === 500 ? offset + 500 : null }];
+        }));
+        const collectionCounts = Object.fromEntries(
+          collections.map(([key, value]) => [key, value.rows.length])
+        );
+        await env.BOTNEXA_DB.prepare(
+          "INSERT INTO business_data_export_events " +
+          "(id, business_id, user_id, page_offset, page_size, collection_counts_json, created_at) " +
+          "VALUES (?, ?, ?, ?, ?, ?, ?)"
+        ).bind(
+          crypto.randomUUID(), businessId, membership.userId, offset, 500,
+          JSON.stringify(collectionCounts), Date.now()
+        ).run();
+        return json({
+          exportVersion: 1,
+          generatedAt: Date.now(),
+          business: { id: business.id, name: business.name },
+          scope: "single-business",
+          offset,
+          pageSize: 500,
+          collections: Object.fromEntries(collections),
+          limitations: [
+            "Each collection is paginated independently in 500-row batches; request the returned nextOffset for collections with hasMore=true.",
+            "This export does not include account credentials, session tokens, secrets, or other businesses."
+          ]
+        });
+      } catch (error) {
+        console.error("Account business export failed:", error?.message || "DatabaseError");
+        return json({ error: "Business data export is temporarily unavailable." }, 503);
+      }
+    }
+
+    const accountExportEventsMatch = path.match(/^\/account\/businesses\/([^/]+)\/export-events$/);
+    if (accountExportEventsMatch) {
+      if (method !== "GET") return json({ error: "Export audit history is read-only." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Export audit history is temporarily unavailable." }, 503);
+      let businessId;
+      try { businessId = decodeURIComponent(accountExportEventsMatch[1]); }
+      catch { return json({ error: "Invalid business ID." }, 400); }
+      if (!businessId || businessId.length > 80) return json({ error: "Invalid business ID." }, 400);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId, ["owner"]
+        );
+        if (!membership) return json({ error: "Business owner access required." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+        const result = await env.BOTNEXA_DB.prepare(
+          "SELECT id, user_id AS userId, page_offset AS offset, page_size AS pageSize, " +
+          "collection_counts_json AS collectionCountsJson, created_at AS createdAt " +
+          "FROM business_data_export_events WHERE business_id = ? " +
+          "ORDER BY created_at DESC, id DESC LIMIT 100"
+        ).bind(businessId).all();
+        const events = (Array.isArray(result?.results) ? result.results : []).map(event => {
+          let collectionCounts = {};
+          try {
+            const parsed = JSON.parse(event.collectionCountsJson || "{}");
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) collectionCounts = parsed;
+          } catch {}
+          return {
+            id: event.id,
+            userId: event.userId,
+            offset: event.offset,
+            pageSize: event.pageSize,
+            collectionCounts,
+            createdAt: event.createdAt
+          };
+        });
+        return json({ events, limit: 100 });
+      } catch (error) {
+        console.error("Business export audit history failed:", error?.message || "DatabaseError");
+        return json({ error: "Export audit history is temporarily unavailable." }, 503);
+      }
+    }
+
+    const accountAnalyticsMatch = path.match(/^\/account\/businesses\/([^/]+)\/analytics$/);
+    if (accountAnalyticsMatch) {
+      if (method !== "GET") return json({ error: "Business analytics are read-only." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Business analytics are temporarily unavailable." }, 503);
+      let businessId;
+      try { businessId = decodeURIComponent(accountAnalyticsMatch[1]); }
+      catch { return json({ error: "Invalid business ID." }, 400); }
+      if (!businessId || businessId.length > 80) return json({ error: "Invalid business ID." }, 400);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId, ["owner", "admin", "staff"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+        const [conversations, messages, orders] = await Promise.all([
+          env.BOTNEXA_DB.prepare(
+            "SELECT COUNT(*) AS conversationCount FROM conversations WHERE business_id = ?"
+          ).bind(businessId).first(),
+          env.BOTNEXA_DB.prepare(
+            "SELECT COUNT(*) AS messageCount, COALESCE(SUM(CASE WHEN role = 'user' THEN 1 ELSE 0 END), 0) AS customerMessageCount, COALESCE(SUM(CASE WHEN role = 'assistant' THEN 1 ELSE 0 END), 0) AS assistantMessageCount FROM messages WHERE business_id = ?"
+          ).bind(businessId).first(),
+          env.BOTNEXA_DB.prepare(
+            "SELECT COUNT(*) AS orderCount, COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS completedOrderCount, COALESCE(SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END), 0) AS cancelledOrderCount, COALESCE(SUM(total_minor), 0) AS orderValueMinor FROM business_orders WHERE business_id = ?"
+          ).bind(businessId).first()
+        ]);
+        return json({
+          businessId,
+          generatedAt: Date.now(),
+          currency: "PKR",
+          conversations: {
+            total: Number(conversations?.conversationCount || 0),
+            messages: Number(messages?.messageCount || 0),
+            customerMessages: Number(messages?.customerMessageCount || 0),
+            assistantMessages: Number(messages?.assistantMessageCount || 0)
+          },
+          orders: {
+            total: Number(orders?.orderCount || 0),
+            completed: Number(orders?.completedOrderCount || 0),
+            cancelled: Number(orders?.cancelledOrderCount || 0),
+            orderValueMinor: Number(orders?.orderValueMinor || 0)
+          },
+          limitations: ["Order value is recorded order value, not collected revenue.", "Usage quotas and model-cost accounting are not included."]
+        });
+      } catch (error) {
+        console.error("Account business analytics failed:", error?.message || "DatabaseError");
+        return json({ error: "Business analytics are temporarily unavailable." }, 503);
+      }
+    }
+
+    const accountCustomerOrdersMatch = path.match(/^\/account\/businesses\/([^/]+)\/customers\/([^/]+)\/orders$/);
+    if (accountCustomerOrdersMatch) {
+      if (method !== "GET") return json({ error: "Method not allowed. Customer order history is read-only." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Customer order history is temporarily unavailable." }, 503);
+      let businessId, customerId;
+      try {
+        businessId = decodeURIComponent(accountCustomerOrdersMatch[1]);
+        customerId = decodeURIComponent(accountCustomerOrdersMatch[2]);
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || !customerId || businessId.length > 80 || customerId.length > 128) {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId, ["owner", "admin", "staff"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+        const customer = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM business_customers WHERE id = ? AND business_id = ?"
+        ).bind(customerId, businessId).first();
+        if (!customer) return json({ error: "Customer not found in this business." }, 404);
+        const result = await env.BOTNEXA_DB.prepare(
+          "SELECT id, order_number AS orderNumber, status, total_minor AS totalMinor, currency, notes, created_at AS createdAt, updated_at AS updatedAt FROM business_orders WHERE business_id = ? AND customer_id = ? ORDER BY created_at DESC LIMIT 100"
+        ).bind(businessId, customerId).all();
+        return json({ businessId, customerId, orders: Array.isArray(result?.results) ? result.results : [] });
+      } catch (error) {
+        console.error("Account customer order history failed:", error?.message || "DatabaseError");
+        return json({ error: "Customer order history is temporarily unavailable." }, 503);
+      }
+    }
+
+    const accountLeadsMatch = path.match(/^\/account\/businesses\/([^/]+)\/leads(?:\/([^/]+))?$/);
+    if (accountLeadsMatch) {
+      if (!["GET", "POST", "PUT"].includes(method)) return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Leads cloud service is temporarily unavailable." }, 503);
+      let businessId, leadId;
+      try {
+        businessId = decodeURIComponent(accountLeadsMatch[1]);
+        leadId = accountLeadsMatch[2] ? decodeURIComponent(accountLeadsMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountLeadsMatch[2] && !leadId) ||
+          (method === "POST" && leadId !== null) ||
+          (method === "PUT" && leadId === null)) return json({ error: "Invalid resource path." }, 404);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          if (leadId) {
+            const lead = await env.BOTNEXA_DB.prepare(
+              "SELECT id, name, email, phone, source, status, notes, created_at AS createdAt, updated_at AS updatedAt FROM business_leads WHERE id = ? AND business_id = ?"
+            ).bind(leadId, businessId).first();
+            return lead ? json({ lead }) : json({ error: "Lead not found." }, 404);
+          }
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT id, name, email, phone, source, status, notes, created_at AS createdAt, updated_at AS updatedAt FROM business_leads WHERE business_id = ? ORDER BY updated_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          return json({ leads: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Lead data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid lead format." }, 400);
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        const email = typeof body.email === "string" ? body.email.trim() : "";
+        const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+        const source = typeof body.source === "string" ? body.source.trim() : "manual";
+        const status = body.status === undefined ? "new" : body.status;
+        const notes = typeof body.notes === "string" ? body.notes.trim() : "";
+        const validEmail = email === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        if (!name || name.length > 160 || email.length > 320 || !validEmail ||
+            phone.length > 40 || !source || source.length > 80 || notes.length > 4000 ||
+            !["new", "contacted", "qualified", "converted", "lost"].includes(status)) {
+          return json({ error: "Invalid lead fields." }, 400);
+        }
+        const now = Date.now();
+        if (method === "POST") {
+          const id = crypto.randomUUID();
+          const result = await env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_leads (id, business_id, created_by_user_id, name, email, phone, source, status, notes) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+          ).bind(id, businessId, membership.userId, name, email, phone, source, status, notes, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Business not found or inactive." }, 404);
+          return json({ success: true, leadId: id }, 201);
+        }
+        const result = await env.BOTNEXA_DB.prepare(
+          "UPDATE business_leads SET name = ?, email = ?, phone = ?, source = ?, status = ?, notes = ?, updated_at = ? WHERE id = ? AND business_id = ? AND EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+        ).bind(name, email, phone, source, status, notes, now, leadId, businessId, businessId).run();
+        const changes = result?.meta?.changes ?? result?.changes ?? 0;
+        if (changes !== 1) return json({ error: "Lead not found." }, 404);
+        return json({ success: true, leadId });
+      } catch (error) {
+        console.error("Account business leads request failed:", error?.message || "DatabaseError");
+        return json({ error: "Leads cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
+    const accountProjectsMatch = path.match(/^\/account\/businesses\/([^/]+)\/projects(?:\/([^/]+))?$/);
+    if (accountProjectsMatch) {
+      if (!["GET", "POST", "PUT"].includes(method)) return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Projects cloud service is temporarily unavailable." }, 503);
+      let businessId, projectId;
+      try {
+        businessId = decodeURIComponent(accountProjectsMatch[1]);
+        projectId = accountProjectsMatch[2] ? decodeURIComponent(accountProjectsMatch[2]) : null;
+      } catch { return json({ error: "Invalid resource path." }, 400); }
+      if (!businessId || (accountProjectsMatch[2] && !projectId) ||
+          (method === "POST" && projectId !== null) ||
+          (method === "PUT" && projectId === null)) return json({ error: "Invalid resource path." }, 404);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+
+        if (method === "GET") {
+          if (projectId) {
+            const project = await env.BOTNEXA_DB.prepare(
+              "SELECT id, name, description, status, due_date AS dueDate, created_at AS createdAt, updated_at AS updatedAt FROM business_projects WHERE id = ? AND business_id = ?"
+            ).bind(projectId, businessId).first();
+            return project ? json({ project }) : json({ error: "Project not found." }, 404);
+          }
+          const result = await env.BOTNEXA_DB.prepare(
+            "SELECT id, name, description, status, due_date AS dueDate, created_at AS createdAt, updated_at AS updatedAt FROM business_projects WHERE business_id = ? ORDER BY updated_at DESC LIMIT 500"
+          ).bind(businessId).all();
+          return json({ projects: Array.isArray(result?.results) ? result.results : [] });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 12 * 1024);
+        if (bounded.tooLarge) return json({ error: "Project data is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Invalid project format." }, 400);
+        const name = typeof body.name === "string" ? body.name.trim() : "";
+        const description = typeof body.description === "string" ? body.description.trim() : "";
+        const status = body.status === undefined ? "planned" : body.status;
+        const dueDate = body.dueDate === undefined || body.dueDate === null ? "" : body.dueDate;
+        const validDate = dueDate === "" || (typeof dueDate === "string" &&
+          /^\d{4}-\d{2}-\d{2}$/.test(dueDate) &&
+          !Number.isNaN(Date.parse(dueDate + "T00:00:00Z")) &&
+          new Date(dueDate + "T00:00:00Z").toISOString().slice(0, 10) === dueDate);
+        if (!name || name.length > 160 || description.length > 4000 ||
+            !["planned", "in_progress", "on_hold", "completed"].includes(status) || !validDate) {
+          return json({ error: "Invalid project fields." }, 400);
+        }
+        const now = Date.now();
+        if (method === "POST") {
+          const id = crypto.randomUUID();
+          const result = await env.BOTNEXA_DB.prepare(
+            "INSERT INTO business_projects (id, business_id, created_by_user_id, name, description, status, due_date) SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+          ).bind(id, businessId, membership.userId, name, description, status, dueDate, businessId).run();
+          const changes = result?.meta?.changes ?? result?.changes ?? 0;
+          if (changes !== 1) return json({ error: "Business not found or inactive." }, 404);
+          return json({ success: true, projectId: id }, 201);
+        }
+        const result = await env.BOTNEXA_DB.prepare(
+          "UPDATE business_projects SET name = ?, description = ?, status = ?, due_date = ?, updated_at = ? WHERE id = ? AND business_id = ? AND EXISTS (SELECT 1 FROM businesses WHERE id = ? AND status = 'active')"
+        ).bind(name, description, status, dueDate, now, projectId, businessId, businessId).run();
+        const changes = result?.meta?.changes ?? result?.changes ?? 0;
+        if (changes !== 1) return json({ error: "Project not found." }, 404);
+        return json({ success: true, projectId });
+      } catch (error) {
+        console.error("Account business projects request failed:", error?.message || "DatabaseError");
+        return json({ error: "Projects cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
     const accountInventoryMatch = path.match(/^\/account\/businesses\/([^/]+)\/inventory(?:\/([^/]+))?$/);
     if (accountInventoryMatch) {
       if (!["GET", "POST", "PUT", "DELETE"].includes(method)) return json({ error: "Method not allowed." }, 405);
@@ -2272,6 +2790,14 @@ export default {
         if (body.unitPriceMinor !== null && body.unitPriceMinor !== undefined && body.unitPriceMinor !== "") {
           unitPriceMinor = body.unitPriceMinor;
           if (!Number.isSafeInteger(unitPriceMinor) || unitPriceMinor < 0) return json({ error: "Invalid unit price." }, 400);
+        } else if (body.unitPrice !== null && body.unitPrice !== undefined && body.unitPrice !== "") {
+          const price = typeof body.unitPrice === "number" ? body.unitPrice :
+            (typeof body.unitPrice === "string" && body.unitPrice.trim() ? Number(body.unitPrice) : NaN);
+          if (!Number.isFinite(price) || price < 0 || price > Number.MAX_SAFE_INTEGER / 100) {
+            return json({ error: "Invalid unit price." }, 400);
+          }
+          unitPriceMinor = Math.round(price * 100);
+          if (!Number.isSafeInteger(unitPriceMinor)) return json({ error: "Invalid unit price." }, 400);
         }
         if (!name || name.length > 160 || sku.length > 80 || !unit || unit.length > 24 ||
             !Number.isFinite(quantity) || quantity < 0 || quantity > 1e12 ||
@@ -2294,8 +2820,227 @@ export default {
         if (changes !== 1) return json({ error: "Inventory item not found." }, 404);
         return json({ success: true, inventoryId });
       } catch (error) {
+        if (/business_inventory_business_sku|idx_business_inventory_business_sku|UNIQUE constraint failed: business_inventory\.business_id, business_inventory\.sku/i.test(String(error?.message || ""))) {
+          return json({ error: "This SKU is already used in this business." }, 409);
+        }
         console.error("Account business inventory request failed:", error?.message || "DatabaseError");
         return json({ error: "Inventory cloud service is temporarily unavailable." }, 503);
+      }
+    }
+
+    const accountConversationsMatch = path.match(/^\/account\/businesses\/([^/]+)\/conversations$/);
+    if (accountConversationsMatch) {
+      if (method !== "GET") return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Conversations are temporarily unavailable." }, 503);
+      let businessId;
+      try { businessId = decodeURIComponent(accountConversationsMatch[1]); }
+      catch { return json({ error: "Invalid business ID." }, 400); }
+      if (!businessId || businessId.length > 80) return json({ error: "Invalid business ID." }, 400);
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId, ["owner", "admin", "staff"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active' LIMIT 1"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+        const result = await env.BOTNEXA_DB.prepare(
+          "SELECT c.id, c.status, c.created_at AS createdAt, " +
+          "(SELECT m.content FROM messages m WHERE m.conversation_id = c.id " +
+          "AND m.business_id = c.business_id ORDER BY m.created_at DESC, m.rowid DESC LIMIT 1) AS lastMessage, " +
+          "(SELECT m.role FROM messages m WHERE m.conversation_id = c.id " +
+          "AND m.business_id = c.business_id ORDER BY m.created_at DESC, m.rowid DESC LIMIT 1) AS lastMessageRole " +
+          "FROM conversations c WHERE c.business_id = ? " +
+          "ORDER BY c.created_at DESC LIMIT 50"
+        ).bind(businessId).all();
+        return json({
+          businessId,
+          role: membership.role,
+          conversations: Array.isArray(result?.results) ? result.results : []
+        });
+      } catch (error) {
+        console.error("Account conversations list failed:", error?.message || "DatabaseError");
+        return json({ error: "Conversations are temporarily unavailable." }, 503);
+      }
+    }
+
+    const accountConversationMessagesMatch = path.match(/^\/account\/businesses\/([^/]+)\/conversations\/([^/]+)\/messages$/);
+    if (accountConversationMessagesMatch) {
+      if (method !== "GET") return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Conversation messages are temporarily unavailable." }, 503);
+      let businessId;
+      let conversationId;
+      try {
+        businessId = decodeURIComponent(accountConversationMessagesMatch[1]);
+        conversationId = decodeURIComponent(accountConversationMessagesMatch[2]);
+      } catch {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      if (!businessId || !conversationId || businessId.length > 80 || conversationId.length > 120) {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId, ["owner", "admin", "staff"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active' LIMIT 1"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+        const conversation = await env.BOTNEXA_DB.prepare(
+          "SELECT id, status, created_at AS createdAt FROM conversations " +
+          "WHERE id = ? AND business_id = ? LIMIT 1"
+        ).bind(conversationId, businessId).first();
+        if (!conversation) return json({ error: "Conversation not found." }, 404);
+        const result = await env.BOTNEXA_DB.prepare(
+          "SELECT id, role, content, created_at AS createdAt FROM (" +
+          "SELECT id, role, content, created_at, rowid FROM messages " +
+          "WHERE conversation_id = ? AND business_id = ? " +
+          "ORDER BY created_at DESC, rowid DESC LIMIT 200) " +
+          "ORDER BY created_at ASC, rowid ASC"
+        ).bind(conversationId, businessId).all();
+        return json({
+          conversation,
+          role: membership.role,
+          messages: Array.isArray(result?.results) ? result.results : []
+        });
+      } catch (error) {
+        console.error("Account conversation messages read failed:", error?.message || "DatabaseError");
+        return json({ error: "Conversation messages are temporarily unavailable." }, 503);
+      }
+    }
+
+    const accountConversationControlMatch = path.match(/^\/account\/businesses\/([^/]+)\/conversations\/([^/]+)\/control$/);
+    if (accountConversationControlMatch) {
+      if (!["GET", "POST"].includes(method)) return json({ error: "Method not allowed." }, 405);
+      if (!env.BOTNEXA_DB) return json({ error: "Conversation control is temporarily unavailable." }, 503);
+      let businessId;
+      let conversationId;
+      try {
+        businessId = decodeURIComponent(accountConversationControlMatch[1]);
+        conversationId = decodeURIComponent(accountConversationControlMatch[2]);
+      } catch {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      if (!businessId || !conversationId || businessId.length > 80 || conversationId.length > 120) {
+        return json({ error: "Invalid resource path." }, 400);
+      }
+      try {
+        const membership = await authorizeAccountBusiness(
+          request, env.BOTNEXA_DB, businessId,
+          method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+        );
+        if (!membership) return json({ error: "Business access denied." }, 403);
+        const business = await env.BOTNEXA_DB.prepare(
+          "SELECT id FROM businesses WHERE id = ? AND status = 'active' LIMIT 1"
+        ).bind(businessId).first();
+        if (!business) return json({ error: "Business not found." }, 404);
+        const conversation = await env.BOTNEXA_DB.prepare(
+          "SELECT id, status FROM conversations WHERE id = ? AND business_id = ? LIMIT 1"
+        ).bind(conversationId, businessId).first();
+        if (!conversation) return json({ error: "Conversation not found." }, 404);
+        if (method === "POST" && conversation.status !== "open") {
+          return json({ error: "Only open conversations can change control ownership." }, 409);
+        }
+
+        if (method === "GET") {
+          const row = await env.BOTNEXA_DB.prepare(
+            "SELECT owner, assigned_agent_id AS assignedAgentId, version, " +
+            "handoff_reason AS handoffReason, updated_at AS updatedAt " +
+            "FROM conversation_control WHERE conversation_id = ? AND business_id = ? LIMIT 1"
+          ).bind(conversationId, businessId).first();
+          const eventResult = await env.BOTNEXA_DB.prepare(
+            "SELECT id, actor_type AS actorType, actor_id AS actorId, event_type AS eventType, " +
+            "previous_owner AS previousOwner, new_owner AS newOwner, reason, created_at AS createdAt " +
+            "FROM conversation_control_events WHERE conversation_id = ? AND business_id = ? " +
+            "ORDER BY created_at DESC LIMIT 20"
+          ).bind(conversationId, businessId).all();
+          return json({
+            conversationId,
+            role: membership.role,
+            control: {
+              owner: row?.owner || "assistant",
+              assignedAgentId: row?.assignedAgentId || null,
+              version: Number.isSafeInteger(row?.version) ? row.version : 0,
+              handoffReason: row?.handoffReason || "",
+              updatedAt: row?.updatedAt || null
+            },
+            events: Array.isArray(eventResult?.results) ? eventResult.results : []
+          });
+        }
+
+        if (!isSameOriginRequest(request.url, request.headers.get("Origin"))) {
+          return json({ error: "Request origin is not allowed." }, 403);
+        }
+        const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "application/json") return json({ error: "Unsupported content type." }, 415);
+        const bounded = await readBoundedRequestBody(request, 8 * 1024);
+        if (bounded.tooLarge) return json({ error: "Conversation control request is too large." }, 413);
+        if (bounded.invalidEncoding) return json({ error: "Invalid JSON encoding." }, 400);
+        let body;
+        try { body = JSON.parse(bounded.text); } catch { return json({ error: "Invalid JSON." }, 400); }
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return json({ error: "Invalid conversation control action." }, 400);
+        }
+        const action = body.action;
+        const expectedVersion = body.expectedVersion;
+        const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+        if (!["takeover", "resume"].includes(action) ||
+            !Number.isSafeInteger(expectedVersion) || expectedVersion < 0 ||
+            expectedVersion > 2147483646 || reason.length > 500) {
+          return json({ error: "Invalid conversation control fields." }, 400);
+        }
+
+        const eventId = crypto.randomUUID();
+        // Add a random sub-millisecond fraction so the audit insert is tied to this exact write.
+        const uniqueFraction = String(crypto.getRandomValues(new Uint32Array(1))[0]).padStart(10, "0");
+        const now = new Date().toISOString().replace(/Z$/, uniqueFraction + "Z");
+        const isTakeover = action === "takeover";
+        const nextOwner = isTakeover ? "human" : "assistant";
+        const previousOwner = isTakeover ? "assistant" : "human";
+        const controlWrite = isTakeover
+          ? env.BOTNEXA_DB.prepare(
+              "INSERT INTO conversation_control " +
+              "(conversation_id, business_id, owner, version, handoff_reason, updated_at) " +
+              "SELECT ?, ?, 'human', 1, ?, ? WHERE ? = 0 " +
+              "ON CONFLICT(conversation_id) DO UPDATE SET owner = 'human', " +
+              "version = conversation_control.version + 1, handoff_reason = excluded.handoff_reason, " +
+              "updated_at = excluded.updated_at " +
+              "WHERE conversation_control.business_id = excluded.business_id " +
+              "AND conversation_control.version = ? AND conversation_control.owner = 'assistant'"
+            ).bind(conversationId, businessId, reason, now, expectedVersion, expectedVersion)
+          : env.BOTNEXA_DB.prepare(
+              "UPDATE conversation_control SET owner = 'assistant', version = version + 1, " +
+              "handoff_reason = ?, updated_at = ? " +
+              "WHERE conversation_id = ? AND business_id = ? AND version = ? AND owner = 'human'"
+            ).bind(reason, now, conversationId, businessId, expectedVersion);
+        const eventWrite = env.BOTNEXA_DB.prepare(
+          "INSERT INTO conversation_control_events " +
+          "(id, conversation_id, business_id, actor_type, actor_id, event_type, previous_owner, new_owner, reason, created_at) " +
+          "SELECT ?, ?, ?, 'admin', ?, ?, ?, ?, ?, ? " +
+          "WHERE EXISTS (SELECT 1 FROM conversation_control WHERE conversation_id = ? " +
+          "AND business_id = ? AND owner = ? AND version = ? AND updated_at = ?)"
+        ).bind(
+          eventId, conversationId, businessId, membership.userId,
+          isTakeover ? "taken_over" : "resumed", previousOwner, nextOwner, reason, now,
+          conversationId, businessId, nextOwner, expectedVersion + 1, now
+        );
+        const writes = await env.BOTNEXA_DB.batch([controlWrite, eventWrite]);
+        const controlChanges = writes?.[0]?.meta?.changes ?? writes?.[0]?.changes ?? 0;
+        const eventChanges = writes?.[1]?.meta?.changes ?? writes?.[1]?.changes ?? 0;
+        if (controlChanges !== 1 || eventChanges !== 1) {
+          return json({ error: "Conversation control changed. Refresh and try again." }, 409);
+        }
+        return json({
+          success: true,
+          conversationId,
+          control: { owner: nextOwner, version: expectedVersion + 1, handoffReason: reason, updatedAt: now }
+        });
+      } catch (error) {
+        console.error("Account conversation-control request failed:", error?.message || "DatabaseError");
+        return json({ error: "Conversation control is temporarily unavailable." }, 503);
       }
     }
 

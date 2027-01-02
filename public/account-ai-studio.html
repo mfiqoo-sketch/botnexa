@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1216"><meta name="robots" content="noindex,nofollow"><title>Remsy Cloud AI Studio · BotNexa</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1216;--panel:#171b21;--line:#303741;--text:#f5f7fa;--muted:#9aa5b4;--red:#d91e46}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1120px;margin:auto;padding:24px 16px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}.brand{font-weight:850;letter-spacing:.12em}.brand span{color:var(--red)}h1{font-size:clamp(26px,5vw,38px);margin:4px 0}.muted{color:var(--muted)}.eyebrow{font-size:11px;letter-spacing:.16em;color:var(--red);font-weight:800}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:grid;gap:6px;margin:12px 0}label{font-size:13px;color:#d9dfe7}input,select,textarea{width:100%;padding:11px 12px;border:1px solid #424b57;border-radius:8px;background:#101419;color:var(--text);font:inherit}textarea{min-height:92px;resize:vertical}button,.button{border:1px solid #48515d;background:#20262e;color:var(--text);padding:10px 14px;border-radius:8px;font:700 13px system-ui;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}button.primary{background:var(--red);border-color:var(--red);color:white}button:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.status{padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:#12171d;color:var(--muted);margin:12px 0}.status.error{border-color:#8d3448;color:#ffb9c7}.status.ok{border-color:#356b55;color:#b5ebcd}.item{padding:12px;border:1px solid var(--line);border-radius:9px;margin:8px 0;display:flex;justify-content:space-between;gap:12px;align-items:center}.item small{display:block;color:var(--muted)}.item.selected{border-color:var(--red)}.hidden{display:none!important}.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}h2{font-size:18px;margin:0 0 8px}h3{font-size:14px;margin:0}.warning{font-size:13px}.version-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.top{align-items:flex-start}.card{padding:14px}main{padding:16px 12px 36px}.item{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="brand">BOTNEXA <span>·</span> REMSY</div><a class="button" href="./workspace.html">← Workspace</a></header>
+<div class="eyebrow">CLOUD CONFIGURATION</div><h1>Remsy AI Studio</h1>
+<p class="muted">Manage cloud assistant drafts and their protected version history for an authorized business.</p>
+<div id="status" class="status" role="status" aria-live="polite">Checking account access…</div>
+<section id="loginPanel" class="card hidden">
+<h2>Business account sign in</h2><p class="muted warning">This page uses the secure same-origin account session. Your password is sent only to the BotNexa account endpoint and is never saved in browser storage.</p>
+<form id="loginForm"><div class="field"><label for="email">Email address</label><input id="email" type="email" autocomplete="username" maxlength="320" required></div><div class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" minlength="12" maxlength="256" required></div><button class="primary" type="submit">Sign in securely</button></form>
+</section>
+<section id="cloudPanel" class="hidden">
+<div class="card"><div class="section-head"><div><h2>Business workspace</h2><p class="muted">Choose a business linked to your signed-in account.</p></div><button id="logout" type="button">Sign out</button></div><div class="field"><label for="businessSelect">Business</label><select id="businessSelect"><option value="">Select a business</option></select></div></div>
+<div class="grid">
+<article class="card"><h2>Assistant drafts</h2><p class="muted">Only owner/admin roles can create or edit drafts.</p>
+<form id="assistantForm"><div class="field"><label for="assistantName">Assistant name</label><input id="assistantName" maxlength="80" required></div><div class="field"><label for="websiteName">Business / website name</label><input id="websiteName" maxlength="120"></div><div class="field"><label for="websiteUrl">Website URL (HTTPS)</label><input id="websiteUrl" type="url" maxlength="300" placeholder="https://example.com"></div><div class="field"><label for="knowledgeText">Knowledge notes</label><textarea id="knowledgeText" maxlength="30000" placeholder="Add confirmed business facts, services, policies or FAQs."></textarea></div><div class="row"><button class="primary" id="saveAssistant" type="submit">Create cloud draft</button><button id="newAssistant" type="button">New draft</button></div></form>
+<div id="assistantList" aria-live="polite"></div></article>
+<article class="card"><div class="section-head"><div><h2>Version history</h2><p class="muted">Immutable snapshots of draft settings and knowledge.</p></div><button id="refreshVersions" type="button" disabled>Refresh</button></div>
+<div class="status warning">Saving a version does not publish an assistant. Restore is available only while the assistant remains a draft. The server creates a checkpoint before restoring.</div>
+<div class="row"><button class="primary" id="saveVersion" type="button" disabled>Save version snapshot</button></div><div id="versionList" aria-live="polite"><p class="muted">Select a cloud assistant to view its history.</p></div></article>
+</div>
+</section>
+</main>
+<script>
+(()=> {
+"use strict";
+const $=id=>document.getElementById(id);
+const state={userId:"",businesses:[],businessId:"",role:"",assistants:[],assistantId:"",versions:[],businessLoadToken:0,assistantLoadToken:0,versionLoadToken:0};
+const status=(message,kind="")=>{$("status").textContent=message;$("status").className="status"+(kind?" "+kind:"");};
+const request=async(path,options={})=>{
+ const response=await fetch(path,{...options,credentials:"same-origin",headers:{"Accept":"application/json",...(options.body?{"Content-Type":"application/json"}:{}),...(options.headers||{})}});
+ let data={};try{data=await response.json()}catch(_){}
+ if(!response.ok){const error=new Error(data.error||("Request failed ("+response.status+")."));error.status=response.status;throw error;}
+ return data;
+};
+const json=body=>({method:"POST",body:JSON.stringify(body)});
+const canWrite=()=>["owner","admin"].includes(state.role);
+const selectedAssistant=()=>state.assistants.find(item=>item.id===state.assistantId)||null;
+const showLogin=message=>{$("loginPanel").classList.remove("hidden");$("cloudPanel").classList.add("hidden");if(message)status(message,"error");};
+const showCloud=()=>{$("loginPanel").classList.add("hidden");$("cloudPanel").classList.remove("hidden");};
+async function loadBusinesses(){
+ const data=await request("/account/businesses");state.businesses=Array.isArray(data.businesses)?data.businesses:[];
+ const select=$("businessSelect");select.replaceChildren(new Option("Select a business",""));
+ state.businesses.forEach(b=>select.add(new Option(b.name+" · "+b.role,b.id)));
+ if(state.businesses.length){select.value=state.businesses[0].id;await chooseBusiness(select.value);}
+ else status("Your account has no active business membership yet.","error");
+}
+async function chooseBusiness(id){
+ const loadToken=++state.businessLoadToken;state.assistantLoadToken++;state.versionLoadToken++;
+ state.businessId=id;state.assistants=[];state.role=state.businesses.find(b=>b.id===id)?.role||"";state.assistantId="";state.versions=[];
+ $("assistantForm").reset();$("assistantList").replaceChildren();$("versionList").textContent="Select a cloud assistant to view its history.";
+ const locked=!canWrite();$("assistantForm").querySelectorAll("input,textarea,button").forEach(el=>el.disabled=locked);$("saveVersion").disabled=true;$("refreshVersions").disabled=true;
+ if(!id)return;
+ const data=await request("/account/businesses/"+encodeURIComponent(id)+"/ai-clones");
+ if(loadToken!==state.businessLoadToken)return;
+ state.assistants=Array.isArray(data.assistants)?data.assistants:[];
+ renderAssistants();status("Signed in · "+state.role+" access for the selected business.","ok");
+}
+function renderAssistants(){
+ const list=$("assistantList");list.replaceChildren();
+ if(!state.assistants.length){const p=document.createElement("p");p.className="muted";p.textContent="No cloud assistant drafts yet.";list.append(p);return;}
+ state.assistants.forEach(item=>{
+  const row=document.createElement("div");row.className="item"+(item.id===state.assistantId?" selected":"");
+  const info=document.createElement("div");const name=document.createElement("strong");name.textContent=item.name;const meta=document.createElement("small");meta.textContent=(item.websiteName||"No business label")+" · "+item.status;info.append(name,meta);
+  const open=document.createElement("button");open.type="button";open.textContent="Open history";open.addEventListener("click",()=>selectAssistant(item.id));
+  row.append(info,open);list.append(row);
+ });
+}
+async function selectAssistant(id){
+ const loadToken=++state.assistantLoadToken;state.assistantId=id;const data=await request("/account/businesses/"+encodeURIComponent(state.businessId)+"/ai-clones/"+encodeURIComponent(id));
+ if(loadToken!==state.assistantLoadToken||id!==state.assistantId)return;
+ $("assistantName").value=data.assistant.name||"";$("websiteName").value=data.assistant.websiteName||"";$("websiteUrl").value=data.assistant.websiteUrl||"";
+ $("knowledgeText").value=(data.knowledgeSources||[]).map(s=>s.content).join("\n\n");
+ $("saveAssistant").textContent="Save cloud draft";
+ $("saveAssistant").disabled=!canWrite();$("saveVersion").disabled=!canWrite()||data.assistant.status!=="draft";$("refreshVersions").disabled=false;
+ renderAssistants();await loadVersions();status("Assistant loaded. Draft changes remain unpublished.","ok");
+}
+async function loadVersions(){
+ if(!state.assistantId)return;
+ const loadToken=++state.versionLoadToken,businessId=state.businessId,assistantId=state.assistantId;
+ const data=await request("/account/businesses/"+encodeURIComponent(businessId)+"/ai-clones/"+encodeURIComponent(assistantId)+"/versions");
+ if(loadToken!==state.versionLoadToken||businessId!==state.businessId||assistantId!==state.assistantId)return;
+ state.versions=Array.isArray(data.versions)?data.versions:[];
+ const list=$("versionList");list.replaceChildren();
+ if(!state.versions.length){const p=document.createElement("p");p.className="muted";p.textContent="No saved versions for this assistant.";list.append(p);return;}
+ state.versions.forEach(version=>{
+  const row=document.createElement("div");row.className="item";
+  const info=document.createElement("div");const title=document.createElement("strong");title.textContent="Version "+version.versionNumber;const meta=document.createElement("small");meta.textContent=new Date(version.createdAt).toLocaleString();info.append(title,meta);row.append(info);
+  const restore=document.createElement("button");restore.type="button";restore.textContent="Restore draft";restore.disabled=!canWrite()||selectedAssistant()?.status!=="draft";restore.addEventListener("click",async()=>{
+   if(!window.confirm("Restore version "+version.versionNumber+"? The current draft will first be saved as a new checkpoint. Nothing will be published."))return;
+   try{const result=await request("/account/businesses/"+encodeURIComponent(state.businessId)+"/ai-clones/"+encodeURIComponent(state.assistantId)+"/versions/"+encodeURIComponent(version.id)+"/restore",json({}));await selectAssistant(state.assistantId);status("Draft restored. Checkpoint "+result.checkpointVersion?.versionNumber+" was saved; nothing was published.","ok");}
+   catch(error){status(error.message,"error");}
+  });row.append(restore);list.append(row);
+ });
+}
+$("businessSelect").addEventListener("change",e=>chooseBusiness(e.target.value).catch(error=>status(error.message,"error")));
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();try{await request("/account/login",json({email:$("email").value.trim(),password:$("password").value}));$("password").value="";await bootstrap();}catch(error){status(error.message,"error");}});
+$("logout").addEventListener("click",async()=>{const button=$("logout");button.disabled=true;try{await request("/account/logout",{method:"POST",body:"{}"});state.userId="";state.businesses=[];state.assistants=[];state.assistantId="";state.businessId="";state.role="";showLogin("You have signed out.");}catch(error){status("Sign out could not be confirmed. Your workspace remains open; please retry. "+error.message,"error");}finally{button.disabled=false;}});
+$("assistantForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!state.businessId||!canWrite())return;
+ const name=$("assistantName").value.trim(),websiteName=$("websiteName").value.trim(),websiteUrl=$("websiteUrl").value.trim(),content=$("knowledgeText").value;
+ const knowledgeSources=content.trim()?[{sourceType:"manual",title:"Business knowledge",content}]:[];
+ const body={name,websiteName,websiteUrl,knowledgeSources};
+ try{
+  if(state.assistantId){await request("/account/businesses/"+encodeURIComponent(state.businessId)+"/ai-clones/"+encodeURIComponent(state.assistantId),{method:"PUT",body:JSON.stringify(body)});status("Cloud draft saved. No assistant was published.","ok");}
+  else{const result=await request("/account/businesses/"+encodeURIComponent(state.businessId)+"/ai-clones",json(body));state.assistantId=result.assistantId;status("Cloud draft created. No assistant was published.","ok");}
+  const data=await request("/account/businesses/"+encodeURIComponent(state.businessId)+"/ai-clones");state.assistants=data.assistants||[];renderAssistants();if(state.assistantId)await selectAssistant(state.assistantId);
+ }catch(error){status(error.message,"error");}
+});
+$("newAssistant").addEventListener("click",()=>{state.assistantId="";state.assistantLoadToken++;state.versionLoadToken++;state.versions=[];$("assistantForm").reset();$("saveAssistant").textContent="Create cloud draft";$("saveVersion").disabled=true;$("refreshVersions").disabled=true;$("versionList").textContent="Select a cloud assistant to view its history.";renderAssistants();});
+$("saveVersion").addEventListener("click",async()=>{if(!state.assistantId||!canWrite())return;try{await request("/account/businesses/"+encodeURIComponent(state.businessId)+"/ai-clones/"+encodeURIComponent(state.assistantId)+"/versions",json({}));await loadVersions();status("Immutable draft snapshot saved. Nothing was published.","ok");}catch(error){status(error.message,"error");}});
+$("refreshVersions").addEventListener("click",()=>loadVersions().catch(error=>status(error.message,"error")));
+async function bootstrap(){
+ try{const me=await request("/account/me");state.userId=me.userId||"";showCloud();await loadBusinesses();}
+ catch(error){if(error.status===401)showLogin("Sign in to access your business workspace.");else if(error.status===503)showLogin("Cloud account access is currently disabled by the server release gate. No account data was changed.");else showLogin(error.message);}
+}
+bootstrap();
+})();
+</script>
+</body></html>

@@ -461,3 +461,64 @@ BEFORE DELETE ON business_payments
 BEGIN
   SELECT RAISE(ABORT, 'payments_are_immutable');
 END;
+
+
+-- Tenant-scoped inbound lead records. This is an internal CRM foundation only:
+-- it does not send outreach or connect external lead providers.
+CREATE TABLE IF NOT EXISTS business_leads (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL,
+  created_by_user_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL DEFAULT '',
+  phone TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT 'manual',
+  status TEXT NOT NULL DEFAULT 'new'
+    CHECK (status IN ('new', 'contacted', 'qualified', 'converted', 'lost')),
+  notes TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+  updated_at INTEGER NOT NULL DEFAULT (unixepoch() * 1000),
+  CHECK (length(name) BETWEEN 1 AND 160),
+  CHECK (length(email) <= 320),
+  CHECK (length(phone) <= 40),
+  CHECK (length(source) BETWEEN 1 AND 80),
+  CHECK (length(notes) <= 4000),
+  UNIQUE (business_id, id),
+  FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE,
+  FOREIGN KEY (created_by_user_id, business_id)
+    REFERENCES business_memberships(user_id, business_id) ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS idx_business_leads_business_status_updated
+  ON business_leads(business_id, status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_business_leads_business_created
+  ON business_leads(business_id, created_at DESC);
+
+
+-- Immutable audit trail for each page of a business data export. Store only
+-- collection row counts and paging metadata, never exported customer content.
+CREATE TABLE IF NOT EXISTS business_data_export_events (
+  id TEXT PRIMARY KEY,
+  business_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  page_offset INTEGER NOT NULL DEFAULT 0 CHECK (page_offset BETWEEN 0 AND 1000000),
+  page_size INTEGER NOT NULL DEFAULT 500 CHECK (page_size = 500),
+  collection_counts_json TEXT NOT NULL
+    CHECK (length(collection_counts_json) <= 2000 AND json_valid(collection_counts_json)),
+  created_at INTEGER NOT NULL,
+  FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_business_data_export_events_business_created
+  ON business_data_export_events(business_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_business_data_export_events_actor_created
+  ON business_data_export_events(user_id, created_at DESC);
+
+CREATE TRIGGER IF NOT EXISTS business_data_export_events_prevent_update
+BEFORE UPDATE ON business_data_export_events
+BEGIN
+  SELECT RAISE(ABORT, 'business_export_audit_events_are_immutable');
+END;
+CREATE TRIGGER IF NOT EXISTS business_data_export_events_prevent_delete
+BEFORE DELETE ON business_data_export_events
+BEGIN
+  SELECT RAISE(ABORT, 'business_export_audit_events_are_immutable');
+END;

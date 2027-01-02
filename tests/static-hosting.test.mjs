@@ -24,7 +24,8 @@ test("Worker static workspace uses same-origin admin routes and local assets", (
   const html = read("public/workspace.html");
   assert.ok(html.includes('href="/admin"'));
   assert.ok(html.includes('href="/admin/customization"'));
-  assert.doesNotMatch(html, /botnexa-api\.mfiqoo\.workers\.dev/);
+  assert.equal((html.match(/https:\/\/botnexa-api\.mfiqoo\.workers\.dev\/account-ai-studio\.html/g) || []).length, 1, "Cloud AI Studio must open on the Worker origin for same-origin account cookies.");
+  assert.doesNotMatch(html.replace("https://botnexa-api.mfiqoo.workers.dev/account-ai-studio.html", ""), /botnexa-api\.mfiqoo\.workers\.dev/);
   for (const asset of ["red-neon-workspace.css", "premium-ui.css", "icon.svg", "manifest.webmanifest"]) {
     assert.ok(fs.existsSync("public/" + asset), "Missing workspace asset: " + asset);
   }
@@ -32,8 +33,8 @@ test("Worker static workspace uses same-origin admin routes and local assets", (
 
 test("All landing, workspace, PWA, and assistant assets are staged under the Worker assets directory", () => {
   for (const asset of [
-    "_headers", "index.html", "welcome.html", "workspace.html", "privacy.html",
-    "icon.svg", "manifest.webmanifest", "service-worker.js",
+    "_headers", "index.html", "welcome.html", "workspace.html", "privacy.html", "business-export.html", "business-inbox.html",
+    "icon.svg", "manifest.webmanifest", "service-worker.js", "account-ai-studio.html",
     "premium-ui.css", "reference-redesign.css", "red-neon-workspace.css",
     "piper-urdu.js", "remsy-avatar.svg"
   ]) {
@@ -43,6 +44,13 @@ test("All landing, workspace, PWA, and assistant assets are staged under the Wor
   for (const asset of ["premium-ui.css", "reference-redesign.css", "piper-urdu.js", "remsy-avatar.svg"]) {
     assert.ok(landing.includes(asset), "Landing page no longer references " + asset);
   }
+});
+
+test("Business data export is staged as a standalone private account tool", () => {
+  const html = read("public/business-export.html");
+  assert.match(html, /name="robots" content="noindex,nofollow"/);
+  assert.match(html, /const endpoint=\(id,suffix\)=>"\.\/account\/businesses\/"\+encodeURIComponent\(id\)\+suffix/);
+  assert.match(html, /credentials:"same-origin"/);
 });
 
 test("Wrangler serves static pages directly and runs only API/admin/account paths through the Worker first", () => {
@@ -61,7 +69,7 @@ test("Wrangler serves static pages directly and runs only API/admin/account path
 
 test("PWA shell cache includes the staged landing, workspace, and both stylesheet versions", () => {
   const worker = read("public/service-worker.js");
-  assert.match(worker, /botnexa-shell-v26/);
+  assert.match(worker, /botnexa-shell-v28/);
   for (const path of [
     'new URL("welcome.html", APP_BASE).href',
     'new URL("workspace.html", APP_BASE).href',
@@ -155,7 +163,7 @@ test("Preview root content-type check strips only carriage returns", () => {
 test("Service workers never cache authenticated Admin or Account navigations", () => {
   for (const path of ["service-worker.js", "public/service-worker.js"]) {
     const source = read(path);
-    assert.ok(source.includes('const CACHE_NAME = "botnexa-shell-v26";'));
+    assert.ok(source.includes('const CACHE_NAME = "botnexa-shell-v28";'));
     assert.ok(source.includes('const PRIVATE_ROUTE_PREFIXES = ["admin", "account"].map(route => new URL(route, APP_BASE).pathname.replace(/\\/$/, ""));'));
     assert.ok(source.includes('PRIVATE_ROUTE_PREFIXES.some(prefix => url.pathname === prefix || url.pathname.startsWith(prefix + "/"))'));
     assert.ok(source.includes('fetch(new Request(request, { cache: "no-store" }))'));

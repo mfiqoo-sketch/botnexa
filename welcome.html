@@ -1858,6 +1858,14 @@ async function submitREMSYMessage(e){
   if(!response.ok){
    const responseText=await response.text();let data={};try{data=JSON.parse(responseText);}catch(e){}
    typing.remove();
+   if(response.status===409&&data.handoff===true){
+    if(data.conversationId)conversationId=data.conversationId;
+    saveChat();
+    const handoffText=data.error||"A team member is handling this conversation. Your message has been sent to the team.";
+    if(liveTalkMode)liveCallTranscript.push({role:"bot",text:handoffText});
+    else addMessage(handoffText,"bot");
+    return;
+   }
    if(response.status===429){
     const retryAfter=response.headers.get("Retry-After");
     const waitSeconds=/^\d+$/.test(retryAfter||"")?Math.min(Number(retryAfter),300):0;
@@ -1877,7 +1885,7 @@ async function submitREMSYMessage(e){
    }
    if(!response.body)throw new Error("The assistant stream was empty. Please try again.");
    const reader=response.body.getReader(),decoder=new TextDecoder();
-   let buffer="",streamDone=false,streamFailure="";
+   let buffer="",streamDone=false,streamFailure="",streamHandoff=false;
    const consumeLine=(line)=>{
     const clean=line.endsWith("\r")?line.slice(0,-1):line;
     if(!clean.startsWith("data:"))return;
@@ -1889,8 +1897,11 @@ async function submitREMSYMessage(e){
      if(streamElement){streamElement.classList.remove("typing");const textNode=streamElement.querySelector(".message-text");if(textNode)textNode.textContent=normalizeAssistantText(answer);chatBody.scrollTop=chatBody.scrollHeight;}
     }else if(event.type==="done"){
      streamDone=true;if(event.conversationId)conversationId=event.conversationId;
-    }else if(event.type==="error")streamFailure=event.error||"The reply could not be completed. Please try again.";
-    else throw new Error("The assistant stream returned an unsupported event.");
+    }else if(event.type==="error"){
+     streamFailure=event.error||"The reply could not be completed. Please try again.";
+     streamHandoff=event.handoff===true;
+     if(event.conversationId)conversationId=event.conversationId;
+    }else throw new Error("The assistant stream returned an unsupported event.");
    };
    try{
     while(true){
@@ -1901,7 +1912,15 @@ async function submitREMSYMessage(e){
     }
     buffer+=decoder.decode();if(buffer.trim())consumeLine(buffer);
    }finally{try{reader.releaseLock();}catch(e){}}
-   if(streamFailure)throw new Error(streamFailure);
+   if(streamFailure){
+    if(streamHandoff){
+     saveChat();
+     if(liveTalkMode)liveCallTranscript.push({role:"bot",text:streamFailure});
+     else{streamElement?.remove();streamElement=null;addMessage(streamFailure,"bot");}
+     return;
+    }
+    throw new Error(streamFailure);
+   }
    answer=normalizeAssistantText(answer);
    if(!streamDone||!answer.trim())throw new Error("The assistant response was interrupted. Please send your message again.");
    if(liveTalkMode)liveCallTranscript.push({role:"bot",text:answer});

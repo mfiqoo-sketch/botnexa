@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1216">
+<meta name="robots" content="noindex,nofollow">
+<title>Business data export · BotNexa</title>
+<style>
+:root{color-scheme:dark;--bg:#0f1216;--panel:#171b21;--line:#303741;--text:#f5f7fa;--muted:#9aa5b4;--accent:#d91e46}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{width:min(760px,calc(100% - 32px));margin:40px auto 64px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px}.brand{font-weight:800;letter-spacing:.12em}.back{color:var(--muted);text-decoration:none}.back:hover{color:var(--text)}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.15;margin:0 0 10px}.intro{color:var(--muted);margin:0 0 24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px 0}
+label{display:block;font-weight:650;margin-bottom:8px}input{width:100%;padding:13px 14px;background:#0f1216;color:var(--text);border:1px solid #424b57;border-radius:9px;font:inherit;min-height:48px}input:focus{outline:2px solid var(--accent);outline-offset:2px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}button{border:1px solid #444d59;border-radius:9px;background:#202630;color:var(--text);font:inherit;font-weight:650;padding:11px 16px;min-height:44px;cursor:pointer}button.primary{background:var(--accent);border-color:var(--accent)}button:disabled{opacity:.5;cursor:not-allowed}
+.note{color:var(--muted);font-size:13px;margin:12px 0 0}.warning{border-left:3px solid var(--accent);padding:10px 12px;background:#21171b;color:#e7d8dc;border-radius:4px;font-size:13px}
+.status{min-height:26px;color:var(--muted);margin-top:14px}.status.error{color:#ff9bad}.status.success{color:#9ed9b0}.progress{height:6px;background:#252c35;border-radius:8px;overflow:hidden;margin-top:10px}.progress span{display:block;width:0;height:100%;background:var(--accent);transition:width .2s}
+.events{display:grid;gap:10px}.event{padding:12px;border:1px solid var(--line);border-radius:9px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.event strong{color:var(--text)}
+footer{color:var(--muted);font-size:12px;margin-top:22px}
+@media(max-width:520px){main{margin-top:24px}.card{padding:17px}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<main>
+ <header class="top"><span class="brand">BOTNEXA</span><a class="back" href="./workspace.html">← Workspace</a></header>
+ <h1>Business data export</h1>
+ <p class="intro">Download a copy of one business's stored operational records. Access is checked by the server for the business owner on every request.</p>
+ <section class="card" aria-labelledby="export-title">
+  <h2 id="export-title">Create an export</h2>
+  <label for="businessId">Business ID</label>
+  <input id="businessId" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Enter the business ID">
+  <p class="note">Use the exact business ID provided in your account setup. This page does not store it.</p>
+  <div class="actions"><button class="primary" id="downloadBtn" type="button">Download business data</button><button id="auditBtn" type="button">View export history</button></div>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <div class="progress" aria-hidden="true"><span id="progressBar"></span></div>
+ </section>
+ <section class="card">
+  <h2>Export history</h2><div id="events" class="events"><p class="note">Choose “View export history” to load the latest audit records.</p></div>
+ </section>
+ <p class="warning">Privacy note: the downloaded file may contain customer contact details, conversations, orders and financial records. Keep it secure and share it only with authorised people.</p>
+ <footer>Exports are read-only. Each page is recorded in the business export audit log. Credentials, session tokens, secrets and other businesses are excluded.</footer>
+</main>
+<script>
+(() => {
+ "use strict";
+ const idInput=document.getElementById("businessId");
+ const downloadBtn=document.getElementById("downloadBtn");
+ const auditBtn=document.getElementById("auditBtn");
+ const statusEl=document.getElementById("status");
+ const eventsEl=document.getElementById("events");
+ const progressBar=document.getElementById("progressBar");
+ const setStatus=(message,kind="")=>{statusEl.textContent=message;statusEl.className="status"+(kind?" "+kind:"");};
+ const businessId=()=>idInput.value.trim();
+ const endpoint=(id,suffix)=>"./account/businesses/"+encodeURIComponent(id)+suffix;
+ async function readJson(response){
+  let data={};try{data=await response.json();}catch{}
+  if(!response.ok)throw new Error(data.error||"Request failed ("+response.status+").");
+  return data;
+ }
+ async function loadAudit(){
+  const id=businessId();if(!id||id.length>80){setStatus("Enter a valid business ID.","error");return;}
+  auditBtn.disabled=true;setStatus("Loading export history…");
+  try{
+   const data=await readJson(await fetch(endpoint(id,"/export-events"),{method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}}));
+   eventsEl.replaceChildren();
+   if(!Array.isArray(data.events)||!data.events.length){const empty=document.createElement("p");empty.className="note";empty.textContent="No export events were found.";eventsEl.append(empty);}
+   else for(const event of data.events){
+    const item=document.createElement("div");item.className="event";
+    const date=new Date(Number(event.createdAt));const heading=document.createElement("strong");
+    heading.textContent=Number.isNaN(date.getTime())?"Export event":date.toLocaleString();
+    const detail=document.createElement("div");detail.textContent="Offset "+event.offset+" · Page size "+event.pageSize+" · "+Object.keys(event.collectionCounts||{}).length+" collections";
+    item.append(heading,detail);eventsEl.append(item);
+   }
+   setStatus("Export history loaded.","success");
+  }catch(error){setStatus(error.message||"Could not load export history.","error");}
+  finally{auditBtn.disabled=false;}
+ }
+ async function downloadExport(){
+  const id=businessId();if(!id||id.length>80){setStatus("Enter a valid business ID.","error");return;}
+  downloadBtn.disabled=true;auditBtn.disabled=true;progressBar.style.width="0%";setStatus("Preparing secure export…");
+  const combined={exportVersion:1,scope:"single-business",business:null,generatedAt:null,collections:{},pages:0,limitations:[]};
+  const collectionDone=new Set();const collectionNames=new Set();let offset=0;
+  try{
+   for(let page=0;page<2001;page++){
+    const data=await readJson(await fetch(endpoint(id,"/export")+"?offset="+offset,{method:"GET",credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}}));
+    if(data.scope!=="single-business"||!data.collections||typeof data.collections!=="object")throw new Error("The server returned an unexpected export format.");
+    combined.business=data.business;combined.generatedAt=data.generatedAt;combined.limitations=data.limitations||[];combined.pages++;
+    for(const [name,part] of Object.entries(data.collections)){
+     collectionNames.add(name);if(!combined.collections[name])combined.collections[name]=[];
+     if(Array.isArray(part.rows))combined.collections[name].push(...part.rows);
+     if(!part.hasMore)collectionDone.add(name);
+    }
+    const pct=Math.min(99,Math.round((collectionDone.size/Math.max(1,collectionNames.size))*100));
+    progressBar.style.width=pct+"%";
+    setStatus("Reading page "+(page+1)+"… "+collectionDone.size+" of "+collectionNames.size+" collections complete.");
+    if(collectionNames.size&&collectionDone.size===collectionNames.size)break;
+    if(offset>=1000000)throw new Error("The export reached the server's pagination limit. Contact support for a managed export.");
+    offset+=500;
+    if(page===2000)throw new Error("The export is larger than this browser page can safely assemble. Contact support for a managed export.");
+   }
+   const blob=new Blob([JSON.stringify(combined,null,2)],{type:"application/json"});
+   const url=URL.createObjectURL(blob);const link=document.createElement("a");
+   link.href=url;link.download="botnexa-business-export-"+id.replace(/[^a-zA-Z0-9_-]/g,"_")+".json";
+   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   progressBar.style.width="100%";setStatus("Export downloaded. "+combined.pages+" page(s), "+[...collectionNames].reduce((n,k)=>n+combined.collections[k].length,0)+" records.","success");
+  }catch(error){setStatus(error.message||"Export failed.","error");}
+  finally{downloadBtn.disabled=false;auditBtn.disabled=false;}
+ }
+ downloadBtn.addEventListener("click",downloadExport);auditBtn.addEventListener("click",loadAudit);
+})();
+</script>
+</body>
+</html>
