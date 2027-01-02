@@ -45,7 +45,14 @@ test("All landing, workspace, PWA, and assistant assets are staged under the Wor
   }
 });
 
-test("Business data export is staged as a standalone private account tool", () => {\n  const html = read("public/business-export.html");\n  assert.match(html, /name="robots" content="noindex,nofollow"/);\n  assert.match(html, /\/account\/businesses\/\+encodeURIComponent\(id\)/);\n  assert.match(html, /credentials:"same-origin"/);\n});\n\ntest("Wrangler serves static pages directly and runs only API/admin/account paths through the Worker first", () => {
+test("Business data export is staged as a standalone private account tool", () => {
+  const html = read("public/business-export.html");
+  assert.match(html, /name="robots" content="noindex,nofollow"/);
+  assert.match(html, /const endpoint=\(id,suffix\)=>"\.\/account\/businesses\/"\+encodeURIComponent\(id\)\+suffix/);
+  assert.match(html, /credentials:"same-origin"/);
+});
+
+test("Wrangler serves static pages directly and runs only API/admin/account paths through the Worker first", () => {
   const config = JSON.parse(read("wrangler.jsonc"));
   assert.equal(config.assets?.directory, "./public");
   assert.equal(config.assets?.binding, "ASSETS");
