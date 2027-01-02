@@ -240,3 +240,70 @@ export async function handleAiStudioRequest(request, db, businessId, cloneId = n
     return reply({ error: "AI Studio cloud service is temporarily unavailable." }, 503);
   }
 }
+
+
+// Read-only structural pre-publish check. This does not call an AI model,
+// change assistant status, or make the assistant available to customers.
+export async function handleAiStudioValidationRequest(request, db, businessId, cloneId) {
+  if (request.method !== "POST") return reply({ error: "Method not allowed." }, 405);
+  if (!db || typeof db.prepare !== "function") return reply({ error: "AI Studio validation service is not available." }, 503);
+  if (!businessId || !cloneId || businessId.length > 128 || cloneId.length > 80) {
+    return reply({ error: "Assistant not found." }, 404);
+  }
+  try {
+    const membership = await authorizeAccountBusiness(request, db, businessId, ["owner", "admin", "staff"]);
+    if (!membership) return reply({ error: "Business access denied." }, 403);
+    const activeBusiness = await db.prepare(
+      "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+    ).bind(businessId).first();
+    if (!activeBusiness) return reply({ error: "Business not found or inactive." }, 404);
+
+    const origin = request.headers.get("Origin");
+    let sameOrigin = false;
+    try {
+      const target = new URL(request.url);
+      sameOrigin = typeof origin === "string" && new URL(origin).origin === origin &&
+        new URL(origin).origin === target.origin;
+    } catch { sameOrigin = false; }
+    if (!sameOrigin) return reply({ error: "Request origin is not allowed." }, 403);
+    if ((request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase() !== "application/json") {
+      return reply({ error: "Unsupported content type." }, 415);
+    }
+    const bounded = await readBoundedBody(request, 8 * 1024);
+    if (bounded.tooLarge) return reply({ error: "Validation request is too large." }, 413);
+    if (bounded.invalidEncoding) return reply({ error: "Invalid JSON encoding." }, 400);
+    let body;
+    try { body = JSON.parse(bounded.text); } catch { return reply({ error: "Invalid JSON." }, 400); }
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length !== 0) {
+      return reply({ error: "Validation request must be an empty JSON object." }, 400);
+    }
+
+    const assistant = await db.prepare(
+      "SELECT id, name, status FROM ai_clones WHERE business_id = ? AND id = ?"
+    ).bind(businessId, cloneId).first();
+    if (!assistant) return reply({ error: "Assistant not found." }, 404);
+    if (assistant.status !== "draft") return reply({ error: "Only draft assistants can be validated before publishing." }, 409);
+    const sourceResult = await db.prepare(
+      "SELECT source_type AS sourceType, title, content FROM ai_knowledge_sources WHERE business_id = ? AND clone_id = ? ORDER BY created_at ASC LIMIT 20"
+    ).bind(businessId, cloneId).all();
+    const sources = Array.isArray(sourceResult?.results) ? sourceResult.results : [];
+    const populatedSources = sources.filter(source => typeof source.content === "string" && source.content.trim().length > 0);
+    const totalCharacters = populatedSources.reduce((total, source) => total + source.content.length, 0);
+    const checks = [
+      { id: "assistant_name", passed: typeof assistant.name === "string" && assistant.name.trim().length > 0 },
+      { id: "knowledge_source", passed: populatedSources.length > 0 },
+      { id: "source_limit", passed: sources.length <= MAX_SOURCES },
+      { id: "content_limit", passed: sources.every(source => typeof source.content === "string" && source.content.length <= MAX_SOURCE_CHARS) }
+    ];
+    const valid = checks.every(check => check.passed);
+    return reply({
+      assistantId: assistant.id, valid, status: valid ? "ready_for_review" : "needs_work",
+      publishable: false, evaluation: "structural_only", sourceCount: sources.length,
+      populatedSourceCount: populatedSources.length, totalKnowledgeCharacters: totalCharacters, checks,
+      notice: "This is a structural pre-publish check only. AI answer quality, website ingestion, live delivery, and customer access have not been tested."
+    });
+  } catch (error) {
+    console.error("AI Studio validation failed:", error?.message || "DatabaseError");
+    return reply({ error: "AI Studio validation service is temporarily unavailable." }, 503);
+  }
+}
