@@ -284,7 +284,7 @@ export async function handleAiStudioValidationRequest(request, db, businessId, c
     if (!assistant) return reply({ error: "Assistant not found." }, 404);
     if (assistant.status !== "draft") return reply({ error: "Only draft assistants can be validated before publishing." }, 409);
     const sourceResult = await db.prepare(
-      "SELECT source_type AS sourceType, title, content FROM ai_knowledge_sources WHERE business_id = ? AND clone_id = ? ORDER BY created_at ASC LIMIT 20"
+      "SELECT source_type AS sourceType, title, content FROM ai_knowledge_sources WHERE business_id = ? AND clone_id = ? ORDER BY created_at ASC LIMIT 21"
     ).bind(businessId, cloneId).all();
     const sources = Array.isArray(sourceResult?.results) ? sourceResult.results : [];
     const populatedSources = sources.filter(source => typeof source.content === "string" && source.content.trim().length > 0);
