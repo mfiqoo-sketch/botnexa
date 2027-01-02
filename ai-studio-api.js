@@ -198,6 +198,12 @@ export async function handleAiStudioRequest(request, db, businessId, cloneId = n
       if (assistant.status !== "draft") {
         return reply({ error: "Only draft assistants can be deleted until the publish lifecycle is available." }, 409);
       }
+      const savedVersion = await db.prepare(
+        "SELECT id FROM ai_clone_versions WHERE business_id = ? AND clone_id = ? LIMIT 1"
+      ).bind(businessId, cloneId).first();
+      if (savedVersion) {
+        return reply({ error: "This assistant has immutable saved versions and cannot be deleted." }, 409);
+      }
       const result = await db.prepare("DELETE FROM ai_clones WHERE business_id = ? AND id = ? AND status = 'draft'")
         .bind(businessId, cloneId).run();
       if (changes(result) !== 1) return reply({ error: "Assistant not found or no longer editable." }, 409);
