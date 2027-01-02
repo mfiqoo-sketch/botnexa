@@ -420,3 +420,143 @@ export async function handleAiStudioVersionsRequest(request, db, businessId, clo
     return reply({ error: "AI Studio version service is temporarily unavailable." }, 503);
   }
 }
+
+// Restore a prior snapshot into a draft only. The current draft is first
+// checkpointed as a new immutable version in the same D1 batch.
+export async function handleAiStudioVersionRestoreRequest(request, db, businessId, cloneId, versionId) {
+  if (request.method !== "POST") return reply({ error: "Method not allowed." }, 405);
+  if (!db || typeof db.prepare !== "function" || typeof db.batch !== "function") {
+    return reply({ error: "AI Studio restore service is not available." }, 503);
+  }
+  if (!businessId || !cloneId || !versionId || businessId.length > 128 ||
+      cloneId.length > 80 || versionId.length > 80) {
+    return reply({ error: "Assistant version not found." }, 404);
+  }
+
+  try {
+    const membership = await authorizeAccountBusiness(request, db, businessId, ["owner", "admin"]);
+    if (!membership) return reply({ error: "Business access denied." }, 403);
+    const activeBusiness = await db.prepare(
+      "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+    ).bind(businessId).first();
+    if (!activeBusiness) return reply({ error: "Business not found or inactive." }, 404);
+
+    const origin = request.headers.get("Origin");
+    let sameOrigin = false;
+    try {
+      const target = new URL(request.url);
+      sameOrigin = typeof origin === "string" && new URL(origin).origin === origin &&
+        new URL(origin).origin === target.origin;
+    } catch { sameOrigin = false; }
+    if (!sameOrigin) return reply({ error: "Request origin is not allowed." }, 403);
+    if ((request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase() !== "application/json") {
+      return reply({ error: "Unsupported content type." }, 415);
+    }
+    const bounded = await readBoundedBody(request, 8 * 1024);
+    if (bounded.tooLarge) return reply({ error: "Restore request is too large." }, 413);
+    if (bounded.invalidEncoding) return reply({ error: "Invalid JSON encoding." }, 400);
+    let body;
+    try { body = JSON.parse(bounded.text); } catch { return reply({ error: "Invalid JSON." }, 400); }
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length !== 0) {
+      return reply({ error: "Restore request must be an empty JSON object." }, 400);
+    }
+
+    const assistant = await db.prepare(
+      "SELECT id, name, website_name AS websiteName, website_url AS websiteUrl, status, updated_at AS updatedAt " +
+      "FROM ai_clones WHERE business_id = ? AND id = ?"
+    ).bind(businessId, cloneId).first();
+    if (!assistant) return reply({ error: "Assistant not found." }, 404);
+    if (assistant.status !== "draft") return reply({ error: "Only draft assistants can restore a saved version." }, 409);
+
+    const saved = await db.prepare(
+      "SELECT id, snapshot_json AS snapshotJson FROM ai_clone_versions " +
+      "WHERE business_id = ? AND clone_id = ? AND id = ?"
+    ).bind(businessId, cloneId, versionId).first();
+    if (!saved) return reply({ error: "Assistant version not found." }, 404);
+
+    let snapshot;
+    try { snapshot = JSON.parse(saved.snapshotJson); } catch { return reply({ error: "Saved assistant version is invalid." }, 409); }
+    if (!snapshot || snapshot.schemaVersion !== 1 || !snapshot.assistant || !Array.isArray(snapshot.knowledgeSources)) {
+      return reply({ error: "Saved assistant version uses an unsupported format." }, 409);
+    }
+    const restored = validateClone({
+      name: snapshot.assistant.name,
+      websiteName: snapshot.assistant.websiteName,
+      websiteUrl: snapshot.assistant.websiteUrl,
+      knowledgeSources: snapshot.knowledgeSources
+    });
+    if (!restored) return reply({ error: "Saved assistant version failed configuration validation." }, 409);
+
+    const currentSourcesResult = await db.prepare(
+      "SELECT source_type AS sourceType, title, content FROM ai_knowledge_sources " +
+      "WHERE business_id = ? AND clone_id = ? ORDER BY created_at ASC, id ASC"
+    ).bind(businessId, cloneId).all();
+    const currentSources = Array.isArray(currentSourcesResult?.results) ? currentSourcesResult.results : [];
+    if (currentSources.length > MAX_SOURCES || currentSources.some(source =>
+      typeof source.content !== "string" || source.content.length > MAX_SOURCE_CHARS
+    )) return reply({ error: "Current assistant configuration exceeds version snapshot limits." }, 409);
+
+    const latest = await db.prepare(
+      "SELECT COALESCE(MAX(version_number), 0) AS latestVersion " +
+      "FROM ai_clone_versions WHERE business_id = ? AND clone_id = ?"
+    ).bind(businessId, cloneId).first();
+    if (!Number.isSafeInteger(latest?.latestVersion) || latest.latestVersion < 0) {
+      return reply({ error: "Version history is unavailable." }, 503);
+    }
+    if (latest.latestVersion >= 100) return reply({ error: "This assistant has reached the 100-version history limit." }, 409);
+
+    const checkpointVersion = latest.latestVersion + 1;
+    const checkpointId = crypto.randomUUID();
+    const now = Math.max(Date.now(), Number(assistant.updatedAt || 0) + 1);
+    const checkpoint = JSON.stringify({
+      schemaVersion: 1,
+      assistant: {
+        name: assistant.name,
+        websiteName: assistant.websiteName || "",
+        websiteUrl: assistant.websiteUrl || ""
+      },
+      knowledgeSources: currentSources
+    });
+    const statements = [
+      db.prepare(
+        "INSERT INTO ai_clone_versions " +
+        "(id, business_id, clone_id, version_number, snapshot_json, created_by_user_id, created_at) " +
+        "SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (" +
+        "SELECT 1 FROM ai_clones WHERE business_id = ? AND id = ? AND status = 'draft') " +
+        "AND NOT EXISTS (SELECT 1 FROM ai_clone_versions WHERE business_id = ? AND clone_id = ? AND version_number = ?)"
+      ).bind(checkpointId, businessId, cloneId, checkpointVersion, checkpoint, membership.userId, now,
+        businessId, cloneId, businessId, cloneId, checkpointVersion),
+      db.prepare(
+        "UPDATE ai_clones SET name = ?, website_name = ?, website_url = ?, updated_at = ? " +
+        "WHERE business_id = ? AND id = ? AND status = 'draft' AND updated_at = ? " +
+        "AND EXISTS (SELECT 1 FROM ai_clone_versions WHERE id = ? AND business_id = ? AND clone_id = ?)"
+      ).bind(restored.name, restored.websiteName, restored.websiteUrl, now, businessId, cloneId,
+        assistant.updatedAt, checkpointId, businessId, cloneId),
+      db.prepare(
+        "DELETE FROM ai_knowledge_sources WHERE business_id = ? AND clone_id = ? " +
+        "AND EXISTS (SELECT 1 FROM ai_clones WHERE business_id = ? AND id = ? AND status = 'draft' AND updated_at = ?)"
+      ).bind(businessId, cloneId, businessId, cloneId, now)
+    ];
+    for (const source of restored.sources) {
+      statements.push(db.prepare(
+        "INSERT INTO ai_knowledge_sources (id, business_id, clone_id, source_type, title, content, created_at, updated_at) " +
+        "SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (" +
+        "SELECT 1 FROM ai_clones WHERE business_id = ? AND id = ? AND status = 'draft' AND updated_at = ?)"
+      ).bind(crypto.randomUUID(), businessId, cloneId, source.sourceType, source.title, source.content, now, now,
+        businessId, cloneId, now));
+    }
+    const results = await db.batch(statements);
+    if (changes(results?.[0]) !== 1 || changes(results?.[1]) !== 1) {
+      return reply({ error: "Assistant changed or another version was saved concurrently. Refresh and try again." }, 409);
+    }
+    return reply({
+      success: true, assistantId: cloneId, status: "draft",
+      restoredFromVersionId: saved.id,
+      checkpointVersion: { id: checkpointId, versionNumber: checkpointVersion, createdAt: now },
+      notice: "The selected snapshot was restored to the draft. The previous draft was preserved as a new immutable version; nothing was published."
+    });
+  } catch (error) {
+    console.error("AI Studio version restore failed:", error?.message || "DatabaseError");
+    return reply({ error: "AI Studio restore service is temporarily unavailable." }, 503);
+  }
+}
