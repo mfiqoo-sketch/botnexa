@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 
 const page = await readFile(new URL("../public/account-ai-studio.html", import.meta.url), "utf8");
+const workspace = await readFile(new URL("../public/workspace.html", import.meta.url), "utf8");
+const rootWorkspace = await readFile(new URL("../workspace.html", import.meta.url), "utf8");
 
 test("cloud AI Studio uses same-origin authenticated account APIs without browser token storage", () => {
   assert.match(page, /credentials:"same-origin"/);
@@ -36,4 +38,13 @@ test("cloud AI Studio inline JavaScript has valid syntax", () => {
     input: scripts[0][1], encoding: "utf8"
   });
   assert.equal(result.status, 0, result.stderr || "Inline JavaScript syntax check failed.");
+});
+
+test("both workspace entry points expose the clearly gated cloud preview", () => {
+  assert.match(workspace, /href="\.\/account-ai-studio\.html"/);
+  assert.match(rootWorkspace, /href="\.\/account-ai-studio\.html"/);
+  assert.match(workspace, /Account APIs remain behind the server release gate/);
+});
+test("restore UI reads the checkpoint version shape returned by the API", () => {
+  assert.match(page, /result\.checkpointVersion\?\.versionNumber/);
 });
