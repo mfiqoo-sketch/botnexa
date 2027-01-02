@@ -28,7 +28,7 @@ test("cloud AI Studio exposes tenant-scoped assistant and version lifecycle acti
 test("cloud AI Studio hides draft mutations from staff memberships", () => {
   assert.match(page, /\["owner","admin"\]\.includes\(state\.role\)/);
   assert.match(page, /el\.disabled=locked/);
-  assert.match(page, /restore\.disabled=!canWrite\(\)/);
+  assert.ok(page.includes('restore.disabled=!canWrite()||selectedAssistant()?.status!=="draft"'));
 });
 
 test("cloud AI Studio inline JavaScript has valid syntax", () => {
