@@ -307,3 +307,117 @@ export async function handleAiStudioValidationRequest(request, db, businessId, c
     return reply({ error: "AI Studio validation service is temporarily unavailable." }, 503);
   }
 }
+
+// Immutable, tenant-scoped configuration snapshots. Creating a version never
+// changes assistant status and never makes an assistant customer-accessible.
+export async function handleAiStudioVersionsRequest(request, db, businessId, cloneId) {
+  if (!["GET", "POST"].includes(request.method)) return reply({ error: "Method not allowed." }, 405);
+  if (!db || typeof db.prepare !== "function") return reply({ error: "AI Studio version service is not available." }, 503);
+  if (!businessId || !cloneId || businessId.length > 128 || cloneId.length > 80) {
+    return reply({ error: "Assistant not found." }, 404);
+  }
+
+  try {
+    const membership = await authorizeAccountBusiness(
+      request, db, businessId, request.method === "GET" ? ["owner", "admin", "staff"] : ["owner", "admin"]
+    );
+    if (!membership) return reply({ error: "Business access denied." }, 403);
+    const activeBusiness = await db.prepare(
+      "SELECT id FROM businesses WHERE id = ? AND status = 'active'"
+    ).bind(businessId).first();
+    if (!activeBusiness) return reply({ error: "Business not found or inactive." }, 404);
+
+    if (request.method === "POST") {
+      const origin = request.headers.get("Origin");
+      let sameOrigin = false;
+      try {
+        const target = new URL(request.url);
+        sameOrigin = typeof origin === "string" && new URL(origin).origin === origin &&
+          new URL(origin).origin === target.origin;
+      } catch { sameOrigin = false; }
+      if (!sameOrigin) return reply({ error: "Request origin is not allowed." }, 403);
+      if ((request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase() !== "application/json") {
+        return reply({ error: "Unsupported content type." }, 415);
+      }
+      const bounded = await readBoundedBody(request, 8 * 1024);
+      if (bounded.tooLarge) return reply({ error: "Version request is too large." }, 413);
+      if (bounded.invalidEncoding) return reply({ error: "Invalid JSON encoding." }, 400);
+      let body;
+      try { body = JSON.parse(bounded.text); } catch { return reply({ error: "Invalid JSON." }, 400); }
+      if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length !== 0) {
+        return reply({ error: "Version request must be an empty JSON object." }, 400);
+      }
+    }
+
+    const assistant = await db.prepare(
+      "SELECT id, name, website_name AS websiteName, website_url AS websiteUrl, status " +
+      "FROM ai_clones WHERE business_id = ? AND id = ?"
+    ).bind(businessId, cloneId).first();
+    if (!assistant) return reply({ error: "Assistant not found." }, 404);
+
+    if (request.method === "GET") {
+      const result = await db.prepare(
+        "SELECT id, version_number AS versionNumber, created_by_user_id AS createdByUserId, created_at AS createdAt " +
+        "FROM ai_clone_versions WHERE business_id = ? AND clone_id = ? ORDER BY version_number DESC LIMIT 100"
+      ).bind(businessId, cloneId).all();
+      return reply({ assistantId: cloneId, versions: Array.isArray(result?.results) ? result.results : [] });
+    }
+
+    if (assistant.status !== "draft") {
+      return reply({ error: "Only draft assistants can create configuration snapshots." }, 409);
+    }
+    const sourcesResult = await db.prepare(
+      "SELECT source_type AS sourceType, title, content FROM ai_knowledge_sources " +
+      "WHERE business_id = ? AND clone_id = ? ORDER BY created_at ASC"
+    ).bind(businessId, cloneId).all();
+    const sources = Array.isArray(sourcesResult?.results) ? sourcesResult.results : [];
+    if (sources.length > MAX_SOURCES || sources.some(source =>
+      typeof source.content !== "string" || source.content.length > MAX_SOURCE_CHARS ||
+      !["manual", "text", "markdown"].includes(source.sourceType)
+    )) {
+      return reply({ error: "Assistant configuration must pass structural validation before a version can be saved." }, 409);
+    }
+
+    const latest = await db.prepare(
+      "SELECT COALESCE(MAX(version_number), 0) AS latestVersion " +
+      "FROM ai_clone_versions WHERE business_id = ? AND clone_id = ?"
+    ).bind(businessId, cloneId).first();
+    if (!Number.isSafeInteger(latest?.latestVersion) || latest.latestVersion < 0) {
+      return reply({ error: "Version history is unavailable." }, 503);
+    }
+    if (latest.latestVersion >= 100) return reply({ error: "This assistant has reached the 100-version history limit." }, 409);
+
+    const versionNumber = latest.latestVersion + 1;
+    const versionId = crypto.randomUUID();
+    const createdAt = Date.now();
+    const snapshot = JSON.stringify({
+      schemaVersion: 1,
+      assistant: {
+        name: assistant.name,
+        websiteName: assistant.websiteName || "",
+        websiteUrl: assistant.websiteUrl || ""
+      },
+      knowledgeSources: sources
+    });
+    const result = await db.prepare(
+      "INSERT INTO ai_clone_versions " +
+      "(id, business_id, clone_id, version_number, snapshot_json, created_by_user_id, created_at) " +
+      "SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (" +
+      "SELECT 1 FROM ai_clones WHERE business_id = ? AND id = ? AND status = 'draft') " +
+      "AND NOT EXISTS (SELECT 1 FROM ai_clone_versions WHERE business_id = ? AND clone_id = ? AND version_number = ?)"
+    ).bind(versionId, businessId, cloneId, versionNumber, snapshot, membership.userId, createdAt,
+      businessId, cloneId, businessId, cloneId, versionNumber).run();
+    if (changes(result) !== 1) {
+      return reply({ error: "Assistant changed or another version was saved concurrently. Refresh and try again." }, 409);
+    }
+    return reply({
+      success: true, assistantId: cloneId, version: {
+        id: versionId, versionNumber, createdByUserId: membership.userId, createdAt
+      },
+      notice: "Immutable configuration snapshot saved. The assistant remains a draft and is not published."
+    }, 201);
+  } catch (error) {
+    console.error("AI Studio version request failed:", error?.message || "DatabaseError");
+    return reply({ error: "AI Studio version service is temporarily unavailable." }, 503);
+  }
+}
