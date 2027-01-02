@@ -25,8 +25,8 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 | 11 | Public self-service registration, login, email verification and password recovery | 🔴 | Routes are not exposed. Email provider/domain and production release gates remain incomplete. |
 | 12 | Account sessions and business-membership APIs | 🔵 | Source and tests exist behind the default-off account release gate; account migration is preparation-only. Live gate value was not directly inspected. |
 | 13 | AI Studio local draft experience | 🔵 | Drafts and knowledge are stored in this browser's localStorage; they are not cloud-synced or live agents. |
-| 14 | AI Studio cloud persistence | 🔵 | Cloud API source and schema draft exist, but migration is preparation-only and routes are behind the account release gate. AI Studio mutations are now restricted to draft assistants: active/archived records cannot be edited or deleted until a versioned publish lifecycle exists; tenant-scoped regression tests cover both statuses. CI run 2009 passed 524/524 Node tests, 63/63 account-security tests and 17/17 Workers AI tests on head `9c70a74`. Production migration and live cloud acceptance remain outstanding. |
-| 15 | Assistant publish, evaluation, versioning and rollback lifecycle | 🔴 | Draft CRUD is not a complete publish/test/rollback lifecycle; no verified live-agent publishing path. |
+| 14 | AI Studio cloud persistence | 🔵 | Cloud API source and schema draft exist, but migration is preparation-only and routes are behind the account release gate. AI Studio mutations are restricted to draft assistants; active/archived records cannot be edited or deleted until a versioned publish lifecycle exists. Latest AI Studio validation run 2012 passed 528/528 Node tests, 63/63 account-security tests and 17/17 Workers AI tests on head `9b0b5d9`. Production migration and live cloud acceptance remain outstanding. |
+| 15 | Assistant publish, evaluation, versioning and rollback lifecycle | 🔵 | Added a tenant-scoped, same-origin, read-only structural pre-publish validation endpoint for draft assistants. It checks assistant name, non-empty knowledge sources, source count and per-source size; it explicitly reports `publishable: false` and does not run AI answer-quality evaluation, change status, publish, version or roll back. Active/archived assistants are rejected. GitHub Actions run 2012 passed 528/528 Node tests, 63/63 account-security tests and 17/17 Workers AI tests on head `9b0b5d9`. Full AI evaluation, immutable version history, publish activation, rollback and live customer acceptance remain outstanding. |
 | 16 | Multi-source knowledge ingestion and retrieval/RAG | 🔴 | Current business profile fields and local text drafts are not a multi-source retrieval system. |
 | 17 | Website embed/widget loader and per-site public agent endpoint | 🔴 | No production loader, public widget ID/domain allowlist or tenant-specific widget chat endpoint verified. |
 | 18 | Cloud business-services CRUD | 🔵 | Tenant-scoped service API source exists behind the default-off account gate. PR #234 adds passing regression tests for tenant-scoped updates, staff write restrictions, membership denial, price validation, and gate-off/no-D1 behavior. The business-operations migration remains preparation-only; no production activation or live CRUD is verified. |
@@ -51,8 +51,8 @@ Source: inspected `remsy-expansion-roadmap` branch; distinguish branch code from
 
 ## Current counts
 - 🟢 Complete and verified: 4
-- 🔵 In progress / partially available: 25
-- 🔴 Not implemented / not released: 7
+- 🔵 In progress / partially available: 26
+- 🔴 Not implemented / not released: 6
 - Total tracked items: 36
 
 ## Release safeguards
