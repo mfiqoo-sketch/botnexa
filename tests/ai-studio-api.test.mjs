@@ -264,9 +264,7 @@ test("AI Studio delete is tenant-scoped and returns not found for a clone outsid
   assert.equal(response.status, 404);
   assert.deepEqual(await response.json(), { error: "Assistant not found." });
   assert.equal(state.clones.length, 1);
-  assert.equal(state.runs.length, 1);
-  assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ? AND status = 'draft'");
-  assert.deepEqual(state.runs[0].values, ["business-a", "clone-secret"]);
+  assert.equal(state.runs.length, 0, "foreign clone must be rejected before any delete attempt");
 });
 
 test("AI Studio successful delete binds both business and clone identifiers", async () => {
