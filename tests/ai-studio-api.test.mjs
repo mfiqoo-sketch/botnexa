@@ -447,3 +447,73 @@ test("AI Studio refuses to edit or delete active and archived assistants", async
     }
   }
 });
+
+
+test("AI Studio pre-publish validation reports structural readiness without publishing", async () => {
+  const { db, state, cookie } = await authenticatedDb({
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy", status: "draft" }],
+    sourceRows: [{ id: "source-a", business_id: "business-a", clone_id: "clone-a",
+      source_type: "manual", title: "About", content: "Verified business information." }]
+  });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/validate", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.valid, true);
+  assert.equal(result.status, "ready_for_review");
+  assert.equal(result.publishable, false);
+  assert.equal(result.evaluation, "structural_only");
+  assert.equal(result.populatedSourceCount, 1);
+  assert.ok(result.checks.every(check => check.passed));
+  assert.equal(state.batches, 0);
+  assert.equal(state.runs.length, 0);
+});
+
+test("AI Studio pre-publish validation reports missing knowledge and never marks the draft publishable", async () => {
+  const { db, state, cookie } = await authenticatedDb({
+    cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Remsy", status: "draft" }],
+    sourceRows: [{ id: "source-a", business_id: "business-a", clone_id: "clone-a",
+      source_type: "manual", title: "Empty", content: "   " }]
+  });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/validate", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.valid, false);
+  assert.equal(result.status, "needs_work");
+  assert.equal(result.publishable, false);
+  assert.equal(result.checks.find(check => check.id === "knowledge_source").passed, false);
+  assert.equal(state.batches, 0);
+  assert.equal(state.runs.length, 0);
+});
+
+test("AI Studio pre-publish validation is tenant-scoped and rejects non-draft assistants", async () => {
+  for (const status of ["active", "archived"]) {
+    const { db, state, cookie } = await authenticatedDb({
+      cloneRows: [{ id: "clone-a", business_id: "business-a", name: "Protected", status }]
+    });
+    const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/validate", {
+      method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }, body: "{}"
+    }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+    assert.equal(response.status, 409);
+    assert.equal(state.batches, 0);
+    assert.equal(state.runs.length, 0);
+  }
+  const { db, cookie } = await authenticatedDb({
+    cloneRows: [{ id: "clone-secret", business_id: "business-b", name: "Private", status: "draft" }]
+  });
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-secret/validate", {
+    method: "POST", headers: { Cookie: cookie, Origin: origin, "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 404);
+});
+
+test("AI Studio pre-publish validation rejects cross-origin requests before assistant reads", async () => {
+  const { db, cookie } = await authenticatedDb();
+  const response = await worker.fetch(new Request(base + "/account/businesses/business-a/ai-clones/clone-a/validate", {
+    method: "POST", headers: { Cookie: cookie, Origin: "https://attacker.example", "Content-Type": "application/json" }, body: "{}"
+  }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
+  assert.equal(response.status, 403);
+});
