@@ -265,7 +265,7 @@ test("AI Studio delete is tenant-scoped and returns not found for a clone outsid
   assert.deepEqual(await response.json(), { error: "Assistant not found." });
   assert.equal(state.clones.length, 1);
   assert.equal(state.runs.length, 1);
-  assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ?");
+  assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ? AND status = 'draft'");
   assert.deepEqual(state.runs[0].values, ["business-a", "clone-secret"]);
 });
 
@@ -277,7 +277,7 @@ test("AI Studio successful delete binds both business and clone identifiers", as
   }), { ACCOUNT_AUTH_ENABLED: "true", BOTNEXA_DB: db });
   assert.equal(response.status, 200);
   assert.equal(state.clones.length, 0);
-  assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ?");
+  assert.equal(state.runs[0].sql, "DELETE FROM ai_clones WHERE business_id = ? AND id = ? AND status = 'draft'");
   assert.deepEqual(state.runs[0].values, ["business-a", "clone-a"]);
 });
 
