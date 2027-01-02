@@ -348,3 +348,36 @@ SSE handoff paths save the conversation ID so subsequent customer messages
 continue in the same thread. Static-hosting, assistant UI and service-worker
 cache assertions were updated. GitHub Actions run 1918 passed the full
 validation suite, including the conversation-ID persistence assertions.
+
+
+
+## Business inbox UI hardening checkpoint (2027-01-02)
+
+The business-account inbox page is now present at `public/business-inbox.html`
+and linked from the business workspace. It uses the account-derived business
+selector, tenant-scoped conversation list and message-history endpoints, and
+owner/admin versioned takeover/resume controls. Staff can read but cannot
+change ownership. The page displays control audit history and explicitly
+states that agent-authored replies and individual agent assignment are not
+available.
+
+A final UI review corrected two issues: the initial empty-state text now asks
+the user to select a workspace rather than enter a business ID, and the
+takeover/resume button remains disabled for closed conversations even after a
+failed request. A regression assertion protects the closed-conversation
+disabled state.
+
+The remaining functional blocker is still agent-authored customer reply
+delivery. The existing website chat is request/response based; persisting an
+operator message in the messages table alone would not deliver it to a visitor.
+A real reply feature needs a durable, idempotent outbound delivery path with
+an active customer transport (for example, a verified website-chat polling or
+websocket channel, or an approved external provider), authorization, delivery
+status, retries, and takeover/assistant concurrency protection. Do not add a
+fake “send” button or mark an agent reply as delivered without transport
+confirmation. Individual agent assignment also remains unimplemented.
+
+The latest UI hardening commits are `e726f599dea2ee23acef362115bbda3a3e6ec910`
+and `1eb0f1ae6fe930a12f2e52bb8b47869da39f4d92`. The next validation run
+must execute after these commits; the previously green run #2003 applies to
+the earlier head `f1d8192`, not these later edits.
